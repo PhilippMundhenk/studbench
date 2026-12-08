@@ -52,7 +52,11 @@ to do next.
   `Shift`+arrows move it, `+` and `-` zoom and `Home` resets it (also the *Reset view* button), framed on the model so it
   fills the view (the whole baseplate when the model is empty; opening a model frames it too);
   with a selection the arrows move the selection by one stud, `R` rotates
-  by 90°, `Delete` removes, `Ctrl+Z` / `Ctrl+Shift+Z` undo and redo. Focus is visible.
+  by 90°, `M` mirrors, `Delete` removes, `Ctrl+C` / `Ctrl+V` copy and paste, `Ctrl+G` /
+  `Ctrl+Shift+G` group and ungroup, `Ctrl+A` selects all, `Ctrl+Z` / `Ctrl+Shift+Z` undo and redo.
+  `Shift`+click adds a part to the selection or takes it away, `Shift`+drag from an empty spot
+  selects with a box (the view then moves with right-drag only). A click on a part of a group
+  selects the group. Every action on several parts is one undo step. Focus is visible.
 - Touch: targets at least 44 × 44 px, nothing only on hover, one finger turns the view or drags a part,
   two fingers pinch to zoom and orbit; a placed part shows above the finger and is put down when the
   finger lifts; a second finger cancels a placing or dragging gesture (#15).

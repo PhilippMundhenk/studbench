@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatNumber, ldrFileName, parseLdraw, partLines, turnsOf, writeLdr, writeMpd } from '../../public/js/ldraw-io.js';
+import { formatNumber, groupFileNames, ldrFileName, parseLdraw, partLines, turnsOf, writeLdr, writeMpd } from '../../public/js/ldraw-io.js';
 import { Model, rotationMatrix } from '../../public/js/model.js';
 
 const sample = () => {
@@ -118,8 +118,8 @@ test('sub-models of an .mpd are flattened with their position, turn and colour',
   assert.equal(back.submodels, 1);
   assert.equal(back.parts.length, 3);
   const [a, b, c] = back.parts;
-  assert.deepEqual(a, { part: '3023.dat', colour: 4, position: { x: 100, y: -8, z: -20 }, rotation: 1 });
-  assert.deepEqual(b, { part: '3020.dat', colour: 1, position: { x: 100, y: 0, z: 0 }, rotation: 1 });
+  assert.deepEqual(a, { part: '3023.dat', colour: 4, position: { x: 100, y: -8, z: -20 }, rotation: 1, group: 'wing' });
+  assert.deepEqual(b, { part: '3020.dat', colour: 1, position: { x: 100, y: 0, z: 0 }, rotation: 1, group: 'wing' });
   assert.equal(c.colour, 15);
 });
 
@@ -149,4 +149,44 @@ test('empty and odd input gives an empty model', () => {
 test('turns are recognised for the four rotations only', () => {
   for (let t = 0; t < 4; t += 1) assert.equal(turnsOf(rotationMatrix(t)), t);
   assert.equal(turnsOf([1, 0, 0, 0, -1, 0, 0, 0, 1]), -1);
+});
+
+test('groups are written as submodels of an .mpd and read back as groups (#38)', () => {
+  const model = new Model();
+  model.add({ part: '3001', colour: 4, position: { x: 0, y: -24, z: 0 } });
+  model.add({ part: '3003', colour: 1, position: { x: 60, y: -24, z: 0 }, rotation: 1, group: 'Wing' });
+  model.add({ part: '3023', colour: 1, position: { x: 60, y: -32, z: 0 }, group: 'Wing' });
+  model.add({ part: '3020', colour: 15, position: { x: -60, y: -8, z: 20 }, group: 'House' });
+  const text = writeMpd(model.parts, { name: 'Wing', author: 'A' });
+  assert.match(text, /^0 FILE Wing\.ldr\n/);
+  assert.match(text, /\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 Wing-2\.ldr\n/);
+  assert.match(text, /\n0 FILE Wing-2\.ldr\n0 Wing\n0 Name: Wing-2\.ldr\n/);
+  assert.match(text, /\n0 FILE House\.ldr\n0 House\n/);
+  const back = parseLdraw(text);
+  assert.equal(back.submodels, 2);
+  assert.deepEqual(back.parts.map((p) => [p.part, p.group ?? null, p.position.x, p.rotation]).sort(), [
+    ['3001.dat', null, 0, 0], ['3003.dat', 'Wing', 60, 1], ['3020.dat', 'House', -60, 0], ['3023.dat', 'Wing', 60, 0],
+  ].sort());
+  // a model without groups is written as before
+  assert.doesNotMatch(writeMpd([model.parts[0]], { name: 'x' }), /1 16 /);
+});
+
+test('a submodel used twice becomes two groups; nested submodels belong to the outer one', () => {
+  const back = parseLdraw([
+    '0 FILE main.ldr',
+    '1 16 0 0 0 1 0 0 0 1 0 0 0 1 wheel.ldr',
+    '1 16 100 0 0 1 0 0 0 1 0 0 0 1 wheel.ldr',
+    '0 FILE wheel.ldr',
+    '0 Wheel',
+    '1 4 0 -8 0 1 0 0 0 1 0 0 0 1 3023.dat',
+    '1 16 0 0 0 1 0 0 0 1 0 0 0 1 hub.ldr',
+    '0 FILE hub.ldr',
+    '1 1 0 0 0 1 0 0 0 1 0 0 0 1 3020.dat',
+  ].join('\n'));
+  assert.deepEqual(back.parts.map((p) => p.group), ['Wheel', 'Wheel', 'Wheel 2', 'Wheel 2']);
+});
+
+test('group file names are unique and never the main file', () => {
+  const names = groupFileNames(['Main', 'a b', 'a-b', ''], 'Main.ldr');
+  assert.deepEqual([...names.values()], ['Main-2.ldr', 'a-b.ldr', 'a-b-2.ldr', 'model.ldr']);
 });

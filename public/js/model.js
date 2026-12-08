@@ -7,8 +7,11 @@
 //   position  of the part's origin (the top centre of a brick or plate) in LDraw units, LDraw axes
 //             (-Y is up; the baseplate's top face is y = 0)
 //   rotation  quarter turns around the vertical axis, 0 to 3
+//   group     optional: the name of the group (an LDraw submodel in .mpd files) the part belongs to
 // Every change goes through add, update, remove or clear and is reported to the listeners as
-// { type, part, before } with copies, so a listener can redraw or record an undo step.
+// { type, part, before, batch } with copies, so a listener can redraw or record an undo step.
+// Changes made inside batch(fn, label) carry the same `batch` ({ id, label }), so undo takes them
+// back as one step (pasting, mirroring or deleting several parts).
 
 /** The LDraw rotation matrix (a b c d e f g h i) of a number of quarter turns around Y. */
 export function rotationMatrix(turns) {
@@ -27,18 +30,20 @@ export function normalizeRotation(turns) {
 const copy = (p) => ({ ...p, position: { ...p.position } });
 
 function checkPart(fields) {
-  const { part, colour, position, rotation = 0 } = fields;
+  const { part, colour, position, rotation = 0, group = null } = fields;
   if (typeof part !== 'string' || !/^[\w-]+(\.dat)?$/i.test(part)) throw new TypeError(`not a part name: ${part}`);
   if (!Number.isInteger(colour) || colour < 0) throw new TypeError(`not an LDraw colour code: ${colour}`);
   for (const axis of ['x', 'y', 'z']) {
     if (!Number.isFinite(position?.[axis])) throw new TypeError(`position.${axis} must be a number`);
   }
+  if (group !== null && (typeof group !== 'string' || !group.trim())) throw new TypeError(`not a group name: ${group}`);
   const name = part.toLowerCase();
   return {
     part: name.endsWith('.dat') ? name : `${name}.dat`,
     colour,
     position: { x: position.x, y: position.y, z: position.z },
     rotation: normalizeRotation(rotation),
+    ...(group === null ? {} : { group: group.trim() }),
   };
 }
 
@@ -47,6 +52,42 @@ export class Model {
     this._parts = new Map();
     this._nextId = 1;
     this._listeners = new Set();
+    this._batch = null;
+    this._batches = 0;
+  }
+
+  /**
+   * Runs fn() so that its changes are one step for undo; `label` says what it was ("pasting
+   * 3 parts"). Nested batches join the outer one. Returns what fn returns.
+   */
+  batch(fn, label = '') {
+    if (this._batch) return fn();
+    this._batches += 1;
+    this._batch = { id: this._batches, label };
+    try {
+      return fn();
+    } finally {
+      this._batch = null;
+    }
+  }
+
+  /** The names of the groups in use, sorted. */
+  get groups() {
+    return [...new Set([...this._parts.values()].map((p) => p.group).filter(Boolean))].sort();
+  }
+
+  /** The ids of the parts in a group. */
+  groupIds(group) {
+    return [...this._parts.values()].filter((p) => group && p.group === group).map((p) => p.id);
+  }
+
+  /** A group name that is not in use yet: "Group 1", "Group 2", ... or "<base> 2". */
+  freeGroupName(base = 'Group') {
+    const used = new Set(this.groups);
+    if (base !== 'Group' && !used.has(base)) return base;
+    for (let n = base === 'Group' ? 1 : 2; ; n += 1) {
+      if (!used.has(`${base} ${n}`)) return `${base} ${n}`;
+    }
   }
 
   /** Calls fn(change) after every change; returns a function that stops it. */
@@ -56,7 +97,8 @@ export class Model {
   }
 
   _emit(type, part, before) {
-    for (const fn of this._listeners) fn({ type, part, before });
+    const batch = this._batch ? { ...this._batch } : undefined;
+    for (const fn of this._listeners) fn({ type, part, before, batch });
   }
 
   get size() {
@@ -84,7 +126,7 @@ export class Model {
     return copy(p);
   }
 
-  /** Changes part, colour, position and/or rotation of a part. */
+  /** Changes part, colour, position, rotation and/or group (null: none) of a part. */
   update(id, changes) {
     const old = this._parts.get(id);
     if (!old) throw new Error(`no part ${id}`);
@@ -113,7 +155,7 @@ export class Model {
   inventory() {
     const counts = new Map();
     for (const p of this._parts.values()) {
-      const key = `${p.part} ${p.colour}`;
+      const key = `${p.part} ${p.colour}`; // groups do not matter for counting
       const entry = counts.get(key) ?? { part: p.part, colour: p.colour, count: 0 };
       entry.count += 1;
       counts.set(key, entry);
