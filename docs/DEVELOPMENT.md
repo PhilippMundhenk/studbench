@@ -48,6 +48,8 @@ Measured on 2026-12-08: 100 % lines in all four modules (`config.js`, `main.js`,
   screenshots are the same on every machine.
 - `window.studbench` exposes the scene, camera, renderer and config for assertions; `data-ready` on
   `<html>` says when the app has started.
+- Service workers are blocked in the browser tests (`serviceWorkers: 'block'`), because `page.route()` does
+  not see requests a worker handles; `tests/e2e/pwa.spec.js` allows them.
 - Every page error fails the test (fixture), and `axe(page)` must find nothing.
 
 ## CI
@@ -71,5 +73,8 @@ Then update the version in `public/vendor/three/README.md` and `docs/DESIGN.md`,
 browser tests.
 
 ## Releases
+
+`public/sw.js` has a `VERSION` that must equal `package.json`'s version (a unit test checks it): a release
+changes the worker, and browsers then show the "new version" notice.
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md#releases).

@@ -15,6 +15,8 @@ import { createPalette } from './palette-panel.js';
 import { createHistory, historyAction } from './history.js';
 import { createProfiles } from './profiles-panel.js';
 import { initGallery } from './gallery-panel.js';
+import { initPwa } from './pwa.js';
+import { initA11y } from './a11y.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -208,6 +210,8 @@ if (hasWebGL()) {
   document.getElementById('reset-view').hidden = true;
   for (const button of document.querySelectorAll('.toolbar button')) button.disabled = true;
 }
+app.pwa = initPwa(app, { banner: document.getElementById('update-banner'), reload: document.getElementById('update-reload'), offline: document.getElementById('offline-note') });
+initA11y();
 app.ready = true;
 root.dataset.ready = 'true';
 await initLibrary(app);

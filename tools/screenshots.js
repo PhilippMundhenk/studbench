@@ -37,6 +37,7 @@ try {
       isMobile: !!shot.mobile,
       hasTouch: !!shot.mobile,
       colorScheme: shot.colorScheme,
+      serviceWorkers: 'block', // the demo library is served through page.route()
     });
     const page = await context.newPage();
     await page.goto(`http://127.0.0.1:${PORT}/`);
