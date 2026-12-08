@@ -21,6 +21,13 @@ The build view: the parts palette with search, category, colour and pictures, an
 | --- | --- |
 | ![Desktop build, light](screenshots/build-desktop-light.png) | ![Desktop build, dark](screenshots/build-desktop-dark.png) |
 
+The stability check: floating parts and joints held by a single stud, listed in plain words and
+framed in the view (red: floats, amber: single stud).
+
+| Light | Dark |
+| --- | --- |
+| ![Stability check, light](screenshots/stability-desktop-light.png) | ![Stability check, dark](screenshots/stability-desktop-dark.png) |
+
 ## Phone
 
 The same at 390 px width.

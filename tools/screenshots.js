@@ -63,8 +63,18 @@ try {
     await page.evaluate(() => { window.studbench.view.resetView(); window.studbench.view.render(); }); // framed on the model (#63)
     await page.waitForFunction(() => document.querySelectorAll('.part-tile img:not([hidden])').length >= 4);
     await page.screenshot({ path: resolve(out, `build-${shot.name}.png`), fullPage: !!shot.mobile }); // the phone page scrolls
-    await context.close();
     console.log(`build-${shot.name}.png`);
+
+    // the stability check (#40): the demo's 1 x 1 parts stand on one stud; one part floats
+    if (!shot.mobile) {
+      await page.evaluate(() => window.studbench.editor.model.add({ part: '3003.dat', colour: 1, position: { x: -120, y: -72, z: -80 } }));
+      await page.waitForFunction((n) => window.studbench.editor.objects.size === n, DEMO_MODEL.length + 1);
+      await page.click('#stability-open');
+      await page.waitForFunction(() => window.studbench.stability.marks > 0);
+      await page.screenshot({ path: resolve(out, `stability-${shot.name}.png`) });
+      console.log(`stability-${shot.name}.png`);
+    }
+    await context.close();
   }
 } finally {
   await browser.close();

@@ -342,6 +342,22 @@ input[type="search"] {
 }
 
 .panel-card[hidden] { display: none; }
+
+/* Stability check (#40): the problems as a list; each entry selects its part */
+.stability-list { margin: 8px 0; padding-left: 20px; }
+.stability-list li { margin: 4px 0; }
+.link-button {
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.stability-summary[data-state="ok"] { font-weight: 600; }
 .panel-card h2 { margin: 0 0 8px; font-size: 18px; }
 .panel-card p { margin: 8px 0; }
 .panel-card progress { width: 100%; height: 12px; accent-color: var(--primary); }

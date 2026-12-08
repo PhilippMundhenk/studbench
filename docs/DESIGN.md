@@ -66,6 +66,11 @@ parts. It came out of Studstash's proposal
   (baseplate or a part's top), and it may go there only inside the baseplate and without
   overlapping another part's box. `editor.js` turns Pointer Events and keys into these actions and
   shows a ghost, green where the part fits and red where not, with the reason as text.
+- **Stability check.** `stability.js` (pure) builds the stud connections: a part is connected to
+  the part under it when its bottom is that part's top and their footprints share studs (to the
+  baseplate when its bottom is y = 0). Parts not reached from the baseplate float; a one-stud
+  connection is weak when something would float without it (checked by leaving it out).
+  `stability-panel.js` lists both in plain words and frames them in the view.
 - **Storage.** Models are LDraw text. `ldraw-io.js` writes `.ldr` (one model) and `.mpd` (the model as the
   main file of a multi-part document) with a title, `0 Name:`, `0 Author:`, the LDraw colour code and the
   rotation matrix per part, and reads files of other editors tolerantly (any line ending, BOM, META lines,
