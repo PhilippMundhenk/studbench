@@ -72,6 +72,7 @@ try {
 
     // the compact bar (#92, #100): the File menu open, then full-screen building
     await page.click('#file-menu-button');
+    await page.waitForTimeout(300); // the menu's icons load when it opens
     await page.screenshot({ path: resolve(out, `menu-${shot.name}.png`) });
     console.log(`menu-${shot.name}.png`);
     await page.keyboard.press('Escape');

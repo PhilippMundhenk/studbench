@@ -55,3 +55,43 @@ The build view on a phone: the palette sits below the 3D view.
 | Light | Dark |
 | --- | --- |
 | ![Phone build, light](screenshots/build-phone-light.png) | ![Phone build, dark](screenshots/build-phone-dark.png) |
+
+## Compact toolbar, full screen, kids mode (#92, #100, #104)
+
+The *File* menu open: the file actions with their icons; the build actions are icons with tooltips.
+
+| | Light | Dark |
+| --- | --- | --- |
+| Desktop | ![File menu, desktop, light](screenshots/menu-desktop-light.png) | ![File menu, desktop, dark](screenshots/menu-desktop-dark.png) |
+| Tablet | ![File menu, tablet, light](screenshots/menu-tablet-light.png) | ![File menu, tablet, dark](screenshots/menu-tablet-dark.png) |
+| Phone | ![File menu, phone, light](screenshots/menu-phone-light.png) | ![File menu, phone, dark](screenshots/menu-phone-dark.png) |
+
+Full-screen building: only the view, its buttons, the palette and the floating build buttons.
+
+| | Light | Dark |
+| --- | --- | --- |
+| Desktop | ![Full screen, desktop, light](screenshots/fullscreen-desktop-light.png) | ![Full screen, desktop, dark](screenshots/fullscreen-desktop-dark.png) |
+| Tablet | ![Full screen, tablet, light](screenshots/fullscreen-tablet-light.png) | ![Full screen, tablet, dark](screenshots/fullscreen-tablet-dark.png) |
+| Phone | ![Full screen, phone, light](screenshots/fullscreen-phone-light.png) | ![Full screen, phone, dark](screenshots/fullscreen-phone-dark.png) |
+
+Kids mode: every action as a big, colourful icon, the child's picture in the bar.
+
+| | Light | Dark |
+| --- | --- | --- |
+| Desktop | ![Kids mode, desktop, light](screenshots/kids-desktop-light.png) | ![Kids mode, desktop, dark](screenshots/kids-desktop-dark.png) |
+| Tablet | ![Kids mode, tablet, light](screenshots/kids-tablet-light.png) | ![Kids mode, tablet, dark](screenshots/kids-tablet-dark.png) |
+| Phone | ![Kids mode, phone, light](screenshots/kids-phone-light.png) | ![Kids mode, phone, dark](screenshots/kids-phone-dark.png) |
+
+Who is building: a tap on the picture in the bar shows the profiles' pictures.
+
+| | Light | Dark |
+| --- | --- | --- |
+| Desktop | ![Profiles, desktop, light](screenshots/profiles-desktop-light.png) | ![Profiles, desktop, dark](screenshots/profiles-desktop-dark.png) |
+| Tablet | ![Profiles, tablet, light](screenshots/profiles-tablet-light.png) | ![Profiles, tablet, dark](screenshots/profiles-tablet-dark.png) |
+| Phone | ![Profiles, phone, light](screenshots/profiles-phone-light.png) | ![Profiles, phone, dark](screenshots/profiles-phone-dark.png) |
+
+The build view on a tablet (820 × 1180, touch): the build buttons at the bottom.
+
+| Light | Dark |
+| --- | --- |
+| ![Tablet build, light](screenshots/build-tablet-light.png) | ![Tablet build, dark](screenshots/build-tablet-dark.png) |
