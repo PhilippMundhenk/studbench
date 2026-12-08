@@ -220,6 +220,14 @@ input[type="search"] {
 .part-pic img { display: block; width: 56px; height: 56px; }
 .part-pic img[hidden] { display: none; }
 .part-tile[data-preview="drawing"] .part-pic { opacity: 0.6; }
+/* why a picture is missing (#91): a mark on the card, the reason in words above the cards */
+.part-pic { position: relative; }
+.part-why { position: absolute; right: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--bad); color: #fff; font-weight: 700; font-size: 13px; line-height: 20px; text-align: center; }
+.part-why[hidden] { display: none; }
+.part-pictures { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+.part-pictures[hidden] { display: none; }
+.part-pictures p { margin: 0 0 6px; }
+.part-failed { font-size: 13px; }
 .part-tile:hover { border-color: var(--primary); }
 .part-tile[aria-pressed="true"] { border: 2px solid var(--primary); font-weight: 600; }
 .part-name { font-size: 14px; }

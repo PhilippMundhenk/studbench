@@ -67,10 +67,30 @@ export function createPalette(app, els, onPick, storage = localStorage) {
 
   const colour = () => Number(els.colour.value);
 
+  // why pictures are missing, said once above the cards (#91): no library, or the parts that failed
+  const failed = new Map(); // part -> reason
+  function pictureNote() {
+    if (els.pictures) els.pictures.hidden = !!app.library;
+    if (!els.failed) return;
+    const n = failed.size;
+    els.failed.hidden = n === 0 || !app.library;
+    if (!n) return;
+    const [part, reason] = [...failed][0];
+    els.failed.textContent = `${n === 1 ? '1 picture' : `${n} pictures`} could not be drawn: ${partName(part)} (${part.replace('.dat', '')}): ${reason}${n > 1 ? ' (and others; each card says why)' : ''}`;
+  }
+  function markMissing(tile, reason) {
+    const why = tile.querySelector('.part-why');
+    why.hidden = !reason;
+    why.textContent = reason ? '!' : '';
+    why.title = reason;
+    why.setAttribute('aria-label', reason ? `No picture: ${reason}` : '');
+    if (reason) tile.setAttribute('aria-description', `No picture: ${reason}`); else tile.removeAttribute('aria-description');
+  }
+
   async function fill(tile) {
     const img = tile.querySelector('img');
     const key = `${colour()} ${tile.dataset.part}`;
-    if (!app.library) { tile.dataset.preview = 'none'; return; }
+    if (!app.library) { tile.dataset.preview = 'none'; pictureNote(); return; }
     if (img.dataset.key === key) return;
     tile.dataset.preview = 'drawing'; // a neutral placeholder shows until the picture is there
     try {
@@ -80,11 +100,16 @@ export function createPalette(app, els, onPick, storage = localStorage) {
       img.dataset.key = key;
       img.hidden = false;
       tile.dataset.preview = 'ready';
+      markMissing(tile, '');
     } catch (err) {
-      if (key !== `${colour()} ${tile.dataset.part}`) return;
+      if (key !== `${colour()} ${tile.dataset.part}` || !tile.isConnected) return; // another list is shown by now
       img.dataset.error = err.message;
       img.hidden = true; // the part is not in this library: the name and number still work
       tile.dataset.preview = 'missing';
+      markMissing(tile, err.message);
+      if (!failed.has(tile.dataset.part)) console.warn(`No picture for ${tile.dataset.part}: ${err.message}`);
+      failed.set(tile.dataset.part, err.message);
+      pictureNote();
     }
   }
 
@@ -115,7 +140,11 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     img.hidden = true;
     const pic = document.createElement('span');
     pic.className = 'part-pic';
-    pic.append(img);
+    const why = document.createElement('span'); // shown when the picture cannot be drawn (#91)
+    why.className = 'part-why';
+    why.setAttribute('role', 'img');
+    why.hidden = true;
+    pic.append(img, why);
     const name = document.createElement('span');
     name.className = 'part-name';
     name.textContent = p.name;
@@ -159,6 +188,8 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     els.strict.disabled = owned() === null;
     found = candidates();
     if (strict()) found = limitToOwned(found, owned(), inventory());
+    failed.clear(); // the summary speaks of the cards in this list only (#91)
+    pictureNote();
     shown = 0;
     tiles = [];
     els.grid.replaceChildren();
@@ -233,7 +264,16 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   const later = () => { clearTimeout(timer); timer = setTimeout(() => (strict() ? refreshCounts() : render()), 100); };
   app.editor.model.subscribe(later);
   document.addEventListener('studbench-owned', render);
-  document.addEventListener('studbench-library', () => { previewer.reset(); for (const t of tiles) t.querySelector('img').dataset.key = ''; refreshPictures(); });
+  document.addEventListener('studbench-library', () => {
+    previewer.reset();
+    failed.clear();
+    pictureNote();
+    for (const t of tiles) t.querySelector('img').dataset.key = '';
+    refreshPictures();
+  });
+  // the note's buttons open the parts library's ways in (#91)
+  els.getLibrary?.addEventListener('click', () => document.getElementById('library-change').click());
+  pictureNote();
   // the library's list of all parts replaces the built-in ones (#90)
   document.addEventListener('studbench-index', () => { fillCategories(); render(); });
   document.addEventListener('studbench-index-progress', sourceNote);

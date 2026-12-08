@@ -269,6 +269,9 @@ if (hasWebGL()) {
     strict: $('part-strict'),
     note: $('strict-note'),
     source: $('part-source'),
+    pictures: $('part-pictures'),
+    failed: $('part-failed'),
+    getLibrary: $('part-get-library'),
   }, () => app.editor.startPlacing());
   // a new colour applies to the part being placed
   $('colour-select').addEventListener('change', () => {
