@@ -85,7 +85,7 @@ export function createEditor(view, getLibrary, ui) {
     if (!own?.length || !target.ray) return null;
     const near = new Set(hash.near(around(target.x, target.z, { w: 4, d: 4 }), skip));
     if (target.id !== null && !skip.has(target.id)) near.add(target.id);
-    const targets = [...near].map((id) => model.get(id)).filter(Boolean)
+    const targets = [...near].filter((id) => objects.get(id)?.visible).map((id) => model.get(id)).filter(Boolean)
       .map((p) => ({ id: p.id, connectors: placedConnectors(connectors.get(p.part) ?? [], p) }))
       .filter((t) => t.connectors.length);
     const found = targets.length ? connectionPlacement({ own, rotation: state.rotation, targets, ray: target.ray }) : null;
