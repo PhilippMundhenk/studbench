@@ -57,6 +57,7 @@ test('it follows the model while open, remembers the export over a reload and ca
   await expect(page.locator('#owned-total')).toContainText('2 missing');
   await page.evaluate(() => window.studbench.editor.model.add({ part: '3020.dat', colour: 1, position: { x: 500, y: -24, z: 0 } }));
   await expect(page.locator('#owned-total')).toContainText('3 missing');
+  await expect(page.locator('html')).toHaveAttribute('data-autosave', 'saved'); // reload only after the write
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
   await expect.poll(() => page.evaluate(() => window.studbench.editor.model.size)).toBe(7);
