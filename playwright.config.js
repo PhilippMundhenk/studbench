@@ -3,6 +3,8 @@
 import { defineConfig } from '@playwright/test';
 
 export const PORT = 8123;
+// the simulated Studstash (tests/helpers/studstash-sim.js); the page may connect to it (CSP, tools/serve.js)
+export const STUDSTASH_PORT = 8124;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -20,9 +22,13 @@ export default defineConfig({
     launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
-  webServer: {
-    command: `node tools/serve.js --port ${PORT}`,
+  webServer: [{
+    command: `node tools/serve.js --port ${PORT} --studstash http://127.0.0.1:${STUDSTASH_PORT}/`,
     url: `http://127.0.0.1:${PORT}/health`,
     reuseExistingServer: false,
-  },
+  }, {
+    command: `node tests/helpers/studstash-sim.js --port ${STUDSTASH_PORT}`,
+    url: `http://127.0.0.1:${STUDSTASH_PORT}/health`,
+    reuseExistingServer: false,
+  }],
 });
