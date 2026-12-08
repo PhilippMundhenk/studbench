@@ -9,6 +9,7 @@ import { isService } from './mode.js';
 import { deleteFile, loadFile, saveFile, LIBRARY_KEY } from './store.js';
 import { INDEX_FILE, buildIndex, parseIndex } from './part-index.js';
 import { registerParts } from './palette.js';
+import { t } from './i18n.js';
 
 const INDEX_KEY = 'parts-index';
 
@@ -18,12 +19,12 @@ const MB = 1000 * 1000;
 /** "52 of 137 MB" or "52 MB" when the size is not known. */
 export function progressText(bytes, total) {
   const done = Math.round(bytes / MB);
-  return total > 0 ? `${done} of ${Math.round(total / MB)} MB` : `${done} MB`;
+  return total > 0 ? t('library_panel.size_of', { done, total: Math.round(total / MB) }) : t('library_panel.size', { done });
 }
 
 const SOURCE_TEXT = {
-  server: 'on the server',
-  zip: 'in this browser',
+  server: 'library_panel.source_server',
+  zip: 'library_panel.source_zip',
 };
 
 export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalThis.fetch(...args) } = {}) {
@@ -82,8 +83,8 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
     app.library = await createPartLoader(source, THREE_LDRAW);
     document.dispatchEvent(new Event('studbench-library'));
     root.dataset.library = source.kind;
-    $('library-state').textContent = SOURCE_TEXT[source.kind];
-    $('library-title').textContent = 'Parts library';
+    $('library-state').textContent = t(SOURCE_TEXT[source.kind]);
+    $('library-title').textContent = t('library_panel.title');
     $('library-close').hidden = false;
     panel.hidden = true;
     say('');
@@ -111,9 +112,9 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
     const source = serverSource(url, fetchFn);
     try {
       if ((await source.read('LDConfig.ldr')) !== null) return source;
-      lastProblem = `${url}LDConfig.ldr answered 404 (not found)`;
+      lastProblem = t('library_panel.problem_404', { url });
     } catch (err) {
-      lastProblem = `${url}LDConfig.ldr could not be read: ${err.message}`;
+      lastProblem = t('library_panel.problem_read', { url, error: err.message });
     }
     return null;
   }
@@ -125,7 +126,7 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
       if (!res.ok) throw new Error(`api/ldraw-status answered ${res.status}`);
       return await res.json();
     } catch (err) {
-      throw Object.assign(new Error(`The server's download status could not be read (${err.message}).`), { quiet: true });
+      throw Object.assign(new Error(t('library_panel.status_unreadable', { error: err.message })), { quiet: true });
     }
   }
 
@@ -135,14 +136,14 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
       busy(true);
       if (s.state === 'verifying') {
         progress.removeAttribute('value');
-        say('Checking and unpacking the parts library…');
+        say(t('library_panel.checking'));
       } else if (s.total > 0) {
         progress.max = s.total;
         progress.value = s.bytes;
-        say(`Downloading the parts library: ${progressText(s.bytes, s.total)}`);
+        say(t('library_panel.downloading', { progress: progressText(s.bytes, s.total) }));
       } else {
         progress.removeAttribute('value');
-        say(`Downloading the parts library: ${progressText(s.bytes, 0)}`);
+        say(t('library_panel.downloading', { progress: progressText(s.bytes, 0) }));
       }
       setTimeout(() => poll().catch(fail), pollMs);
       return;
@@ -151,8 +152,7 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
     if (s.state === 'done') {
       const source = await serverLibrary();
       if (!source) {
-        throw new Error(`The download finished, but the parts library cannot be read: ${lastProblem}. `
-          + 'Check that a reverse proxy passes ldraw/ on, that the data folder is the mounted one, and STUDBENCH_LDRAW_LIBRARY_URL.');
+        throw new Error(t('library_panel.unreadable_after_download', { problem: lastProblem }));
       }
       busy(false);
       await activate(source);
@@ -161,14 +161,14 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
 
   async function download() {
     busy(true);
-    say('Starting the download…');
+    say(t('library_panel.starting'));
     const res = await fetchFn('api/ldraw-download', { method: 'POST', headers: { 'X-Studbench': 'download' } });
     if (res.status === 404 || res.status === 405) {
-      throw new Error('This server cannot download the parts library. Open complete.zip instead.');
+      throw new Error(t('library_panel.no_download'));
     }
     if (!res.ok && res.status !== 409) {
       const body = await res.json().catch(() => ({}));
-      throw new Error(body.error || `The server answered ${res.status}. Open complete.zip instead.`);
+      throw new Error(body.error || t('library_panel.server_answered', { status: res.status }));
     }
     await poll();
   }
@@ -176,7 +176,7 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
   async function openZip(file) {
     busy(true);
     progress.removeAttribute('value');
-    say(`Reading ${file.name}…`);
+    say(t('library_panel.reading', { name: file.name }));
     const source = await zipSource(file);
     await saveFile(LIBRARY_KEY, file);
     navigator.storage?.persist?.().catch(() => {});
@@ -207,7 +207,7 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
         return await activate(source, `zip ${source.parts} ${kept.size}`);
       } catch (err) {
         await deleteFile(LIBRARY_KEY);
-        say(`The parts library kept in this browser could not be read (${err.message}). Get it again.`, 'error');
+        say(t('library_panel.kept_unreadable', { error: err.message }), 'error');
       }
     }
     root.dataset.library = 'none';
