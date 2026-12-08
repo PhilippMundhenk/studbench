@@ -71,6 +71,16 @@ Every setting has a default; set them in `data/config.json` or as environment va
 
 Image tags: `:latest` (newest release), `:X.Y` / `:X.Y.Z` to pin a version, `:edge` (main branch).
 
+## Screenshots
+
+![Studbench on a desktop, light](docs/screenshots/desktop-light.png)
+
+| Phone, light | Phone, dark |
+| --- | --- |
+| <img src="docs/screenshots/phone-light.png" width="240" alt="Studbench on a phone, light"> | <img src="docs/screenshots/phone-dark.png" width="240" alt="Studbench on a phone, dark"> |
+
+More in [docs/screenshots.md](docs/screenshots.md).
+
 ## Documentation
 
 * [docs/DESIGN.md](docs/DESIGN.md): what Studbench is, how it works, and the open questions

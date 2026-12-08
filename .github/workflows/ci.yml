@@ -51,6 +51,14 @@ jobs:
         run: npm run test:e2e
       - name: Coverage gate (unit + browser, per file)
         run: npm run coverage
+      - name: Documentation screenshots (light and dark, desktop and phone)
+        run: npm run screenshots
+      - name: Upload screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: docs/screenshots/
+          retention-days: 14
       - name: Coverage summary
         if: always()
         run: |

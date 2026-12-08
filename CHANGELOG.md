@@ -16,3 +16,5 @@ All notable changes to this project are documented here. The format follows
   preview, and the branding guide (#4)
 - User README with the independence disclaimer, SECURITY, CONTRIBUTING, CLAUDE.md,
   docs/DESIGN.md, docs/UX.md, docs/DEVELOPMENT.md and ADR 0001 (#5)
+- Documentation screenshots (light and dark, desktop and phone) made in CI by
+  `npm run screenshots` (#6)
