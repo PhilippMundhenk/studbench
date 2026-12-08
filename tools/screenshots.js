@@ -89,6 +89,7 @@ try {
       await page.click('#steps-close');
       await page.evaluate(() => window.studbench.editor.model.add({ part: '3700.dat', colour: 0, position: { x: 0, y: -24, z: -140 } }));
       await page.waitForFunction(() => window.studbench.editor.connectors.get('3700.dat')?.length === 1);
+      await page.evaluate(() => { window.studbench.view.resetView(); window.studbench.view.render(); }); // framed with the new brick
       await page.fill('#part-search', '3673');
       await page.click('.part-tile[data-part="3673.dat"]');
       await page.waitForFunction(() => window.studbench.editor.state.ghost && window.studbench.editor.connectors.get('3673.dat')?.length === 2);
