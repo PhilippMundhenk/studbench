@@ -7,8 +7,9 @@ import { cameraAction } from './keys.js';
 import { initLibrary } from './library-panel.js';
 import { createEditor } from './editor.js';
 import { COLOURS, PARTS } from './palette.js';
+import { initFiles } from './files.js';
 
-const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null };
+const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
 
 const root = document.documentElement;
@@ -66,6 +67,26 @@ if (hasWebGL()) {
     ghost: $('ghost-status'),
     list: $('parts-items'),
     count: $('parts-count'),
+  });
+  app.files = initFiles(app, {
+    name: $('model-name'),
+    author: $('author-name'),
+    status: $('edit-status'),
+    newModel: $('file-new'),
+    openFile: $('file-open'),
+    file: $('file-input'),
+    saveLdr: $('save-ldr'),
+    saveMpd: $('save-mpd'),
+    list: $('model-list'),
+    listHint: $('model-list-hint'),
+    keep: $('model-keep'),
+    open: $('model-open'),
+    remove: $('model-remove'),
+    report: $('file-report'),
+    reportTitle: $('file-report-title'),
+    reportList: $('file-report-list'),
+    reportClose: $('file-report-close'),
+    dropArea: $('workspace'),
   });
   document.addEventListener('keydown', (event) => {
     if (app.editor.handleKey(event)) {

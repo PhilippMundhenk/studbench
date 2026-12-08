@@ -335,3 +335,17 @@ select {
 }
 
 .footer p { margin: 0; }
+
+input[type="text"] {
+  min-height: 44px;
+  padding: 0 8px;
+  background: var(--field);
+  color: var(--fg);
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.toolbar .field input { font-size: 15px; }
+.menu-row { display: flex; flex-wrap: wrap; gap: 8px; }
+#file-report ul { margin: 8px 0; padding-left: 20px; }
