@@ -28,6 +28,13 @@ framed in the view (red: floats, amber: single stud).
 | --- | --- |
 | ![Stability check, light](screenshots/stability-desktop-light.png) | ![Stability check, dark](screenshots/stability-desktop-dark.png) |
 
+Building instructions: the model after step 2, the step's parts framed and listed with pictures,
+and the buttons that change the steps or save the PDF.
+
+| Light | Dark |
+| --- | --- |
+| ![Building instructions, light](screenshots/instructions-desktop-light.png) | ![Building instructions, dark](screenshots/instructions-desktop-dark.png) |
+
 ## Phone
 
 The same at 390 px width.
