@@ -344,6 +344,8 @@ input[type="search"] {
 .panel-card[hidden] { display: none; }
 
 /* Stability check (#40): the problems as a list; each entry selects its part */
+/* at the side, below Reset view, so the framed parts stay in sight */
+.panel-side { inset: 68px 12px auto auto; max-width: min(420px, calc(100% - 24px)); max-height: calc(100% - 80px); margin: 0; }
 .stability-list { margin: 8px 0; padding-left: 20px; }
 .stability-list li { margin: 4px 0; }
 .link-button {
