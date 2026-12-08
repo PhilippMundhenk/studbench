@@ -30,7 +30,9 @@ parts. It came out of Studstash's proposal
  │           editor.js ── model.js (the model)  │          │                          │
  │           (pointer,  ├── snap.js  (studs,    │          │                          │
  │            keys)     │       collisions)     │          │                          │
- │                      └── palette.js          │          │                          │
+ │                      ├── palette.js (search) │
+ │                      └── palette-panel.js,   │
+ │                          preview.js (pictures)│          │                          │
  │ files.js ── ldraw-io.js, model-store.js      │          │                          │
  │ models: in the browser, saved as .ldr / .mpd │          └──────────────────────────┘
  └──────────────────────────────────────────────┘

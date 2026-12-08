@@ -1,0 +1,12 @@
+0 Stud (test fixture: a square stud)
+0 Name: stud.dat
+0 Author: Studbench test fixture
+0 !LDRAW_ORG Primitive UPDATE 2026-01
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+
+4 16 -6 -4 -6  6 -4 -6  6 -4 6  -6 -4 6
+4 16 -6 0 -6  -6 0 6  6 0 6  6 0 -6
+4 16 -6 -4 -6  -6 0 -6  6 0 -6  6 -4 -6
+4 16 -6 -4 6  6 -4 6  6 0 6  -6 0 6
+4 16 -6 -4 -6  -6 -4 6  -6 0 6  -6 0 -6
+4 16 6 -4 -6  6 0 -6  6 0 6  6 -4 6

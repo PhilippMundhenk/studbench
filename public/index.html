@@ -59,17 +59,29 @@
     <button id="export-parts" class="button" type="button" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC">Export parts list for Studstash</button>
   </section>
   <section class="toolbar" aria-label="Build">
-    <label class="field">Part
-      <select id="part-select"></select>
-    </label>
-    <label class="field">Colour
-      <select id="colour-select"></select>
-    </label>
     <button id="rotate-part" class="button" type="button" title="Turn the selected part by 90° (R)">Turn</button>
     <button id="delete-part" class="button" type="button" title="Delete the selected part (Delete)">Delete</button>
     <span class="toolbar-gap"></span>
-    <button id="add-part" class="button button-primary" type="button" title="Place the part: click a stud, or arrows and Enter">Add part</button>
+    <button id="add-part" class="button button-primary" type="button" title="Place the chosen part again: click a stud, or arrows and Enter">Add part</button>
   </section>
+  <div class="work">
+  <aside id="palette" class="palette" aria-label="Parts">
+    <h2 class="palette-title">Parts</h2>
+    <div class="palette-controls">
+      <label class="field">Search
+        <input id="part-search" type="search" placeholder="Name or number, e.g. brick 2x4" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="field">Category
+        <select id="part-category"></select>
+      </label>
+      <label class="field">Colour
+        <select id="colour-select"></select>
+      </label>
+    </div>
+    <p id="part-count" class="muted" role="status" aria-live="polite"></p>
+    <p id="part-empty" class="muted" hidden>No part matches. Try fewer words or another category.</p>
+    <div class="palette-scroll"><ul id="part-grid" class="part-grid" aria-label="Parts"></ul></div>
+  </aside>
   <main id="workspace" class="workspace" aria-label="3D work area">
     <canvas id="scene" role="img" aria-label="3D view of the model"></canvas>
     <details id="parts-list" class="parts-list">
@@ -153,6 +165,7 @@
       Firefox, Chrome, Edge or Safari.
     </div>
   </main>
+  </div>
   <footer class="footer">
     <p>Studbench is an independent open-source project. It has no relation to the LEGO Group or
       LDraw.org and is neither endorsed nor supported by them. LEGO is a trademark of the LEGO Group.</p>

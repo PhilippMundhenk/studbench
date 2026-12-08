@@ -68,14 +68,17 @@ You can also unpack `complete.zip` into `data/` yourself (it contains the `ldraw
 
 ### Building
 
-Pick a part and a colour in the toolbar and press *Add part*. A see-through copy follows the
+Pick a colour and a part in the parts palette (left; below the view on phones). Search finds parts by
+name or number with all words in any order (`brick 2x4`, `4 x 2 brick`, `3001`), *Category* narrows the
+list, and the last used parts come first. Each part has a picture drawn from your parts library.
+Picking a part starts placing it; *Add part* places the chosen part again. A see-through copy follows the
 pointer: green where the part fits, red where it would overlap another part or hang over the
 baseplate's edge. Click to put it down; it snaps to the studs and stands on the baseplate or on the
 part under the pointer. Press `Esc` when you are done.
 
 | Action | Mouse or touch | Keys |
 | --- | --- | --- |
-| place a part | *Add part*, then click | *Add part*, arrows, `Enter` |
+| place a part | pick it in the palette, then click | pick it, arrows, `Enter` |
 | select a part | click it | |
 | move it | drag it | arrows (one stud) |
 | turn it by 90° | *Turn* | `R` |

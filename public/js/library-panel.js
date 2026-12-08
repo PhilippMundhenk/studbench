@@ -40,6 +40,7 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
 
   async function activate(source) {
     app.library = await createPartLoader(source, THREE_LDRAW);
+    document.dispatchEvent(new Event('studbench-library'));
     root.dataset.library = source.kind;
     $('library-state').textContent = SOURCE_TEXT[source.kind];
     $('library-title').textContent = 'Parts library';
