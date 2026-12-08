@@ -106,6 +106,14 @@ A group is saved as an LDraw submodel when you save as `.mpd` (an `.ldr` file ha
 submodels of `.mpd` files from other editors open as groups. Mirroring turns parts and swaps their
 places; it does not swap a left part for its right version.
 
+**Models from BrickLink Studio or LEGO Digital Designer:** export them as LDraw (Studio: *File, Export
+As, LDraw (.ldr)*; Digital Designer: through an LXF to LDraw converter) and open the file in Studbench
+(menu, drag and drop). Studbench smooths over their LDraw dialects (UTF-16 text, colours LDraw has no
+code for get the nearest LDraw colour, extra META lines) and names every part it has to leave out in
+plain words: those programs have parts of their own that the LDraw library does not have, and parts
+turned in ways Studbench cannot show yet. Studio's own `.io` and Digital Designer's `.lxf` are never
+read or written; opening one explains how to export LDraw instead.
+
 *Check stability* lists, in plain words, the parts that float (no studs connect them to the baseplate,
 directly or through other parts) and the weak joints (two parts held together by a single stud, where
 something would come off if it let go), and frames them in the view: red for floating, amber for a

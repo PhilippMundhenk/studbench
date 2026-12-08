@@ -1,6 +1,7 @@
 // Files in the page: New, Open (picker and drag and drop), Save as .ldr or .mpd, the models kept
 // in this browser, and the autosave of the current model. The LDraw text itself is ldraw-io.js.
 import { ldrFileName, parseLdraw, writeLdr, writeMpd } from './ldraw-io.js';
+import { decodeText, normaliseDialect, refusedFormat } from './studio-import.js';
 import { deleteModel, freeName, listModels, loadModel, readAuthor, readCurrent, saveModel, writeAuthor, writeCurrent } from './model-store.js';
 
 export const MAX_FILE_BYTES = 20 * 1000 * 1000;
@@ -76,13 +77,14 @@ export function initFiles(app, ui, storage = localStorage) {
   }
 
   /** Replaces the model by the LDraw text; parts the library does not have are reported. */
-  async function openText(text, fallbackName) {
+  async function openText(text, fallbackName, { imported = false } = {}) {
     if (model.size > 0 && app.profiles?.kids && !window.confirm('Open this file? The model you are building is replaced.')) return false;
     if (!app.library) {
       say('Get the parts library first (menu), then open the file again.', 'error');
       return false;
     }
-    const parsed = parseLdraw(text);
+    const dialect = imported ? normaliseDialect(text) : { text, source: '', notes: [] };
+    const parsed = parseLdraw(dialect.text);
     const problems = [...parsed.skipped];
     const missing = new Map();
     const good = [];
@@ -91,7 +93,7 @@ export function initFiles(app, ui, storage = localStorage) {
       if (!missing.has(k)) {
         missing.set(k, await app.library.loadPart(p.part, p.colour).then(() => '', (err) => err.message));
       }
-      if (missing.get(k)) problems.push({ line: 0, part: p.part, reason: 'it is not in the parts library' });
+      if (missing.get(k)) problems.push({ line: 0, part: p.part, reason: `it is not in the parts library${dialect.source ? ` (${dialect.source} has some parts of its own that LDraw does not have)` : ''}` });
       else good.push(p);
     }
     const wasRestored = restored;
@@ -115,7 +117,7 @@ export function initFiles(app, ui, storage = localStorage) {
     say(model.size === 0 && total === 0
       ? `${ui.name.value || 'The file'} has no parts.`
       : `Opened ${ui.name.value}: ${model.size} parts${problems.length ? ', some left out' : ''}.`, problems.length ? 'error' : 'info');
-    report(`Left out when opening ${ui.name.value}`, problemLines(problems));
+    report(problems.length ? `Left out when opening ${ui.name.value}` : `About ${ui.name.value}`, [...dialect.notes, ...problemLines(problems)]);
     return true;
   }
 
@@ -125,7 +127,13 @@ export function initFiles(app, ui, storage = localStorage) {
       say(`${file.name} is larger than ${MAX_FILE_BYTES / 1e6} MB. Studbench opens .ldr and .mpd model files.`, 'error');
       return;
     }
-    await openText(await file.text(), file.name.replace(/\.(ldr|mpd|dat)$/i, ''));
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const refused = refusedFormat(file.name, bytes);
+    if (refused) {
+      say(refused, 'error');
+      return;
+    }
+    await openText(decodeText(bytes), file.name.replace(/\.(ldr|mpd|dat)$/i, ''), { imported: true });
   }
 
   function download(text, fileName, type = 'text/plain') {
