@@ -125,5 +125,5 @@ export function initLayout(app, ui, { storage = localStorage, doc = document } =
   });
 
   show();
-  return { get layout() { return { ...layout }; }, setFull, get full() { return full(); } };
+  return { setFull };
 }
