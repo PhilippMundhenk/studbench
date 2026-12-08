@@ -7,6 +7,7 @@ import { COLOURS, colourName, partName } from './palette.js';
 import { parseOwnedParts } from './owned-parts.js';
 import { clearOwned, readOwned, writeOwned } from './model-store.js';
 import { idMap } from './exports.js';
+import { proposeSubstitutes } from './owned-limits.js';
 
 const pieces = (n) => (n === 1 ? '1 piece' : `${n} pieces`);
 
@@ -75,11 +76,15 @@ export function initUsedOwned(app, ui, storage = localStorage) {
   const model = app.editor.model;
   let state = null; // { name, owned, messages }
   let current = null;
+  let substitutes = { changes: [], unresolved: [] };
   let timer = 0;
   const say = (text, kind = 'info') => {
     ui.status.textContent = text;
     ui.status.dataset.state = kind;
   };
+  // the palette reads the owned counts from here (strict mode, #39)
+  app.owned = { get counts() { return state?.owned ?? null; } };
+  const changed = () => document.dispatchEvent(new CustomEvent('studbench-owned'));
   const label = (map, code) => (COLOURS.some((c) => c.code === code) ? colourName(code) : map.colorName(map.rebrickableColor(code)) ?? colourName(code));
 
   async function render() {
@@ -88,6 +93,7 @@ export function initUsedOwned(app, ui, storage = localStorage) {
     ui.forget.hidden = state === null;
     ui.exportMissing.disabled = true;
     ui.notes.hidden = !state || state.messages.length === 0;
+    ui.subs.hidden = true;
     if (!state) {
       ui.rows.replaceChildren();
       ui.total.textContent = '';
@@ -109,6 +115,14 @@ export function initUsedOwned(app, ui, storage = localStorage) {
     }));
     ui.total.textContent = totalText(current.total);
     ui.exportMissing.disabled = current.total.missing === 0;
+    substitutes = proposeSubstitutes(state.owned, model.inventory());
+    ui.subs.hidden = substitutes.changes.length === 0 && substitutes.unresolved.length === 0;
+    ui.subsApply.hidden = substitutes.changes.length === 0;
+    ui.subsList.replaceChildren(...substitutes.changes.map((c) => Object.assign(document.createElement('li'), {
+      textContent: `${c.count} × ${partName(c.file)} (${c.part}): ${label(map, c.to)} instead of ${label(map, c.from)}`,
+    })));
+    const rest = substitutes.unresolved.reduce((n, u) => n + u.count, 0);
+    ui.subsRest.textContent = rest ? `${pieces(rest)} ${rest === 1 ? 'has' : 'have'} no substitute and stay${rest === 1 ? 's' : ''} on the missing list.` : '';
     ui.notesList.replaceChildren(...state.messages.slice(0, 40).map((t) => Object.assign(document.createElement('li'), { textContent: t })));
   }
   const later = () => {
@@ -117,10 +131,22 @@ export function initUsedOwned(app, ui, storage = localStorage) {
   };
   model.subscribe(later);
 
+  // the parts get the nearest colour you own, one undo step each
+  ui.subsApply.addEventListener('click', async () => {
+    let n = 0;
+    for (const c of substitutes.changes) {
+      const ids = model.parts.filter((p) => p.part === c.file && p.colour === c.from).slice(-c.count);
+      for (const p of ids) { model.update(p.id, { colour: c.to }); n += 1; }
+    }
+    say(`${n === 1 ? '1 part has' : `${n} parts have`} the nearest colour you own now. Undo takes it back.`);
+    await render();
+  });
+
   async function load(name, text) {
     const rows = parseOwnedParts(text);
     const { owned, messages } = ownedFromRows(await idMap(), rows);
     state = { name, owned, messages };
+    changed();
     return rows.length;
   }
 
@@ -152,6 +178,7 @@ export function initUsedOwned(app, ui, storage = localStorage) {
   ui.forget.addEventListener('click', async () => {
     clearOwned(storage);
     state = null;
+    changed();
     await render();
     say('The owned parts are forgotten.');
     ui.import.focus();

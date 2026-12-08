@@ -76,7 +76,20 @@ export function createEditor(view, getLibrary, ui) {
       view.model.add(object);
     } else if (type === 'update') {
       const object = objects.get(part.id);
-      if (object) place(object, part);
+      if (object && (change.before.colour !== part.colour || change.before.part !== part.part)) {
+        // another colour (or part): draw it again, unless it changed again meanwhile
+        const fresh = await load(part.part, part.colour);
+        const now = model.get(part.id);
+        const old = objects.get(part.id);
+        if (!now || !old || now.colour !== part.colour || now.part !== part.part) return;
+        view.model.remove(old);
+        fresh.userData.partId = part.id;
+        place(fresh, now);
+        objects.set(part.id, fresh);
+        view.model.add(fresh);
+      } else if (object) {
+        place(object, part);
+      }
     } else {
       // remove one, or clear all
       for (const id of type === 'remove' ? [part.id] : [...objects.keys()]) {
@@ -195,6 +208,11 @@ export function createEditor(view, getLibrary, ui) {
   }
 
   function commitPlacing() {
+    const why = ui.allow?.(state.spec); // "only what we have" (#39)
+    if (why) {
+      say(why, 'error');
+      return;
+    }
     if (!state.result?.valid) {
       say(`This ${partName(state.spec.part)} cannot go here: ${state.result.reason}.`, 'error');
       return;

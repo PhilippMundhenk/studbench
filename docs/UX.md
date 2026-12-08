@@ -56,6 +56,10 @@ to do next.
   two fingers pinch to zoom and orbit; a placed part shows above the finger and is put down when the
   finger lifts; a second finger cancels a placing or dragging gesture (#15).
 
+- "Only what we have" (#39) limits the palette to owned parts and says per card how many are left
+  ("3 left", "none left in Red": text, not colour). A colour with none left is replaced by the nearest
+  colour you own, said in words; changing parts to substitutes is one undoable step per part.
+
 ## 5. Accessibility
 
 - axe clean in light and dark, desktop and phone (Playwright `axe()` helper).
