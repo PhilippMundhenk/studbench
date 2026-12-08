@@ -14,6 +14,7 @@ import { initStability } from './stability-panel.js';
 import { createPalette } from './palette-panel.js';
 import { createHistory, historyAction } from './history.js';
 import { createProfiles } from './profiles-panel.js';
+import { initGallery } from './gallery-panel.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -100,6 +101,16 @@ if (hasWebGL()) {
     reportList: $('file-report-list'),
     reportClose: $('file-report-close'),
     dropArea: $('workspace'),
+  }, app.profiles.storage);
+  initGallery(app, {
+    open: $('gallery-open'),
+    panel: $('gallery-panel'),
+    list: $('gallery-list'),
+    empty: $('gallery-empty'),
+    keep: $('gallery-keep'),
+    close: $('gallery-close'),
+    status: $('gallery-status'),
+    name: $('model-name'),
   }, app.profiles.storage);
   app.profiles.init(app, {
     select: $('profile-select'),

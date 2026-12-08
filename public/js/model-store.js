@@ -7,6 +7,8 @@ const CURRENT = 'studbench.current';
 const LIST = 'studbench.models';
 const AUTHOR = 'studbench.author';
 const OWNED = 'studbench.owned';
+const THUMBS = 'studbench.thumbs';
+export const MAX_THUMB = 40000; // characters of a thumbnail's data URL
 
 function readJson(storage, key, fallback) {
   try {
@@ -57,7 +59,67 @@ export function saveModel(storage, name, ldr) {
 export function deleteModel(storage, name) {
   const all = readJson(storage, LIST, {});
   delete all[name];
+  const thumbs = readJson(storage, THUMBS, {});
+  if (name in thumbs) {
+    delete thumbs[name];
+    write(storage, THUMBS, JSON.stringify(thumbs));
+  }
   return write(storage, LIST, JSON.stringify(all));
+}
+
+/** Thumbnails of the kept models (#43): { name: PNG data URL }. */
+export function readThumbs(storage) {
+  const all = readJson(storage, THUMBS, {});
+  return Object.fromEntries(Object.entries(all).filter(([, v]) => typeof v === 'string' && v.startsWith('data:image/png')));
+}
+
+/** Keeps the thumbnail of a model; too large ones are not kept. Returns an error text or ''. */
+export function saveThumb(storage, name, dataUrl) {
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png') || dataUrl.length > MAX_THUMB) return 'The thumbnail is not kept (it is too large).';
+  const all = readJson(storage, THUMBS, {});
+  all[name] = dataUrl;
+  return write(storage, THUMBS, JSON.stringify(all));
+}
+
+/** A name not in `names`: base, then "base 2", "base 3", ... */
+export function freeName(names, base) {
+  if (!names.includes(base)) return base;
+  let n = 2;
+  while (names.includes(`${base} ${n}`)) n += 1;
+  return `${base} ${n}`;
+}
+
+/** Renames a kept model (with its thumbnail). Returns an error text or ''. */
+export function renameModel(storage, from, to) {
+  const name = to.trim();
+  const all = readJson(storage, LIST, {});
+  if (typeof all[from] !== 'string') return `${from} is not kept in this browser.`;
+  if (name === '') return 'Type a name first.';
+  if (name === from) return '';
+  if (name in all) return `There is a model called ${name} already.`;
+  all[name] = all[from];
+  delete all[from];
+  const thumbs = readJson(storage, THUMBS, {});
+  if (from in thumbs) {
+    thumbs[name] = thumbs[from];
+    delete thumbs[from];
+    write(storage, THUMBS, JSON.stringify(thumbs));
+  }
+  return write(storage, LIST, JSON.stringify(all));
+}
+
+/** Copies a kept model (and its thumbnail) as "<name> copy"; returns { name, error }. */
+export function duplicateModel(storage, from) {
+  const all = readJson(storage, LIST, {});
+  if (typeof all[from] !== 'string') return { name: '', error: `${from} is not kept in this browser.` };
+  const name = freeName(Object.keys(all), `${from} copy`);
+  all[name] = all[from];
+  const thumbs = readJson(storage, THUMBS, {});
+  if (from in thumbs) {
+    thumbs[name] = thumbs[from];
+    write(storage, THUMBS, JSON.stringify(thumbs));
+  }
+  return { name, error: write(storage, LIST, JSON.stringify(all)) };
 }
 
 /** { name, text } of the Studstash parts export that was imported last, or null. */
