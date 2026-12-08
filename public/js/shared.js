@@ -22,7 +22,7 @@ const json = (storage, key, fallback) => {
 
 /** A file name stem for a model name: letters, digits, dot, dash, underscore; not one of `taken`. */
 export function stemFor(name, taken = []) {
-  const base = String(name).normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/^[^A-Za-z0-9]+|-+$/g, '').slice(0, 50) || 'model';
+  const base = String(name).normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\w.-]+/g, '-').replace(/^[^A-Za-z0-9]+|-+$/g, '').slice(0, 50) || 'model';
   const used = new Set(taken.map((s) => s.toLowerCase()));
   let stem = base;
   for (let n = 2; used.has(stem.toLowerCase()); n += 1) stem = `${base}-${n}`;
@@ -223,28 +223,33 @@ export function createShared({ fetchFn = globalThis.fetch.bind(globalThis), raw,
     return copy;
   }
 
-  /** Sends everything waiting; models that cannot be sent now stay queued. Resolves to true when none is left. */
-  function flush() {
-    flushing ??= (async () => {
-      try {
-        for (let round = 0; round < 3 && Object.values(outbox()).some((ops) => Object.keys(ops).length); round += 1) {
-          for (const [profile, ops] of Object.entries(outbox())) {
-            for (const [name, op] of Object.entries(ops)) {
-              if (await pushOne(profile, name, op)) unqueue(profile, name);
-              else { setState('offline'); return false; }
-            }
+  async function sendAll() {
+    try {
+      for (let round = 0; round < 3 && Object.values(outbox()).some((ops) => Object.keys(ops).length); round += 1) {
+        for (const [profile, ops] of Object.entries(outbox())) {
+          for (const [name, op] of Object.entries(ops)) {
+            if (await pushOne(profile, name, op)) unqueue(profile, name);
+            else { setState('offline'); return false; }
           }
         }
-        if (state === 'offline') setState('on');
-        return true;
-      } catch {
-        setState('offline');
-        return false;
-      } finally {
-        flushing = null;
       }
-    })();
-    return flushing;
+      if (state === 'offline') setState('on');
+      return true;
+    } catch {
+      setState('offline');
+      return false;
+    }
+  }
+
+  /** Sends everything waiting (one run at a time); models that cannot be sent now stay queued. Resolves to true when none is left. */
+  async function flush() {
+    while (flushing) await flushing;
+    flushing = sendAll();
+    try {
+      return await flushing;
+    } finally {
+      flushing = null;
+    }
   }
 
   /**

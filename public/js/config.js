@@ -7,8 +7,8 @@ export const DEFAULTS = Object.freeze({
   // address of a Studstash installation; shown as a link in the bar when set
   studstashUrl: '',
   // keep models and profiles in the container's data folder, shared by every device (ADR 0004);
-  // the container's config.json turns it on, a plain static host has no such folder
-  sharedModels: false,
+  // a plain static host has no such folder: the page notices and keeps everything in the browser
+  sharedModels: true,
 });
 
 /**
