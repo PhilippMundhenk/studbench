@@ -73,10 +73,11 @@ test('size, colour and no baseplate change the view and the rules; parts off the
 });
 
 test('a real LDraw baseplate is placed as a part, or refused in words when the library lacks it', async ({ page }) => {
-  // a tiny stand-in for 3811 (a flat 32 x 32 plate); 3857 is not in the fixture library
+  await start(page);
+  // a tiny stand-in for 3811 (a flat 32 x 32 plate), routed after the library (the last route wins);
+  // 3857 is not in the fixture library
   await page.route('**/ldraw/parts/3811.dat', (route) => route.fulfill({ status: 200, contentType: 'text/plain',
     body: '0 Baseplate 32 x 32\n0 Name: 3811.dat\n4 16 -320 0 -320 320 0 -320 320 0 320 -320 0 320\n4 16 -320 4 -320 -320 4 320 320 4 320 320 4 -320\n' }));
-  await start(page);
   await page.getByRole('button', { name: 'Baseplate…' }).click();
   await page.getByRole('button', { name: /Place Baseplate 16 x 32/ }).click();
   await expect(page.locator('#baseplate-status')).toHaveText('Baseplate 16 x 32 is not in your parts library.');
@@ -103,7 +104,8 @@ test('in kids mode only the sizes, the starter colours and No baseplate are offe
   await expect(page.locator('html')).toHaveAttribute('data-kids', 'true');
   await page.locator('summary[aria-label="Menu"]').click();
   await page.getByRole('button', { name: 'Baseplate…' }).click();
-  await expect(page.locator('#baseplate-colours .swatch:not([hidden])')).toHaveCount(6);
+  // the six starter colours, and the plate's own colour (Light Bluish Grey) so it stays chosen
+  await expect(page.locator('#baseplate-colours .swatch:not([hidden])')).toHaveCount(7);
 });
 
 test.describe('on a phone, by touch', () => {
