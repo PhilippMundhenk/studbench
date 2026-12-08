@@ -49,6 +49,8 @@ docker exec "$name" test -d /data/ldraw || fail "first start did not create /dat
 [ "$(docker exec "$name" id -u)" = 1000 ] || fail "not running as uid 1000"
 docker exec "$name" grep -q "MIT License" /usr/share/doc/studbench/LICENSE || fail "licence missing"
 docker logs "$name" 2>&1 | grep -q "Studbench .* on port 8080" || fail "start message"
+if docker logs "$name" 2>&1 | grep -i "warning"; then fail "lighttpd or the entrypoint logged a warning at start"; fi
+[ "$(curl -s -o /dev/null -w "%{http_code}" "$url/ldraw/")" != 200 ] || fail "a directory listing is served"
 wait_healthy "$name" || fail "healthcheck"
 
 # the shared model folder (ADR 0004): config, files in /data/models, locks, limits, validation
