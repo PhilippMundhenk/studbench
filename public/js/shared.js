@@ -5,6 +5,7 @@
 // server's state at the start, and keeps a lock on the model being edited so two devices do not
 // overwrite each other. Nothing here depends on the DOM, so it is tested in node.
 import { MAIN, MAX_NAME, profileKey } from './profiles.js';
+import { t as tr } from './i18n.js';
 
 const OUTBOX = 'studbench.shared.outbox'; // { profile: { name: 'put' | 'delete' } }, not yet on the server
 const SEEN = 'studbench.shared.seen'; // { profile: { name: { stem, rev } } }, what the server had last time
@@ -86,8 +87,8 @@ export function createShared({ pinHeader = () => '', fetchFn = globalThis.fetch.
 
   const setState = (next) => {
     state = next;
-    onStatus(next === 'on' ? 'Models are kept in the shared folder on this server, so every device sees them.'
-      : next === 'offline' ? 'The shared folder cannot be reached. Models stay in this browser and are sent when it is back.'
+    onStatus(next === 'on' ? tr('shared.on')
+      : next === 'offline' ? tr('shared.offline')
         : '');
   };
 
@@ -159,8 +160,8 @@ export function createShared({ pinHeader = () => '', fetchFn = globalThis.fetch.
   async function pushProfiles(list) {
     try {
       const res = await call('profiles', { body: { profiles: list.map(({ id, name, kids }) => ({ id, name, kids })) } });
-      if (res.status === 403 && res.data?.error === 'pin') onNotice("The change to the profiles was not saved in the shared folder: it needs the grown-ups' PIN.");
-      else if (!res.ok) onNotice('The profiles could not be saved in the shared folder.');
+      if (res.status === 403 && res.data?.error === 'pin') onNotice(tr('shared.profiles_pin'));
+      else if (!res.ok) onNotice(tr('shared.profiles_failed'));
     } catch {
       setState('offline');
     }
@@ -179,7 +180,7 @@ export function createShared({ pinHeader = () => '', fetchFn = globalThis.fetch.
     if (op === 'delete') {
       if (!seen) return true;
       const res = await call('delete', { profile, stem: seen.stem, body: { owner } });
-      if (res.status === 409) onNotice(`${name} was not removed from the shared folder: it is being edited on another device.`);
+      if (res.status === 409) onNotice(tr('shared.not_removed', { name }));
       else if (!res.ok) return false;
       if (res.ok) setSeen(profile, name, null);
       return true;
@@ -203,7 +204,7 @@ export function createShared({ pinHeader = () => '', fetchFn = globalThis.fetch.
         put(profileKey(MODELS, profile), m);
         if (thumb) put(profileKey(THUMBS, profile), { ...thumbs(profile), [copy]: thumb });
         queue(profile, copy, 'put');
-        onNotice(`${name} is being edited on another device, so your version was kept as ${copy}.`);
+        onNotice(tr('shared.kept_as', { name, copy }));
         return true;
       }
       if (res.status === 409 && res.data?.error === 'taken') {
@@ -211,7 +212,7 @@ export function createShared({ pinHeader = () => '', fetchFn = globalThis.fetch.
         continue;
       }
       if (res.status >= 500 || res.status === 0) return false;
-      onNotice(res.data?.message ?? 'The shared folder did not accept the model.');
+      onNotice(res.data?.message ?? tr('shared.not_accepted'));
       return true; // refused for good: do not send it again
     }
     return false;

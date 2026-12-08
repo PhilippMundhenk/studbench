@@ -176,6 +176,13 @@ Set `studstashUrl` (for example `http://192.168.1.20:8080/`) and Studbench talks
   host add it to `connect-src` in `index.html` yourself. With `studstashUrl` empty (or in the service mode) none of this is
   shown and no request is made.
 
+### Languages
+
+Studbench speaks English, German (Deutsch), Spanish (Español), French (Français), Hindi (हिन्दी) and
+Chinese (中文), like Studstash. It follows the browser's language; *Language* in the menu sets
+another one for the current profile, so a child can build in their own language. Part and colour
+names are still English for now.
+
 ## Settings
 
 Every setting has a default; set them in `data/config.json` or as environment variables (these win).

@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
 import { frameBox } from './framing.js';
+import { t } from './i18n.js';
 import { createEnvironment } from './lighting.js';
 import { recordTurn } from './turntable.js';
 import { BASEPLATE_STUDS, PLATE, STUD_HEIGHT, STUD_RADIUS, studCentres, studsToLdu, ldrawToThree } from './coords.js';
@@ -204,7 +205,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
       renderer.setSize(width, height, false);
       if (transparent) scene.background = null;
       render();
-      const blob = await new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error('The browser could not make the picture. Try the 1x size.'))), 'image/png'));
+      const blob = await new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error(t('scene.picture_failed')))), 'image/png'));
       return { blob, width: canvas.width, height: canvas.height, scale: ratio };
     } finally {
       show();

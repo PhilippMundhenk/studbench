@@ -2,6 +2,7 @@
 // duplicate and delete (with a question). Thumbnails are small PNGs of the view when the model was
 // kept, stored next to the models (model-store.js), so they follow the profile.
 import { deleteModel, duplicateModel, listModels, loadModel, readThumbs, renameModel, saveThumb } from './model-store.js';
+import { t } from './i18n.js';
 
 const THUMB_W = 160;
 const THUMB_H = 120;
@@ -25,7 +26,7 @@ export function initGallery(app, ui, storage) {
       bitmap.close();
       return saveThumb(storage, name, canvas.toDataURL('image/png'));
     } catch {
-      return 'No thumbnail could be made.';
+      return t('gallery_panel.no_thumbnail');
     }
   }
 
@@ -38,9 +39,10 @@ export function initGallery(app, ui, storage) {
     b.dataset.kid = ICONS[label];
     b.innerHTML = '<span class="icon" aria-hidden="true"></span><span class="label"></span>';
     b.querySelector('.icon').dataset.icon = ICONS[label];
-    b.querySelector('.label').textContent = label;
-    b.title = `${label} ${name}`;
-    b.setAttribute('aria-label', `${label} ${name}`);
+    const text = t(`gallery_panel.${label.toLowerCase()}`);
+    b.querySelector('.label').textContent = text;
+    b.title = t('gallery_panel.action_name', { action: text, name });
+    b.setAttribute('aria-label', t('gallery_panel.action_name', { action: text, name }));
     b.addEventListener('click', action);
     return b;
   }
@@ -48,9 +50,9 @@ export function initGallery(app, ui, storage) {
   async function open(name) {
     const ldr = loadModel(storage, name);
     if (!ldr) return;
-    if (app.editor.model.size > 0 && !(await app.ask({ title: `Open ${name}?`, text: 'The model you are building is replaced. Keep it first if you want it back.', ok: 'Open', icon: 'folder-open', picture: thumbOf(name) }))) return;
+    if (app.editor.model.size > 0 && !(await app.ask({ title: t('gallery_panel.open_title', { name }), text: t('gallery_panel.open_text'), ok: t('gallery_panel.open_ok'), cancel: t('ask.cancel'), icon: 'folder-open', picture: thumbOf(name) }))) return;
     if (await app.files.openKept(name)) {
-      say(`Opened ${name}.`);
+      say(t('gallery_panel.opened', { name }));
       ui.panel.hidden = true;
       ui.open.focus();
     }
@@ -59,24 +61,24 @@ export function initGallery(app, ui, storage) {
   const thumbOf = (name) => readThumbs(storage)[name] ?? '';
 
   async function rename(name) {
-    const to = await app.ask({ title: `Rename ${name}`, label: `New name for ${name}`, value: name, ok: 'Rename', icon: 'pencil', picture: thumbOf(name) });
+    const to = await app.ask({ title: t('gallery_panel.rename_title', { name }), label: t('gallery_panel.rename_prompt', { name }), value: name, ok: t('gallery_panel.rename_ok'), cancel: t('ask.cancel'), icon: 'pencil', picture: thumbOf(name) });
     if (to === null) return;
     const err = renameModel(storage, name, to);
     if (!err && ui.name.value.trim() === name) ui.name.value = to.trim();
-    say(err || (to.trim() === name ? 'The name is the same.' : `Renamed ${name} to ${to.trim()}.`), err ? 'error' : 'info');
+    say(err || (to.trim() === name ? t('gallery_panel.same_name') : t('gallery_panel.renamed', { name, to: to.trim() })), err ? 'error' : 'info');
     refresh();
   }
 
   function duplicate(name) {
     const { name: copy, error } = duplicateModel(storage, name);
-    say(error || `Made a copy: ${copy}.`, error ? 'error' : 'info');
+    say(error || t('gallery_panel.copy_made', { name: copy }), error ? 'error' : 'info');
     refresh();
   }
 
   async function remove(name) {
-    if (!(await app.ask({ title: `Delete ${name} from this browser?`, text: 'A file you saved from it stays.', ok: 'Delete', icon: 'trash-2', picture: thumbOf(name), danger: true }))) return;
+    if (!(await app.ask({ title: t('gallery_panel.delete_title', { name }), text: t('files.file_stays'), ok: t('gallery_panel.delete_ok'), cancel: t('ask.cancel'), icon: 'trash-2', picture: thumbOf(name), danger: true }))) return;
     deleteModel(storage, name);
-    say(`Deleted ${name}.`);
+    say(t('gallery_panel.deleted', { name }));
     refresh();
   }
 
@@ -87,10 +89,10 @@ export function initGallery(app, ui, storage) {
     if (thumbs[name]) {
       const img = document.createElement('img');
       img.src = thumbs[name];
-      img.alt = `Picture of ${name}`;
+      img.alt = t('gallery_panel.picture_of', { name });
       picture.append(img);
     } else {
-      picture.textContent = 'No picture yet';
+      picture.textContent = t('gallery_panel.no_picture');
     }
     const title = document.createElement('span');
     title.className = 'gallery-name';
@@ -122,9 +124,9 @@ export function initGallery(app, ui, storage) {
     ui.keep.focus();
   });
   ui.refresh.addEventListener('click', async () => {
-    say('Looking in the shared folder...');
+    say(t('gallery_panel.looking'));
     const ok = await app.shared.syncProfile(app.profiles.active.id);
-    say(ok ? 'Up to date with the shared folder.' : 'The shared folder cannot be reached right now.', ok ? 'info' : 'error');
+    say(ok ? t('gallery_panel.up_to_date') : t('gallery_panel.unreachable'), ok ? 'info' : 'error');
     refresh();
   });
   ui.close.addEventListener('click', () => {

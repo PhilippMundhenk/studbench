@@ -8,8 +8,9 @@ import { parseOwnedParts } from './owned-parts.js';
 import { clearOwned, readOwned, writeOwned } from './model-store.js';
 import { idMap } from './exports.js';
 import { proposeSubstitutes } from './owned-limits.js';
+import { t } from './i18n.js';
 
-const pieces = (n) => (n === 1 ? '1 piece' : `${n} pieces`);
+const pieces = (n) => (n === 1 ? t('used_owned.piece_one') : t('used_owned.piece_other', { count: n }));
 
 /**
  * The owned counts of an export, per LDraw part number and colour code (key `3001|4`).
@@ -24,7 +25,9 @@ export function ownedFromRows(map, rows) {
     if (!/^\d+$/.test(color)) {
       const id = color === '' ? null : map.colorIdByName(color);
       if (id === null) {
-        messages.push(`Part ${r.part}: ${pieces(r.quantity)} in ${color === '' ? 'no known colour' : `the colour "${color}"`}, which cannot be matched to an LDraw colour.`);
+        messages.push(color === ''
+          ? t('used_owned.no_known_colour', { part: r.part, pieces: pieces(r.quantity) })
+          : t('used_owned.unknown_colour', { part: r.part, pieces: pieces(r.quantity), colour: color }));
         continue;
       }
       color = String(id);
@@ -67,9 +70,9 @@ export function missingCsv(map, rows, modelName) {
 
 /** The sentence under the table. */
 export function totalText(total) {
-  if (total.used === 0) return 'The model has no parts yet.';
-  if (total.missing === 0) return `You own every part: ${pieces(total.used)} used, none missing.`;
-  return `Total: ${pieces(total.used)} used, ${total.owned} owned, ${total.missing} missing.`;
+  if (total.used === 0) return t('used_owned.no_parts');
+  if (total.missing === 0) return t('used_owned.own_all', { used: pieces(total.used) });
+  return t('used_owned.total', { used: pieces(total.used), owned: total.owned, missing: total.missing });
 }
 
 export function initUsedOwned(app, ui, storage = localStorage) {
@@ -119,11 +122,11 @@ export function initUsedOwned(app, ui, storage = localStorage) {
     ui.subs.hidden = substitutes.changes.length === 0 && substitutes.unresolved.length === 0;
     ui.subsApply.hidden = substitutes.changes.length === 0;
     ui.subsList.replaceChildren(...substitutes.changes.map((c) => Object.assign(document.createElement('li'), {
-      textContent: `${c.count} × ${partName(c.file)} (${c.part}): ${label(map, c.to)} instead of ${label(map, c.from)}`,
+      textContent: t('used_owned.substitute', { count: c.count, part: partName(c.file), number: c.part, to: label(map, c.to), from: label(map, c.from) }),
     })));
     const rest = substitutes.unresolved.reduce((n, u) => n + u.count, 0);
-    ui.subsRest.textContent = rest ? `${pieces(rest)} ${rest === 1 ? 'has' : 'have'} no substitute and stay${rest === 1 ? 's' : ''} on the missing list.` : '';
-    ui.notesList.replaceChildren(...state.messages.slice(0, 40).map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+    ui.subsRest.textContent = rest ? t(rest === 1 ? 'used_owned.rest_one' : 'used_owned.rest_other', { pieces: pieces(rest) }) : '';
+    ui.notesList.replaceChildren(...state.messages.slice(0, 40).map((note) => Object.assign(document.createElement('li'), { textContent: note })));
   }
   const later = () => {
     clearTimeout(timer);
@@ -138,7 +141,7 @@ export function initUsedOwned(app, ui, storage = localStorage) {
       const ids = model.parts.filter((p) => p.part === c.file && p.colour === c.from).slice(-c.count);
       for (const p of ids) { model.update(p.id, { colour: c.to }); n += 1; }
     }
-    say(`${n === 1 ? '1 part has' : `${n} parts have`} the nearest colour you own now. Undo takes it back.`);
+    say(n === 1 ? t('used_owned.applied_one') : t('used_owned.applied_other', { count: n }));
     await render();
   });
 
@@ -175,9 +178,9 @@ export function initUsedOwned(app, ui, storage = localStorage) {
     if (!file) return;
     try {
       const { lines, error, unmatched } = await set(file.name, await file.text());
-      say(error || `Read ${lines} lines from ${file.name}${unmatched ? `; ${unmatched} could not be matched` : ''}.`, error ? 'error' : 'info');
+      say(error || (unmatched ? t('used_owned.read_lines_unmatched', { lines, file: file.name, unmatched }) : t('used_owned.read_lines', { lines, file: file.name })), error ? 'error' : 'info');
     } catch (err) {
-      say(`${file.name}: ${err.message}`, 'error');
+      say(t('used_owned.file_error', { file: file.name, error: err.message }), 'error');
     }
   });
   ui.forget.addEventListener('click', async () => {
@@ -185,14 +188,14 @@ export function initUsedOwned(app, ui, storage = localStorage) {
     state = null;
     changed();
     await render();
-    say('The owned parts are forgotten.');
+    say(t('used_owned.forgotten'));
     ui.import.focus();
   });
   ui.exportMissing.addEventListener('click', async () => {
     try {
       const result = missingCsv(await idMap(), current.rows, ui.name.value);
       app.files.download(result.csv, result.fileName, 'text/csv');
-      say(`Saved ${result.fileName}.${result.messages.length ? ` ${result.messages.join(' ')}` : ''}`, result.messages.length ? 'error' : 'info');
+      say(result.messages.length ? t('used_owned.saved_notes', { file: result.fileName, notes: result.messages.join(' ') }) : t('used_owned.saved', { file: result.fileName }), result.messages.length ? 'error' : 'info');
     } catch (err) {
       say(err.message, 'error');
     }

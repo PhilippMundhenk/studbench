@@ -24,6 +24,8 @@ const SHOTS = [
   { name: 'desktop-dark', width: 1280, height: 800, colorScheme: 'dark' },
   { name: 'phone-light', width: 390, height: 844, colorScheme: 'light', mobile: true },
   { name: 'phone-dark', width: 390, height: 844, colorScheme: 'dark', mobile: true },
+  { name: 'desktop-light-de', width: 1280, height: 800, colorScheme: 'light', locale: 'de-DE' },
+  { name: 'phone-light-de', width: 390, height: 844, colorScheme: 'light', mobile: true, locale: 'de-DE' },
   { name: 'tablet-light', width: 820, height: 1180, colorScheme: 'light', touch: true },
   { name: 'tablet-dark', width: 820, height: 1180, colorScheme: 'dark', touch: true },
 ];
@@ -41,6 +43,7 @@ try {
       isMobile: !!shot.mobile,
       hasTouch: !!(shot.mobile || shot.touch),
       colorScheme: shot.colorScheme,
+      locale: shot.locale ?? 'en-US', // the interface follows the browser's language (#99)
       serviceWorkers: 'block', // the demo library is served through page.route()
     });
     const page = await context.newPage();
@@ -70,6 +73,10 @@ try {
     await page.screenshot({ path: resolve(out, `build-${shot.name}.png`), fullPage: !!shot.mobile }); // the phone page scrolls
     console.log(`build-${shot.name}.png`);
 
+    if (shot.locale) { // the build view in another language is enough (#99)
+      await context.close();
+      continue;
+    }
     // the compact bar (#92, #100): the File menu open, then full-screen building
     await page.click('#file-menu-button');
     await page.waitForTimeout(300); // the menu's icons load when it opens

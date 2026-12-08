@@ -1,0 +1,18 @@
+{
+  "page.parts": "पार्ट्स",
+  "page.hide_the_parts": "पार्ट्स छिपाएँ",
+  "page.hide_the_parts_for_a": "बनाने की जगह बड़ी करने के लिए पार्ट्स छिपाएँ। व्यू पर पार्ट्स का बटन उन्हें वापस लाता है",
+  "page.name_or_number_e_g": "नाम या नंबर, जैसे ईंट 2x4",
+  "page.no_part_matches_try_fewer": "कोई पार्ट नहीं मिला। कम शब्द या दूसरी श्रेणी आज़माएँ।",
+  "page.no_parts_library_yet": "अभी पार्ट्स लाइब्रेरी नहीं है",
+  "page.download_to_the_server": "सर्वर पर डाउनलोड करें",
+  "page.open_complete_zip": "complete.zip खोलें…",
+  "page.close": "बंद करें",
+  "page.search": "खोजें",
+  "page.category": "श्रेणी",
+  "page.colour": "रंग",
+  "page.only_what_we_have": "सिर्फ़ जो हमारे पास है",
+  "page.studbench_draws_every_part_from_html": "Studbench हर पार्ट <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw पार्ट्स लाइब्रेरी</a> (CC BY 4.0, लगभग 140 MB) से बनाता है। इसे एक बार लाएँ, दो में से किसी एक तरीके से:",
+  "page.the_download_puts_the_library_html": "डाउनलोड लाइब्रेरी को Studbench कंटेनर के डेटा फ़ोल्डर में रखता है, हर ब्राउज़र के लिए। सर्वर पर इंटरनेट न हो तो <a href=\"https://library.ldraw.org/library/updates/complete.zip\">complete.zip</a> खुद डाउनलोड करें और उसे यहाँ खोलें। वह सिर्फ़ इसी ब्राउज़र में रहती है।",
+  "page.service_library_note_html": "यह Studbench सर्वर पर आपके लिए कुछ नहीं रखता और लाइब्रेरी खुद डाउनलोड नहीं करता। अगर संचालक ने उसे वहाँ नहीं रखा है, तो <a href=\"https://library.ldraw.org/library/updates/complete.zip\">complete.zip</a> डाउनलोड करें और यहाँ खोलें; यह केवल इसी ब्राउज़र में रहती है।"
+}

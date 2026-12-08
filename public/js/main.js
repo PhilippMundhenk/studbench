@@ -29,6 +29,7 @@ import { initMenus } from './menus.js';
 import { initLayout } from './layout.js';
 import { createAsk } from './ask.js';
 import { applyMode } from './mode.js';
+import { pickLanguage, readLanguage, setLanguage, t, translatePage, writeLanguage } from './i18n.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -52,6 +53,26 @@ function applyTheme(choice) {
 }
 
 applyTheme(readTheme(localStorage));
+
+// the interface language (#99): the profile's choice, else the browser's; set before anything shows
+// a text. A new choice reloads the page, so every text, also the ones the modules made, follows it.
+const languageSelect = document.getElementById('language');
+const profileId = () => app.profiles?.active?.id ?? readProfiles(localStorage).active;
+const languageChoice = () => readLanguage(localStorage, profileId());
+app.language = await setLanguage(pickLanguage(languageChoice(), navigator.languages ?? [navigator.language]));
+translatePage();
+languageSelect.value = languageChoice();
+languageSelect.addEventListener('change', () => {
+  app.files?.saveCurrent();
+  writeLanguage(localStorage, profileId(), languageSelect.value);
+  location.reload();
+});
+// another profile with another language
+document.addEventListener('studbench-kids', () => {
+  const next = pickLanguage(languageChoice(), navigator.languages ?? [navigator.language]);
+  languageSelect.value = languageChoice();
+  if (app.ready && next !== app.language) location.reload();
+});
 themeSelect.addEventListener('change', () => {
   storeTheme(localStorage, themeSelect.value);
   applyTheme(themeSelect.value);
@@ -312,7 +333,7 @@ if (hasWebGL()) {
   const runHistory = (action) => {
     if (app.editor.state.mode === 'dragging') return;
     const text = app.history[action]();
-    $('edit-status').textContent = text ? `${action === 'undo' ? 'Undid' : 'Redid'} ${text}.` : `Nothing to ${action}.`;
+    $('edit-status').textContent = text ? t(`main.${action}_done`, { what: text }) : t(`main.${action}_nothing`);
   };
   const syncHistory = () => {
     $('undo').disabled = !app.history.canUndo;

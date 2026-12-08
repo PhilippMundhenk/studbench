@@ -15,122 +15,132 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#scene">Skip to the 3D view</a>
+  <a class="skip-link" href="#scene" data-i18n="page.skip_to_the_3d_view">Skip to the 3D view</a>
   <div id="update-banner" class="banner" role="status" hidden>
-    <span>A new version of Studbench is ready.</span>
-    <button id="update-reload" class="button" type="button">Reload</button>
+    <span data-i18n="page.a_new_version_of_studbench">A new version of Studbench is ready.</span>
+    <button id="update-reload" class="button" type="button" data-i18n="page.reload">Reload</button>
   </div>
-  <p id="offline-note" class="banner" role="status" hidden>You are offline. Models and the parts you used before still work.</p>
+  <p id="offline-note" class="banner" role="status" hidden data-i18n="page.you_are_offline_models_and">You are offline. Models and the parts you used before still work.</p>
   <header class="bar">
     <h1 class="brand"><img src="icons/icon.svg" alt="" width="32" height="32">Studbench</h1>
-    <nav class="bar-nav" aria-label="Links">
-      <a id="studstash-link" href="#" hidden>Studstash</a>
+    <nav class="bar-nav" aria-label="Links" data-i18n-attr="aria-label:page.links">
+      <a id="studstash-link" href="#" hidden data-i18n="page.studstash">Studstash</a>
     </nav>
     <button id="profile-badge" class="profile-badge" type="button" aria-controls="profiles-panel"><span class="avatar"><span class="icon" data-icon="users" aria-hidden="true"></span></span><span class="profile-name"></span></button>
-    <button id="about-open" class="bar-button" type="button" aria-controls="about-panel" aria-label="About" title="About Studbench: the disclaimer and the parts licence" hidden><span class="icon" data-icon="info" aria-hidden="true"></span></button>
+    <button id="about-open" class="bar-button" type="button" aria-controls="about-panel" aria-label="About" title="About Studbench: the disclaimer and the parts licence" hidden data-i18n-attr="aria-label:page.about title:page.about_studbench_the_disclaimer_and"><span class="icon" data-icon="info" aria-hidden="true"></span></button>
     <details class="menu">
-      <summary aria-label="Menu" title="Menu"><span class="icon" data-icon="menu" aria-hidden="true"></span></summary>
-      <div class="menu-panel" role="group" aria-label="Menu">
-        <button id="menu-close" class="button tool menu-close" type="button" aria-label="Hide the menu" title="Hide the menu"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
-        <button id="menu-about" class="button" type="button" aria-controls="about-panel"><span class="icon" data-icon="info" aria-hidden="true"></span> About Studbench</button>
-        <label for="theme">Theme</label>
+      <summary aria-label="Menu" title="Menu" data-i18n-attr="aria-label:page.menu title:page.menu"><span class="icon" data-icon="menu" aria-hidden="true"></span></summary>
+      <div class="menu-panel" role="group" aria-label="Menu" data-i18n-attr="aria-label:page.menu">
+        <button id="menu-close" class="button tool menu-close" type="button" aria-label="Hide the menu" title="Hide the menu" data-i18n-attr="aria-label:page.hide_the_menu title:page.hide_the_menu"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
+        <button id="menu-about" class="button" type="button" aria-controls="about-panel"><span class="icon" data-icon="info" aria-hidden="true"></span> <span data-i18n="page.about_studbench2">About Studbench</span></button>
+        <label for="theme" data-i18n="page.theme">Theme</label>
         <select id="theme">
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
+          <option value="system" data-i18n="page.system">System</option>
+          <option value="light" data-i18n="page.light">Light</option>
+          <option value="dark" data-i18n="page.dark">Dark</option>
         </select>
-        <label class="check"><input id="nicer-look" type="checkbox" checked> Soft shadows and light</label>
-        <p class="menu-text muted">Looks nicer; switch it off if the view feels slow. Very large models lose the shadows by themselves.</p>
-        <p class="menu-label">Profile</p>
-        <select id="profile-select" aria-label="Profile"></select>
-        <label class="check"><input id="kids-mode" type="checkbox"> Kids mode</label>
+        <label for="language" data-i18n="page.language">Language</label>
+        <select id="language">
+          <option value="" data-i18n="page.browser_language">Browser language</option>
+          <option value="en" lang="en">English</option>
+          <option value="de" lang="de">Deutsch</option>
+          <option value="es" lang="es">Español</option>
+          <option value="fr" lang="fr">Français</option>
+          <option value="hi" lang="hi">हिन्दी</option>
+          <option value="zh" lang="zh">中文</option>
+        </select>
+        <label class="check"><input id="nicer-look" type="checkbox" checked> <span data-i18n="page.soft_shadows_and_light">Soft shadows and light</span></label>
+        <p class="menu-text muted" data-i18n="page.looks_nicer_switch_it_off">Looks nicer; switch it off if the view feels slow. Very large models lose the shadows by themselves.</p>
+        <p class="menu-label" data-i18n="page.profile">Profile</p>
+        <select id="profile-select" aria-label="Profile" data-i18n-attr="aria-label:page.profile"></select>
+        <label class="check"><input id="kids-mode" type="checkbox"> <span data-i18n="page.kids_mode">Kids mode</span></label>
         <div class="menu-row">
-          <input id="profile-name" type="text" maxlength="30" aria-label="Name of a new profile" placeholder="Name of a child" autocomplete="off">
-          <button id="profile-add" class="button" type="button">Add profile</button>
-          <button id="profile-remove" class="button" type="button">Remove profile</button>
+          <input id="profile-name" type="text" maxlength="30" aria-label="Name of a new profile" placeholder="Name of a child" autocomplete="off" data-i18n-attr="aria-label:page.name_of_a_new_profile placeholder:page.name_of_a_child">
+          <button id="profile-add" class="button" type="button" data-i18n="page.add_profile">Add profile</button>
+          <button id="profile-remove" class="button" type="button" data-i18n="page.remove_profile">Remove profile</button>
         </div>
         <p id="profile-status" class="menu-text muted" role="status" aria-live="polite"></p>
         <div class="adult-only menu-block">
-        <label for="author-name">Author in saved files</label>
+        <label for="author-name" data-i18n="page.author_in_saved_files">Author in saved files</label>
         <input id="author-name" type="text" maxlength="80" autocomplete="name">
-        <p class="menu-label">Models in this browser</p>
-        <select id="model-list" aria-label="Models in this browser"></select>
-        <p id="model-list-hint" class="menu-text muted">None yet. Keep the current model here, or save it as a file.</p>
+        <p class="menu-label" data-i18n="page.models_in_this_browser">Models in this browser</p>
+        <select id="model-list" aria-label="Models in this browser" data-i18n-attr="aria-label:page.models_in_this_browser"></select>
+        <p id="model-list-hint" class="menu-text muted" data-i18n="page.none_yet_keep_the_current">None yet. Keep the current model here, or save it as a file.</p>
         <p id="shared-status" class="menu-text muted" role="status" aria-live="polite" hidden></p>
         <div class="menu-row">
-          <button id="model-keep" class="button" type="button">Keep current</button>
-          <button id="model-open" class="button" type="button">Open</button>
-          <button id="model-remove" class="button" type="button">Remove</button>
+          <button id="model-keep" class="button" type="button" data-i18n="page.keep_current">Keep current</button>
+          <button id="model-open" class="button" type="button" data-i18n="page.open2">Open</button>
+          <button id="model-remove" class="button" type="button" data-i18n="page.remove">Remove</button>
         </div>
-        <p class="menu-label">Parts library</p>
-        <p class="menu-text"><span id="library-state">not yet</span></p>
-        <button id="library-change" class="button" type="button">Get the parts library…</button>
+        <p class="menu-label" data-i18n="page.parts_library">Parts library</p>
+        <p class="menu-text"><span id="library-state" data-i18n="page.not_yet">not yet</span></p>
+        <button id="library-change" class="button" type="button" data-i18n="page.get_the_parts_library">Get the parts library…</button>
         </div>
       </div>
     </details>
   </header>
   <div id="toolbars" class="toolbars">
-  <section class="toolbar" aria-label="File" id="file-bar">
-    <label class="field model-name"><span class="field-label">Model name</span>
-      <input id="model-name" type="text" maxlength="80" autocomplete="off" placeholder="Untitled model">
+  <section class="toolbar" aria-label="File" id="file-bar" data-i18n-attr="aria-label:page.file">
+    <label class="field model-name"><span class="field-label" data-i18n="page.model_name">Model name</span>
+      <input id="model-name" type="text" maxlength="80" autocomplete="off" placeholder="Untitled model" data-i18n-attr="placeholder:page.untitled_model">
     </label>
       <div class="tool-menu" id="file-menu">
-        <button id="file-menu-button" class="button tool-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-list" title="File menu"><span class="icon" data-icon="folder" aria-hidden="true"></span><span>File</span><span class="icon caret" data-icon="chevron-down" aria-hidden="true"></span></button>
-        <div id="file-menu-list" class="tool-menu-list" role="group" aria-label="File">
-          <button id="file-new" class="button tool" type="button" data-kid="file-plus" aria-label="New" title="Start a new, empty model"><span class="icon" data-icon="file-plus" aria-hidden="true"></span><span class="label">New</span></button>
-          <button id="file-open" class="button tool adult-only" type="button" data-kid="folder-open" aria-label="Open…" title="Open an .ldr or .mpd file (or drop it on the view)"><span class="icon" data-icon="folder-open" aria-hidden="true"></span><span class="label">Open…</span></button>
+        <button id="file-menu-button" class="button tool-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-list" title="File menu" data-i18n-attr="title:page.file_menu"><span class="icon" data-icon="folder" aria-hidden="true"></span><span data-i18n="page.file">File</span><span class="icon caret" data-icon="chevron-down" aria-hidden="true"></span></button>
+        <div id="file-menu-list" class="tool-menu-list" role="group" aria-label="File" data-i18n-attr="aria-label:page.file">
+          <button id="file-new" class="button tool" type="button" data-kid="file-plus" aria-label="New" title="Start a new, empty model" data-i18n-attr="aria-label:page.new title:page.start_a_new_empty_model"><span class="icon" data-icon="file-plus" aria-hidden="true"></span><span class="label" data-i18n="page.new">New</span></button>
+          <button id="file-open" class="button tool adult-only" type="button" data-kid="folder-open" aria-label="Open…" title="Open an .ldr or .mpd file (or drop it on the view)" data-i18n-attr="aria-label:page.open title:page.open_an_ldr_or_mpd"><span class="icon" data-icon="folder-open" aria-hidden="true"></span><span class="label" data-i18n="page.open">Open…</span></button>
           <input id="file-input" type="file" accept=".ldr,.mpd,.dat,.io,.lxf,.lxfml,.zip,text/plain" hidden>
-          <button id="gallery-open" class="button tool" type="button" data-kid="images" aria-label="Gallery" title="Open, rename, copy or delete the models kept in this browser" aria-controls="gallery-panel"><span class="icon" data-icon="images" aria-hidden="true"></span><span class="label">Gallery</span></button>
-          <button id="save-ldr" class="button tool" type="button" data-kid="save" aria-label="Save .ldr" title="Save the model as an LDraw .ldr file"><span class="icon" data-icon="save" aria-hidden="true"></span><span class="label">Save .ldr</span></button>
-          <button id="save-mpd" class="button tool adult-only" type="button" data-kid="file-code" aria-label="Save .mpd" title="Save the model as an LDraw .mpd file"><span class="icon" data-icon="file-code" aria-hidden="true"></span><span class="label">Save .mpd</span></button>
-          <button id="picture-open" class="button tool adult-only" type="button" data-kid="image" aria-label="Save as PNG…" title="Save the view as a PNG picture" aria-controls="picture-panel"><span class="icon" data-icon="image" aria-hidden="true"></span><span class="label">Save as PNG…</span></button>
-          <button id="export-parts" class="button tool adult-only" type="button" data-kid="share-2" aria-label="Export parts list for Studstash" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC"><span class="icon" data-icon="share-2" aria-hidden="true"></span><span class="label">Export parts list for Studstash</span></button>
+          <button id="gallery-open" class="button tool" type="button" data-kid="images" aria-label="Gallery" title="Open, rename, copy or delete the models kept in this browser" aria-controls="gallery-panel" data-i18n-attr="aria-label:page.gallery title:page.open_rename_copy_or_delete"><span class="icon" data-icon="images" aria-hidden="true"></span><span class="label" data-i18n="page.gallery">Gallery</span></button>
+          <button id="save-ldr" class="button tool" type="button" data-kid="save" aria-label="Save .ldr" title="Save the model as an LDraw .ldr file" data-i18n-attr="aria-label:page.save_ldr title:page.save_the_model_as_an"><span class="icon" data-icon="save" aria-hidden="true"></span><span class="label" data-i18n="page.save_ldr">Save .ldr</span></button>
+          <button id="save-mpd" class="button tool adult-only" type="button" data-kid="file-code" aria-label="Save .mpd" title="Save the model as an LDraw .mpd file" data-i18n-attr="aria-label:page.save_mpd title:page.save_the_model_as_an2"><span class="icon" data-icon="file-code" aria-hidden="true"></span><span class="label" data-i18n="page.save_mpd">Save .mpd</span></button>
+          <button id="picture-open" class="button tool adult-only" type="button" data-kid="image" aria-label="Save as PNG…" title="Save the view as a PNG picture" aria-controls="picture-panel" data-i18n-attr="aria-label:page.save_as_png title:page.save_the_view_as_a"><span class="icon" data-icon="image" aria-hidden="true"></span><span class="label" data-i18n="page.save_as_png">Save as PNG…</span></button>
+          <button id="export-parts" class="button tool adult-only" type="button" data-kid="share-2" aria-label="Export parts list for Studstash" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC" data-i18n-attr="aria-label:page.export_parts_list_for_studstash title:page.download_the_model_s_parts"><span class="icon" data-icon="share-2" aria-hidden="true"></span><span class="label" data-i18n="page.export_parts_list_for_studstash">Export parts list for Studstash</span></button>
           <button id="studstash-send" class="button tool adult-only" type="button" data-kid="share-2" aria-label="Send to Studstash" title="Send the model's parts to Studstash as a new MOC, by its address" hidden><span class="icon" data-icon="share-2" aria-hidden="true"></span><span class="label">Send to Studstash</span></button>
         </div>
       </div>
       <div class="tool-menu" id="tools-menu">
-        <button id="tools-menu-button" class="button tool-menu-button" type="button" aria-expanded="false" aria-controls="tools-menu-list" title="Tools menu"><span class="icon" data-icon="wrench" aria-hidden="true"></span><span>Tools</span><span class="icon caret" data-icon="chevron-down" aria-hidden="true"></span></button>
-        <div id="tools-menu-list" class="tool-menu-list" role="group" aria-label="Tools">
-          <button id="steps-open" class="button tool" type="button" data-kid="book-open" aria-label="Instructions" title="Building instructions: the model step by step, the parts of each step, and a PDF" aria-controls="steps-panel"><span class="icon" data-icon="book-open" aria-hidden="true"></span><span class="label">Instructions</span></button>
+        <button id="tools-menu-button" class="button tool-menu-button" type="button" aria-expanded="false" aria-controls="tools-menu-list" title="Tools menu" data-i18n-attr="title:page.tools_menu"><span class="icon" data-icon="wrench" aria-hidden="true"></span><span data-i18n="page.tools">Tools</span><span class="icon caret" data-icon="chevron-down" aria-hidden="true"></span></button>
+        <div id="tools-menu-list" class="tool-menu-list" role="group" aria-label="Tools" data-i18n-attr="aria-label:page.tools">
+          <button id="steps-open" class="button tool" type="button" data-kid="book-open" aria-label="Instructions" title="Building instructions: the model step by step, the parts of each step, and a PDF" aria-controls="steps-panel" data-i18n-attr="aria-label:page.instructions title:page.building_instructions_the_model_step"><span class="icon" data-icon="book-open" aria-hidden="true"></span><span class="label" data-i18n="page.instructions">Instructions</span></button>
           <button id="baseplate-open" class="button tool" type="button" data-kid="grid-2x2" aria-label="Baseplate…" title="Size and colour of the baseplate, or none" aria-controls="baseplate-panel"><span class="icon" data-icon="grid-2x2" aria-hidden="true"></span><span class="label">Baseplate…</span></button>
-          <button id="stability-open" class="button tool" type="button" data-kid="shield-check" aria-label="Check stability" title="Find parts that float and joints held by a single stud" aria-controls="stability-panel"><span class="icon" data-icon="shield-check" aria-hidden="true"></span><span class="label">Check stability</span></button>
-          <button id="turntable-open" class="button tool" type="button" data-kid="rotate-3d" aria-label="Spin and video…" title="Spin the view around the model, or save one turn as a short video" aria-controls="turntable-panel"><span class="icon" data-icon="rotate-3d" aria-hidden="true"></span><span class="label">Spin and video…</span></button>
-          <button id="owned-open" class="button tool adult-only" type="button" data-kid="list-checks" aria-label="Used vs. owned" title="Compare the parts this model uses with the parts you own, from a Studstash export" aria-controls="owned-panel"><span class="icon" data-icon="list-checks" aria-hidden="true"></span><span class="label">Used vs. owned</span></button>
+          <button id="stability-open" class="button tool" type="button" data-kid="shield-check" aria-label="Check stability" title="Find parts that float and joints held by a single stud" aria-controls="stability-panel" data-i18n-attr="aria-label:page.check_stability title:page.find_parts_that_float_and"><span class="icon" data-icon="shield-check" aria-hidden="true"></span><span class="label" data-i18n="page.check_stability">Check stability</span></button>
+          <button id="turntable-open" class="button tool" type="button" data-kid="rotate-3d" aria-label="Spin and video…" title="Spin the view around the model, or save one turn as a short video" aria-controls="turntable-panel" data-i18n-attr="aria-label:page.spin_and_video title:page.spin_the_view_around_the"><span class="icon" data-icon="rotate-3d" aria-hidden="true"></span><span class="label" data-i18n="page.spin_and_video">Spin and video…</span></button>
+          <button id="owned-open" class="button tool adult-only" type="button" data-kid="list-checks" aria-label="Used vs. owned" title="Compare the parts this model uses with the parts you own, from a Studstash export" aria-controls="owned-panel" data-i18n-attr="aria-label:page.used_vs_owned title:page.compare_the_parts_this_model"><span class="icon" data-icon="list-checks" aria-hidden="true"></span><span class="label" data-i18n="page.used_vs_owned">Used vs. owned</span></button>
         </div>
       </div>
   </section>
-  <section class="toolbar" aria-label="Build" id="build-bar">
-    <button id="undo" class="button tool" type="button" data-kid="undo-2" aria-label="Undo" title="Undo the last change (Ctrl+Z)" aria-keyshortcuts="Control+Z" disabled><span class="icon" data-icon="undo-2" aria-hidden="true"></span><span class="label">Undo</span></button>
-    <button id="redo" class="button tool" type="button" data-kid="redo-2" aria-label="Redo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)" aria-keyshortcuts="Control+Shift+Z Control+Y" disabled><span class="icon" data-icon="redo-2" aria-hidden="true"></span><span class="label">Redo</span></button>
-    <button id="rotate-part" class="button tool" type="button" data-kid="rotate-cw" aria-label="Turn" title="Turn the selected part by 90° (R)" aria-keyshortcuts="R"><span class="icon" data-icon="rotate-cw" aria-hidden="true"></span><span class="label">Turn</span></button>
-    <button id="delete-part" class="button tool" type="button" data-kid="trash-2" aria-label="Delete" title="Delete the selected parts (Delete)" aria-keyshortcuts="Delete"><span class="icon" data-icon="trash-2" aria-hidden="true"></span><span class="label">Delete</span></button>
-    <button id="mirror-part" class="button tool" type="button" data-kid="flip-horizontal-2" aria-label="Mirror" title="Mirror the selected parts left to right (M)" aria-keyshortcuts="M"><span class="icon" data-icon="flip-horizontal-2" aria-hidden="true"></span><span class="label">Mirror</span></button>
-    <button id="copy-part" class="button tool" type="button" data-kid="copy" aria-label="Copy" title="Copy the selected parts (Ctrl+C)" aria-keyshortcuts="Control+C"><span class="icon" data-icon="copy" aria-hidden="true"></span><span class="label">Copy</span></button>
-    <button id="paste-part" class="button tool" type="button" data-kid="clipboard-paste" aria-label="Paste" title="Paste the copied parts next to the originals (Ctrl+V)" aria-keyshortcuts="Control+V"><span class="icon" data-icon="clipboard-paste" aria-hidden="true"></span><span class="label">Paste</span></button>
-    <button id="group-part" class="button tool" type="button" data-kid="group" aria-label="Group" title="Make the selected parts one group, saved as a submodel in .mpd files (Ctrl+G)" aria-keyshortcuts="Control+G"><span class="icon" data-icon="group" aria-hidden="true"></span><span class="label">Group</span></button>
-    <button id="ungroup-part" class="button tool" type="button" data-kid="ungroup" aria-label="Ungroup" title="Take the selected parts out of their group (Ctrl+Shift+G)" aria-keyshortcuts="Control+Shift+G"><span class="icon" data-icon="ungroup" aria-hidden="true"></span><span class="label">Ungroup</span></button>
+  <section class="toolbar" aria-label="Build" id="build-bar" data-i18n-attr="aria-label:page.build">
+    <button id="undo" class="button tool" type="button" data-kid="undo-2" aria-label="Undo" title="Undo the last change (Ctrl+Z)" aria-keyshortcuts="Control+Z" disabled data-i18n-attr="aria-label:page.undo title:page.undo_the_last_change_ctrl"><span class="icon" data-icon="undo-2" aria-hidden="true"></span><span class="label" data-i18n="page.undo">Undo</span></button>
+    <button id="redo" class="button tool" type="button" data-kid="redo-2" aria-label="Redo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)" aria-keyshortcuts="Control+Shift+Z Control+Y" disabled data-i18n-attr="aria-label:page.redo title:page.redo_ctrl_shift_z_or"><span class="icon" data-icon="redo-2" aria-hidden="true"></span><span class="label" data-i18n="page.redo">Redo</span></button>
+    <button id="rotate-part" class="button tool" type="button" data-kid="rotate-cw" aria-label="Turn" title="Turn the selected part by 90° (R)" aria-keyshortcuts="R" data-i18n-attr="aria-label:page.turn title:page.turn_the_selected_part_by"><span class="icon" data-icon="rotate-cw" aria-hidden="true"></span><span class="label" data-i18n="page.turn">Turn</span></button>
+    <button id="delete-part" class="button tool" type="button" data-kid="trash-2" aria-label="Delete" title="Delete the selected parts (Delete)" aria-keyshortcuts="Delete" data-i18n-attr="aria-label:page.delete title:page.delete_the_selected_parts_delete"><span class="icon" data-icon="trash-2" aria-hidden="true"></span><span class="label" data-i18n="page.delete">Delete</span></button>
+    <button id="mirror-part" class="button tool" type="button" data-kid="flip-horizontal-2" aria-label="Mirror" title="Mirror the selected parts left to right (M)" aria-keyshortcuts="M" data-i18n-attr="aria-label:page.mirror title:page.mirror_the_selected_parts_left"><span class="icon" data-icon="flip-horizontal-2" aria-hidden="true"></span><span class="label" data-i18n="page.mirror">Mirror</span></button>
+    <button id="copy-part" class="button tool" type="button" data-kid="copy" aria-label="Copy" title="Copy the selected parts (Ctrl+C)" aria-keyshortcuts="Control+C" data-i18n-attr="aria-label:page.copy title:page.copy_the_selected_parts_ctrl"><span class="icon" data-icon="copy" aria-hidden="true"></span><span class="label" data-i18n="page.copy">Copy</span></button>
+    <button id="paste-part" class="button tool" type="button" data-kid="clipboard-paste" aria-label="Paste" title="Paste the copied parts next to the originals (Ctrl+V)" aria-keyshortcuts="Control+V" data-i18n-attr="aria-label:page.paste title:page.paste_the_copied_parts_next"><span class="icon" data-icon="clipboard-paste" aria-hidden="true"></span><span class="label" data-i18n="page.paste">Paste</span></button>
+    <button id="group-part" class="button tool" type="button" data-kid="group" aria-label="Group" title="Make the selected parts one group, saved as a submodel in .mpd files (Ctrl+G)" aria-keyshortcuts="Control+G" data-i18n-attr="aria-label:page.group title:page.make_the_selected_parts_one"><span class="icon" data-icon="group" aria-hidden="true"></span><span class="label" data-i18n="page.group">Group</span></button>
+    <button id="ungroup-part" class="button tool" type="button" data-kid="ungroup" aria-label="Ungroup" title="Take the selected parts out of their group (Ctrl+Shift+G)" aria-keyshortcuts="Control+Shift+G" data-i18n-attr="aria-label:page.ungroup title:page.take_the_selected_parts_out"><span class="icon" data-icon="ungroup" aria-hidden="true"></span><span class="label" data-i18n="page.ungroup">Ungroup</span></button>
     <span class="toolbar-gap"></span>
-    <button id="add-part" class="button tool button-primary" type="button" data-kid="plus" aria-label="Add part" title="Place the chosen part again: click a stud, or arrows and Enter"><span class="icon" data-icon="plus" aria-hidden="true"></span><span class="label">Add part</span></button>
-    <button id="toolbar-hide" class="button tool bar-toggle" type="button" aria-controls="toolbars" aria-label="Hide the toolbar" title="Hide the toolbar for a bigger building area; the arrow at the top of the view brings it back"><span class="icon" data-icon="chevron-up" aria-hidden="true"></span></button>
+    <button id="add-part" class="button tool button-primary" type="button" data-kid="plus" aria-label="Add part" title="Place the chosen part again: click a stud, or arrows and Enter" data-i18n-attr="aria-label:page.add_part title:page.place_the_chosen_part_again"><span class="icon" data-icon="plus" aria-hidden="true"></span><span class="label" data-i18n="page.add_part">Add part</span></button>
+    <button id="toolbar-hide" class="button tool bar-toggle" type="button" aria-controls="toolbars" aria-label="Hide the toolbar" title="Hide the toolbar for a bigger building area; the arrow at the top of the view brings it back" data-i18n-attr="aria-label:page.hide_the_toolbar title:page.hide_the_toolbar_for_a"><span class="icon" data-icon="chevron-up" aria-hidden="true"></span></button>
   </section>
   </div>
   <div class="work">
-  <aside id="palette" class="palette" aria-label="Parts">
+  <aside id="palette" class="palette" aria-label="Parts" data-i18n-attr="aria-label:page.parts">
     <div class="palette-head">
-      <h2 class="palette-title">Parts</h2>
-      <button id="palette-hide" class="button tool bar-toggle" type="button" aria-controls="palette" aria-label="Hide the parts" title="Hide the parts for a bigger building area; the parts button on the view brings them back"><span class="icon" data-icon="panel-left-close" aria-hidden="true"></span></button>
+      <h2 class="palette-title" data-i18n="page.parts">Parts</h2>
+      <button id="palette-hide" class="button tool bar-toggle" type="button" aria-controls="palette" aria-label="Hide the parts" title="Hide the parts for a bigger building area; the parts button on the view brings them back" data-i18n-attr="aria-label:page.hide_the_parts title:page.hide_the_parts_for_a"><span class="icon" data-icon="panel-left-close" aria-hidden="true"></span></button>
     </div>
     <div class="palette-controls">
-      <label class="field adult-only">Search
-        <input id="part-search" type="search" placeholder="Name or number, e.g. brick 2x4" autocomplete="off" spellcheck="false">
+      <label class="field adult-only"><span data-i18n="page.search">Search</span>
+        <input id="part-search" type="search" placeholder="Name or number, e.g. brick 2x4" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:page.name_or_number_e_g">
       </label>
-      <label class="field adult-only">Category
+      <label class="field adult-only"><span data-i18n="page.category">Category</span>
         <select id="part-category"></select>
       </label>
-      <label class="field">Colour
+      <label class="field"><span data-i18n="page.colour">Colour</span>
         <select id="colour-select"></select>
       </label>
-      <label class="check adult-only"><input id="part-strict" type="checkbox" disabled> Only what we have</label>
+      <label class="check adult-only"><input id="part-strict" type="checkbox" disabled> <span data-i18n="page.only_what_we_have">Only what we have</span></label>
     </div>
     <p id="strict-note" class="muted" role="status" aria-live="polite"></p>
     <div id="part-pictures" class="part-pictures" role="note">
@@ -140,117 +150,111 @@
     <p id="part-failed" class="muted part-failed" role="status" hidden></p>
     <p id="part-source" class="muted part-source" role="status" hidden></p>
     <p id="part-count" class="muted" role="status" aria-live="polite"></p>
-    <p id="part-empty" class="muted" hidden>No part matches. Try fewer words or another category.</p>
-    <div class="palette-scroll"><ul id="part-grid" class="part-grid" aria-label="Parts"></ul></div>
+    <p id="part-empty" class="muted" hidden data-i18n="page.no_part_matches_try_fewer">No part matches. Try fewer words or another category.</p>
+    <div class="palette-scroll"><ul id="part-grid" class="part-grid" aria-label="Parts" data-i18n-attr="aria-label:page.parts"></ul></div>
   </aside>
-  <main id="workspace" class="workspace" aria-label="3D work area">
-    <canvas id="scene" tabindex="0" role="application" aria-label="3D view of the model" aria-describedby="hint"></canvas>
+  <main id="workspace" class="workspace" aria-label="3D work area" data-i18n-attr="aria-label:page.3d_work_area">
+    <canvas id="scene" tabindex="0" role="application" aria-label="3D view of the model" aria-describedby="hint" data-i18n-attr="aria-label:page.3d_view_of_the_model"></canvas>
     <details id="parts-list" class="parts-list">
-      <summary>Parts in this model (<span id="parts-count">0</span>)</summary>
+      <summary><span data-i18n="page.parts_in_this_model">Parts in this model</span> (<span id="parts-count">0</span>)</summary>
       <ul id="parts-items"></ul>
     </details>
     <p class="edit-status"><span id="edit-status" role="status" aria-live="polite"></span>
       <span id="ghost-status" aria-live="polite"></span></p>
-    <p id="hint" class="hint">Drag or arrow keys turn the view, right-drag or Shift+arrows move it,
+    <p id="hint" class="hint" data-i18n="page.drag_or_arrow_keys_turn">Drag or arrow keys turn the view, right-drag or Shift+arrows move it,
       scroll or + and − zoom, Home resets. Shift+click or Shift+drag selects several parts.</p>
     <div class="view-tools">
-      <button id="toolbar-show" class="view-button" type="button" aria-controls="toolbars" aria-label="Show the toolbar" title="Show the toolbar" hidden><span class="icon" data-icon="chevron-down" aria-hidden="true"></span></button>
-      <button id="palette-show" class="view-button" type="button" aria-controls="palette" aria-label="Show the parts" title="Show the parts" hidden><span class="icon" data-icon="panel-left-open" aria-hidden="true"></span></button>
-      <button id="fullscreen" class="view-button" type="button" aria-pressed="false" aria-keyshortcuts="F" aria-label="Full screen" title="Full screen building (F)"><span class="icon" data-icon="maximize" aria-hidden="true"></span></button>
-      <button id="reset-view" class="view-button" type="button" aria-keyshortcuts="Home" aria-label="Reset view" title="Reset view (Home)"><span class="icon" data-icon="locate-fixed" aria-hidden="true"></span><span class="label">Reset view</span></button>
+      <button id="toolbar-show" class="view-button" type="button" aria-controls="toolbars" aria-label="Show the toolbar" title="Show the toolbar" hidden data-i18n-attr="aria-label:page.show_the_toolbar title:page.show_the_toolbar"><span class="icon" data-icon="chevron-down" aria-hidden="true"></span></button>
+      <button id="palette-show" class="view-button" type="button" aria-controls="palette" aria-label="Show the parts" title="Show the parts" hidden data-i18n-attr="aria-label:page.show_the_parts title:page.show_the_parts"><span class="icon" data-icon="panel-left-open" aria-hidden="true"></span></button>
+      <button id="fullscreen" class="view-button" type="button" aria-pressed="false" aria-keyshortcuts="F" aria-label="Full screen" title="Full screen building (F)" data-i18n-attr="aria-label:page.full_screen title:page.full_screen_building_f"><span class="icon" data-icon="maximize" aria-hidden="true"></span></button>
+      <button id="reset-view" class="view-button" type="button" aria-keyshortcuts="Home" aria-label="Reset view" title="Reset view (Home)" data-i18n-attr="aria-label:page.reset_view title:page.reset_view_home"><span class="icon" data-icon="locate-fixed" aria-hidden="true"></span><span class="label" data-i18n="page.reset_view">Reset view</span></button>
     </div>
     <section id="library-panel" class="panel-card" aria-labelledby="library-title" hidden>
-      <h2 id="library-title">No parts library yet</h2>
-      <p>Studbench draws every part from the <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw
-        parts library</a> (CC BY 4.0, about 140 MB). Get it once, in one of two ways:</p>
+      <h2 id="library-title" data-i18n="page.no_parts_library_yet">No parts library yet</h2>
+      <p data-i18n-html="page.studbench_draws_every_part_from_html">Studbench draws every part from the <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a> (CC BY 4.0, about 140 MB). Get it once, in one of two ways:</p>
       <div class="actions">
-        <button id="library-download" data-only="home" class="button button-primary" type="button">Download to the server</button>
-        <button id="library-open" class="button" type="button">Open complete.zip…</button>
+        <button id="library-download" data-only="home" class="button button-primary" type="button" data-i18n="page.download_to_the_server">Download to the server</button>
+        <button id="library-open" class="button" type="button" data-i18n="page.open_complete_zip">Open complete.zip…</button>
         <input id="library-file" type="file" accept=".zip,application/zip" hidden>
       </div>
-      <p data-only="service" class="muted">This Studbench keeps nothing for you on the server and does not download the library on its own. If the operator has not
-        put the library there, download
-        <a href="https://library.ldraw.org/library/updates/complete.zip">complete.zip</a> and open it here; it is kept in this browser only.</p>
-      <p data-only="home" class="muted">The download puts the library into the Studbench container's data folder, for
-        every browser. Without internet on the server, download
-        <a href="https://library.ldraw.org/library/updates/complete.zip">complete.zip</a> yourself and open
-        it here; it is kept in this browser only.</p>
+      <p data-only="service" class="muted" data-i18n-html="page.service_library_note_html">This Studbench keeps nothing for you on the server and does not download the library on its own. If the operator has not put the library there, download <a href="https://library.ldraw.org/library/updates/complete.zip">complete.zip</a> and open it here; it is kept in this browser only.</p>
+      <p data-only="home" class="muted" data-i18n-html="page.the_download_puts_the_library_html">The download puts the library into the Studbench container's data folder, for every browser. Without internet on the server, download <a href="https://library.ldraw.org/library/updates/complete.zip">complete.zip</a> yourself and open it here; it is kept in this browser only.</p>
       <progress id="library-progress" hidden></progress>
       <p id="library-status" class="status" role="status" aria-live="polite"></p>
-      <button id="library-close" class="button" type="button" hidden>Close</button>
+      <button id="library-close" class="button" type="button" hidden data-i18n="page.close">Close</button>
     </section>
     <section id="gallery-panel" class="panel-card panel-wide" aria-labelledby="gallery-title" hidden>
-      <h2 id="gallery-title">Models in this browser</h2>
-      <p data-only="service" class="muted">Your models stay in this browser. Save them as files to keep them or to use them elsewhere.</p>
-      <p id="gallery-empty">No model is kept yet. Build something and press "Keep current".</p>
+      <h2 id="gallery-title" data-i18n="page.models_in_this_browser">Models in this browser</h2>
+      <p data-only="service" class="muted" data-i18n="page.service_models_stay">Your models stay in this browser. Save them as files to keep them or to use them elsewhere.</p>
+      <p id="gallery-empty" data-i18n="page.no_model_is_kept_yet">No model is kept yet. Build something and press "Keep current".</p>
       <ul id="gallery-list" class="gallery"></ul>
       <div class="actions">
-        <button id="gallery-keep" class="button button-primary" type="button">Keep current</button>
-        <button id="gallery-refresh" class="button" type="button" hidden title="Look for models that were kept on other devices">Refresh</button>
-        <button id="gallery-close" class="button" type="button">Close</button>
+        <button id="gallery-keep" class="button button-primary" type="button" data-i18n="page.keep_current">Keep current</button>
+        <button id="gallery-refresh" class="button" type="button" hidden title="Look for models that were kept on other devices" data-i18n="page.refresh" data-i18n-attr="title:page.look_for_models_that_were">Refresh</button>
+        <button id="gallery-close" class="button" type="button" data-i18n="page.close">Close</button>
       </div>
       <p id="gallery-status" class="status" role="status" aria-live="polite"></p>
     </section>
     <section id="picture-panel" class="panel-card" aria-labelledby="picture-title" hidden>
-      <h2 id="picture-title">Save the view as a picture</h2>
-      <p>The picture shows the model as you see it now, without the selection frame.</p>
+      <h2 id="picture-title" data-i18n="page.save_the_view_as_a2">Save the view as a picture</h2>
+      <p data-i18n="page.the_picture_shows_the_model">The picture shows the model as you see it now, without the selection frame.</p>
       <fieldset class="choice">
-        <legend>Size</legend>
-        <label><input type="radio" name="picture-scale" value="1" checked> 1x (as on screen)</label>
-        <label><input type="radio" name="picture-scale" value="2"> 2x (twice as sharp)</label>
+        <legend data-i18n="page.size">Size</legend>
+        <label><input type="radio" name="picture-scale" value="1" checked> <span data-i18n="page.1x_as_on_screen">1x (as on screen)</span></label>
+        <label><input type="radio" name="picture-scale" value="2"> <span data-i18n="page.2x_twice_as_sharp">2x (twice as sharp)</span></label>
       </fieldset>
       <fieldset class="choice">
-        <legend>Background</legend>
-        <label><input type="radio" name="picture-background" value="plain" checked> Plain (as in the view)</label>
-        <label><input type="radio" name="picture-background" value="transparent"> Transparent</label>
+        <legend data-i18n="page.background">Background</legend>
+        <label><input type="radio" name="picture-background" value="plain" checked> <span data-i18n="page.plain_as_in_the_view">Plain (as in the view)</span></label>
+        <label><input type="radio" name="picture-background" value="transparent"> <span data-i18n="page.transparent">Transparent</span></label>
       </fieldset>
       <p id="picture-size" class="muted"></p>
       <div class="actions">
-        <button id="picture-save" class="button button-primary" type="button">Save PNG</button>
-        <button id="picture-close" class="button" type="button">Close</button>
+        <button id="picture-save" class="button button-primary" type="button" data-i18n="page.save_png">Save PNG</button>
+        <button id="picture-close" class="button" type="button" data-i18n="page.close">Close</button>
       </div>
       <p id="picture-status" class="status" role="status" aria-live="polite"></p>
     </section>
     <section id="turntable-panel" class="panel-card" aria-labelledby="turntable-title" hidden>
-      <h2 id="turntable-title">Turntable</h2>
-      <p>The view turns once around the model. Spin it to look, or save one turn as a short video to share.</p>
+      <h2 id="turntable-title" data-i18n="page.turntable">Turntable</h2>
+      <p data-i18n="page.the_view_turns_once_around">The view turns once around the model. Spin it to look, or save one turn as a short video to share.</p>
       <div class="actions">
-        <button id="turntable-spin" class="button" type="button" aria-pressed="false">Spin the view</button>
+        <button id="turntable-spin" class="button" type="button" aria-pressed="false" data-i18n="page.spin_the_view">Spin the view</button>
       </div>
       <fieldset class="choice">
-        <legend>Length of the video</legend>
-        <label><input type="radio" name="turntable-length" value="4" checked> 4 seconds</label>
-        <label><input type="radio" name="turntable-length" value="8"> 8 seconds (slower)</label>
+        <legend data-i18n="page.length_of_the_video">Length of the video</legend>
+        <label><input type="radio" name="turntable-length" value="4" checked> <span data-i18n="page.4_seconds">4 seconds</span></label>
+        <label><input type="radio" name="turntable-length" value="8"> <span data-i18n="page.8_seconds_slower">8 seconds (slower)</span></label>
       </fieldset>
-      <progress id="turntable-progress" max="1" value="0" aria-label="Recording" hidden></progress>
+      <progress id="turntable-progress" max="1" value="0" aria-label="Recording" hidden data-i18n-attr="aria-label:page.recording"></progress>
       <div class="actions">
-        <button id="turntable-save" class="button button-primary" type="button">Save video</button>
-        <button id="turntable-close" class="button" type="button">Close</button>
+        <button id="turntable-save" class="button button-primary" type="button" data-i18n="page.save_video">Save video</button>
+        <button id="turntable-close" class="button" type="button" data-i18n="page.close">Close</button>
       </div>
       <p id="turntable-status" class="status" role="status" aria-live="polite"></p>
     </section>
     <section id="pin-panel" class="panel-card" aria-labelledby="pin-title" hidden>
-      <h2 id="pin-title">Grown-ups only</h2>
-      <p>Type the PIN to go on.</p>
-      <label for="pin-input">PIN</label>
+      <h2 id="pin-title" data-i18n="page.grown_ups_only">Grown-ups only</h2>
+      <p data-i18n="page.type_the_pin_to_go">Type the PIN to go on.</p>
+      <label for="pin-input" data-i18n="page.pin">PIN</label>
       <input id="pin-input" type="password" autocomplete="off" inputmode="numeric" maxlength="100">
       <div class="actions">
-        <button id="pin-ok" class="button button-primary" type="button" aria-label="OK" title="OK">OK ✓</button>
-        <button id="pin-cancel" class="button" type="button" aria-label="Cancel" title="Cancel">Cancel ✗</button>
+        <button id="pin-ok" class="button button-primary" type="button" aria-label="OK" title="OK" data-i18n="page.ok2" data-i18n-attr="aria-label:page.ok title:page.ok">OK ✓</button>
+        <button id="pin-cancel" class="button" type="button" aria-label="Cancel" title="Cancel" data-i18n="page.cancel2" data-i18n-attr="aria-label:page.cancel title:page.cancel">Cancel ✗</button>
       </div>
       <p id="pin-status" class="status" role="status" aria-live="polite"></p>
     </section>
     <section id="owned-panel" class="panel-card panel-wide" aria-labelledby="owned-title" hidden>
-      <h2 id="owned-title">Used vs. owned</h2>
-      <p id="owned-intro">Import the parts list Studstash exports for your house (Rebrickable CSV or BrickLink XML).
+      <h2 id="owned-title" data-i18n="page.used_vs_owned">Used vs. owned</h2>
+      <p id="owned-intro" data-i18n="page.import_the_parts_list_studstash">Import the parts list Studstash exports for your house (Rebrickable CSV or BrickLink XML).
         Studbench then shows, per part and colour, how many the model uses, how many you own and how many are
         missing. The file stays in this browser.</p>
       <div class="actions">
-        <button id="owned-import" class="button button-primary" type="button">Import Studstash export…</button>
+        <button id="owned-import" class="button button-primary" type="button" data-i18n="page.import_studstash_export">Import Studstash export…</button>
         <input id="owned-file" type="file" accept=".csv,.xml,text/csv,text/xml,text/plain" hidden>
-        <button id="owned-export" class="button" type="button">Export missing list</button>
-        <button id="owned-forget" class="button" type="button">Forget owned parts</button>
-        <button id="owned-close" class="button" type="button">Close</button>
+        <button id="owned-export" class="button" type="button" data-i18n="page.export_missing_list">Export missing list</button>
+        <button id="owned-forget" class="button" type="button" data-i18n="page.forget_owned_parts">Forget owned parts</button>
+        <button id="owned-close" class="button" type="button" data-i18n="page.close">Close</button>
       </div>
       <p id="owned-status" class="status" role="status" aria-live="polite"></p>
       <div id="studstash-box" hidden>
@@ -268,52 +272,52 @@
         <p class="muted">Without a connection, import the file Studstash exports with the button above.</p>
       </div>
       <table id="owned-table" class="owned-table" hidden>
-        <caption class="sr-only">Parts the model uses, how many you own and how many are missing</caption>
-        <thead><tr><th scope="col">Part</th><th scope="col">Colour</th><th scope="col" class="num">Used</th><th scope="col" class="num">Owned</th><th scope="col" class="num">Missing</th></tr></thead>
+        <caption class="sr-only" data-i18n="page.parts_the_model_uses_how">Parts the model uses, how many you own and how many are missing</caption>
+        <thead><tr><th scope="col" data-i18n="page.part">Part</th><th scope="col" data-i18n="page.colour2">Colour</th><th scope="col" class="num" data-i18n="page.used">Used</th><th scope="col" class="num" data-i18n="page.owned">Owned</th><th scope="col" class="num" data-i18n="page.missing">Missing</th></tr></thead>
         <tbody id="owned-rows"></tbody>
       </table>
       <p id="owned-total" class="owned-total" aria-live="polite"></p>
       <div id="owned-subs" hidden>
-        <h3>Colour substitutes</h3>
-        <p id="owned-subs-intro">These parts are missing in their colour, but you own the same part in a near colour:</p>
+        <h3 data-i18n="page.colour_substitutes">Colour substitutes</h3>
+        <p id="owned-subs-intro" data-i18n="page.these_parts_are_missing_in">These parts are missing in their colour, but you own the same part in a near colour:</p>
         <ul id="owned-subs-list"></ul>
-        <button id="owned-subs-apply" class="button" type="button">Use the nearest colours</button>
+        <button id="owned-subs-apply" class="button" type="button" data-i18n="page.use_the_nearest_colours">Use the nearest colours</button>
         <p id="owned-subs-rest" class="muted"></p>
       </div>
       <details id="owned-notes" hidden>
-        <summary>Lines of the export that could not be matched</summary>
+        <summary data-i18n="page.lines_of_the_export_that">Lines of the export that could not be matched</summary>
         <ul id="owned-notes-list"></ul>
       </details>
     </section>
     <section id="stability-panel" class="panel-card panel-side" aria-labelledby="stability-title" hidden>
-      <h2 id="stability-title">Stability check</h2>
+      <h2 id="stability-title" data-i18n="page.stability_check">Stability check</h2>
       <p id="stability-summary" class="stability-summary" role="status" aria-live="polite"></p>
       <ul id="stability-list" class="stability-list"></ul>
       <div class="actions">
-        <button id="stability-close" class="button" type="button">Close</button>
+        <button id="stability-close" class="button" type="button" data-i18n="page.close">Close</button>
       </div>
     </section>
     <section id="steps-panel" class="panel-card panel-side" aria-labelledby="steps-title" hidden>
-      <h2 id="steps-title">Building instructions</h2>
+      <h2 id="steps-title" data-i18n="page.building_instructions">Building instructions</h2>
       <div class="step-nav">
-        <button id="step-prev" class="button" type="button">Previous step</button>
+        <button id="step-prev" class="button" type="button" data-i18n="page.previous_step">Previous step</button>
         <p id="step-label" class="step-label" role="status" aria-live="polite"></p>
-        <button id="step-next" class="button" type="button">Next step</button>
+        <button id="step-next" class="button" type="button" data-i18n="page.next_step">Next step</button>
       </div>
-      <h3 class="step-heading">Parts in this step</h3>
+      <h3 class="step-heading" data-i18n="page.parts_in_this_step">Parts in this step</h3>
       <ul id="step-parts" class="step-parts"></ul>
-      <h3 class="step-heading">Change the steps</h3>
+      <h3 class="step-heading" data-i18n="page.change_the_steps">Change the steps</h3>
       <div class="actions">
-        <button id="step-split" class="button" type="button" title="Select parts of this step in the view first">Split off the selected parts</button>
-        <button id="step-merge" class="button" type="button">Merge with the next step</button>
-        <button id="step-earlier" class="button" type="button">Move step earlier</button>
-        <button id="step-later" class="button" type="button">Move step later</button>
-        <button id="step-auto" class="button" type="button" title="Make the steps again from the order the parts were placed in">Automatic steps</button>
+        <button id="step-split" class="button" type="button" title="Select parts of this step in the view first" data-i18n="page.split_off_the_selected_parts" data-i18n-attr="title:page.select_parts_of_this_step">Split off the selected parts</button>
+        <button id="step-merge" class="button" type="button" data-i18n="page.merge_with_the_next_step">Merge with the next step</button>
+        <button id="step-earlier" class="button" type="button" data-i18n="page.move_step_earlier">Move step earlier</button>
+        <button id="step-later" class="button" type="button" data-i18n="page.move_step_later">Move step later</button>
+        <button id="step-auto" class="button" type="button" title="Make the steps again from the order the parts were placed in" data-i18n="page.automatic_steps" data-i18n-attr="title:page.make_the_steps_again_from">Automatic steps</button>
       </div>
       <p id="steps-status" role="status" aria-live="polite"></p>
       <div class="actions">
-        <button id="steps-pdf" class="button button-primary" type="button">Save as PDF</button>
-        <button id="steps-close" class="button" type="button">Close</button>
+        <button id="steps-pdf" class="button button-primary" type="button" data-i18n="page.save_as_pdf">Save as PDF</button>
+        <button id="steps-close" class="button" type="button" data-i18n="page.close">Close</button>
       </div>
     </section>
     <section id="baseplate-panel" class="panel-card panel-side" aria-labelledby="baseplate-title" hidden>
@@ -342,41 +346,39 @@
       </div>
     </section>
     <section id="file-report" class="panel-card" aria-labelledby="file-report-title" hidden>
-      <h2 id="file-report-title">Left out when opening</h2>
+      <h2 id="file-report-title" data-i18n="page.left_out_when_opening">Left out when opening</h2>
       <ul id="file-report-list"></ul>
-      <button id="file-report-close" class="button" type="button">Close</button>
+      <button id="file-report-close" class="button" type="button" data-i18n="page.close">Close</button>
     </section>
     <section id="about-panel" class="panel-card" aria-labelledby="about-title" hidden>
-      <h2 id="about-title">About Studbench and privacy</h2>
-      <p>Studbench is an independent open-source project. It has no relation to the LEGO Group or
+      <h2 id="about-title" data-i18n="page.about_studbench_and_privacy">About Studbench and privacy</h2>
+      <p data-i18n="page.studbench_is_an_independent_open">Studbench is an independent open-source project. It has no relation to the LEGO Group or
       LDraw.org and is neither endorsed nor supported by them. LEGO is a trademark of the LEGO Group.</p>
-      <p>Parts: <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a>
-      by the LDraw.org contributors, licensed under
-      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
-      <p>Icons: <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a> (ISC licence).</p>
-      <h3>Where things are stored</h3>
+      <p data-i18n-html="page.parts_ldraw_parts_library_by_html">Parts: <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a> by the LDraw.org contributors, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+      <p data-i18n-html="page.icons_lucide_isc_licence_html">Icons: <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a> (ISC licence).</p>
+      <h3 data-i18n="page.where_things_are_stored">Where things are stored</h3>
         <ul data-only="service">
-          <li>Your models, profiles, kids mode and settings stay in this browser. Nothing is sent to or kept on the server.</li>
-          <li>Save a model as a file to keep it safely or to move it to another device. Clearing the browser's site data deletes what is kept here.</li>
-          <li>The parts library comes from the server's read-only copy, or from a complete.zip you open (kept in this browser).</li>
+          <li data-i18n="page.service_store_models">Your models, profiles, kids mode and settings stay in this browser. Nothing is sent to or kept on the server.</li>
+          <li data-i18n="page.service_store_files">Save a model as a file to keep it safely or to move it to another device. Clearing the browser's site data deletes what is kept here.</li>
+          <li data-i18n="page.service_store_library">The parts library comes from the server's read-only copy, or from a complete.zip you open (kept in this browser).</li>
         </ul>
         <ul data-only="home">
-          <li>Models and profiles are kept in this browser and, when the server has a shared folder, in that folder for every device.</li>
-          <li>The parts library is in the server's data folder or kept in this browser.</li>
+          <li data-i18n="page.home_store_models">Models and profiles are kept in this browser and, when the server has a shared folder, in that folder for every device.</li>
+          <li data-i18n="page.home_store_library">The parts library is in the server's data folder or kept in this browser.</li>
         </ul>
-        <h3 data-only="service">Privacy</h3>
-        <p data-only="service">This service has no accounts, no cookies, no analytics and no uploads. The server only hands out the page and
+        <h3 data-only="service" data-i18n="page.privacy">Privacy</h3>
+        <p data-only="service" data-i18n="page.service_privacy">This service has no accounts, no cookies, no analytics and no uploads. The server only hands out the page and
           the parts library; it does not log what you build, and the page does not contact any other site.</p>
       <div class="actions">
-        <button id="footer-show" class="button" type="button" aria-controls="footer">Show this at the bottom again</button>
-        <button id="about-close" class="button" type="button">Close</button>
+        <button id="footer-show" class="button" type="button" aria-controls="footer" data-i18n="page.show_this_at_the_bottom">Show this at the bottom again</button>
+        <button id="about-close" class="button" type="button" data-i18n="page.close">Close</button>
       </div>
     </section>
     <section id="profiles-panel" class="panel-card" aria-labelledby="profiles-title" hidden>
-      <h2 id="profiles-title">Who is building?</h2>
+      <h2 id="profiles-title" data-i18n="page.who_is_building">Who is building?</h2>
       <ul id="profiles-grid" class="avatar-grid"></ul>
       <div class="actions">
-        <button id="profiles-close" class="button tool" type="button" aria-label="Close" title="Close"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label">Close</span></button>
+        <button id="profiles-close" class="button tool" type="button" aria-label="Close" title="Close" data-i18n-attr="aria-label:page.close title:page.close"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" data-i18n="page.close">Close</span></button>
       </div>
     </section>
     <dialog id="ask" class="ask" aria-labelledby="ask-title" hidden>
@@ -392,21 +394,18 @@
       </div>
     </dialog>
     <div id="no-webgl" class="notice notice-bad" role="alert" hidden>
-      <strong>This browser cannot show 3D.</strong>
-      Turn on hardware acceleration or WebGL in the browser settings, or open Studbench in a current
-      Firefox, Chrome, Edge or Safari.
+      <strong data-i18n="page.this_browser_cannot_show_3d">This browser cannot show 3D.</strong>
+      <span data-i18n="page.turn_on_hardware_acceleration_or">Turn on hardware acceleration or WebGL in the browser settings, or open Studbench in a current Firefox, Chrome, Edge or Safari.</span>
     </div>
   </main>
   </div>
   <footer id="footer" class="footer">
     <div class="footer-text">
-    <p>Studbench is an independent open-source project. It has no relation to the LEGO Group or
+    <p data-i18n="page.studbench_is_an_independent_open">Studbench is an independent open-source project. It has no relation to the LEGO Group or
       LDraw.org and is neither endorsed nor supported by them. LEGO is a trademark of the LEGO Group.</p>
-    <p>Parts: <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a>
-      by the LDraw.org contributors, licensed under
-      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+    <p data-i18n-html="page.parts_ldraw_parts_library_by_html">Parts: <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a> by the LDraw.org contributors, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
     </div>
-    <button id="footer-hide" class="button tool bar-toggle" type="button" aria-controls="footer" aria-label="Hide this note" title="Hide this note; the ⓘ button at the top shows it again"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
+    <button id="footer-hide" class="button tool bar-toggle" type="button" aria-controls="footer" aria-label="Hide this note" title="Hide this note; the ⓘ button at the top shows it again" data-i18n-attr="aria-label:page.hide_this_note title:page.hide_this_note_the_button"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
   </footer>
 </body>
 </html>

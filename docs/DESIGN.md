@@ -147,6 +147,12 @@ parts. It came out of Studstash's proposal
   parts that were drawn are kept the same way. `/api/`, `/config.json` and `/health` are never cached. A new
   worker waits until the page's *Reload* button says so (`pwa.js`).
 
+- **Languages (#99).** `i18n.js` holds the texts of the current language as one flat table from
+  `public/i18n/<language>/<area>.json`; English is imported as JSON modules (so the modules that make
+  messages work unchanged in node unit tests), another language is fetched once at start and every
+  missing text falls back to English. The language is chosen before any text is shown (the profile's
+  choice in `studbench.language`, else the browser's); a new choice reloads the page instead of
+  re-rendering every module. `tools/check-i18n.mjs` keeps the six languages complete.
 - **Page layout (#92, #100, #104).** `menus.js` turns the *File* and *Tools* lists into disclosure
   menus (in kids mode the CSS lays their items out in the bar instead) and passes the focus a panel
   gives back to an action in a closed menu on to the menu's button. `layout.js` hides and shows the

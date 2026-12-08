@@ -1,0 +1,18 @@
+{
+  "page.parts": "Teile",
+  "page.hide_the_parts": "Teile ausblenden",
+  "page.hide_the_parts_for_a": "Blende die Teile aus, um mehr Platz zum Bauen zu haben. Der Teile-Knopf in der Ansicht holt sie zurück",
+  "page.name_or_number_e_g": "Name oder Nummer, z. B. Stein 2x4",
+  "page.no_part_matches_try_fewer": "Kein Teil passt. Nimm weniger Wörter oder eine andere Kategorie.",
+  "page.no_parts_library_yet": "Noch keine Teilebibliothek",
+  "page.download_to_the_server": "Auf den Server herunterladen",
+  "page.open_complete_zip": "complete.zip öffnen …",
+  "page.close": "Schließen",
+  "page.search": "Suche",
+  "page.category": "Kategorie",
+  "page.colour": "Farbe",
+  "page.only_what_we_have": "Nur, was wir haben",
+  "page.studbench_draws_every_part_from_html": "Studbench zeichnet jedes Teil aus der <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw-Teilebibliothek</a> (CC BY 4.0, etwa 140 MB). Hole sie einmal, auf einem von zwei Wegen:",
+  "page.the_download_puts_the_library_html": "Der Download legt die Bibliothek in den Datenordner des Studbench-Containers, für jeden Browser. Hat der Server kein Internet, lade <a href=\"https://library.ldraw.org/library/updates/complete.zip\">complete.zip</a> selbst herunter und öffne es hier. Es bleibt dann nur in diesem Browser.",
+  "page.service_library_note_html": "Dieses Studbench speichert nichts für dich auf dem Server und lädt die Bibliothek nicht selbst herunter. Wenn der Betreiber sie dort nicht abgelegt hat, lade <a href=\"https://library.ldraw.org/library/updates/complete.zip\">complete.zip</a> herunter und öffne sie hier; sie bleibt nur in diesem Browser."
+}

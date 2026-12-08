@@ -4,6 +4,8 @@
 // it is remembered for five minutes in this page's memory (not in storage), so a grown-up changing
 // several things is asked once, and it goes along with writes to the shared model folder.
 
+import { t } from './i18n.js';
+
 const TTL_MS = 5 * 60 * 1000;
 
 /** True when the (served) config says a PIN is set. */
@@ -19,10 +21,10 @@ export async function verifyPin(pin, fetchFn = globalThis.fetch.bind(globalThis)
       cache: 'no-store',
     });
     if (res.ok) return { ok: true, message: '' };
-    if (res.status === 403) return { ok: false, message: 'That PIN is not right. Try again.' };
-    return { ok: false, message: 'The PIN could not be checked. Try again in a moment.' };
+    if (res.status === 403) return { ok: false, message: t('pin.wrong') };
+    return { ok: false, message: t('pin.unchecked') };
   } catch {
-    return { ok: false, message: 'The PIN could not be checked, the server cannot be reached.' };
+    return { ok: false, message: t('pin.unreachable') };
   }
 }
 

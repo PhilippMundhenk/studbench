@@ -4,6 +4,7 @@
 // time at a fixed frame rate, so a 4 second video takes 4 seconds (#110).
 import { ldrFileName } from './ldraw-io.js';
 import { fixDuration } from './webm-duration.js';
+import { t } from './i18n.js';
 
 const TYPES = [
   { mime: 'video/webm;codecs=vp9', type: 'video/webm', ext: 'webm' },
@@ -39,7 +40,7 @@ export async function recordTurn({ canvas, rotate, seconds = 4, fps = 30, type, 
   recorder.ondataavailable = (event) => { if (event.data?.size) chunks.push(event.data); };
   const finished = new Promise((done, fail) => {
     recorder.onstop = () => done(new Blob(chunks, { type: type.type }));
-    recorder.onerror = (event) => fail(event.error ?? new Error('The browser could not record the video.'));
+    recorder.onerror = (event) => fail(event.error ?? new Error(t('turntable.record_failed')));
   });
   rotate(0);
   recorder.start(250);
@@ -74,12 +75,12 @@ export function initTurntable(app, ui, MR = globalThis.MediaRecorder) {
   const seconds = () => Number(ui.panel.querySelector('input[name="turntable-length"]:checked').value);
   const showSpin = () => {
     const on = app.view.spinning;
-    ui.spin.textContent = on ? 'Stop spinning' : 'Spin the view';
+    ui.spin.textContent = on ? t('turntable.stop_spinning') : t('turntable.spin_view');
     ui.spin.setAttribute('aria-pressed', String(on));
   };
   if (!type) {
     ui.save.disabled = true;
-    say('This browser cannot record video. Spin the view to look at the model, or save pictures from other angles with Save as PNG.');
+    say(t('turntable.no_video'));
   }
   document.addEventListener('studbench-spin', showSpin);
   ui.open.addEventListener('click', () => {
@@ -98,7 +99,7 @@ export function initTurntable(app, ui, MR = globalThis.MediaRecorder) {
     ui.spin.disabled = true;
     ui.progress.hidden = false;
     ui.progress.value = 0;
-    say('Recording... the view turns once; please wait.');
+    say(t('turntable.recording'));
     try {
       const blob = await app.view.recordTurn({
         seconds: seconds(),
@@ -108,7 +109,7 @@ export function initTurntable(app, ui, MR = globalThis.MediaRecorder) {
       });
       const fileName = ldrFileName(ui.name.value, type.ext);
       app.files.download(blob, fileName, type.type);
-      say(`Saved ${fileName}, a ${seconds()} second turn.`);
+      say(t('turntable.saved', { name: fileName, seconds: seconds() }));
     } catch (err) {
       say(err.message, 'error');
     } finally {

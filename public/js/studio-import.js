@@ -5,6 +5,7 @@
 // This module smooths those out before ldraw-io.js reads the text (line numbers stay the same), and
 // says in plain words what it did. It never reads or writes Studio's own .io format (proprietary,
 // encrypted): it recognises it only to explain how to export an LDraw file instead.
+import { t } from './i18n.js';
 
 // Common LDraw colours (code, RGB) for mapping colours the library has no code for to the nearest one.
 const COLOURS = [
@@ -45,13 +46,13 @@ export function decodeText(bytes) {
 export function refusedFormat(fileName, bytes) {
   const name = String(fileName);
   if (/\.io$/i.test(name)) {
-    return `${name} is Studio's own format. Studbench never reads or writes it. In Studio choose File, Export As, LDraw (.ldr) and open that file here.`;
+    return t('studio_import.io_format', { name });
   }
   if (/\.(lxf|lxfml)$/i.test(name)) {
-    return `${name} is LEGO Digital Designer's own format. Export it as LDraw (.ldr or .mpd) first, for example with an LXF to LDraw converter, and open that file here.`;
+    return t('studio_import.lxf_format', { name });
   }
   if (bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 3 && bytes[3] === 4) {
-    return `${name} is a compressed file (Studio's .io and Digital Designer's .lxf are). Studbench opens LDraw files: export one as .ldr or .mpd and open that.`;
+    return t('studio_import.zip_format', { name });
   }
   return '';
 }
@@ -108,8 +109,8 @@ export function normaliseDialect(text) {
   });
   const source = sourceOf(lines, sawStudio);
   const notes = [];
-  if (source) notes.push(`Read as an LDraw export from ${source}.`);
-  if (recoloured) notes.push(`${recoloured} ${recoloured === 1 ? 'part has a colour' : 'parts have colours'} that LDraw has no code for; ${recoloured === 1 ? 'it was' : 'they were'} given the nearest LDraw colour.`);
-  if (commas) notes.push(`${commas} ${commas === 1 ? 'line wrote' : 'lines wrote'} numbers with a comma as the decimal sign; they were read as decimal points.`);
+  if (source) notes.push(t('studio_import.read_as', { source }));
+  if (recoloured) notes.push(t(recoloured === 1 ? 'studio_import.recoloured_one' : 'studio_import.recoloured_other', { count: recoloured }));
+  if (commas) notes.push(t(commas === 1 ? 'studio_import.commas_one' : 'studio_import.commas_other', { count: commas }));
   return { text: out.join('\n'), source, notes };
 }

@@ -2,6 +2,7 @@
 // unpacks single entries on demand with the browser's DecompressionStream. Works on any Blob (a
 // File from the picker, or a Blob kept in IndexedDB), so the 140 MB archive is never read whole.
 // Stored and deflated entries; no ZIP64, no encryption (complete.zip uses neither).
+import { t } from './i18n.js';
 
 const END = 0x06054b50;
 const CENTRAL = 0x02014b50;
@@ -28,17 +29,17 @@ export async function readZipIndex(blob) {
       break;
     }
   }
-  if (at < 0) throw new ZipError('This is not a ZIP file.');
+  if (at < 0) throw new ZipError(t('zip.not_zip'));
   const count = u16(tail, at + 10);
   const size = u32(tail, at + 12);
   const offset = u32(tail, at + 16);
-  if (count === 0xffff || offset === 0xffffffff) throw new ZipError('This ZIP file is too large (ZIP64), which Studbench cannot read.');
-  if (offset + size > tailStart + at) throw new ZipError('The ZIP file is cut off. Download it again.');
+  if (count === 0xffff || offset === 0xffffffff) throw new ZipError(t('zip.too_large'));
+  if (offset + size > tailStart + at) throw new ZipError(t('zip.cut_off'));
   const dir = await bytes(blob, offset, offset + size);
   const entries = new Map();
   let p = 0;
   for (let n = 0; n < count; n += 1) {
-    if (p + 46 > dir.length || u32(dir, p) !== CENTRAL) throw new ZipError('The ZIP file is damaged. Download it again.');
+    if (p + 46 > dir.length || u32(dir, p) !== CENTRAL) throw new ZipError(t('zip.damaged'));
     const nameLength = u16(dir, p + 28);
     const name = decoder.decode(dir.subarray(p + 46, p + 46 + nameLength));
     if (!name.endsWith('/')) {
@@ -58,16 +59,16 @@ export async function readZipIndex(blob) {
 /** The unpacked bytes of one entry. */
 export async function readEntry(blob, entry) {
   const head = await bytes(blob, entry.offset, entry.offset + 30);
-  if (head.length < 30 || u32(head, 0) !== LOCAL) throw new ZipError(`${entry.name} is damaged in the ZIP file. Download it again.`);
+  if (head.length < 30 || u32(head, 0) !== LOCAL) throw new ZipError(t('zip.entry_damaged', { name: entry.name }));
   const start = entry.offset + 30 + u16(head, 26) + u16(head, 28);
   const data = blob.slice(start, start + entry.compressedSize);
   if (entry.method === 0) return new Uint8Array(await data.arrayBuffer());
-  if (entry.method !== 8) throw new ZipError(`${entry.name} uses a compression Studbench cannot read (method ${entry.method}).`);
+  if (entry.method !== 8) throw new ZipError(t('zip.compression', { name: entry.name, method: entry.method }));
   try {
     const stream = data.stream().pipeThrough(new DecompressionStream('deflate-raw'));
     return new Uint8Array(await new Response(stream).arrayBuffer());
   } catch {
-    throw new ZipError(`${entry.name} could not be unpacked. The ZIP file is damaged; download it again.`);
+    throw new ZipError(t('zip.unpack_failed', { name: entry.name }));
   }
 }
 

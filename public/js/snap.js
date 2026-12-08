@@ -3,6 +3,7 @@
 // Studs sit on a 20 LDU grid; the baseplate's studs are at odd multiples of 10, so a part with an
 // odd number of studs along an axis has its centre on a stud, an even one between two studs.
 import { BASEPLATE_STUDS, STUD } from './coords.js';
+import { t } from './i18n.js';
 import { normalizeRotation } from './model.js';
 
 const EPSILON = 0.5;
@@ -72,8 +73,8 @@ export function placement({ x, z, surface = 0 }, size, rotation, others = []) {
   const position = { x: centre.x, y: surface - size.h, z: centre.z };
   const box = partBox(size, position, rotation);
   let reason = '';
-  if (!insideBaseplate(box)) reason = 'outside the baseplate';
-  else if (others.some((other) => overlaps(box, other))) reason = 'it overlaps another part';
+  if (!insideBaseplate(box)) reason = t('snap.outside_baseplate');
+  else if (others.some((other) => overlaps(box, other))) reason = t('snap.overlaps');
   return { position, box, valid: reason === '', reason };
 }
 
