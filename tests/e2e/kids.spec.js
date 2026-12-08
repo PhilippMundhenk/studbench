@@ -62,7 +62,7 @@ test('profiles keep their own models; removing a profile asks first and deletes 
   await page.locator('#profile-select').selectOption({ label: 'Grown-ups' });
   await expect(html(page)).toHaveAttribute('data-kids', 'false');
   await expect.poll(() => size(page)).toBe(1);
-  await expect(page.locator('.part-tile')).toHaveCount(16);
+  await expect(page.locator('.part-tile')).toHaveCount(27);
   await page.locator('#profile-select').selectOption({ label: 'Mia' });
   await expect.poll(() => size(page)).toBe(2);
   await expect(page.locator('html')).toHaveAttribute('data-autosave', 'saved');
@@ -124,7 +124,7 @@ test('kids mode snaps a part to the nearest place that fits, and asks before del
   await menu(page).click();
   await page.getByLabel('Kids mode').uncheck();
   await expect(html(page)).toHaveAttribute('data-kids', 'false');
-  await expect(page.locator('.part-tile')).toHaveCount(16);
+  await expect(page.locator('.part-tile')).toHaveCount(27);
 });
 
 test('in kids mode a file does not replace the model without asking', async ({ page }) => {

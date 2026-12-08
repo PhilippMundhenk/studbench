@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PARTS, COLOURS, CATEGORIES, partName, colourName, searchParts } from '../../public/js/palette.js';
 
-test('the palette offers bricks and plates with names and named colours', () => {
-  assert.ok(PARTS.every((p) => /^\d+\.dat$/.test(p.part) && /^(Brick|Plate) \d x \d$/.test(p.name)));
+test('the palette offers bricks, plates, Technic parts and hinges with names and named colours', () => {
+  assert.ok(PARTS.every((p) => /^\d+b?\.dat$/.test(p.part) && /^(Technic |Hinge )?((Brick|Plate) )?(\d x \d|Pin|Axle \d)/.test(p.name)));
+  assert.equal(partName('3673.dat'), 'Technic Pin');
   assert.equal(new Set(COLOURS.map((c) => c.code)).size, COLOURS.length);
 });
 

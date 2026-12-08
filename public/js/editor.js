@@ -13,6 +13,8 @@ import { insideBaseplate, moveBy, overlaps, partBox, placement, sizeFromBox } fr
 import { STUD } from './coords.js';
 import { createInstancer } from './instances.js';
 import { SpatialHash } from './spatial.js';
+import { connectionPlacement, connectorsOf, placedConnectors, subpartNames } from './connections.js';
+import { resolvePart } from './library.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const GHOST_OK = 0x2e7d32;
@@ -35,6 +37,7 @@ export function createEditor(view, getLibrary, ui) {
   const proxyMaterial = new THREE.MeshBasicMaterial();
   const hash = new SpatialHash(); // part boxes for collisions and snapping
   const sizes = new Map(); // part file → { w, d, h }
+  const connectors = new Map(); // part file → its pin, axle, hole and hinge connectors (#45), once read
   const raycaster = new THREE.Raycaster();
   const ghostMaterial = new THREE.MeshStandardMaterial({ color: GHOST_OK, transparent: true, opacity: 0.55, depthWrite: false });
   const selectionBox = new THREE.Box3Helper(new THREE.Box3(), 0x2a6fdb);
@@ -52,10 +55,53 @@ export function createEditor(view, getLibrary, ui) {
 
   const label = (p) => `${partName(p.part)}, ${colourName(p.colour)}`;
 
+  /** Reads a part's connectors from its file and sub-parts (connections.js); none when they cannot be read. */
+  async function readConnectors(library, part) {
+    connectors.set(part, []);
+    try {
+      const text = await resolvePart(library.source, part);
+      const files = new Map();
+      let next = subpartNames(text);
+      for (let depth = 0; next.length && depth < 4; depth += 1) {
+        const found = [];
+        for (const name of next.filter((n) => !files.has(n))) {
+          files.set(name, await resolvePart(library.source, name));
+          found.push(...subpartNames(files.get(name)));
+        }
+        next = found;
+      }
+      connectors.set(part, connectorsOf(part, text, files));
+    } catch {
+      connectors.set(part, connectorsOf(part, '', new Map()));
+    }
+  }
+
+  /**
+   * A place where the moving part connects by a pin, axle or hinge to a part near the pointer
+   * (#45), with the same checks as placement(), or null when there is none.
+   */
+  function connectionResult(target, part, skip) {
+    const own = connectors.get(part);
+    if (!own?.length || !target.ray) return null;
+    const near = new Set(hash.near(around(target.x, target.z, { w: 4, d: 4 }), skip));
+    if (target.id !== null && !skip.has(target.id)) near.add(target.id);
+    const targets = [...near].map((id) => model.get(id)).filter(Boolean)
+      .map((p) => ({ id: p.id, connectors: placedConnectors(connectors.get(p.part) ?? [], p) }))
+      .filter((t) => t.connectors.length);
+    const found = targets.length ? connectionPlacement({ own, rotation: state.rotation, targets, ray: target.ray }) : null;
+    if (!found) return null;
+    const box = partBox(sizeOf(part), found.position, found.rotation);
+    let reason = '';
+    if (!insideBaseplate(box)) reason = 'outside the baseplate';
+    else if (othersThan(new Set([...skip, found.target]), box).some((other) => overlaps(box, other))) reason = 'it overlaps another part';
+    return { position: found.position, rotation: found.rotation, box, valid: !reason, reason, connected: found.target };
+  }
+
   async function load(part, colour) {
     const library = getLibrary();
     if (!library) throw new Error('There is no parts library yet. Get it from the menu first.');
     const group = await library.loadPart(part, colour);
+    if (!connectors.has(part)) readConnectors(library, part);
     if (!sizes.has(part)) {
       const box = new THREE.Box3().setFromObject(group);
       sizes.set(part, sizeFromBox(box));
@@ -250,7 +296,8 @@ export function createEditor(view, getLibrary, ui) {
     const surface = id === null ? 0 : model.get(id).position.y;
     const onTop = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), surface), new THREE.Vector3());
     const point = threeToLdraw(onTop ?? hit.point);
-    return { x: point.x, z: point.z, surface, id };
+    const ray = { origin: threeToLdraw(raycaster.ray.origin), dir: threeToLdraw(raycaster.ray.direction) };
+    return { x: point.x, z: point.z, surface, id, ray };
   }
 
   /** Where a canvas point is for an LDraw point (for tests and touch hints). */
@@ -282,12 +329,15 @@ export function createEditor(view, getLibrary, ui) {
     const area = around(target.x, target.z, sizeOf(spec.part));
     if (snapping) for (const a of ['x', 'z']) { area.min[a] -= SNAP_RADIUS * STUD; area.max[a] += SNAP_RADIUS * STUD; }
     const others = othersThan(state.mode === 'dragging' ? state.selection : null, area);
-    const result = (snapping ? nearestPlacement : placement)(target, sizeOf(spec.part), state.rotation, others);
+    const skip = state.mode === 'dragging' ? state.selection : new Set();
+    const result = (state.mode === 'placing' || skip.size === 1 ? connectionResult(target, spec.part, skip) : null)
+      ?? (snapping ? nearestPlacement : placement)(target, sizeOf(spec.part), state.rotation, others);
     state.result = result;
-    place(ghost, { position: result.position, rotation: state.rotation });
+    place(ghost, { position: result.position, rotation: result.rotation ?? state.rotation });
     ghost.visible = true;
     ghostMaterial.color.setHex(result.valid ? GHOST_OK : GHOST_BAD);
-    ui.ghost.textContent = result.valid ? 'fits here' : `cannot go here: ${result.reason}`;
+    const fits = result.connected ? 'connects here' : 'fits here';
+    ui.ghost.textContent = result.valid ? fits : `cannot go here: ${result.reason}`;
     ui.ghost.dataset.state = result.valid ? 'ok' : 'error';
     view.render();
   }
@@ -388,7 +438,7 @@ export function createEditor(view, getLibrary, ui) {
       say(`This ${partName(state.spec.part)} cannot go here: ${state.result.reason}.`, 'error');
       return;
     }
-    const added = model.add({ ...state.spec, position: state.result.position, rotation: state.rotation });
+    const added = model.add({ ...state.spec, position: state.result.position, rotation: state.result.rotation ?? state.rotation });
     say(`Placed ${label(added)}.`);
     showGhost(state.target); // the next one would overlap: shows red until moved
   }
@@ -712,7 +762,7 @@ export function createEditor(view, getLibrary, ui) {
           const moved = selectedParts().map((q) => ({ ...q, position: { x: q.position.x + d.x, y: q.position.y + d.y, z: q.position.z + d.z } }));
           if (applySelection(moved, 'move')) say(`Moved ${many(moved.length)}.`);
         } else {
-          model.update(id, { position: result.position });
+          model.update(id, { position: result.position, ...(result.rotation === undefined ? {} : { rotation: result.rotation }) });
         }
       }
       showSelection();
@@ -733,5 +783,5 @@ export function createEditor(view, getLibrary, ui) {
   select(null);
   updateList();
 
-  return { model, state, objects, sizes, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost };
+  return { model, state, objects, sizes, connectors, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost };
 }

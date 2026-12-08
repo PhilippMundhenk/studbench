@@ -20,7 +20,7 @@ const tiles = (page) => page.locator('.part-tile');
 
 test('search finds parts by words in any order, by number, and says when nothing matches', async ({ page }) => {
   await start(page);
-  await expect(page.locator('#part-count')).toHaveText('16 parts');
+  await expect(page.locator('#part-count')).toHaveText('27 parts');
   await page.getByLabel('Search').fill('4 x 2 brick');
   await expect(tiles(page)).toHaveCount(1);
   await expect(tiles(page).first()).toContainText('Brick 2 x 4');

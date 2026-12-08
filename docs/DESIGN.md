@@ -76,6 +76,15 @@ parts. It came out of Studstash's proposal
   (baseplate or a part's top), and it may go there only inside the baseplate and without
   overlapping another part's box. `editor.js` turns Pointer Events and keys into these actions and
   shows a ghost, green where the part fits and red where not, with the reason as text.
+- **Connections** ([ADR 0005](adr/0005-connections.md)). `connections.js` (pure) gives a part its
+  connectors (pin, axle, round or axle hole, hinge; male or female; centre and axis per stud length):
+  from the LDraw file and its sub-parts (the hole primitives `connhole.dat`, `beamhole.dat`,
+  `peghole.dat`, and LDCad `0 !LDCAD SNAP_CYL` lines) or, when a file has none, from a small table of
+  common parts read from their LDraw files. The editor reads them once per part with the shape. While a
+  part is placed or moved, the connectors of parts in nearby cells of the spatial hash that lie within
+  16 LDU of the pointer's ray are tried first: the part is turned by quarter turns until the axes are
+  parallel and moved so the connectors meet; it may overlap only the part it connects to. Otherwise the
+  stud rules below apply unchanged.
 - **Stability check.** `stability.js` (pure) builds the stud connections: a part is connected to
   the part under it when its bottom is that part's top and their footprints share studs (to the
   baseplate when its bottom is y = 0). Parts not reached from the baseplate float; a one-stud
@@ -155,8 +164,9 @@ See [adr/](adr/README.md).
 
 ## Open questions
 
-- Snapping beyond bricks and plates (slopes, hinges, Technic) needs LDraw connection data; out of
-  scope for the MVP.
+- Connections need turns about other axes than the vertical one (a pin into a vertical hole of a
+  beam lying on its side, a hinge swung open); the model keeps quarter turns about Y for now. The
+  stability check counts studs only, so parts held by a pin alone are listed as floating.
 - Phone and tablet: touch controls (#15) and whether the palette fits a 390 px screen.
 
 ## Build and test
