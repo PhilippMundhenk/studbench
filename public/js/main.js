@@ -10,6 +10,7 @@ import { COLOURS, PARTS } from './palette.js';
 import { initFiles } from './files.js';
 import { initExports } from './exports.js';
 import { initUsedOwned } from './used-owned.js';
+import { initPicture } from './picture.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -91,6 +92,15 @@ if (hasWebGL()) {
     dropArea: $('workspace'),
   });
   initExports(app, { name: $('model-name'), exportList: $('export-parts') });
+  initPicture(app, {
+    open: $('picture-open'),
+    panel: $('picture-panel'),
+    save: $('picture-save'),
+    close: $('picture-close'),
+    size: $('picture-size'),
+    status: $('picture-status'),
+    name: $('model-name'),
+  });
   initUsedOwned(app, {
     open: $('owned-open'),
     panel: $('owned-panel'),
