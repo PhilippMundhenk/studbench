@@ -1,0 +1,245 @@
+#!/bin/sh
+# api/models: the shared model folder (ADR 0004). One CGI script, fixed operations, validated input.
+#   GET  ?op=profiles                       the profile list (profiles.json)
+#   GET  ?op=list&profile=P                 the index of a profile's models
+#   GET  ?op=get&profile=P&stem=S           one model: {name, ldr, thumb}
+#   POST ?op=profiles                       body {"profiles":[{id,name,kids}]}
+#   POST ?op=put&profile=P&stem=S           body {name, ldr, thumb?, owner}
+#   POST ?op=delete&profile=P&stem=S        body {owner}
+#   POST ?op=lock&profile=P&stem=S          body {owner, label}
+#   POST ?op=unlock&profile=P&stem=S        body {owner}
+# Files: /data/models/<profile>/<stem>.mpd (LDraw text), <stem>.png (thumbnail), <stem>.lock,
+# index.json. POST needs the header X-Studbench: models (a cross-site form cannot set it).
+# STUDBENCH_SHARED_MODELS=off turns everything off. Writes are atomic (temp file, then mv);
+# changes to one profile are serialised by a mutex directory.
+PATH=/usr/local/bin:/usr/bin:/bin
+[ -f /tmp/studbench/models.env ] && . /tmp/studbench/models.env
+root=${STUDBENCH_DATA:-/data}/models
+timeout=${STUDBENCH_LOCK_TIMEOUT:-120}
+max_body=2000000
+max_models=200
+max_profiles=20
+max_total_kb=$(( ${STUDBENCH_MODELS_MAX_MB:-500} * 1024 ))
+tmp=
+
+reply() { # status, JSON
+  printf 'Status: %s\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n\r\n%s\n' "$1" "$2"
+  exit 0
+}
+fail() { reply "$1" "$(jq -nc --arg e "$2" --arg m "$3" '{error: $e, message: $m}')"; }
+cleanup() {
+  [ -z "$tmp" ] || rm -rf "$tmp"
+  [ -z "${held:-}" ] || rmdir "$held" 2>/dev/null
+}
+trap cleanup EXIT
+
+[ "${STUDBENCH_SHARED_MODELS:-on}" != off ] || fail "403 Forbidden" off "The shared model folder is turned off on this server."
+
+param() { printf '%s' "${QUERY_STRING:-}" | tr '&' '\n' | sed -n "s/^$1=//p" | head -n 1; }
+op=$(param op)
+profile=$(param profile)
+stem=$(param stem)
+
+valid_profile() { # letters, digits, - and _, 1 to 32 characters
+  case $profile in ''|*[!A-Za-z0-9_-]*) return 1 ;; esac
+  [ ${#profile} -le 32 ]
+}
+valid_stem() { # starts with a letter or digit, then letters, digits, . - _; 1 to 60 characters
+  case $stem in ''|[!A-Za-z0-9]*|*[!A-Za-z0-9._-]*) return 1 ;; esac
+  [ ${#stem} -le 60 ]
+}
+
+need_post() {
+  [ "${REQUEST_METHOD:-}" = POST ] || fail "405 Method Not Allowed" method "Use POST."
+  [ "${HTTP_X_STUDBENCH:-}" = models ] || fail "403 Forbidden" header "The request is missing the X-Studbench header."
+}
+need_get() { [ "${REQUEST_METHOD:-}" = GET ] || fail "405 Method Not Allowed" method "Use GET."; }
+
+read_body() { # into $tmp/body, as JSON
+  len=${CONTENT_LENGTH:-0}
+  case $len in ''|*[!0-9]*) fail "400 Bad Request" body "The request has no valid length." ;; esac
+  [ "$len" -gt 0 ] || fail "400 Bad Request" body "The request is empty."
+  [ "$len" -le "$max_body" ] || fail "413 Payload Too Large" size "The model is larger than $((max_body / 1000000)) MB."
+  tmp=$(mktemp -d "${TMPDIR:-/tmp}/studbench-models.XXXXXX") || fail "500 Internal Server Error" tmp "No temporary space."
+  head -c "$len" > "$tmp/body"
+  jq -e 'type == "object"' "$tmp/body" >/dev/null 2>&1 || fail "400 Bad Request" body "The request is not a JSON object."
+}
+
+owner_ok() { jq -e '(.owner | type == "string") and (.owner | test("^[A-Za-z0-9-]{8,64}$"))' "$tmp/body" >/dev/null 2>&1; }
+
+mutex() { # $1: folder; held until the script ends
+  n=0
+  until mkdir "$1/.mutex" 2>/dev/null; do
+    n=$((n + 1))
+    if [ "$n" -gt 60 ]; then
+      age=$(( $(date +%s) - $(stat -c %Y "$1/.mutex" 2>/dev/null || date +%s) ))
+      if [ "$age" -gt 10 ]; then rmdir "$1/.mutex" 2>/dev/null; n=0; continue; fi
+      fail "503 Service Unavailable" busy "The shared folder is busy. Try again."
+    fi
+    sleep 0.1
+  done
+  held=$1/.mutex
+}
+
+now=$(date +%s)
+
+# ---- profiles ----
+profiles_get() {
+  need_get
+  if [ -f "$root/profiles.json" ]; then reply "200 OK" "$(cat "$root/profiles.json")"; fi
+  reply "200 OK" '{"profiles":null}'
+}
+profiles_put() {
+  need_post
+  read_body
+  jq -e --argjson max "$max_profiles" '
+    (.profiles | type == "array" and length >= 1 and length <= $max)
+    and (.profiles | all(type == "object"
+      and (.id | type == "string" and test("^[A-Za-z0-9_-]{1,32}$"))
+      and (.name | type == "string" and length >= 1 and length <= 30 and (test("\\p{Cc}") | not))
+      and (.kids | type == "boolean")))
+    and ((.profiles | map(.id) | unique | length) == (.profiles | length))' "$tmp/body" >/dev/null 2>&1 \
+    || fail "400 Bad Request" profiles "The profile list is not valid."
+  mkdir -p "$root" || fail "500 Internal Server Error" folder "The data folder is not writable. Check that it belongs to uid 1000."
+  mutex "$root"
+  jq -c '{profiles: [.profiles[] | {id, name, kids}]}' "$tmp/body" > "$root/.profiles.tmp" && mv "$root/.profiles.tmp" "$root/profiles.json"
+  reply "200 OK" '{"ok":true}'
+}
+
+# ---- models ----
+dir() { valid_profile || fail "400 Bad Request" profile "The profile name is not valid."; dir=$root/$profile; }
+
+lock_state() { # sets lock_owner, lock_label, lock_time when a live lock exists
+  lock_owner=
+  [ -f "$dir/$stem.lock" ] || return 0
+  lock_time=$(jq -r '.time // 0' "$dir/$stem.lock" 2>/dev/null || echo 0)
+  case $lock_time in ''|*[!0-9]*) lock_time=0 ;; esac
+  if [ $((now - lock_time)) -gt "$timeout" ]; then return 0; fi
+  lock_owner=$(jq -r '.owner // ""' "$dir/$stem.lock" 2>/dev/null)
+  lock_label=$(jq -r '.label // ""' "$dir/$stem.lock" 2>/dev/null)
+}
+locked_by_other() { # $1 owner of the request
+  lock_state
+  [ -n "$lock_owner" ] && [ "$lock_owner" != "$1" ]
+}
+refuse_locked() { reply "409 Conflict" "$(jq -nc --arg l "$lock_label" --argjson t "$lock_time" '{error: "locked", message: "This model is being edited on another device.", label: $l, since: $t}')"; }
+
+list() {
+  need_get
+  dir
+  if [ -f "$dir/index.json" ]; then
+    reply "200 OK" "$(jq -c --argjson t "$timeout" ". + {timeout: \$t}" "$dir/index.json")"
+  fi
+  reply "200 OK" "{\"models\":[],\"timeout\":$timeout}"
+}
+
+
+get() {
+  need_get
+  dir
+  valid_stem || fail "400 Bad Request" stem "The model name is not valid."
+  [ -f "$dir/$stem.mpd" ] || fail "404 Not Found" missing "No such model."
+  name=$(jq -r --arg s "$stem" '[.models[] | select(.stem == $s)][0].name // $s' "$dir/index.json" 2>/dev/null || echo "$stem")
+  thumb=
+  [ ! -f "$dir/$stem.png" ] || thumb="data:image/png;base64,$(base64 < "$dir/$stem.png" | tr -d '\n')"
+  printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n'
+  jq -nc --arg name "$name" --rawfile ldr "$dir/$stem.mpd" --arg thumb "$thumb" \
+    '{name: $name, ldr: $ldr, thumb: (if $thumb == "" then null else $thumb end)}'
+}
+
+put() {
+  need_post
+  dir
+  valid_stem || fail "400 Bad Request" stem "The model name is not valid."
+  read_body
+  jq -e '
+    (.name | type == "string" and length >= 1 and length <= 60 and (test("\\p{Cc}") | not))
+    and (.ldr | type == "string" and length >= 1)
+    and ((.thumb == null) or (.thumb | type == "string" and length <= 40000 and test("^data:image/png;base64,[A-Za-z0-9+/=]+$")))
+    and (.owner | type == "string" and test("^[A-Za-z0-9-]{8,64}$"))' "$tmp/body" >/dev/null 2>&1 \
+    || fail "400 Bad Request" model "The model is not valid (name 1 to 60 characters, LDraw text, small PNG thumbnail)."
+  owner=$(jq -r .owner "$tmp/body")
+  mkdir -p "$dir" || fail "500 Internal Server Error" folder "The data folder is not writable. Check that it belongs to uid 1000."
+  mutex "$dir"
+  if locked_by_other "$owner"; then refuse_locked; fi
+  name=$(jq -r .name "$tmp/body")
+  [ "$(find "$root" -maxdepth 1 -type d | wc -l)" -le $((max_profiles + 2)) ] || fail "507 Insufficient Storage" limit "Too many profiles."
+  [ "$(du -sk "$root" | cut -f1)" -le "$max_total_kb" ] || fail "507 Insufficient Storage" limit "The shared folder is full ($((max_total_kb / 1024)) MB)."
+  [ -f "$dir/index.json" ] || echo '{"models":[]}' > "$dir/index.json"
+  clash=$(jq -r --arg s "$stem" --arg n "$name" '[.models[] | select((.stem == $s and .name != $n) or (.stem != $s and .name == $n))] | length' "$dir/index.json")
+  [ "$clash" = 0 ] || fail "409 Conflict" taken "There is a model with that name or file name already."
+  count=$(jq '.models | length' "$dir/index.json")
+  exists=$(jq -r --arg s "$stem" '[.models[] | select(.stem == $s)] | length' "$dir/index.json")
+  [ "$exists" = 1 ] || [ "$count" -lt "$max_models" ] || fail "507 Insufficient Storage" limit "A profile keeps at most $max_models models here."
+  jq -j .ldr "$tmp/body" > "$dir/.$stem.mpd.tmp" && mv "$dir/.$stem.mpd.tmp" "$dir/$stem.mpd"
+  if jq -e '.thumb != null' "$tmp/body" >/dev/null; then
+    jq -r '.thumb | sub("^data:image/png;base64,"; "")' "$tmp/body" | base64 -d > "$dir/.$stem.png.tmp" 2>/dev/null \
+      && mv "$dir/.$stem.png.tmp" "$dir/$stem.png" || rm -f "$dir/.$stem.png.tmp"
+  else
+    rm -f "$dir/$stem.png"
+  fi
+  size=$(stat -c %s "$dir/$stem.mpd")
+  jq -c --arg s "$stem" --arg n "$name" --argjson now "$now" --argjson size "$size" '
+    ([.models[] | select(.stem == $s)][0].rev // 0) as $rev
+    | .models = ([.models[] | select(.stem != $s)] + [{stem: $s, name: $n, rev: ($rev + 1), updated: $now, size: $size}])' \
+    "$dir/index.json" > "$dir/.index.tmp" && mv "$dir/.index.tmp" "$dir/index.json"
+  # a save by the lock's owner refreshes the lock
+  rev=$(jq -r --arg s "$stem" '[.models[] | select(.stem == $s)][0].rev' "$dir/index.json")
+  reply "200 OK" "$(jq -nc --argjson rev "$rev" '{ok: true, rev: $rev}')"
+}
+
+delete() {
+  need_post
+  dir
+  valid_stem || fail "400 Bad Request" stem "The model name is not valid."
+  read_body
+  owner_ok || fail "400 Bad Request" owner "The request has no valid owner."
+  [ -d "$dir" ] || reply "200 OK" '{"ok":true}'
+  mutex "$dir"
+  if locked_by_other "$(jq -r .owner "$tmp/body")"; then refuse_locked; fi
+  rm -f "$dir/$stem.mpd" "$dir/$stem.png" "$dir/$stem.lock"
+  if [ -f "$dir/index.json" ]; then
+    jq -c --arg s "$stem" '.models |= map(select(.stem != $s))' "$dir/index.json" > "$dir/.index.tmp" && mv "$dir/.index.tmp" "$dir/index.json"
+  fi
+  reply "200 OK" '{"ok":true}'
+}
+
+lock() {
+  need_post
+  dir
+  valid_stem || fail "400 Bad Request" stem "The model name is not valid."
+  read_body
+  owner_ok || fail "400 Bad Request" owner "The request has no valid owner."
+  jq -e '(.label // "") | type == "string" and length <= 40 and (test("\\p{Cc}") | not)' "$tmp/body" >/dev/null 2>&1 \
+    || fail "400 Bad Request" label "The device label is not valid."
+  owner=$(jq -r .owner "$tmp/body")
+  mkdir -p "$dir" || fail "500 Internal Server Error" folder "The data folder is not writable. Check that it belongs to uid 1000."
+  mutex "$dir"
+  if locked_by_other "$owner"; then refuse_locked; fi
+  jq -c --argjson now "$now" '{owner, label: (.label // ""), time: $now}' "$tmp/body" > "$dir/.$stem.lock.tmp" && mv "$dir/.$stem.lock.tmp" "$dir/$stem.lock"
+  reply "200 OK" "$(jq -nc --argjson t "$timeout" '{ok: true, timeout: $t}')"
+}
+
+unlock() {
+  need_post
+  dir
+  valid_stem || fail "400 Bad Request" stem "The model name is not valid."
+  read_body
+  owner_ok || fail "400 Bad Request" owner "The request has no valid owner."
+  [ -d "$dir" ] || reply "200 OK" '{"ok":true}'
+  mutex "$dir"
+  lock_state
+  [ "$lock_owner" != "$(jq -r .owner "$tmp/body")" ] || rm -f "$dir/$stem.lock"
+  reply "200 OK" '{"ok":true}'
+}
+
+case $op in
+  profiles) if [ "${REQUEST_METHOD:-}" = POST ]; then profiles_put; else profiles_get; fi ;;
+  list) list ;;
+  get) get ;;
+  put) put ;;
+  delete) delete ;;
+  lock) lock ;;
+  unlock) unlock ;;
+  *) fail "400 Bad Request" op "Unknown operation." ;;
+esac

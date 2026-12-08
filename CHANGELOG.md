@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - Palette cards show a neutral placeholder while the picture is drawn (and when a part has none), cards carry `data-preview`, and the screenshot script waits until none is still drawing (#62)
 
 ### Added
+- Shared model folder (#46): models, thumbnails and profiles are plain files in `/data/models`, written through one validated CGI script (`api/models`, ADR 0004) with atomic writes, size limits and simple locks ("being edited on another device", takeover after a timeout); browser models move in on first use without loss, browser storage stays the offline fallback; `STUDBENCH_SHARED_MODELS=off` turns it off
 - Model gallery: the models kept in this browser as cards with a thumbnail of the view (made when a model is kept); open (after a question), rename, copy and delete (with a question). Thumbnails belong to the profile and go with the model (#43)
 - Offline use and installing (#42): a service worker keeps the app shell (network first, so you always get the newest files online) and the parts of the library you used, the page offers a new version with a Reload button, says when it is offline, and the web app manifest makes it installable
 - Accessibility pass (#42): a skip link to the 3D view, the view is a focusable, named region that describes its keys, controls announce their shortcuts (`aria-keyshortcuts`), Escape closes the panel that has the focus, a visible focus ring everywhere; axe clean in light and dark

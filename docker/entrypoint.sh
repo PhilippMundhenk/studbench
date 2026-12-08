@@ -10,7 +10,7 @@ mkdir -p "$run"
 
 # first start: the data folder gets a config.json with every key, and the folder for the parts library
 if [ -d "$data" ] && [ -w "$data" ]; then
-  mkdir -p "$data/ldraw"
+  mkdir -p "$data/ldraw" "$data/models"
   [ -f "$data/config.json" ] || cp "$defaults" "$data/config.json"
 else
   echo "warning: $data is missing or not writable by uid $(id -u); using the defaults" >&2
@@ -28,6 +28,7 @@ fi
 # defaults, then the data folder's file, then the environment
 jq -s '.[0] * .[1]
   + (if env | has("STUDBENCH_LDRAW_LIBRARY_URL") then {ldrawLibraryUrl: env.STUDBENCH_LDRAW_LIBRARY_URL} else {} end)
+  + (if env | has("STUDBENCH_SHARED_MODELS") then {sharedModels: (env.STUDBENCH_SHARED_MODELS != "off")} else {} end)
   + (if env | has("STUDBENCH_STUDSTASH_URL") then {studstashUrl: env.STUDBENCH_STUDSTASH_URL} else {} end)' \
   "$defaults" "$base" > "$run/config.json"
 echo ok > "$run/health"
@@ -40,6 +41,15 @@ quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
   echo "STUDBENCH_LDRAW_SOURCE=$(quote "${STUDBENCH_LDRAW_SOURCE:-https://library.ldraw.org/library/updates/complete.zip}")"
   echo "STUDBENCH_LDRAW_DOWNLOAD=$(quote "${STUDBENCH_LDRAW_DOWNLOAD:-on}")"
 } > "$run/ldraw.env"
+# the shared model folder (ADR 0004): settings for the CGI script; off in config.json also turns it off there
+shared=${STUDBENCH_SHARED_MODELS:-}
+[ -n "$shared" ] || { [ "$(jq -r '.sharedModels' "$run/config.json")" = false ] && shared=off || shared=on; }
+{
+  echo "STUDBENCH_DATA=$(quote "$data")"
+  echo "STUDBENCH_SHARED_MODELS=$(quote "$shared")"
+  echo "STUDBENCH_LOCK_TIMEOUT=$(quote "${STUDBENCH_LOCK_TIMEOUT:-120}")"
+  echo "STUDBENCH_MODELS_MAX_MB=$(quote "${STUDBENCH_MODELS_MAX_MB:-500}")"
+} > "$run/models.env"
 work=$data/.ldraw-download
 if [ -d "$work/lock" ]; then
   rmdir "$work/lock"

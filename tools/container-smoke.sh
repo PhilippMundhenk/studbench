@@ -10,7 +10,7 @@ image=${1:-studbench:smoke}
 name=studbench-smoke-$$
 work=$(mktemp -d)
 cleanup() {
-  docker rm -f "$name" "$name-ro" "$name-auto" >/dev/null 2>&1 || true
+  docker rm -f "$name" "$name-ro" "$name-auto" "$name-off" >/dev/null 2>&1 || true
   [ -z "${www_pid:-}" ] || kill "$www_pid" 2>/dev/null || true
   rm -rf "$work"
 }
@@ -50,6 +50,52 @@ docker exec "$name" test -d /data/ldraw || fail "first start did not create /dat
 docker exec "$name" grep -q "MIT License" /usr/share/doc/studbench/LICENSE || fail "licence missing"
 docker logs "$name" 2>&1 | grep -q "Studbench .* on port 8080" || fail "start message"
 wait_healthy "$name" || fail "healthcheck"
+
+# the shared model folder (ADR 0004): config, files in /data/models, locks, limits, validation
+m=$url/api/models
+mpost() { curl -s -X POST -H 'X-Studbench: models' -H 'Content-Type: application/json' -d "$2" "$m?$1"; }
+code_of() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+curl -fsS "$url/config.json" | grep -q '"sharedModels": *true' || fail "sharedModels default in config.json"
+docker exec "$name" test -d /data/models || fail "first start did not create /data/models"
+curl -fsS "$m?op=profiles" | grep -q '"profiles":null' || fail "no profiles yet"
+mpost "op=profiles" '{"profiles":[{"id":"main","name":"Grown-ups","kids":false}]}' | grep -q '"ok":true' || fail "profiles put"
+mpost "op=put&profile=main&stem=Red-house" '{"name":"Red house","ldr":"0 Red house\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n","thumb":"data:image/png;base64,iVBORw0KGgo=","owner":"device-aaaa-1"}' \
+  | grep -q '"rev":1' || fail "put a model"
+docker exec "$name" test -f /data/models/main/Red-house.mpd || fail "model file not written"
+docker exec "$name" test -f /data/models/main/Red-house.png || fail "thumbnail file not written"
+curl -fsS "$m?op=list&profile=main" | grep -q '"name":"Red house"' || fail "list"
+curl -fsS "$m?op=get&profile=main&stem=Red-house" | grep -q '3001.dat' || fail "get"
+mpost "op=lock&profile=main&stem=Red-house" '{"owner":"device-aaaa-1","label":"phone"}' | grep -q '"ok":true' || fail "lock"
+mpost "op=lock&profile=main&stem=Red-house" '{"owner":"device-bbbb-2","label":"tablet"}' | grep -q '"error":"locked"' || fail "lock held by another device"
+mpost "op=put&profile=main&stem=Red-house" '{"name":"Red house","ldr":"0 other\n","owner":"device-bbbb-2"}' | grep -q '"error":"locked"' || fail "put on a locked model"
+mpost "op=unlock&profile=main&stem=Red-house" '{"owner":"device-bbbb-2"}' >/dev/null
+mpost "op=lock&profile=main&stem=Red-house" '{"owner":"device-bbbb-2","label":"tablet"}' | grep -q '"error":"locked"' || fail "unlock by a stranger released the lock"
+mpost "op=unlock&profile=main&stem=Red-house" '{"owner":"device-aaaa-1"}' >/dev/null
+mpost "op=lock&profile=main&stem=Red-house" '{"owner":"device-bbbb-2","label":"tablet"}' | grep -q '"ok":true' || fail "lock after unlock"
+# a lock older than the timeout is taken over
+docker exec "$name" sh -c 'echo "{\"owner\":\"device-aaaa-1\",\"label\":\"\",\"time\":1}" > /data/models/main/Red-house.lock'
+mpost "op=lock&profile=main&stem=Red-house" '{"owner":"device-cccc-3","label":"laptop"}' | grep -q '"ok":true' || fail "takeover of an old lock"
+# validation: names, sizes, method, header
+[ "$(code_of -X POST -H 'X-Studbench: models' -d '{}' "$m?op=put&profile=main&stem=..%2Fx")" = 400 ] || fail "path in the model name"
+[ "$(code_of -X POST -H 'X-Studbench: models' -d '{}' "$m?op=put&profile=../x&stem=a")" = 400 ] || fail "path in the profile"
+[ "$(code_of -X POST -d '{}' "$m?op=put&profile=main&stem=a")" = 403 ] || fail "POST without the header"
+[ "$(code_of "$m?op=put&profile=main&stem=a")" = 405 ] || fail "GET must not write"
+[ "$(code_of -X POST -H 'X-Studbench: models' -d '{"name":"a","ldr":"x","owner":"short"}' "$m?op=put&profile=main&stem=a")" = 400 ] || fail "bad owner"
+[ "$(code_of -X POST -H 'X-Studbench: models' -d '{"name":"a","ldr":"x","thumb":"data:text/html;base64,AAAA","owner":"device-aaaa-1"}' "$m?op=put&profile=main&stem=a")" = 400 ] || fail "bad thumbnail"
+head -c 2100000 /dev/zero | tr '\0' 'a' > "$work/big"
+[ "$(code_of -X POST -H 'X-Studbench: models' --data-binary @"$work/big" "$m?op=put&profile=main&stem=a")" = 413 ] || fail "too large body"
+[ "$(code_of "$m?op=nothing")" = 400 ] || fail "unknown operation"
+mpost "op=delete&profile=main&stem=Red-house" '{"owner":"device-cccc-3"}' | grep -q '"ok":true' || fail "delete"
+docker exec "$name" test ! -e /data/models/main/Red-house.mpd || fail "model file left after delete"
+curl -fsS "$m?op=list&profile=main" | grep -q '"models":\[\]' || fail "index after delete"
+docker exec "$name" sh -c 'ls /data/models/main | grep -q tmp' && fail "temporary file left behind"
+[ "$(docker exec "$name" stat -c %u /data/models/main/index.json)" = 1000 ] || fail "models not owned by uid 1000"
+docker run -d --name "$name-off" -p 127.0.0.1::8080 -e STUDBENCH_SHARED_MODELS=off "$image" >/dev/null
+off=http://127.0.0.1:$(docker port "$name-off" 8080 | head -n 1 | sed 's/.*://')
+for _ in $(seq 1 50); do curl -fsS "$off/health" >/dev/null 2>&1 && break; sleep 0.2; done
+curl -fsS "$off/config.json" | grep -q '"sharedModels": *false' || fail "STUDBENCH_SHARED_MODELS=off in config.json"
+[ "$(code_of "$off/api/models?op=list&profile=main")" = 403 ] || fail "the folder is served although it is off"
+docker rm -f "$name-off" >/dev/null
 
 # the parts library download (ADR 0002), from a stand-in for library.ldraw.org on the host that
 # serves www/complete.zip: missing, cut off, not a library, then the fixture library

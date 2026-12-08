@@ -41,6 +41,9 @@ parts. It came out of Studstash's proposal
 - **Almost no server code.** Everything happens in the browser; the container serves files, plus
   two CGI shell scripts for the parts library download. This keeps the image small and the attack
   surface small ([ADR 0001](adr/0001-static-app-three-ldraw.md), [ADR 0002](adr/0002-ldraw-download-cgi.md)).
+- **A shared model folder, optional.** Models, thumbnails and profiles are plain files under
+  `/data/models` (`api/models`, ADR 0004); browser storage is the working copy and the offline
+  fallback (`shared.js` syncs them), and a lock marks a model as being edited on another device.
 - **three.js + LDrawLoader**, the same version as Studstash's 3D view, vendored, no CDN, no build
   step: plain ES modules with relative imports (no import map, because the CSP allows no inline
   script).

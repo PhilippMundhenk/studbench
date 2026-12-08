@@ -53,6 +53,17 @@ The container runs as uid 1000, so the `data` folder must belong to that user.
 
 ### The LDraw parts library
 
+## Models on every device
+
+In the container your models and profiles are files in `data/models/<profile>/` (`.mpd` files, a
+thumbnail and a small index), so every phone, tablet and PC that opens Studbench's address sees
+the same ones. A model you opened or kept is marked as "being edited"; another device is told so in
+plain words and gets a copy to work on, and the mark runs out after two minutes if a device
+disappears. Models already in a browser move into the folder the first time that browser meets it;
+nothing is deleted. Without a connection the models stay in the browser and are sent later. There
+is no login: anyone who can reach the port can use the folder, so keep it on your home network, or set
+`STUDBENCH_SHARED_MODELS=off`. See [ADR 0004](docs/adr/0004-shared-model-folder.md).
+
 Studbench draws parts from the [LDraw parts library](https://library.ldraw.org/) (about 140 MB as
 `complete.zip`, CC BY 4.0). It is never part of the image: you get it once, when you first open Studbench, in one of two ways:
 
@@ -113,6 +124,9 @@ Every setting has a default; set them in `data/config.json` or as environment va
 | --- | --- | --- | --- |
 | `STUDBENCH_STUDSTASH_URL` | `studstashUrl` | empty | address of your Studstash, shown as a link in the bar |
 | `STUDBENCH_LDRAW_LIBRARY_URL` | `ldrawLibraryUrl` | `ldraw/` | where the browser loads the parts library from |
+| `STUDBENCH_SHARED_MODELS` | `sharedModels` | `on` | `off`: models and profiles stay in each browser; on: they are files in `/data/models`, shared by every device that opens this address |
+| `STUDBENCH_LOCK_TIMEOUT` | | `120` | seconds after which another device may take over a model that is "being edited" |
+| `STUDBENCH_MODELS_MAX_MB` | | `500` | size limit of `/data/models` |
 | `STUDBENCH_LDRAW_AUTO_DOWNLOAD` | | `false` | `true`: download the parts library at the first start |
 | `STUDBENCH_LDRAW_DOWNLOAD` | | `on` | `off`: the app's download button is refused (open `complete.zip` instead) |
 | `STUDBENCH_LDRAW_SOURCE` | | library.ldraw.org's `complete.zip` | where the container downloads the parts library from (a mirror) |

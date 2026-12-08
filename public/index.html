@@ -51,6 +51,7 @@
         <p class="menu-label">Models in this browser</p>
         <select id="model-list" aria-label="Models in this browser"></select>
         <p id="model-list-hint" class="menu-text muted">None yet. Keep the current model here, or save it as a file.</p>
+        <p id="shared-status" class="menu-text muted" role="status" aria-live="polite" hidden></p>
         <div class="menu-row">
           <button id="model-keep" class="button" type="button">Keep current</button>
           <button id="model-open" class="button" type="button">Open</button>
@@ -145,6 +146,7 @@
       <ul id="gallery-list" class="gallery"></ul>
       <div class="actions">
         <button id="gallery-keep" class="button button-primary" type="button">Keep current</button>
+        <button id="gallery-refresh" class="button" type="button" hidden title="Look for models that were kept on other devices">Refresh</button>
         <button id="gallery-close" class="button" type="button">Close</button>
       </div>
       <p id="gallery-status" class="status" role="status" aria-live="polite"></p>
