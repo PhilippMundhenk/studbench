@@ -1,7 +1,9 @@
 // Profiles and kids mode in the page (#37). Kids mode is a setting of the active profile: the
 // starter palette, auto-snap, big buttons, and a question before anything is deleted. It is no
 // lock: a grown-up can turn it off in the menu. Models are kept per profile in this browser.
-import { MAIN, addProfile, forgetProfileModels, nameProblem, profileStorage, readProfiles, removeProfile, setKids, writeProfiles } from './profiles.js';
+// The bar shows who is building (#104): the profile's picture, plus its name outside kids mode; a tap
+// opens a grid of the profiles' pictures to switch.
+import { MAIN, addProfile, avatarOf, forgetProfileModels, nameProblem, profileStorage, readProfiles, removeProfile, setKids, writeProfiles } from './profiles.js';
 
 /** Call before initFiles: `.storage` is the profile-aware storage for the models. */
 export function createProfiles(rawStorage) {
@@ -29,10 +31,54 @@ export function createProfiles(rawStorage) {
         ui.select.value = state.active;
         ui.kids.checked = p.kids;
         ui.remove.disabled = state.active === MAIN;
-        ui.badge.textContent = `Building as ${p.name}`;
-        ui.badge.hidden = state.active === MAIN && !p.kids;
+        paint(ui.badge.querySelector('.avatar'), p);
+        ui.badge.querySelector('.profile-name').textContent = p.name;
+        const label = `Profile: ${p.name}${p.kids ? ' (child)' : ''}. Switch profile`;
+        ui.badge.setAttribute('aria-label', label);
+        ui.badge.title = label;
+        if (!ui.panel.hidden) grid();
         document.dispatchEvent(new CustomEvent('studbench-kids'));
       }
+      /** Gives an avatar element the profile's icon and colour. */
+      function paint(el, profile) {
+        const { icon, colour } = avatarOf(profile);
+        el.dataset.colour = String(colour);
+        el.querySelector('.icon').dataset.icon = icon;
+      }
+      function grid() {
+        ui.grid.replaceChildren(...state.list.map((x) => {
+          const li = document.createElement('li');
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'avatar-choice';
+          b.dataset.profile = x.id;
+          b.setAttribute('aria-pressed', String(x.id === state.active));
+          b.setAttribute('aria-label', x.name);
+          b.title = x.name;
+          b.innerHTML = '<span class="avatar"><span class="icon" aria-hidden="true"></span></span><span class="label"></span>';
+          paint(b.querySelector('.avatar'), x);
+          b.querySelector('.label').textContent = x.name;
+          b.addEventListener('click', () => {
+            ui.panel.hidden = true;
+            ui.badge.focus();
+            if (x.id === state.active) return;
+            ui.select.value = x.id;
+            ui.select.dispatchEvent(new Event('change'));
+          });
+          li.append(b);
+          return li;
+        }));
+      }
+      ui.badge.addEventListener('click', () => {
+        ui.panel.hidden = !ui.panel.hidden;
+        if (ui.panel.hidden) return;
+        grid();
+        ui.grid.querySelector('[aria-pressed="true"]').focus();
+      });
+      ui.close.addEventListener('click', () => {
+        ui.panel.hidden = true;
+        ui.badge.focus();
+      });
       async function change(next, message) {
         app.files.saveCurrent(); // the model of the profile that is left
         state = next;

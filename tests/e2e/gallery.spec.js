@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, action } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -30,7 +30,7 @@ const size = (page) => page.evaluate(() => window.studbench.editor.model.size);
 test('a kept model gets a thumbnail; it can be copied, renamed, opened and deleted with a question', async ({ page }) => {
   await start(page);
   await page.getByLabel('Model name').fill('House');
-  await page.getByRole('button', { name: 'Gallery' }).click();
+  await action(page, 'Gallery');
   await expect(page.locator('#gallery-empty')).toBeVisible();
   await page.getByRole('button', { name: 'Keep current' }).click();
   await expect(names(page)).toHaveText(['House']);
@@ -82,13 +82,13 @@ test('a kept model gets a thumbnail; it can be copied, renamed, opened and delet
   await page.getByRole('button', { name: 'Open House' }).click();
   await expect.poll(() => size(page)).toBe(2);
   await expect(page.locator('#gallery-panel')).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Gallery' })).toBeFocused();
+  await expect(page.locator('#file-menu-button')).toBeFocused();
 });
 
 test('a model without a picture shows a placeholder, and the panel closes', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('studbench.models', JSON.stringify({ Old: '0 Old\n' })));
   await start(page);
-  await page.getByRole('button', { name: 'Gallery' }).click();
+  await action(page, 'Gallery');
   await expect(cards(page).first()).toContainText('No picture yet');
   for (const theme of ['light', 'dark']) {
     await page.locator('.menu summary').click();
@@ -108,7 +108,7 @@ test('the menu keeps a model with a thumbnail too, and each profile has its own 
   await page.getByLabel('Name of a new profile').fill('Mia');
   await page.getByRole('button', { name: 'Add profile' }).click();
   await page.locator('.menu summary').click();
-  await page.getByRole('button', { name: 'Gallery' }).click();
+  await action(page, 'Gallery');
   await expect(cards(page)).toHaveCount(0);
   await expect(page.locator('#gallery-empty')).toBeVisible();
 });

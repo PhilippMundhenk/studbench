@@ -11,6 +11,7 @@
 | `tools/container-smoke.sh` | builds/starts the image and checks it |
 | `tools/vendor-three.sh` | vendors a three.js version into `public/vendor/three/` |
 | `tools/vendor-jspdf.sh` | vendors a jsPDF version into `public/vendor/jspdf/` |
+| `tools/vendor-lucide.sh` | vendors the Lucide icons in its list into `public/vendor/lucide/` |
 | `docker/` | lighttpd config, entrypoint, default `config.json` |
 | `docs/branding/` | icon source and `render-icons.mjs` |
 

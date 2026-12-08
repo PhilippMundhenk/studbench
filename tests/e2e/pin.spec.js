@@ -106,7 +106,7 @@ test('the shared folder refuses the grown-up change without the PIN and takes it
   const server = createFakeServer({ pin: PIN });
   await start(page, { shared: server });
   await addKidsProfile(page, 'Mia');
-  await expect.poll(() => server.profiles?.map((p) => p.name)).toEqual(['Grown-ups', 'Mia']);
+  await expect.poll(() => server.profiles?.map((p) => p.name)).toEqual(['Family', 'Mia']);
   await page.getByLabel('Kids mode').uncheck();
   await typePin(page, PIN);
   await expect(page.locator('#profile-status')).toHaveText('Kids mode is off.');

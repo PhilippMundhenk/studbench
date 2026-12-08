@@ -10,14 +10,27 @@ screen.
 
 Studstash pages are lists; Studbench is one work area. The order is fixed:
 
-- the brand bar (icon, name, links such as *Studstash*, the menu);
+- the brand bar (icon, name, links such as *Studstash*, the profile's picture and name, the menu);
 - the 3D view, as large as possible;
 - panels at the side on wide screens and as a bottom sheet on phones: the parts palette on the left,
   the selected part's properties on the right;
-- the footer with the independence disclaimer.
+- the footer with the independence disclaimer and the LDraw licence.
 
-A toolbar above the view keeps its order everywhere: file actions (new, open, save) · undo/redo ·
-the edit tools (move, rotate, delete) · the primary action on the right.
+A toolbar above the view keeps its order everywhere: the model name · the *File* menu (New, Open,
+Gallery, Save .ldr/.mpd, Save as PNG, Export parts list) · the *Tools* menu (Instructions, Check
+stability, Spin and video, Used vs. owned) · undo/redo · the edit tools (turn, delete, mirror, copy,
+paste, group, ungroup) · the primary action (*Add part*) on the right · the button that hides the
+toolbar (#92). Every action has an icon from one set (Lucide, `public/vendor/lucide/`), its name as
+`aria-label` and a tooltip with its key; the build actions show their words only on very wide
+screens (#100).
+
+A bigger building area (#92): the toolbar, the parts palette and the footer can each be hidden; the
+buttons at the top right of the view bring them back, and each profile remembers its choice in this
+browser. With the footer hidden, the ⓘ button in the bar (and *About Studbench* in the menu) shows
+the disclaimer and the CC BY credit in one click. *Full screen* (button or `F`) hides everything but
+the view, its buttons and the palette; the build buttons float at the bottom of the view. It uses the
+browser's full screen where there is one and hides the bars by itself where there is not (iPhone
+Safari), so it also works over plain http.
 
 ## 2. Words
 
@@ -57,7 +70,7 @@ to do next.
   `Shift`+click adds a part to the selection or takes it away, `Shift`+drag from an empty spot
   selects with a box (the view then moves with right-drag only). A click on a part of a group
   selects the group. Every action on several parts is one undo step. Focus is visible.
-- Touch: targets at least 44 × 44 px, nothing only on hover, one finger turns the view or drags a part,
+- Touch: targets at least 48 × 48 px (kids mode 56 px and more), nothing only on hover, one finger turns the view or drags a part,
   two fingers pinch to zoom and orbit; a placed part shows above the finger and is put down when the
   finger lifts; a second finger cancels a placing or dragging gesture (#15).
 
@@ -69,6 +82,11 @@ to do next.
   nearest place that fits instead of showing red, makes buttons at least 56 px high, hides search and the
   file, export and owned-parts tools, and asks before anything is deleted. It is not a lock: a grown-up
   turns it off in the menu.
+- Kids mode uses as few words as possible (#100): the actions of both menus stand in the bar as big
+  icons (64 px), each in its own colour with a white icon; words stay as tooltip and accessible name.
+  The bar shows only the child's picture (an animal in a colour, #104); a tap on it opens a grid of
+  the profiles' pictures to switch. Outside kids mode the bar shows picture and name; the first
+  profile is called *Family*, never a mode.
 
 - Instructions (#44, button *Instructions* in the file bar) is a side panel like the stability check:
   "Step 2 of 5" with *Previous step* and *Next step*, the step's parts with pictures and counts

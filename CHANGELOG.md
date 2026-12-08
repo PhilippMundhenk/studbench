@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Compact toolbar (#92): one row with the *File* and *Tools* menus and the build actions; the toolbar, the parts palette and the footer can be hidden (remembered per profile); full-screen building (button or `F`, with or without the browser's Fullscreen API) with the build buttons floating over the view; the footer's disclaimer and LDraw CC BY credit stay one click away in the About panel (ⓘ)
+- Icons for every action (#100): Lucide (ISC) vendored as SVG, with names and tooltips; kids mode shows all its actions as big icons in their own colours, words only as tooltip and accessible name
+- Profile in the bar (#104): the profile's picture (and its name outside kids mode) instead of "Building as …"; a tap opens a grid of the profiles' pictures to switch; the first profile is called *Family*
+
 ### Fixed
 - Turntable video: the model now turns through the whole clip (fixed-rate capture with a time-based turn, exactly one turn) and the WebM file has its duration, so players show the right length; a CI test decodes the clip and checks its length and that the frames change (#110)
 - CI: the browser tests run in 6 shards on their own runners, the V8 coverage and blob reports are merged in the gate job (same 95 % per-file gate), the screenshots run in their own parallel job, and npm and the Playwright browsers are cached (#115); the benchmark moved to its own workflow (main, nightly, by hand, rendering or model changes); pull requests build the image for amd64 only

@@ -1,7 +1,7 @@
 // Building instructions: steps from the build order, the step view, editing steps, 0 STEP in files, PDF (#44).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, action } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -35,7 +35,7 @@ async function build(page) {
 test('steps come from the build order, are shown one by one, can be changed and undone', async ({ page }) => {
   await start(page);
   await build(page);
-  await page.getByRole('button', { name: 'Instructions' }).click();
+  await action(page, 'Instructions');
   const panel = page.locator('#steps-panel');
   const label = page.locator('#step-label');
   const status = page.locator('#steps-status');
@@ -87,12 +87,12 @@ test('steps come from the build order, are shown one by one, can be changed and 
 
   await page.locator('#steps-close').click();
   await expect(panel).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Instructions' })).toBeFocused();
+  await expect(page.locator('#tools-menu-button')).toBeFocused();
   expect(await visible(page)).toBe(5);
   expect(await run(page, () => window.studbench.instructions.marks)).toBe(0);
 
   await run(page, () => window.studbench.editor.model.clear());
-  await page.getByRole('button', { name: 'Instructions' }).click();
+  await action(page, 'Instructions');
   await expect(label).toHaveText('The model has no parts yet.');
   await expect(page.locator('#steps-pdf')).toBeDisabled();
 });
@@ -101,10 +101,10 @@ test('steps are saved as 0 STEP and read back; the PDF has a page per step', asy
   await start(page);
   await build(page);
   await page.locator('#model-name').fill('Tower');
-  await page.getByRole('button', { name: 'Instructions' }).click();
+  await action(page, 'Instructions');
   await expect(page.locator('#step-label')).toHaveText('Step 1 of 3');
 
-  const [ldr] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save .ldr' }).click()]);
+  const [ldr] = await Promise.all([page.waitForEvent('download'), action(page, 'Save .ldr')]);
   const text = readFileSync(await ldr.path(), 'utf8');
   expect(text.split('\n').filter((l) => l === '0 STEP')).toHaveLength(2);
   await page.locator('#steps-close').click();
@@ -116,7 +116,7 @@ test('steps are saved as 0 STEP and read back; the PDF has a page per step', asy
   await expect.poll(() => run(page, () => window.studbench.editor.objects.size)).toBe(4);
   expect(await stepNumbers(page)).toEqual([1, 1, 2, 3]);
 
-  await page.getByRole('button', { name: 'Instructions' }).click();
+  await action(page, 'Instructions');
   await expect(page.locator('#steps-status')).toHaveText('');
   const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save as PDF' }).click()]);
   expect(pdf.suggestedFilename()).toBe('Tower.pdf');

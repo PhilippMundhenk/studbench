@@ -1,7 +1,7 @@
 // Stability check: floating parts and weak joints (#40).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, action } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -29,7 +29,7 @@ test('floating parts and single-stud joints are listed in plain words, framed in
     model.add({ part: '3003.dat', colour: 14, position: { x: 200, y: -100, z: 0 } }); // in the air
   });
   await expect.poll(() => run(page, () => window.studbench.editor.objects.size)).toBe(3);
-  await page.getByRole('button', { name: 'Check stability' }).click();
+  await action(page, 'Check stability');
   const panel = page.locator('#stability-panel');
   await expect(panel).toBeVisible();
   const summary = page.locator('#stability-summary');
@@ -57,7 +57,7 @@ test('floating parts and single-stud joints are listed in plain words, framed in
 
   await page.getByRole('button', { name: 'Close' }).and(page.locator('#stability-close')).click();
   await expect(panel).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Check stability' })).toBeFocused();
+  await expect(page.locator('#tools-menu-button')).toBeFocused();
   await run(page, () => window.studbench.editor.model.add({ part: '3003.dat', colour: 14, position: { x: 200, y: -100, z: 0 } }));
   expect(await marks(page)).toBe(0); // no check while the panel is closed
 });

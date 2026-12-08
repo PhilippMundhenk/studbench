@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, action } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page, { library = true } = {}) {
@@ -47,7 +47,7 @@ test('the model is saved as .ldr and .mpd with header, colours and matrices', as
   await page.locator('#author-name').press('Tab');
   await page.locator('summary[aria-label="Menu"]').click();
 
-  const [ldr] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save .ldr' }).click()]);
+  const [ldr] = await Promise.all([page.waitForEvent('download'), action(page, 'Save .ldr')]);
   expect(ldr.suggestedFilename()).toBe('Test-house.ldr');
   const text = readFileSync(await ldr.path(), 'utf8');
   expect(text.split('\n').slice(0, 3)).toEqual(['0 Test house', '0 Name: Test-house.ldr', '0 Author: A. Tester']);
@@ -55,7 +55,7 @@ test('the model is saved as .ldr and .mpd with header, colours and matrices', as
   expect(text).toContain('1 1 -30 -8 20 0 0 1 0 1 0 -1 0 0 3023.dat');
   await expect(status(page)).toHaveText('Saved Test-house.ldr.');
 
-  const [mpd] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save .mpd' }).click()]);
+  const [mpd] = await Promise.all([page.waitForEvent('download'), action(page, 'Save .mpd')]);
   expect(mpd.suggestedFilename()).toBe('Test-house.mpd');
   const mpdText = readFileSync(await mpd.path(), 'utf8');
   expect(mpdText.startsWith('0 FILE Test-house.ldr\n')).toBe(true);
@@ -66,10 +66,10 @@ test('a saved file opens again with the same parts', async ({ page }) => {
   await start(page);
   await addParts(page);
   const before = (await parts(page)).map((p) => ({ ...p, id: undefined }));
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save .ldr' }).click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), action(page, 'Save .ldr')]);
   const text = readFileSync(await download.path(), 'utf8');
   page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'New' }).click();
+  await action(page, 'New');
   await expect.poll(() => drawn(page)).toBe(0);
   await upload(page, 'again.ldr', text);
   await expect.poll(() => drawn(page)).toBe(2);
@@ -155,13 +155,13 @@ test('New asks before it throws parts away', async ({ page }) => {
   await start(page);
   await addParts(page);
   page.once('dialog', (d) => d.dismiss());
-  await page.getByRole('button', { name: 'New' }).click();
+  await action(page, 'New');
   expect(await parts(page)).toHaveLength(2);
   page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'New' }).click();
+  await action(page, 'New');
   await expect.poll(() => drawn(page)).toBe(0);
   await expect(status(page)).toHaveText('New model.');
-  await page.getByRole('button', { name: 'New' }).click(); // empty: no question
+  await action(page, 'New'); // empty: no question
 });
 
 test('without the parts library a file cannot be opened and says why', async ({ page }) => {

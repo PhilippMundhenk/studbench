@@ -1,7 +1,7 @@
 // Groups, submodels, copy, paste, mirror and selecting several parts (#38).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, action } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -171,9 +171,9 @@ test('group, turn, copy, paste, mirror and ungroup, with undo; groups come back 
   expect((await get(page, 4)).group).toBe('Group 2');
 
   // .ldr has no groups and says so; the kept model is an .mpd, so groups come back after a reload
-  await Promise.all([page.waitForEvent('download'), button(page, 'Save .ldr').click()]);
+  await Promise.all([page.waitForEvent('download'), action(page, 'Save .ldr')]);
   await expect(status(page)).toContainText('An .ldr file has no groups');
-  const [mpd] = await Promise.all([page.waitForEvent('download'), button(page, 'Save .mpd').click()]);
+  const [mpd] = await Promise.all([page.waitForEvent('download'), action(page, 'Save .mpd')]);
   expect(readFileSync(await mpd.path(), 'utf8')).toContain('\n0 FILE Group-1.ldr\n0 Group 1\n');
   await page.waitForTimeout(400); // the autosave waits 250 ms
   await page.reload();

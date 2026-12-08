@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, action } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -27,7 +27,7 @@ const XML = '<INVENTORY><ITEM><ITEMTYPE>P</ITEMTYPE><ITEMID>3001</ITEMID><COLOR>
   + '<ITEM><ITEMTYPE>P</ITEMTYPE><ITEMID>3023</ITEMID><COLOR>999</COLOR><MINQTY>1</MINQTY></ITEM></INVENTORY>';
 const panel = (page) => page.locator('#owned-panel');
 const status = (page) => page.locator('#owned-status');
-const openPanel = (page) => page.getByRole('button', { name: 'Used vs. owned' }).click();
+const openPanel = (page) => action(page, 'Used vs. owned');
 const upload = (page, name, text) => page.locator('#owned-file').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
 const cells = (page) => page.locator('#owned-rows tr').evaluateAll((trs) => trs.map((tr) => [...tr.children].map((td) => td.textContent)));
 

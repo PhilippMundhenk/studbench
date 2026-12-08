@@ -28,10 +28,11 @@ async function addProfile(page, name) {
 
 test('a profile for a child turns on kids mode: starter palette, big buttons, no search', async ({ page }) => {
   await start(page);
-  await expect(page.locator('#profile-badge')).toBeHidden();
+  await expect(page.locator('#profile-badge')).toHaveAttribute('aria-label', 'Profile: Family. Switch profile');
   await addProfile(page, 'Mia');
   await expect(html(page)).toHaveAttribute('data-kids', 'true');
-  await expect(page.locator('#profile-badge')).toHaveText('Building as Mia');
+  await expect(page.locator('#profile-badge')).toHaveAttribute('aria-label', 'Profile: Mia (child). Switch profile');
+  expect(await page.locator('#profile-badge .profile-name').evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1); // kids mode: the picture only
   await expect(page.locator('#profile-status')).toContainText('Added the profile Mia');
   await menu(page).click();
   await expect(page.locator('.part-tile')).toHaveCount(8);
@@ -59,7 +60,7 @@ test('profiles keep their own models; removing a profile asks first and deletes 
   await expect.poll(() => size(page)).toBe(0); // the child's own, empty model
   await add(page, '3003.dat', 100, 100);
   await add(page, '3003.dat', 200, 100);
-  await page.locator('#profile-select').selectOption({ label: 'Grown-ups' });
+  await page.locator('#profile-select').selectOption({ label: 'Family' });
   await expect(html(page)).toHaveAttribute('data-kids', 'false');
   await expect.poll(() => size(page)).toBe(1);
   await expect(page.locator('.part-tile')).toHaveCount(27);

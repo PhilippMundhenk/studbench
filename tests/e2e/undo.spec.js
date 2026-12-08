@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, action } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -74,6 +74,6 @@ test('undo covers moving and deleting by keys, and New empties the history', asy
   await page.keyboard.press('Control+z');
   await expect.poll(() => page.evaluate(() => window.studbench.editor.model.get(1).position.x)).toBe(0);
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'New' }).click();
+  await action(page, 'New');
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
 });

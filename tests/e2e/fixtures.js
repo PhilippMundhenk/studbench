@@ -63,4 +63,14 @@ export async function axe(page) {
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
 }
 
+/** An action of the File or Tools menu (#92), found by its name even while the menu is closed. */
+export const menuItem = (page, name) => page.locator(`.tool-menu-list button[aria-label="${name}"]`);
+
+/** Clicks an action of the File or Tools menu, opening the menu first when it is closed (kids mode shows them all). */
+export async function action(page, name) {
+  const item = menuItem(page, name);
+  if (!(await item.isVisible())) await page.locator('.tool-menu', { has: item }).locator('.tool-menu-button').click();
+  await item.click();
+}
+
 export { expect };

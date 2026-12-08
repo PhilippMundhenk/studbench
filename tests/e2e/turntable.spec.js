@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, action } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -41,7 +41,7 @@ test('soft shadows and environment light are on by default and one checkbox swit
 
 test('Spin turns the view until it is stopped or the user touches it', async ({ page }) => {
   await start(page);
-  await page.getByRole('button', { name: 'Spin and video…' }).click();
+  await action(page, 'Spin and video…');
   await expect(page.locator('#turntable-panel')).toBeVisible();
   await axe(page);
   const before = await camera(page);
@@ -67,7 +67,7 @@ test('Save video records one turn as a WebM file and leaves the view as it was',
   test.setTimeout(60000);
   await start(page);
   await page.locator('#model-name').fill('Turn test');
-  await page.getByRole('button', { name: 'Spin and video…' }).click();
+  await action(page, 'Spin and video…');
   const before = await camera(page);
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.getByRole('button', { name: 'Save video' }).click()]);
   expect(download.suggestedFilename()).toBe('Turn-test.webm');

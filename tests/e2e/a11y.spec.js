@@ -1,4 +1,4 @@
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, action } from './fixtures.js';
 
 for (const colorScheme of ['light', 'dark']) {
   for (const [device, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
@@ -43,10 +43,10 @@ test('the 3D view and its controls can be reached and used with the keyboard', a
 
 test('Escape closes the panel that has the focus and leaves placing alone', async ({ page }) => {
   await ready(page);
-  await page.getByRole('button', { name: 'Save as PNG…' }).click();
+  await action(page, 'Save as PNG…');
   await expect(page.locator('#picture-panel')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#picture-panel')).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Save as PNG…' })).toBeFocused();
+  await expect(page.locator('#file-menu-button')).toBeFocused();
   await page.keyboard.press('Escape'); // nothing open: nothing happens
 });

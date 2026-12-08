@@ -24,7 +24,11 @@ const SHOTS = [
   { name: 'desktop-dark', width: 1280, height: 800, colorScheme: 'dark' },
   { name: 'phone-light', width: 390, height: 844, colorScheme: 'light', mobile: true },
   { name: 'phone-dark', width: 390, height: 844, colorScheme: 'dark', mobile: true },
+  { name: 'tablet-light', width: 820, height: 1180, colorScheme: 'light', touch: true },
+  { name: 'tablet-dark', width: 820, height: 1180, colorScheme: 'dark', touch: true },
 ];
+// a child's profile in kids mode (#100, #104); demo names only
+const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
 
 mkdirSync(out, { recursive: true });
 const server = await startServer({ port: PORT, root: resolve(root, 'public') });
@@ -35,7 +39,7 @@ try {
       viewport: { width: shot.width, height: shot.height },
       deviceScaleFactor: shot.mobile ? 2 : 1,
       isMobile: !!shot.mobile,
-      hasTouch: !!shot.mobile,
+      hasTouch: !!(shot.mobile || shot.touch),
       colorScheme: shot.colorScheme,
       serviceWorkers: 'block', // the demo library is served through page.route()
     });
@@ -66,10 +70,23 @@ try {
     await page.screenshot({ path: resolve(out, `build-${shot.name}.png`), fullPage: !!shot.mobile }); // the phone page scrolls
     console.log(`build-${shot.name}.png`);
 
+    // the compact bar (#92, #100): the File menu open, then full-screen building
+    await page.click('#file-menu-button');
+    await page.waitForTimeout(300); // the menu's icons load when it opens
+    await page.screenshot({ path: resolve(out, `menu-${shot.name}.png`) });
+    console.log(`menu-${shot.name}.png`);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.studbench.layout.setFull(true));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: resolve(out, `fullscreen-${shot.name}.png`) });
+    console.log(`fullscreen-${shot.name}.png`);
+    await page.evaluate(() => window.studbench.layout.setFull(false));
+
     // the stability check (#40): the demo's 1 x 1 parts stand on one stud; one part floats
-    if (!shot.mobile) {
+    if (!shot.mobile && !shot.touch) {
       await page.evaluate(() => window.studbench.editor.model.add({ part: '3003.dat', colour: 1, position: { x: -120, y: -72, z: -80 } }));
       await page.waitForFunction((n) => window.studbench.editor.objects.size === n, DEMO_MODEL.length + 1);
+      await page.click('#tools-menu-button');
       await page.click('#stability-open');
       await page.waitForFunction(() => window.studbench.stability.marks > 0);
       await page.screenshot({ path: resolve(out, `stability-${shot.name}.png`) });
@@ -77,6 +94,7 @@ try {
 
       // building instructions (#44): the second step of the demo model, its parts listed
       await page.click('#stability-close');
+      await page.click('#tools-menu-button');
       await page.click('#steps-open');
       await page.waitForFunction(() => /^Step 1 of/.test(document.getElementById('step-label').textContent));
       await page.click('#step-next');
@@ -102,6 +120,18 @@ try {
       await page.screenshot({ path: resolve(out, `connections-${shot.name}.png`) });
       console.log(`connections-${shot.name}.png`);
     }
+    // kids mode (#100) and the profile pictures (#104)
+    await page.evaluate((k) => { localStorage.setItem('studbench.profiles', k); }, KIDS);
+    await page.reload();
+    await page.waitForSelector('html[data-library="server"]');
+    await page.evaluate((parts) => parts.forEach((p) => window.studbench.editor.model.add(p)), DEMO_MODEL);
+    await page.waitForFunction(() => document.querySelectorAll('.part-tile img:not([hidden])').length >= 4);
+    await page.evaluate(() => { window.studbench.view.resetView(); window.studbench.view.render(); });
+    await page.screenshot({ path: resolve(out, `kids-${shot.name}.png`) });
+    console.log(`kids-${shot.name}.png`);
+    await page.click('#profile-badge');
+    await page.screenshot({ path: resolve(out, `profiles-${shot.name}.png`) });
+    console.log(`profiles-${shot.name}.png`);
     await context.close();
   }
 } finally {

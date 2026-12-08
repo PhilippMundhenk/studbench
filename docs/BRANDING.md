@@ -71,8 +71,16 @@ spacing. Numbers with tabular figures (`font-variant-numeric: tabular-nums`); no
 Brand bar with icon, name, links and the menu (theme) · the 3D work area filling the rest of the
 screen · panels (parts palette, properties) on `--card` with a 1 px `--line` border and 8 px radius ·
 one filled primary button per panel, secondary buttons outlined · notices on `--card` with a
-`--warn` or `--bad` left border · footer with the independence disclaimer. Touch targets at least
-44 × 44 px.
+`--warn` or `--bad` left border · footer with the independence disclaimer (it can be hidden; the
+About panel keeps the same texts one click away). Touch targets at least 48 × 48 px.
+
+Action icons (#100): [Lucide](https://lucide.dev/) (ISC; the Feather-derived ones MIT), vendored as
+SVG in `public/vendor/lucide/` with the licence, shown as CSS masks in the button's text colour, so
+they follow light and dark. Kids mode gives every action its own fill with a white icon, all at least
+3:1 against white: green `#2E7D32` (new, add), purple `#6A1B9A` (gallery, mirror), blue `#1D5BC4`
+(save, copy, paste), teal `#00796B` (spin, turn), amber `#B45309` (stability, group, open), pink
+`#AD1457` (instructions), red `#C62828` (delete), slate `#455A64` (the rest). Profile pictures use
+the same eight colours with an animal icon (the first profile: a family icon).
 
 ## 5. Icon
 

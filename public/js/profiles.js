@@ -7,7 +7,10 @@ export const MAIN = 'main';
 export const MAX_NAME = 30;
 const OWN_KEYS = ['studbench.current', 'studbench.models', 'studbench.thumbs'];
 
-const fresh = () => ({ active: MAIN, list: [{ id: MAIN, name: 'Grown-ups', kids: false }] });
+// a neutral name (#104): the first profile is not "the grown-ups"; kids mode is a setting of its own
+export const MAIN_NAME = 'Family';
+const OLD_MAIN_NAME = 'Grown-ups';
+const fresh = () => ({ active: MAIN, list: [{ id: MAIN, name: MAIN_NAME, kids: false }] });
 
 /** { active, list: [{ id, name, kids }] }; damaged data gives the single main profile. */
 export function readProfiles(storage) {
@@ -15,7 +18,7 @@ export function readProfiles(storage) {
     const data = JSON.parse(storage.getItem(KEY));
     const list = (Array.isArray(data?.list) ? data.list : [])
       .filter((p) => p && typeof p.id === 'string' && /^[\w-]+$/.test(p.id) && typeof p.name === 'string')
-      .map((p) => ({ id: p.id, name: p.name.slice(0, MAX_NAME), kids: p.kids === true }));
+      .map((p) => ({ id: p.id, name: p.id === MAIN && p.name === OLD_MAIN_NAME ? MAIN_NAME : p.name.slice(0, MAX_NAME), kids: p.kids === true }));
     if (!list.some((p) => p.id === MAIN)) list.unshift(fresh().list[0]);
     return { active: list.some((p) => p.id === data?.active) ? data.active : MAIN, list };
   } catch {
@@ -75,4 +78,17 @@ export function profileStorage(storage, getId) {
 /** Deletes the models of a profile (when the profile is removed). */
 export function forgetProfileModels(storage, id) {
   for (const key of OWN_KEYS) storage.removeItem(profileKey(key, id));
+}
+
+// Profile pictures (#104): an icon and a colour per profile, so kids mode can show who is building
+// without words. The first profile gets the family icon; the others an animal and a colour of their
+// own, in the order the profiles were made.
+export const ANIMALS = ['cat', 'dog', 'bird', 'fish', 'rabbit', 'turtle', 'squirrel', 'panda', 'snail', 'rocket'];
+export const AVATAR_COLOURS = 8;
+
+/** { icon, colour } for a profile: colour is an index into the avatar colours of app.css. */
+export function avatarOf(profile) {
+  if (profile.id === MAIN) return { icon: 'users', colour: 0 };
+  const n = Math.max(1, Number(profile.id.slice(1)) || 1);
+  return { icon: ANIMALS[(n - 1) % ANIMALS.length], colour: n % AVATAR_COLOURS };
 }
