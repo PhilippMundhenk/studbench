@@ -32,7 +32,7 @@ export const angleAt = (elapsed, total) => (2 * Math.PI * Math.min(1, Math.max(0
  * which MediaRecorder leaves out. Resolves to the video as a Blob.
  */
 export async function recordTurn({ canvas, rotate, seconds = 4, fps = 30, type, MR = globalThis.MediaRecorder, wait = sleep, now = () => performance.now(), onProgress = () => {} }) {
-  if (typeof MR !== 'function') throw new Error('This browser cannot record video.');
+  if (typeof MR !== 'function') throw new Error(t('turntable.no_recorder'));
   const stream = canvas.captureStream(fps);
   const track = stream.getVideoTracks()[0];
   const recorder = new MR(stream, { mimeType: type.mime, videoBitsPerSecond: 4_000_000 });

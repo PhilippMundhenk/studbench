@@ -120,5 +120,6 @@
   "gallery_panel.rename_ok": "Renommer",
   "gallery_panel.rename_title": "Renommer {name}",
   "gallery_panel.delete_ok": "Supprimer",
-  "page.service_models_stay": "Vos modèles restent dans ce navigateur. Enregistrez-les comme fichiers pour les garder ou les utiliser ailleurs."
+  "page.service_models_stay": "Vos modèles restent dans ce navigateur. Enregistrez-les comme fichiers pour les garder ou les utiliser ailleurs.",
+  "turntable.no_recorder": "Ce navigateur ne peut pas enregistrer de vidéo."
 }

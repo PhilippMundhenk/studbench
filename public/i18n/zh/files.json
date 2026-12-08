@@ -120,5 +120,6 @@
   "gallery_panel.rename_ok": "重命名",
   "gallery_panel.rename_title": "重命名 {name}",
   "gallery_panel.delete_ok": "删除",
-  "page.service_models_stay": "你的模型保存在此浏览器中。把它们保存为文件，以便保留或在别处使用。"
+  "page.service_models_stay": "你的模型保存在此浏览器中。把它们保存为文件，以便保留或在别处使用。",
+  "turntable.no_recorder": "此浏览器无法录制视频。"
 }

@@ -120,5 +120,6 @@
   "gallery_panel.rename_ok": "Umbenennen",
   "gallery_panel.rename_title": "{name} umbenennen",
   "gallery_panel.delete_ok": "Löschen",
-  "page.service_models_stay": "Deine Modelle bleiben in diesem Browser. Speichere sie als Dateien, um sie zu behalten oder anderswo zu nutzen."
+  "page.service_models_stay": "Deine Modelle bleiben in diesem Browser. Speichere sie als Dateien, um sie zu behalten oder anderswo zu nutzen.",
+  "turntable.no_recorder": "Dieser Browser kann kein Video aufnehmen."
 }

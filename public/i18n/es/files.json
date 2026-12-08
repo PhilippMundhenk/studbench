@@ -120,5 +120,6 @@
   "gallery_panel.rename_ok": "Cambiar nombre",
   "gallery_panel.rename_title": "Cambiar el nombre de {name}",
   "gallery_panel.delete_ok": "Borrar",
-  "page.service_models_stay": "Tus modelos se quedan en este navegador. Guárdalos como archivos para conservarlos o usarlos en otro sitio."
+  "page.service_models_stay": "Tus modelos se quedan en este navegador. Guárdalos como archivos para conservarlos o usarlos en otro sitio.",
+  "turntable.no_recorder": "Este navegador no puede grabar vídeo."
 }
