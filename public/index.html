@@ -20,6 +20,7 @@
     <nav class="bar-nav" aria-label="Links">
       <a id="studstash-link" href="#" hidden>Studstash</a>
     </nav>
+    <span id="profile-badge" class="badge" hidden></span>
     <details class="menu">
       <summary aria-label="Menu">☰</summary>
       <div class="menu-panel">
@@ -29,6 +30,16 @@
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
+        <p class="menu-label">Profile</p>
+        <select id="profile-select" aria-label="Profile"></select>
+        <label class="check"><input id="kids-mode" type="checkbox"> Kids mode</label>
+        <div class="menu-row">
+          <input id="profile-name" type="text" maxlength="30" aria-label="Name of a new profile" placeholder="Name of a child" autocomplete="off">
+          <button id="profile-add" class="button" type="button">Add profile</button>
+          <button id="profile-remove" class="button" type="button">Remove profile</button>
+        </div>
+        <p id="profile-status" class="menu-text muted" role="status" aria-live="polite"></p>
+        <div class="adult-only menu-block">
         <label for="author-name">Author in saved files</label>
         <input id="author-name" type="text" maxlength="80" autocomplete="name">
         <p class="menu-label">Models in this browser</p>
@@ -42,6 +53,7 @@
         <p class="menu-label">Parts library</p>
         <p class="menu-text"><span id="library-state">not yet</span></p>
         <button id="library-change" class="button" type="button">Get the parts library…</button>
+        </div>
       </div>
     </details>
   </header>
@@ -50,13 +62,13 @@
       <input id="model-name" type="text" maxlength="80" autocomplete="off" placeholder="Untitled model">
     </label>
     <button id="file-new" class="button" type="button" title="Start a new, empty model">New</button>
-    <button id="file-open" class="button" type="button" title="Open an .ldr or .mpd file (or drop it on the view)">Open…</button>
+    <button id="file-open" class="button adult-only" type="button" title="Open an .ldr or .mpd file (or drop it on the view)">Open…</button>
     <input id="file-input" type="file" accept=".ldr,.mpd,.dat,text/plain" hidden>
     <button id="save-ldr" class="button" type="button" title="Save the model as an LDraw .ldr file">Save .ldr</button>
-    <button id="save-mpd" class="button" type="button" title="Save the model as an LDraw .mpd file">Save .mpd</button>
-    <button id="picture-open" class="button" type="button" aria-controls="picture-panel" title="Save the view as a PNG picture">Save as PNG…</button>
-    <button id="owned-open" class="button" type="button" aria-controls="owned-panel" title="Compare the parts this model uses with the parts you own, from a Studstash export">Used vs. owned</button>
-    <button id="export-parts" class="button" type="button" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC">Export parts list for Studstash</button>
+    <button id="save-mpd" class="button adult-only" type="button" title="Save the model as an LDraw .mpd file">Save .mpd</button>
+    <button id="picture-open" class="button adult-only" type="button" aria-controls="picture-panel" title="Save the view as a PNG picture">Save as PNG…</button>
+    <button id="owned-open" class="button adult-only" type="button" aria-controls="owned-panel" title="Compare the parts this model uses with the parts you own, from a Studstash export">Used vs. owned</button>
+    <button id="export-parts" class="button adult-only" type="button" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC">Export parts list for Studstash</button>
   </section>
   <section class="toolbar" aria-label="Build">
     <button id="undo" class="button" type="button" title="Undo the last change (Ctrl+Z)" disabled>Undo</button>
@@ -75,16 +87,16 @@
   <aside id="palette" class="palette" aria-label="Parts">
     <h2 class="palette-title">Parts</h2>
     <div class="palette-controls">
-      <label class="field">Search
+      <label class="field adult-only">Search
         <input id="part-search" type="search" placeholder="Name or number, e.g. brick 2x4" autocomplete="off" spellcheck="false">
       </label>
-      <label class="field">Category
+      <label class="field adult-only">Category
         <select id="part-category"></select>
       </label>
       <label class="field">Colour
         <select id="colour-select"></select>
       </label>
-      <label class="check"><input id="part-strict" type="checkbox" disabled> Only what we have</label>
+      <label class="check adult-only"><input id="part-strict" type="checkbox" disabled> Only what we have</label>
     </div>
     <p id="strict-note" class="muted" role="status" aria-live="polite"></p>
     <p id="part-count" class="muted" role="status" aria-live="polite"></p>

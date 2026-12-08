@@ -77,6 +77,7 @@ export function initFiles(app, ui, storage = localStorage) {
 
   /** Replaces the model by the LDraw text; parts the library does not have are reported. */
   async function openText(text, fallbackName) {
+    if (model.size > 0 && app.profiles?.kids && !window.confirm('Open this file? The model you are building is replaced.')) return false;
     if (!app.library) {
       say('Get the parts library first (menu), then open the file again.', 'error');
       return false;
@@ -206,5 +207,16 @@ export function initFiles(app, ui, storage = localStorage) {
   new MutationObserver(() => restore().catch((err) => say(err.message, 'error'))).observe(root, { attributes: true, attributeFilter: ['data-library'] });
   restore().catch((err) => say(err.message, 'error'));
 
-  return { openText, restore, saveCurrent, download, report, say };
+  /** Another profile: its current model and list replace what is shown (the old one was saved by the caller). */
+  async function reload() {
+    clearTimeout(timer);
+    restored = false;
+    model.clear();
+    ui.name.value = '';
+    ui.report.hidden = true;
+    showList();
+    await restore();
+  }
+
+  return { openText, restore, reload, saveCurrent, download, report, say };
 }

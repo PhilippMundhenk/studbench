@@ -12,6 +12,7 @@ import { initUsedOwned } from './used-owned.js';
 import { initPicture } from './picture.js';
 import { createPalette } from './palette-panel.js';
 import { createHistory, historyAction } from './history.js';
+import { createProfiles } from './profiles-panel.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -59,6 +60,7 @@ if (hasWebGL()) {
   document.getElementById('reset-view').addEventListener('click', () => app.view.resetView());
   const $ = (id) => document.getElementById(id);
   const picked = { get value() { return app.palette.part; } };
+  app.profiles = createProfiles(localStorage);
   app.editor = createEditor(app.view, () => app.library, {
     part: picked,
     colour: $('colour-select'),
@@ -75,6 +77,8 @@ if (hasWebGL()) {
     list: $('parts-items'),
     count: $('parts-count'),
     allow: (spec) => app.palette?.allow(spec) ?? '',
+    autoSnap: () => app.profiles.kids,
+    confirmDelete: (what) => !app.profiles.kids || window.confirm(`Delete ${what}? Undo can bring it back.`),
   });
   app.files = initFiles(app, {
     name: $('model-name'),
@@ -95,6 +99,15 @@ if (hasWebGL()) {
     reportList: $('file-report-list'),
     reportClose: $('file-report-close'),
     dropArea: $('workspace'),
+  }, app.profiles.storage);
+  app.profiles.init(app, {
+    select: $('profile-select'),
+    kids: $('kids-mode'),
+    name: $('profile-name'),
+    add: $('profile-add'),
+    remove: $('profile-remove'),
+    status: $('profile-status'),
+    badge: $('profile-badge'),
   });
   initExports(app, { name: $('model-name'), exportList: $('export-parts') });
   initPicture(app, {

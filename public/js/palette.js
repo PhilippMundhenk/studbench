@@ -37,6 +37,10 @@ export const COLOURS = Object.freeze([
   { code: 27, name: 'Lime', rgb: 0xBBE90B },
 ]);
 
+/** Kids mode (#37): the starter palette, a few simple parts and bright colours. */
+export const STARTER_PARTS = Object.freeze(['3005.dat', '3004.dat', '3003.dat', '3001.dat', '3024.dat', '3023.dat', '3022.dat', '3020.dat']);
+export const STARTER_COLOURS = Object.freeze([4, 1, 14, 2, 15, 0]);
+
 /** "Brick 2 x 4" for a known part, else the file name without .dat. */
 export function partName(part) {
   return PARTS.find((p) => p.part === part)?.name ?? part.replace(/\.dat$/, '');
