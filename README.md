@@ -106,6 +106,10 @@ A group is saved as an LDraw submodel when you save as `.mpd` (an `.ldr` file ha
 submodels of `.mpd` files from other editors open as groups. Mirroring turns parts and swaps their
 places; it does not swap a left part for its right version.
 
+**Turntable and looks:** *Spin and video…* spins the view around the model, or records one turn as a
+short video (WebM, or MP4 where that is all your browser can record). Soft shadows and soft light
+are on by default; the menu has a checkbox to switch them off if the view feels slow.
+
 **Models from BrickLink Studio or LEGO Digital Designer:** export them as LDraw (Studio: *File, Export
 As, LDraw (.ldr)*; Digital Designer: through an LXF to LDraw converter) and open the file in Studbench
 (menu, drag and drop). Studbench smooths over their LDraw dialects (UTF-16 text, colours LDraw has no

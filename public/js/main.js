@@ -10,6 +10,8 @@ import { initFiles } from './files.js';
 import { initExports } from './exports.js';
 import { initUsedOwned } from './used-owned.js';
 import { initPicture } from './picture.js';
+import { initTurntable } from './turntable.js';
+import { qualityFor, readNicer, writeNicer } from './lighting.js';
 import { initStability } from './stability-panel.js';
 import { initInstructions } from './instructions-panel.js';
 import { createPalette } from './palette-panel.js';
@@ -139,6 +141,28 @@ if (hasWebGL()) {
     status: $('profile-status'),
     badge: $('profile-badge'),
   });
+  initTurntable(app, {
+    open: $('turntable-open'),
+    panel: $('turntable-panel'),
+    spin: $('turntable-spin'),
+    save: $('turntable-save'),
+    close: $('turntable-close'),
+    progress: $('turntable-progress'),
+    status: $('turntable-status'),
+    name: $('model-name'),
+  });
+  // nicer rendering (#48): soft shadows and environment light; on by default, off with the checkbox,
+  // and the shadows go by themselves for very large models
+  const nicer = $('nicer-look');
+  nicer.checked = readNicer(localStorage);
+  const phone = window.matchMedia('(max-width: 700px)');
+  const look = () => app.view.setQuality(qualityFor({ enabled: nicer.checked, parts: app.editor.model.size, phone: phone.matches }));
+  nicer.addEventListener('change', () => {
+    writeNicer(localStorage, nicer.checked);
+    look();
+  });
+  app.editor.model.subscribe(look);
+  look();
   initExports(app, { name: $('model-name'), exportList: $('export-parts') });
   initPicture(app, {
     open: $('picture-open'),

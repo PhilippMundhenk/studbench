@@ -3,6 +3,8 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
 import { frameBox } from './framing.js';
+import { createEnvironment } from './lighting.js';
+import { recordTurn } from './turntable.js';
 import { BASEPLATE_STUDS, PLATE, STUD_HEIGHT, STUD_RADIUS, studCentres, studsToLdu, ldrawToThree } from './coords.js';
 
 /** True when the browser can create a WebGL 2 context. */
@@ -41,6 +43,10 @@ export function createBaseplate(color) {
 export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5A9' } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // shadows are drawn only when the model changes (autoUpdate off): turning the camera needs no new shadow map
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(background);
@@ -51,12 +57,19 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
   const home = new THREE.Vector3(500, 450, 700);
   camera.position.copy(home);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8d8d, 2.2));
+  const hemisphere = new THREE.HemisphereLight(0xffffff, 0x8d8d8d, 2.2);
+  scene.add(hemisphere);
   const sun = new THREE.DirectionalLight(0xffffff, 2.5);
   sun.position.set(300, 800, 400);
+  // the shadow box covers the baseplate (640 LDU) and the height a model can reach
+  Object.assign(sun.shadow.camera, { left: -480, right: 480, top: 480, bottom: -480, near: 200, far: 2200 });
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 1.5;
+  sun.shadow.radius = 3;
   scene.add(sun);
 
   const plate = createBaseplate(baseplate);
+  plate.group.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   scene.add(plate.group);
 
   // the model goes under this root, turned so LDraw's -Y up becomes three's +Y up
@@ -76,9 +89,40 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
   controls.update();
 
   let frames = 0;
-  function render() {
+  let shadowsStale = true;
+  /** Draws the view as it is; the shadows are not redrawn (nothing in the model changed). */
+  function draw() {
+    if (shadowsStale && sun.castShadow) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowsStale = false;
+    }
     renderer.render(scene, camera);
     frames += 1;
+  }
+  /** Draws after something in the model, the light or the colours changed: the shadows are redrawn too. */
+  function render() {
+    shadowsStale = true;
+    draw();
+  }
+
+  // nicer rendering (#48): { shadows, environment, mapSize } from lighting.js
+  let quality = { shadows: false, environment: false, mapSize: 0 };
+  let environment = null;
+  function setQuality(next) {
+    if (next.shadows === quality.shadows && next.environment === quality.environment && next.mapSize === quality.mapSize) return;
+    if (next.environment && !environment) environment = createEnvironment(THREE, renderer);
+    scene.environment = next.environment ? environment : null;
+    scene.environmentIntensity = 0.8;
+    hemisphere.intensity = next.environment ? 0.9 : 2.2;
+    sun.intensity = next.environment ? 2.2 : 2.5;
+    if (next.mapSize && sun.shadow.mapSize.x !== next.mapSize) {
+      sun.shadow.mapSize.set(next.mapSize, next.mapSize);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
+    sun.castShadow = next.shadows;
+    quality = { ...next };
+    render();
   }
 
   // panning can move the point the camera looks at below the plate; lift camera and target together
@@ -87,7 +131,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
       camera.position.y -= controls.target.y;
       controls.target.y = 0;
     }
-    render();
+    draw();
   }
 
   function resize() {
@@ -96,7 +140,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    render();
+    draw();
   }
 
   const MAX_SIDE = 8192;
@@ -107,14 +151,20 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
    * frame and the placing ghost (anything in `hide`) are not drawn. The view is restored after.
    * @returns {Promise<{blob: Blob, width: number, height: number, scale: number}>}
    */
+  /** Hides the selection frame and `hide` (the ghost); returns the function that shows them again. */
+  function hideForPicture(hide) {
+    const hidden = [...hide, ...scene.children.filter((o) => o.type === 'Box3Helper')].filter((o) => o.visible);
+    for (const o of hidden) o.visible = false;
+    return () => { for (const o of hidden) o.visible = true; };
+  }
+
   async function capture({ scale = 1, transparent = false, hide = [] } = {}) {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
     const limit = Math.min(MAX_SIDE, renderer.capabilities.maxTextureSize);
     const ratio = Math.min(scale, limit / Math.max(width, height));
     const before = { ratio: renderer.getPixelRatio(), background: scene.background };
-    const hidden = [...hide, ...scene.children.filter((o) => o.type === 'Box3Helper')].filter((o) => o.visible);
-    for (const o of hidden) o.visible = false;
+    const show = hideForPicture(hide);
     try {
       renderer.setPixelRatio(ratio);
       renderer.setSize(width, height, false);
@@ -123,7 +173,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
       const blob = await new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error('The browser could not make the picture. Try the 1x size.'))), 'image/png'));
       return { blob, width: canvas.width, height: canvas.height, scale: ratio };
     } finally {
-      for (const o of hidden) o.visible = true;
+      show();
       scene.background = before.background;
       renderer.setPixelRatio(before.ratio);
       renderer.setSize(width, height, false);
@@ -155,6 +205,56 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     camera.position.copy(framed ? framed.position : home);
     controls.target.copy(framed ? framed.target : new THREE.Vector3(0, 0, 0));
     controls.update();
+  }
+
+  // the turntable (#48): Spin turns the view slowly until the user touches it; recordTurn films one turn
+  let spinning = 0;
+  const announceSpin = () => document.dispatchEvent(new CustomEvent('studbench-spin'));
+  function setSpin(on) {
+    if (on === (spinning !== 0)) return;
+    if (on) {
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 6; // 10 seconds per turn
+      let last = performance.now();
+      const tick = (now) => {
+        controls.update((now - last) / 1000);
+        last = now;
+        spinning = requestAnimationFrame(tick);
+      };
+      spinning = requestAnimationFrame(tick);
+    } else {
+      cancelAnimationFrame(spinning);
+      spinning = 0;
+      controls.autoRotate = false;
+    }
+    announceSpin();
+  }
+  controls.addEventListener('start', () => setSpin(false));
+
+  /** One turn of the view around the model as a video Blob (see turntable.js). The view is restored after. */
+  async function recordTurnOfView({ seconds, type, hide = [], onProgress }) {
+    setSpin(false);
+    const position = camera.position.clone();
+    const target = controls.target.clone();
+    const show = hideForPicture(hide);
+    try {
+      return await recordTurn({
+        canvas,
+        seconds,
+        type,
+        onProgress,
+        rotate: (angle) => {
+          controls.rotateLeft(angle);
+          controls.update();
+        },
+      });
+    } finally {
+      show();
+      camera.position.copy(position);
+      controls.target.copy(target);
+      controls.update();
+      render();
+    }
   }
 
   /** Applies an action from keys.js: orbit, pan, zoom or reset. */
@@ -190,6 +290,11 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     apply,
     capture,
     setColors,
+    setQuality,
+    setSpin,
+    recordTurn: recordTurnOfView,
+    get spinning() { return spinning !== 0; },
+    get quality() { return { ...quality }; },
     get frames() { return frames; },
   };
 }

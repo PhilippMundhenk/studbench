@@ -45,6 +45,8 @@ export function createInstancer(THREE, root) {
       if (piece.source.isMesh) {
         object = new THREE.InstancedMesh(piece.source.geometry, instancedMaterial(piece.source.material, materials), capacity);
         object.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        object.castShadow = true; // shadows of the nicer rendering (#48)
+        object.receiveShadow = true;
         if (old) object.instanceMatrix.array.set(old.instanceMatrix.array.subarray(0, batch.ids.length * 16));
         object.count = batch.ids.length;
       } else {

@@ -44,6 +44,13 @@ parts. It came out of Studstash's proposal
 - **A shared model folder, optional.** Models, thumbnails and profiles are plain files under
   `/data/models` (`api/models`, ADR 0004); browser storage is the working copy and the offline
   fallback (`shared.js` syncs them), and a lock marks a model as being edited on another device.
+- **Nicer rendering and the turntable.** Soft shadows (one directional light, PCF soft, redrawn only
+  when the model changes) and environment light (a procedural room through `PMREMGenerator`), on by
+  default, off with one checkbox; shadows drop out above 3,000 parts (`lighting.js`). Screen-space
+  ambient occlusion would need post-processing passes and a second copy of the depth of every part,
+  which phones cannot spare, so it is not offered. The turntable turns the camera around the model:
+  *Spin* for looking, *Save video* records one turn with `MediaRecorder` from the canvas (WebM or MP4,
+  whatever the browser has, in real time, `turntable.js`): no encoder library, no extra dependency.
 - **three.js + LDrawLoader**, the same version as Studstash's 3D view, vendored, no CDN, no build
   step: plain ES modules with relative imports (no import map, because the CSP allows no inline
   script).
