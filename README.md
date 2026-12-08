@@ -83,6 +83,7 @@ part under the pointer. Press `Esc` when you are done.
 | move it | drag it | arrows (one stud) |
 | turn it by 90° | *Turn* | `R` |
 | delete it | *Delete* | `Delete` |
+| undo, redo the last change | *Undo*, *Redo* | `Ctrl+Z`, `Ctrl+Shift+Z` or `Ctrl+Y` |
 | stop placing, deselect | | `Esc` |
 | turn, move, zoom the view | drag, right-drag, wheel | arrows, `Shift`+arrows, `+` `-`, `Home` (nothing selected) |
 

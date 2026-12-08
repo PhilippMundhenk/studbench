@@ -1,0 +1,115 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Model } from '../../public/js/model.js';
+import { createHistory, historyAction } from '../../public/js/history.js';
+
+const brick = (x = 0, extra = {}) => ({ part: '3001.dat', colour: 4, position: { x, y: -24, z: 0 }, ...extra });
+
+function setup(options) {
+  const model = new Model();
+  return { model, history: createHistory(model, options) };
+}
+
+test('undo and redo of placing a part', () => {
+  const { model, history } = setup();
+  assert.equal(history.canUndo, false);
+  assert.equal(history.undo(), null);
+  assert.equal(history.redo(), null);
+  model.add(brick());
+  assert.equal(history.canUndo, true);
+  assert.equal(history.undo(), 'placing Brick 2 x 4, Red');
+  assert.equal(model.size, 0);
+  assert.equal(history.canRedo, true);
+  assert.equal(history.redo(), 'placing Brick 2 x 4, Red');
+  assert.deepEqual(model.get(1).position, { x: 0, y: -24, z: 0 }); // the same id comes back
+});
+
+test('undo of a delete brings the part back with its id and place', () => {
+  const { model, history } = setup();
+  model.add(brick(0));
+  model.add(brick(100));
+  model.remove(1);
+  assert.equal(history.undo(), 'deleting Brick 2 x 4, Red');
+  assert.equal(model.get(1).position.x, 0);
+  assert.equal(model.size, 2);
+  assert.equal(history.redo(), 'deleting Brick 2 x 4, Red');
+  assert.equal(model.get(1), null);
+});
+
+test('moving, turning and colour changes are undone and redone', () => {
+  const { model, history } = setup();
+  model.add(brick());
+  model.update(1, { position: { x: 40 } });
+  model.update(1, { rotation: 1 });
+  model.update(1, { colour: 1 });
+  assert.equal(history.undo(), 'the colour of Brick 2 x 4, Blue');
+  assert.equal(model.get(1).colour, 4);
+  assert.equal(history.undo(), 'turning Brick 2 x 4, Red');
+  assert.equal(model.get(1).rotation, 0);
+  assert.equal(history.undo(), 'moving Brick 2 x 4, Red');
+  assert.equal(model.get(1).position.x, 0);
+  history.redo();
+  history.redo();
+  history.redo();
+  assert.deepEqual([model.get(1).position.x, model.get(1).rotation, model.get(1).colour], [40, 1, 1]);
+});
+
+test('a new change empties the redo stack', () => {
+  const { model, history } = setup();
+  model.add(brick());
+  history.undo();
+  model.add(brick(60));
+  assert.equal(history.canRedo, false);
+});
+
+test('the history is bounded', () => {
+  const { model, history } = setup({ limit: 3 });
+  for (let i = 0; i < 5; i += 1) model.add(brick(i * 100));
+  assert.equal(history.size, 3);
+  while (history.canUndo) history.undo();
+  assert.equal(model.size, 2); // the two oldest steps are gone
+});
+
+test('New and loading empty the history; the parts a file adds are no steps', () => {
+  const { model, history } = setup();
+  model.add(brick());
+  history.undo();
+  model.clear();
+  assert.equal(history.canUndo, false);
+  assert.equal(history.canRedo, false);
+  model.clear();
+  model.add(brick(0));
+  model.add(brick(100));
+  assert.equal(history.canUndo, false);
+  return new Promise((done) => queueMicrotask(() => queueMicrotask(() => {
+    model.add(brick(200));
+    assert.equal(history.size, 1); // the next change after the load is a step again
+    done();
+  })));
+});
+
+test('listeners hear about every change of the stacks and can stop', () => {
+  const { model, history } = setup();
+  let n = 0;
+  const stop = history.onChange(() => { n += 1; });
+  model.add(brick());
+  history.undo();
+  history.redo();
+  assert.equal(n, 3);
+  stop();
+  history.undo();
+  assert.equal(n, 3);
+});
+
+test('the keys: Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y, not in form fields', () => {
+  const key = (k, o = {}) => ({ key: k, ctrlKey: true, target: { tagName: 'BODY' }, ...o });
+  assert.equal(historyAction(key('z')), 'undo');
+  assert.equal(historyAction(key('Z', { shiftKey: true })), 'redo');
+  assert.equal(historyAction(key('y')), 'redo');
+  assert.equal(historyAction(key('y', { shiftKey: true })), null);
+  assert.equal(historyAction(key('z', { ctrlKey: false, metaKey: true })), 'undo');
+  assert.equal(historyAction(key('z', { ctrlKey: false })), null);
+  assert.equal(historyAction(key('z', { altKey: true })), null);
+  assert.equal(historyAction(key('a')), null);
+  assert.equal(historyAction(key('z', { target: { tagName: 'INPUT' } })), null);
+});

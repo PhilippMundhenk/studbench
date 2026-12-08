@@ -11,6 +11,7 @@ import { initExports } from './exports.js';
 import { initUsedOwned } from './used-owned.js';
 import { initPicture } from './picture.js';
 import { createPalette } from './palette-panel.js';
+import { createHistory, historyAction } from './history.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -128,7 +129,26 @@ if (hasWebGL()) {
   $('colour-select').addEventListener('change', () => {
     if (app.editor.state.mode === 'placing') app.editor.startPlacing();
   });
+  app.history = createHistory(app.editor.model);
+  const runHistory = (action) => {
+    if (app.editor.state.mode === 'dragging') return;
+    const text = app.history[action]();
+    $('edit-status').textContent = text ? `${action === 'undo' ? 'Undid' : 'Redid'} ${text}.` : `Nothing to ${action}.`;
+  };
+  const syncHistory = () => {
+    $('undo').disabled = !app.history.canUndo;
+    $('redo').disabled = !app.history.canRedo;
+  };
+  app.history.onChange(syncHistory);
+  $('undo').addEventListener('click', () => runHistory('undo'));
+  $('redo').addEventListener('click', () => runHistory('redo'));
   document.addEventListener('keydown', (event) => {
+    const historyKey = historyAction(event);
+    if (historyKey) {
+      event.preventDefault();
+      runHistory(historyKey);
+      return;
+    }
     if (app.editor.handleKey(event)) {
       event.preventDefault();
       return;

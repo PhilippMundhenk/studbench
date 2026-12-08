@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Undo and redo of placing, moving, turning, colour changes and deleting, on the model's change events:
+  buttons, `Ctrl+Z`, `Ctrl+Shift+Z` / `Ctrl+Y`, a history of the last 200 steps, emptied by New and by
+  loading a file (#12)
 - Save the view as a PNG: 1x or 2x, plain or transparent background, without the selection frame (#35)
 - Parts palette with search (all words, any order, name or number), category and colour, pictures
   rendered from the parts library and cached, last used parts first; picking a part starts placing
