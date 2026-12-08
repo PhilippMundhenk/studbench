@@ -111,8 +111,8 @@ export function initLayout(app, ui, { storage = localStorage, doc = document } =
     ui.fullscreen.setAttribute('aria-label', label);
     ui.fullscreen.title = `${on ? 'Leave full screen' : 'Full screen building'} (F)`;
     ui.fullscreen.querySelector('.icon').dataset.icon = on ? 'minimize' : 'maximize';
-    if (api && on && !doc.fullscreenElement) root.requestFullscreen().catch(() => {});
-    if (api && !on && doc.fullscreenElement) doc.exitFullscreen().catch(() => {});
+    if (api && on && !doc.fullscreenElement) root.requestFullscreen().catch(Boolean); // refused: the page hides its bars anyway
+    if (api && !on && doc.fullscreenElement) doc.exitFullscreen().catch(Boolean); // refused: the page hides its bars anyway
   }
   ui.fullscreen.addEventListener('click', () => setFull(!full()));
   doc.addEventListener('fullscreenchange', () => {

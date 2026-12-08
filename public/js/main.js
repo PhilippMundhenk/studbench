@@ -279,7 +279,7 @@ if (hasWebGL()) {
   document.getElementById('reset-view').hidden = true;
   for (const button of document.querySelectorAll('.toolbar button')) button.disabled = true;
 }
-app.menus = initMenus();
+initMenus();
 {
   const $ = (id) => document.getElementById(id);
   app.layout = initLayout(app, {

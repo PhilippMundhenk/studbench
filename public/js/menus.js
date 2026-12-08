@@ -41,5 +41,4 @@ export function initMenus(doc = document) {
   doc.addEventListener('pointerdown', (event) => {
     for (const { menu, set } of menus) if (!menu.contains(event.target)) set(false);
   });
-  return { close: () => menus.forEach(({ set }) => set(false)) };
 }
