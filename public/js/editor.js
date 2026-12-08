@@ -104,10 +104,13 @@ export function createEditor(view, getLibrary, ui) {
     if (!hit) return null;
     let object = hit.object;
     while (object && object.userData.partId === undefined) object = object.parent;
-    const point = threeToLdraw(hit.point);
     const id = object ? object.userData.partId : null;
-    // a part's top is its position.y; the baseplate's is 0
-    return { x: point.x, z: point.z, surface: id === null ? 0 : model.get(id).position.y, id };
+    // a part's top is its position.y, the baseplate's 0; the point under the pointer on that top
+    // face, so a stud in the way does not shift it
+    const surface = id === null ? 0 : model.get(id).position.y;
+    const onTop = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), surface), new THREE.Vector3());
+    const point = threeToLdraw(onTop ?? hit.point);
+    return { x: point.x, z: point.z, surface, id };
   }
 
   /** Where a canvas point is for an LDraw point (for tests and touch hints). */
