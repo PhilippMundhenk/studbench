@@ -84,7 +84,9 @@ test('a 5,000-part model', async ({ page }) => {
 
   // opening the page again: what the parts library still has to fetch
   console.log(JSON.stringify(result));
-  await page.waitForTimeout(1000); // the autosave
+  await expect(page.locator('html')).toHaveAttribute('data-autosave', 'saved', { timeout: 60000 });
+  console.log('kept in the browser:', await page.evaluate(() => Object.keys(localStorage).map((k) => `${k}: ${localStorage.getItem(k).length}`)),
+    await page.locator('#edit-status').textContent());
   requests = 0;
   all = 0;
   const t = Date.now();
