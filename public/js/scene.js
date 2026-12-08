@@ -117,7 +117,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     } else if (action.type === 'pan') {
       controls.pan(action.dx, action.dy);
     } else if (action.type === 'zoom') {
-      controls.dollyIn(action.factor);
+      controls.dollyIn(1 / action.factor); // three scales the distance by the value given
     } else {
       resetView();
     }
