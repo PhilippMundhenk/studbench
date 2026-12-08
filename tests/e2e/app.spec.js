@@ -22,9 +22,10 @@ test('dragging turns the camera and reset brings it back', async ({ page }) => {
   const position = () => page.evaluate(() => window.studbench.view.camera.position.toArray());
   const before = await position();
   const box = await page.locator('#scene').boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // at the right edge: the first-run panel covers the middle of the view
+  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height / 2);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 200, box.y + box.height / 2 + 50, { steps: 5 });
+  await page.mouse.move(box.x + box.width * 0.9 - 200, box.y + box.height / 2 + 50, { steps: 5 });
   await page.mouse.up();
   const after = await position();
   expect(after).not.toEqual(before);
@@ -36,7 +37,7 @@ test('the scene follows the size of the window', async ({ page }) => {
   await ready(page);
   const width = () => page.evaluate(() => window.studbench.view.renderer.domElement.width);
   const wide = await width();
-  await page.setViewportSize({ width: 500, height: 900 });
+  await page.setViewportSize({ width: 500, height: 1100 });
   await expect.poll(width).toBeLessThan(wide);
   await expect.poll(() => page.evaluate(() => window.studbench.view.camera.aspect)).toBeLessThan(1);
 });

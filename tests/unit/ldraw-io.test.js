@@ -11,7 +11,7 @@ const sample = () => {
   m.add({ part: '3003.dat', colour: 14, position: { x: 0, y: -48, z: 0 }, rotation: 3 });
   return m.parts;
 };
-const strip = (parts) => parts.map(({ id, ...p }) => p);
+const strip = (parts) => parts.map((p) => ({ ...p, id: undefined }));
 
 test('numbers have no trailing zeros and no minus zero', () => {
   assert.equal(formatNumber(20), '20');

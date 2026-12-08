@@ -65,7 +65,7 @@ test('the model is saved as .ldr and .mpd with header, colours and matrices', as
 test('a saved file opens again with the same parts', async ({ page }) => {
   await start(page);
   await addParts(page);
-  const before = (await parts(page)).map(({ id, ...p }) => p);
+  const before = (await parts(page)).map((p) => ({ ...p, id: undefined }));
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save .ldr' }).click()]);
   const text = readFileSync(await download.path(), 'utf8');
   page.once('dialog', (d) => d.accept());
@@ -73,7 +73,7 @@ test('a saved file opens again with the same parts', async ({ page }) => {
   await expect.poll(() => drawn(page)).toBe(0);
   await upload(page, 'again.ldr', text);
   await expect.poll(() => drawn(page)).toBe(2);
-  expect((await parts(page)).map(({ id, ...p }) => p)).toEqual(before);
+  expect((await parts(page)).map((p) => ({ ...p, id: undefined }))).toEqual(before);
   await expect(page.locator('#file-report')).toBeHidden();
 });
 
@@ -86,7 +86,7 @@ test('a file from another editor opens; what cannot be shown is reported', async
   const report = page.locator('#file-report');
   await expect(report).toBeVisible();
   await expect(report).toContainText('9999.dat: it is not in the parts library');
-  await expect(report).toContainText('s/3001s01.dat: it is a sub-part or primitive');
+  await expect(report).toContainText('s\\3001s01.dat (line 7): it is a sub-part or primitive');
   await axe(page);
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(report).toBeHidden();

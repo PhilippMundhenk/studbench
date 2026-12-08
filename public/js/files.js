@@ -24,7 +24,6 @@ export function initFiles(app, ui, storage = localStorage) {
   const root = document.documentElement;
   let restored = false;
   let timer = 0;
-  let kept = '';
 
   const say = (text, kind = 'info') => {
     ui.status.textContent = text;

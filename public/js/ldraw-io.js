@@ -22,7 +22,7 @@ export function formatNumber(n) {
 
 /** Title or name made safe for one LDraw line. */
 function oneLine(text, fallback) {
-  const s = String(text ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const s = String(text ?? '').replace(/\p{Cc}+/gu, ' ').replace(/\s+/g, ' ').trim();
   return s || fallback;
 }
 
@@ -134,7 +134,7 @@ function header(file) {
  * { line, part, reason } for lines that could not be placed.
  */
 export function parseLdraw(text) {
-  const lines = String(text ?? '').replace(/^﻿/, '').split(/\r\n|\r|\n/);
+  const lines = String(text ?? '').replace(/^\u{FEFF}/u, '').split(/\r\n|\r|\n/);
   const files = splitFiles(lines);
   const skipped = [];
   const parts = [];
