@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- The autosave publishes its state (`data-autosave` on the page: pending, saved) and the flaky used-owned test waits for it instead of reloading early (#64)
 - Palette cards show a neutral placeholder while the picture is drawn (and when a part has none), cards carry `data-preview`, and the screenshot script waits until none is still drawing (#62)
 
 ### Added

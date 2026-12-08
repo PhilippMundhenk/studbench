@@ -32,12 +32,17 @@ export function initFiles(app, ui, storage = localStorage) {
   const meta = () => ({ name: ui.name.value.trim(), author: ui.author.value.trim() });
 
   // ---- autosave of the current model ----
+  // data-autosave on <html> is "pending" from a change until it is written, then "saved" (tests wait for it)
+  const mark = (state) => { document.documentElement.dataset.autosave = state; };
   function saveCurrent() {
+    clearTimeout(timer);
     if (!restored) return;
     const err = writeCurrent(storage, ui.name.value.trim(), writeLdr(model.parts, meta()));
     if (err) say(err, 'error');
+    mark('saved');
   }
   const later = () => {
+    mark('pending');
     clearTimeout(timer);
     timer = setTimeout(saveCurrent, 250);
   };
