@@ -10,3 +10,5 @@ All notable changes to this project are documented here. The format follows
 - Repository layout, ESLint, gitleaks, dependabot and the first CI job (#1)
 - Static app shell with an empty 3D scene (three.js r187 vendored), light and dark theme,
   `config.json` with defaults, unit and browser tests with 95 % line coverage per file (#2)
+- Docker image (Alpine + lighttpd, uid 1000, healthcheck, `config.json` from `STUDBENCH_*`
+  variables), container smoke test, release workflow for GHCR with semver tags (#3)
