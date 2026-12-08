@@ -23,7 +23,7 @@ test('a 5,000-part model', async ({ page }) => {
     }
   });
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 30000 });
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 60000 });
 
   const result = await page.evaluate(async (count) => {
     const { editor, view } = window.studbench;
@@ -84,7 +84,7 @@ test('a 5,000-part model', async ({ page }) => {
 
   // opening the page again: what the parts library still has to fetch
   console.log(JSON.stringify(result));
-  await expect(page.locator('html')).toHaveAttribute('data-autosave', 'saved', { timeout: 60000 });
+  await expect(page.locator('html')).toHaveAttribute('data-autosave', 'saved', { timeout: 120000 });
   await page.waitForTimeout(1000); // the parts cache writes in batches (300 ms)
   console.log('kept in the browser:', await page.evaluate(() => Object.keys(localStorage).map((k) => `${k}: ${localStorage.getItem(k).length}`)),
     await page.locator('#edit-status').textContent());

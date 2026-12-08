@@ -1,0 +1,49 @@
+name: Benchmark
+
+# The 5,000-part benchmark (#41) is slow and needs a quiet runner, so it does not run on every pull
+# request: on main, every night, by hand, and on pull requests that touch rendering or model code.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "37 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "public/js/scene.js"
+      - "public/js/instances.js"
+      - "public/js/model.js"
+      - "public/js/editor.js"
+      - "public/js/spatial.js"
+      - "public/js/snap.js"
+      - "public/js/autosnap.js"
+      - "public/js/connections.js"
+      - "public/js/library.js"
+      - "public/js/part-cache.js"
+      - "public/js/framing.js"
+      - "public/js/lighting.js"
+      - "public/js/store.js"
+      - "public/vendor/three/**"
+      - "tests/bench/**"
+      - "playwright.bench.config.js"
+      - ".github/workflows/bench.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  bench:
+    name: Benchmark with a 5,000-part model
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          browser: 'true'
+      - name: Benchmark (numbers in the job summary)
+        run: npm run bench
