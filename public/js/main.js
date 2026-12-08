@@ -14,6 +14,8 @@ import { initStability } from './stability-panel.js';
 import { createPalette } from './palette-panel.js';
 import { createHistory, historyAction } from './history.js';
 import { createProfiles } from './profiles-panel.js';
+import { createShared } from './shared.js';
+import { readProfiles, writeProfiles } from './profiles.js';
 import { initGallery } from './gallery-panel.js';
 import { initPwa } from './pwa.js';
 import { initA11y } from './a11y.js';
@@ -64,7 +66,19 @@ if (hasWebGL()) {
   document.getElementById('reset-view').addEventListener('click', () => app.view.resetView());
   const $ = (id) => document.getElementById(id);
   const picked = { get value() { return app.palette.part; } };
+  app.shared = createShared({
+    raw: localStorage,
+    session: sessionStorage,
+    onStatus: (text) => { $('shared-status').textContent = text; $('shared-status').hidden = text === ''; $('gallery-refresh').hidden = app.shared.state === 'off'; },
+    onNotice: (text) => { $('edit-status').textContent = text; $('edit-status').dataset.state = 'error'; },
+  });
+  if (config.sharedModels && await app.shared.start()) {
+    await app.shared.reconcileProfiles(() => readProfiles(localStorage), (s) => writeProfiles(localStorage, s));
+  }
   app.profiles = createProfiles(localStorage);
+  await app.shared.syncProfile(app.profiles.active.id);
+  app.profiles.storage = app.shared.wrap(app.profiles.storage, () => app.profiles.active.id);
+  window.addEventListener('pagehide', () => { app.shared.unlock({ keepalive: true }); });
   app.editor = createEditor(app.view, () => app.library, {
     part: picked,
     colour: $('colour-select'),
@@ -111,6 +125,7 @@ if (hasWebGL()) {
     empty: $('gallery-empty'),
     keep: $('gallery-keep'),
     close: $('gallery-close'),
+    refresh: $('gallery-refresh'),
     status: $('gallery-status'),
     name: $('model-name'),
   }, app.profiles.storage);

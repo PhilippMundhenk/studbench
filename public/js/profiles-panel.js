@@ -17,7 +17,11 @@ export function createProfiles(rawStorage) {
         ui.status.textContent = text;
         ui.status.dataset.state = kind;
       };
-      const save = () => { const err = writeProfiles(rawStorage, state); if (err) say(err, 'error'); };
+      const save = () => {
+        const err = writeProfiles(rawStorage, state);
+        if (err) say(err, 'error');
+        else if (app.shared.state !== 'off') app.shared.pushProfiles(state.list);
+      };
       function show() {
         const p = profiles.active;
         root.dataset.kids = String(p.kids);
@@ -34,6 +38,7 @@ export function createProfiles(rawStorage) {
         state = next;
         save();
         show();
+        await app.shared.syncProfile(state.active);
         await app.files.reload();
         say(message);
       }
@@ -44,7 +49,8 @@ export function createProfiles(rawStorage) {
         show();
         say(ui.kids.checked ? 'Kids mode is on.' : 'Kids mode is off.');
       });
-      ui.add.addEventListener('click', () => {
+      ui.add.addEventListener('click', async () => {
+        if (app.shared.state === 'on') state = await app.shared.reconcileProfiles(() => readProfiles(rawStorage), (s) => { writeProfiles(rawStorage, s); });
         const problem = nameProblem(state, ui.name.value);
         if (problem) { say(problem, 'error'); return; }
         const name = ui.name.value.trim();

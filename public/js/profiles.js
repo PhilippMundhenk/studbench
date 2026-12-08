@@ -58,7 +58,7 @@ export function setKids(state, id, kids) {
   return { ...state, list: state.list.map((p) => (p.id === id ? { ...p, kids } : p)) };
 }
 
-const keyOf = (key, id) => (id === MAIN || !OWN_KEYS.includes(key) ? key : `studbench.profile.${id}.${key.slice('studbench.'.length)}`);
+export const profileKey = (key, id) => (id === MAIN || !OWN_KEYS.includes(key) ? key : `studbench.profile.${id}.${key.slice('studbench.'.length)}`);
 
 /**
  * A storage object that gives the active profile its own current model and list of kept models;
@@ -66,13 +66,13 @@ const keyOf = (key, id) => (id === MAIN || !OWN_KEYS.includes(key) ? key : `stud
  */
 export function profileStorage(storage, getId) {
   return {
-    getItem: (key) => storage.getItem(keyOf(key, getId())),
-    setItem: (key, value) => storage.setItem(keyOf(key, getId()), value),
-    removeItem: (key) => storage.removeItem(keyOf(key, getId())),
+    getItem: (key) => storage.getItem(profileKey(key, getId())),
+    setItem: (key, value) => storage.setItem(profileKey(key, getId()), value),
+    removeItem: (key) => storage.removeItem(profileKey(key, getId())),
   };
 }
 
 /** Deletes the models of a profile (when the profile is removed). */
 export function forgetProfileModels(storage, id) {
-  for (const key of OWN_KEYS) storage.removeItem(keyOf(key, id));
+  for (const key of OWN_KEYS) storage.removeItem(profileKey(key, id));
 }

@@ -1,7 +1,7 @@
 // Files in the page: New, Open (picker and drag and drop), Save as .ldr or .mpd, the models kept
 // in this browser, and the autosave of the current model. The LDraw text itself is ldraw-io.js.
 import { ldrFileName, parseLdraw, writeLdr, writeMpd } from './ldraw-io.js';
-import { deleteModel, listModels, loadModel, readAuthor, readCurrent, saveModel, writeAuthor, writeCurrent } from './model-store.js';
+import { deleteModel, freeName, listModels, loadModel, readAuthor, readCurrent, saveModel, writeAuthor, writeCurrent } from './model-store.js';
 
 export const MAX_FILE_BYTES = 20 * 1000 * 1000;
 const SHOWN = 40;
@@ -120,6 +120,7 @@ export function initFiles(app, ui, storage = localStorage) {
   }
 
   async function openFile(file) {
+    app.shared?.unlock();
     if (file.size > MAX_FILE_BYTES) {
       say(`${file.name} is larger than ${MAX_FILE_BYTES / 1e6} MB. Studbench opens .ldr and .mpd model files.`, 'error');
       return;
@@ -151,6 +152,7 @@ export function initFiles(app, ui, storage = localStorage) {
   ui.newModel.addEventListener('click', () => {
     if (model.size > 0 && !window.confirm(`Start a new model? The ${model.size} parts of this one are lost unless you saved them as a file or kept them in this browser.`)) return;
     model.clear();
+    app.shared?.unlock();
     ui.name.value = '';
     ui.report.hidden = true;
     say('New model.');
@@ -158,13 +160,37 @@ export function initFiles(app, ui, storage = localStorage) {
   });
   ui.reportClose.addEventListener('click', () => { ui.report.hidden = true; });
 
-  /** Keeps the current model in this browser, with a thumbnail of the view (#43). */
+  const shared = () => app.shared?.state === 'on';
+  const configured = () => (app.shared?.state ?? 'off') !== 'off';
+  const since = (t) => (t ? ` (since ${new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})` : '');
+  const busyText = (name, r) => `${name} is being edited on another device${since(r.since)}.`;
+
+  /** Opens a kept model and marks it as being edited here; when another device has it, a copy opens. */
+  async function openKept(name) {
+    const ldr = loadModel(storage, name);
+    if (!ldr) return false;
+    const r = shared() ? await app.shared.lock(app.profiles.active.id, name) : { refused: false };
+    if (!(await openText(ldr, name))) return false;
+    if (r.refused) ui.name.value = freeName(listModels(storage), `${name} copy`);
+    if (r.refused) say(`${busyText(name, r)} You are working on a copy; keep it under a new name.`, 'error');
+    return true;
+  }
+
+  /** Keeps the current model in this browser (and the shared folder), with a thumbnail of the view (#43). */
   async function keepCurrent() {
     const name = ui.name.value.trim() || 'Untitled model';
     ui.name.value = name;
+    if (shared()) {
+      const r = await app.shared.lock(app.profiles.active.id, name);
+      if (r.refused) {
+        say(`${busyText(name, r)} Keep this one under another name.`, 'error');
+        return false;
+      }
+    }
     const err = saveModel(storage, name, keptText());
-    say(err || `Kept ${name} in this browser.`, err ? 'error' : 'info');
     if (!err) await app.gallery?.thumb(name);
+    const sent = !err && configured() ? await app.shared.flush() : true;
+    say(err || (configured() ? (sent ? `Kept ${name} in the shared folder.` : `Kept ${name} in this browser; it is sent to the shared folder when that is reachable.`) : `Kept ${name} in this browser.`), err ? 'error' : 'info');
     showList(name);
     app.gallery?.render();
     return !err;
@@ -172,8 +198,7 @@ export function initFiles(app, ui, storage = localStorage) {
   ui.keep.addEventListener('click', () => { keepCurrent(); });
   ui.open.addEventListener('click', () => {
     const name = ui.list.value;
-    const ldr = name && loadModel(storage, name);
-    if (ldr) openText(ldr, name).catch((err) => say(err.message, 'error'));
+    if (name) openKept(name).catch((err) => say(err.message, 'error'));
   });
   ui.remove.addEventListener('click', () => {
     const name = ui.list.value;
@@ -216,6 +241,7 @@ export function initFiles(app, ui, storage = localStorage) {
   async function reload() {
     clearTimeout(timer);
     restored = false;
+    app.shared?.unlock();
     model.clear();
     ui.name.value = '';
     ui.report.hidden = true;
@@ -223,5 +249,5 @@ export function initFiles(app, ui, storage = localStorage) {
     await restore();
   }
 
-  return { openText, restore, reload, keepCurrent, showList, saveCurrent, download, report, say };
+  return { openText, openKept, restore, reload, keepCurrent, showList, saveCurrent, download, report, say };
 }

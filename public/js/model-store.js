@@ -1,8 +1,7 @@
 // Models kept in the browser (localStorage), as LDraw text: the current model, so a reload loses
-// nothing, the author's name, and a named list ("Models in this browser"). The container keeps no
-// models: its only server code is the parts library download (ADR 0002), and a writable
-// endpoint without a login would let anyone on the network fill the data folder. Files on disk
-// are the exchange format (.ldr / .mpd).
+// nothing, the author's name, and a named list ("Models in this browser"). With the shared model
+// folder (#46, ADR 0004) shared.js copies what is kept here to the server and back, so this stays
+// the working copy and the offline fallback. Files on disk are the exchange format (.ldr / .mpd).
 const CURRENT = 'studbench.current';
 const LIST = 'studbench.models';
 const AUTHOR = 'studbench.author';

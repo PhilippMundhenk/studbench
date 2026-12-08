@@ -1,4 +1,5 @@
 {
   "ldrawLibraryUrl": "ldraw/",
-  "studstashUrl": ""
+  "studstashUrl": "",
+  "sharedModels": true
 }

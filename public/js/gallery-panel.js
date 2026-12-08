@@ -43,7 +43,7 @@ export function initGallery(app, ui, storage) {
     const ldr = loadModel(storage, name);
     if (!ldr) return;
     if (app.editor.model.size > 0 && !window.confirm(`Open ${name}? The model you are building is replaced. Keep it first if you want it back.`)) return;
-    if (await app.files.openText(ldr, name)) {
+    if (await app.files.openKept(name)) {
       say(`Opened ${name}.`);
       ui.panel.hidden = true;
       ui.open.focus();
@@ -112,6 +112,12 @@ export function initGallery(app, ui, storage) {
     say('');
     refresh();
     ui.keep.focus();
+  });
+  ui.refresh.addEventListener('click', async () => {
+    say('Looking in the shared folder...');
+    const ok = await app.shared.syncProfile(app.profiles.active.id);
+    say(ok ? 'Up to date with the shared folder.' : 'The shared folder cannot be reached right now.', ok ? 'info' : 'error');
+    refresh();
   });
   ui.close.addEventListener('click', () => {
     ui.panel.hidden = true;
