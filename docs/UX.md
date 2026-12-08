@@ -93,6 +93,10 @@ to do next.
   ("2 × Brick 2 x 4, Red"), and the buttons that change the steps. Opening it makes the steps from the
   build order and says so; every change of the steps is one undo step. Closing it shows all parts again.
 
+- Baseplate (#96, button *Baseplate…*): size buttons, colour swatches (named for screen readers, at least
+  48 px, 64 px in kids mode, where only the starter colours and the size buttons are shown) and *No
+  baseplate*. Changes apply at once and never delete parts; parts off the plate are said in words.
+
 - The gallery (#43, button *Gallery* in the file bar) lists the kept models as cards: picture, name, and
   the buttons Open, Rename, Copy, Delete, each named with the model (screen readers hear "Delete House").
   Opening and deleting ask first; a model without a picture shows "No picture yet".

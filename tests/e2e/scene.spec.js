@@ -24,9 +24,9 @@ const centrePixel = (page) => page.evaluate(() => {
 test('the scene shows a 32 x 32 stud baseplate with instanced studs', async ({ page }) => {
   await ready(page);
   const plate = await page.evaluate(() => {
-    const group = window.studbench.view.scene.getObjectByName('baseplate');
-    const studs = group.children.find((c) => c.isInstancedMesh);
-    const box = new window.studbench.view.THREE.Box3().setFromObject(group);
+    const { plate: mesh, studs } = window.studbench.view.baseplate;
+    const { Box3 } = window.studbench.view.THREE;
+    const box = new Box3().setFromObject(mesh).union(new Box3().setFromObject(studs));
     return { studs: studs.count, min: box.min.toArray(), max: box.max.toArray() };
   });
   expect(plate.studs).toBe(1024);
@@ -37,13 +37,14 @@ test('the scene shows a 32 x 32 stud baseplate with instanced studs', async ({ p
   expect(await centrePixel(page)).not.toBe('e8ebf0'); // the plate, not the background
 });
 
-test('the baseplate colour follows light and dark', async ({ page }) => {
+test('the baseplate keeps the colour of the model in light and dark (#96)', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await ready(page);
   const color = () => page.evaluate(() => window.studbench.view.baseplate.material.color.getHexString());
-  expect(await color()).toBe('a0a5a9');
+  await expect.poll(color).toBe('a0a5a9'); // LDraw 71, Light Bluish Grey
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expect.poll(color).toBe('4a4f57');
+  await page.waitForTimeout(100);
+  expect(await color()).toBe('a0a5a9');
 });
 
 test('the camera keys turn, move and zoom the view; Home and the button reset it', async ({ page }) => {

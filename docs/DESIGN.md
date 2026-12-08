@@ -97,6 +97,13 @@ parts. It came out of Studstash's proposal
   16 LDU of the pointer's ray are tried first: the part is turned by quarter turns until the axes are
   parallel and moved so the connectors meet; it may overlap only the part it connects to. Otherwise the
   stud rules below apply unchanged.
+- **Baseplate** (#96). Each model has its plate (`baseplate.js`: even width and depth of 8 to 64 studs,
+  an LDraw colour, or none), saved as `0 !STUDBENCH BASEPLATE [NONE] w d colour` and read back by
+  `ldraw-io.js`; new models take `baseplate` / `baseplateColour` from config.json. `snap.js` checks the
+  edge against it (without a plate, anywhere within 160 studs), `scene.js` rebuilds the plate and its
+  instanced studs, widens the shadow box, frames an empty model on the plate, and keeps an invisible
+  ground plane for the pointer (with a faint grid and the shadow when there is no plate).
+  `baseplate-panel.js` is the panel; parts off a smaller plate are counted and can be selected.
 - **Stability check.** `stability.js` (pure) builds the stud connections: a part is connected to
   the part under it when its bottom is that part's top and their footprints share studs (to the
   baseplate when its bottom is y = 0). Parts not reached from the baseplate float; a one-stud

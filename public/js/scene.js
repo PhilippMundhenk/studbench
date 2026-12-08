@@ -16,16 +16,14 @@ export function hasWebGL(doc = document) {
   }
 }
 
-/**
- * The baseplate: a 32 x 32 stud plate whose top face is the ground (y = 0), with its studs as one
- * instanced mesh so a thousand studs cost one draw call.
- */
-export function createBaseplate(color) {
-  const material = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
-  const size = studsToLdu(BASEPLATE_STUDS);
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(size, PLATE, size), material);
+const GROUND_SIZE = 8000; // LDU: the ground without a baseplate (#96) reaches well past any model
+
+/** The plate and its studs (one instanced mesh, so a thousand studs cost one draw call), width x depth studs. */
+function plateMeshes(width, depth, material) {
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(studsToLdu(width), PLATE, studsToLdu(depth)), material);
   plate.position.y = -PLATE / 2;
-  const centres = studCentres(BASEPLATE_STUDS, BASEPLATE_STUDS);
+  plate.name = 'plate';
+  const centres = studCentres(width, depth);
   const studs = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(STUD_RADIUS, STUD_RADIUS, STUD_HEIGHT, 16), material, centres.length);
   const matrix = new THREE.Matrix4();
@@ -34,10 +32,47 @@ export function createBaseplate(color) {
     studs.setMatrixAt(i, matrix.makeTranslation(p.x, p.y + STUD_HEIGHT / 2, p.z));
   });
   studs.instanceMatrix.needsUpdate = true;
+  for (const m of [plate, studs]) m.receiveShadow = true;
+  return [plate, studs];
+}
+
+/**
+ * The baseplate: a plate of width x depth studs (32 x 32 at first) whose top face is the ground (y = 0),
+ * and the ground itself: an invisible plane that the pointer finds everywhere, with a faint grid and the
+ * model's shadow when there is no plate (#96). set({ width, depth, color, none }) changes it.
+ */
+export function createBaseplate(color) {
+  const material = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
   const group = new THREE.Group();
   group.name = 'baseplate';
-  group.add(plate, studs);
-  return { group, material, studs };
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE), new THREE.ShadowMaterial({ opacity: 0.18 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  ground.name = 'ground';
+  const grid = new THREE.GridHelper(GROUND_SIZE / 4, GROUND_SIZE / 80, 0x888888, 0x888888);
+  grid.material.transparent = true;
+  grid.material.opacity = 0.25;
+  grid.name = 'ground-grid';
+  let meshes = plateMeshes(BASEPLATE_STUDS, BASEPLATE_STUDS, material);
+  group.add(ground, grid, ...meshes);
+  const state = { width: BASEPLATE_STUDS, depth: BASEPLATE_STUDS, none: false };
+  function set({ width = state.width, depth = state.depth, color: c, none = false } = {}) {
+    if (c !== undefined) material.color = new THREE.Color(c);
+    if (width !== state.width || depth !== state.depth) {
+      for (const m of meshes) {
+        group.remove(m);
+        m.geometry.dispose();
+      }
+      meshes = plateMeshes(width, depth, material);
+      group.add(...meshes);
+    }
+    Object.assign(state, { width, depth, none });
+    for (const m of meshes) m.visible = !none;
+    ground.material.visible = none;
+    grid.visible = none;
+  }
+  set({ none: false });
+  return { group, material, get studs() { return meshes[1]; }, get plate() { return meshes[0]; }, set, state };
 }
 
 export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5A9' } = {}) {
@@ -69,7 +104,6 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
   scene.add(sun);
 
   const plate = createBaseplate(baseplate);
-  plate.group.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   scene.add(plate.group);
 
   // the model goes under this root, turned so LDraw's -Y up becomes three's +Y up
@@ -196,9 +230,20 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     return box;
   }
 
+  /** Changes the baseplate (#96): { width, depth, color, none }; the shadows follow its size. */
+  function setBaseplate(next) {
+    plate.set(next);
+    const half = Math.max(480, (Math.max(plate.state.width, plate.state.depth) * 20) / 2 + 160);
+    Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half });
+    sun.shadow.camera.updateProjectionMatrix();
+    render();
+  }
+
   /** The home view framed on the model (#63); with no parts, the whole baseplate. */
   function resetView() {
-    const framed = frameBox(modelBounds(), {
+    const bounds = modelBounds();
+    if (bounds.isEmpty() && !plate.state.none) bounds.setFromObject(plate.plate);
+    const framed = frameBox(bounds, {
       fov: camera.fov, aspect: camera.aspect, direction: home,
       minDistance: controls.minDistance, maxDistance: controls.maxDistance,
     });
@@ -283,6 +328,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     renderer,
     model,
     baseplate: plate,
+    setBaseplate,
     render,
     resize,
     resetView,

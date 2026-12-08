@@ -92,6 +92,7 @@
         <button id="tools-menu-button" class="button tool-menu-button" type="button" aria-expanded="false" aria-controls="tools-menu-list" title="Tools menu"><span class="icon" data-icon="wrench" aria-hidden="true"></span><span>Tools</span><span class="icon caret" data-icon="chevron-down" aria-hidden="true"></span></button>
         <div id="tools-menu-list" class="tool-menu-list" role="group" aria-label="Tools">
           <button id="steps-open" class="button tool" type="button" data-kid="book-open" aria-label="Instructions" title="Building instructions: the model step by step, the parts of each step, and a PDF" aria-controls="steps-panel"><span class="icon" data-icon="book-open" aria-hidden="true"></span><span class="label">Instructions</span></button>
+          <button id="baseplate-open" class="button tool" type="button" data-kid="grid-2x2" aria-label="Baseplate…" title="Size and colour of the baseplate, or none" aria-controls="baseplate-panel"><span class="icon" data-icon="grid-2x2" aria-hidden="true"></span><span class="label">Baseplate…</span></button>
           <button id="stability-open" class="button tool" type="button" data-kid="shield-check" aria-label="Check stability" title="Find parts that float and joints held by a single stud" aria-controls="stability-panel"><span class="icon" data-icon="shield-check" aria-hidden="true"></span><span class="label">Check stability</span></button>
           <button id="turntable-open" class="button tool" type="button" data-kid="rotate-3d" aria-label="Spin and video…" title="Spin the view around the model, or save one turn as a short video" aria-controls="turntable-panel"><span class="icon" data-icon="rotate-3d" aria-hidden="true"></span><span class="label">Spin and video…</span></button>
           <button id="owned-open" class="button tool adult-only" type="button" data-kid="list-checks" aria-label="Used vs. owned" title="Compare the parts this model uses with the parts you own, from a Studstash export" aria-controls="owned-panel"><span class="icon" data-icon="list-checks" aria-hidden="true"></span><span class="label">Used vs. owned</span></button>
@@ -304,6 +305,31 @@
       <div class="actions">
         <button id="steps-pdf" class="button button-primary" type="button">Save as PDF</button>
         <button id="steps-close" class="button" type="button">Close</button>
+      </div>
+    </section>
+    <section id="baseplate-panel" class="panel-card panel-side" aria-labelledby="baseplate-title" hidden>
+      <h2 id="baseplate-title">Baseplate</h2>
+      <p id="baseplate-now"></p>
+      <h3 class="step-heading">Size</h3>
+      <div id="baseplate-sizes" class="plate-sizes" role="group" aria-label="Size"></div>
+      <div class="plate-custom adult-only">
+        <label class="field">Width in studs <input id="baseplate-width" type="number" min="8" max="64" step="2" inputmode="numeric"></label>
+        <label class="field">Depth in studs <input id="baseplate-depth" type="number" min="8" max="64" step="2" inputmode="numeric"></label>
+      </div>
+      <h3 class="step-heading">Colour</h3>
+      <div id="baseplate-colours" class="plate-colours" role="group" aria-label="Colour"></div>
+      <div class="actions">
+        <button id="baseplate-none" class="button" type="button" aria-pressed="false">No baseplate</button>
+      </div>
+      <div class="adult-only">
+        <p class="muted">Or a real LDraw baseplate, placed as a part of the model:</p>
+        <div id="baseplate-parts" class="actions"></div>
+      </div>
+      <p id="baseplate-outside" class="baseplate-outside" role="status" hidden></p>
+      <button id="baseplate-select" class="button" type="button" hidden>Select them</button>
+      <p id="baseplate-status" role="status" aria-live="polite"></p>
+      <div class="actions">
+        <button id="baseplate-close" class="button" type="button">Close</button>
       </div>
     </section>
     <section id="file-report" class="panel-card" aria-labelledby="file-report-title" hidden>

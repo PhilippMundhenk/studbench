@@ -19,6 +19,7 @@
 // other editors); a file with a single step gives parts without step numbers.
 import { rotationMatrix } from './model.js';
 import { hasSteps, stepsOf } from './steps.js';
+import { metaLine, readMeta } from './baseplate.js';
 
 const MAX_DEPTH = 16;
 const EPS = 0.001;
@@ -76,20 +77,21 @@ function steppedLines(parts, numbers, mark = false) {
   return lines;
 }
 
-function body(parts, { name, author }, fileName, numbers = null, mark = false) {
+function body(parts, { name, author, baseplate }, fileName, numbers = null, mark = false) {
   return [
     `0 ${oneLine(name, 'Untitled model')}`,
     `0 Name: ${fileName}`,
     `0 Author: ${oneLine(author, 'Unknown')}`,
     '0 // Created with Studbench',
+    ...(baseplate ? [metaLine(baseplate)] : []), // the model's baseplate (#96)
     '',
     ...steppedLines(parts, numbers, mark),
   ];
 }
 
 /** An .ldr file: one model. */
-export function writeLdr(parts, { name = '', author = '' } = {}) {
-  return `${body(parts, { name, author }, ldrFileName(name), stepNumbers(parts)).join('\n')}\n`;
+export function writeLdr(parts, { name = '', author = '', baseplate = null } = {}) {
+  return `${body(parts, { name, author, baseplate }, ldrFileName(name), stepNumbers(parts)).join('\n')}\n`;
 }
 
 /** The submodel file names of groups: unique, never the main file's name. */
@@ -107,13 +109,13 @@ export function groupFileNames(groups, mainFile) {
 }
 
 /** An .mpd file: the model as the first (main) file of a multi-part document, its groups as submodels. */
-export function writeMpd(parts, { name = '', author = '' } = {}) {
+export function writeMpd(parts, { name = '', author = '', baseplate = null } = {}) {
   const fileName = ldrFileName(name);
   const groups = [...new Set(parts.map((p) => p.group).filter(Boolean))];
   const files = groupFileNames(groups, fileName);
   const loose = parts.filter((p) => !p.group);
   const numbers = stepNumbers(parts);
-  const lines = ['0 FILE ' + fileName, ...body(loose, { name, author }, fileName, numbers, true)];
+  const lines = ['0 FILE ' + fileName, ...body(loose, { name, author, baseplate }, fileName, numbers, true)];
   for (const group of groups) lines.push(`1 16 0 0 0 ${IDENTITY.join(' ')} ${files.get(group)}`);
   lines.push('0 NOFILE');
   for (const group of groups) {
@@ -200,7 +202,7 @@ export function parseLdraw(text) {
   const files = splitFiles(lines);
   const skipped = [];
   const parts = [];
-  if (!files.length) return { name: '', author: '', parts, skipped, submodels: 0 };
+  if (!files.length) return { name: '', author: '', parts, skipped, submodels: 0, baseplate: null };
   const byName = new Map(files.filter((f) => f.name).map((f) => [key(f.name), f]));
   const main = files[0];
   const info = header(main);
@@ -273,6 +275,7 @@ export function parseLdraw(text) {
     parts,
     skipped,
     submodels: files.length - 1,
+    baseplate: main.lines.map(({ text }) => readMeta(text)).find(Boolean) ?? null,
   };
 }
 

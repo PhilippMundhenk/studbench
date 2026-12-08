@@ -386,6 +386,17 @@ input[type="search"] {
 /* Building instructions (#44): the step view at the side, the parts of the step with pictures */
 .step-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .step-label { font-weight: 600; text-align: center; }
+/* baseplate (#96): size buttons and colour swatches, big enough for fingers; bigger in kids mode */
+.plate-sizes, .plate-colours { display: flex; flex-wrap: wrap; gap: 8px; }
+.plate-custom { display: flex; gap: 12px; margin: 8px 0; }
+.plate-custom input { width: 6em; min-height: 44px; }
+.swatch { width: 48px; height: 48px; border: 2px solid var(--line); border-radius: 8px; cursor: pointer; }
+.swatch[aria-pressed="true"] { outline: 3px solid var(--fg); outline-offset: 2px; }
+.swatch[hidden] { display: none; }
+.plate-size[aria-pressed="true"], #baseplate-none[aria-pressed="true"] { outline: 3px solid var(--fg); outline-offset: 1px; }
+html[data-kids="true"] .swatch { width: 64px; height: 64px; }
+html[data-kids="true"] .plate-size, html[data-kids="true"] #baseplate-none { min-height: 64px; min-width: 96px; font-size: 20px; }
+.baseplate-outside { color: var(--bad); font-weight: 600; }
 .step-heading { margin: 12px 0 4px; font-size: 15px; }
 .step-parts { margin: 0; padding: 0; list-style: none; }
 .step-parts li { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
@@ -583,6 +594,7 @@ html[data-kids="true"] #pin-input { font-size: 32px; text-align: center; letter-
 .icon[data-icon="image"] { --icon: url("../vendor/lucide/image.svg"); }
 .icon[data-icon="list-checks"] { --icon: url("../vendor/lucide/list-checks.svg"); }
 .icon[data-icon="shield-check"] { --icon: url("../vendor/lucide/shield-check.svg"); }
+.icon[data-icon="grid-2x2"] { --icon: url("../vendor/lucide/grid-2x2.svg"); }
 .icon[data-icon="book-open"] { --icon: url("../vendor/lucide/book-open.svg"); }
 .icon[data-icon="share-2"] { --icon: url("../vendor/lucide/share-2.svg"); }
 .icon[data-icon="pencil"] { --icon: url("../vendor/lucide/pencil.svg"); }
@@ -780,7 +792,7 @@ html[data-kids="true"] .avatar-choice { min-height: 104px; }
 [data-kid="images"], [data-kid="flip-horizontal-2"] { --kid: #6A1B9A; }
 [data-kid="save"], [data-kid="copy"], [data-kid="clipboard-paste"] { --kid: #1D5BC4; }
 [data-kid="rotate-3d"], [data-kid="rotate-cw"] { --kid: #00796B; }
-[data-kid="shield-check"], [data-kid="group"], [data-kid="ungroup"], [data-kid="folder-open"] { --kid: #B45309; }
+[data-kid="shield-check"], [data-kid="grid-2x2"], [data-kid="group"], [data-kid="ungroup"], [data-kid="folder-open"] { --kid: #B45309; }
 [data-kid="book-open"] { --kid: #AD1457; }
 [data-kid="trash-2"] { --kid: #C62828; }
 .tool, .tool-menu-button { white-space: nowrap; }

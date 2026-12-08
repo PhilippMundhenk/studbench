@@ -14,6 +14,7 @@ import { initPicture } from './picture.js';
 import { initTurntable } from './turntable.js';
 import { qualityFor, readNicer, writeNicer } from './lighting.js';
 import { initStability } from './stability-panel.js';
+import { initBaseplate } from './baseplate-panel.js';
 import { initInstructions } from './instructions-panel.js';
 import { createPalette } from './palette-panel.js';
 import { createHistory, historyAction } from './history.js';
@@ -38,7 +39,6 @@ function sceneColors() {
   const style = getComputedStyle(root);
   return {
     background: style.getPropertyValue('--scene-bg').trim(),
-    baseplate: style.getPropertyValue('--baseplate').trim(),
   };
 }
 
@@ -109,6 +109,21 @@ if (hasWebGL()) {
     allow: (spec) => app.palette?.allow(spec) ?? '',
     autoSnap: () => app.profiles.kids,
     confirmDelete: (what) => !app.profiles.kids || window.confirm(`Delete ${what}? Undo can bring it back.`),
+  });
+  app.baseplate = initBaseplate(app, {
+    open: $('baseplate-open'),
+    panel: $('baseplate-panel'),
+    now: $('baseplate-now'),
+    sizes: $('baseplate-sizes'),
+    width: $('baseplate-width'),
+    depth: $('baseplate-depth'),
+    colours: $('baseplate-colours'),
+    none: $('baseplate-none'),
+    parts: $('baseplate-parts'),
+    outside: $('baseplate-outside'),
+    select: $('baseplate-select'),
+    status: $('baseplate-status'),
+    close: $('baseplate-close'),
   });
   app.files = initFiles(app, {
     name: $('model-name'),

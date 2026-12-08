@@ -30,7 +30,7 @@ export function initFiles(app, ui, storage = localStorage) {
     ui.status.textContent = text;
     ui.status.dataset.state = kind;
   };
-  const meta = () => ({ name: ui.name.value.trim(), author: ui.author.value.trim() });
+  const meta = () => ({ name: ui.name.value.trim(), author: ui.author.value.trim(), baseplate: app.baseplate?.value ?? null });
   // what is kept in the browser: an .mpd when the model has groups, so they come back (#38)
   const keptText = () => (model.groups.length ? writeMpd : writeLdr)(model.parts, meta());
 
@@ -50,6 +50,7 @@ export function initFiles(app, ui, storage = localStorage) {
     timer = setTimeout(saveCurrent, 250);
   };
   model.subscribe(later);
+  app.baseplate?.onChange(later); // the baseplate belongs to the model (#96)
   ui.name.addEventListener('input', later);
   ui.author.value = readAuthor(storage);
   ui.author.addEventListener('change', () => writeAuthor(storage, ui.author.value.trim()));
@@ -107,6 +108,7 @@ export function initFiles(app, ui, storage = localStorage) {
       }
     }
     restored = wasRestored;
+    app.baseplate?.set(parsed.baseplate ?? app.baseplate.defaults, { emit: false }); // the file's plate, or the default (#96)
     ui.name.value = parsed.name || fallbackName;
     if (parsed.author && !ui.author.value) ui.author.value = parsed.author;
     saveCurrent();
@@ -161,6 +163,7 @@ export function initFiles(app, ui, storage = localStorage) {
     if (model.size > 0 && !window.confirm(`Start a new model? The ${model.size} parts of this one are lost unless you saved them as a file or kept them in this browser.`)) return;
     model.clear();
     app.shared?.unlock();
+    app.baseplate?.set(app.baseplate.defaults, { emit: false });
     ui.name.value = '';
     ui.report.hidden = true;
     say('New model.');
