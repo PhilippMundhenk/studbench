@@ -59,6 +59,17 @@ test('the tiles show pictures rendered from the library, in the chosen colour, a
   expect(box.height).toBeGreaterThanOrEqual(44);
 });
 
+test('a card shows a placeholder while its picture is drawn and every card ends with a picture or none', async ({ page }) => {
+  await start(page);
+  await expect(page.locator('.part-tile[data-preview="drawing"]')).toHaveCount(0);
+  await expect(page.locator('.part-tile[data-preview="ready"] .part-pic img:not([hidden])').first()).toBeVisible();
+  await expect(page.locator('.part-tile[data-part="3005.dat"]')).toHaveAttribute('data-preview', 'missing');
+  await page.getByLabel('Colour').selectOption({ label: 'Blue' });
+  await expect(page.locator('.part-tile[data-preview="drawing"]')).toHaveCount(0);
+  const swatch = await page.locator('.part-tile[data-part="3005.dat"] .part-pic').boundingBox();
+  expect(swatch.width).toBeGreaterThan(40); // the placeholder keeps the card's size
+});
+
 test('picking a part starts placing it in the chosen colour; Enter in the search picks the first match', async ({ page }) => {
   await start(page);
   await page.getByLabel('Colour').selectOption({ label: 'Green' });

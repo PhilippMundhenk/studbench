@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Palette cards show a neutral placeholder while the picture is drawn (and when a part has none), cards carry `data-preview`, and the screenshot script waits until none is still drawing (#62)
+
 ### Added
 - Touch controls: a finger places a part (it shows above the finger and is put down when the finger
   lifts), drags a part, pinch zooms, two fingers orbit; on touch screens the build buttons are big

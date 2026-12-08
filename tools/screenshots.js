@@ -58,6 +58,8 @@ try {
     await page.waitForSelector('html[data-library="server"]');
     await page.evaluate((parts) => parts.forEach((p) => window.studbench.editor.model.add(p)), DEMO_MODEL);
     await page.waitForFunction((n) => window.studbench.editor.objects.size === n, DEMO_MODEL.length);
+    // every card has its picture (or is known to have none): no placeholder is left
+    await page.waitForFunction(() => document.querySelectorAll('.part-tile').length > 0 && !document.querySelector('.part-tile[data-preview="drawing"]'));
     await page.waitForFunction(() => document.querySelectorAll('.part-tile img:not([hidden])').length >= 4);
     await page.screenshot({ path: resolve(out, `build-${shot.name}.png`), fullPage: !!shot.mobile }); // the phone page scrolls
     await context.close();
