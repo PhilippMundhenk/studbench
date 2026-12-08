@@ -70,7 +70,7 @@ test('a library on the server is used at once and parts load from it', async ({ 
     return { meshes, files: lib.files, copy: again !== group, size: box.getSize(new window.studbench.view.THREE.Vector3()).toArray() };
   });
   expect(part.meshes).toBeGreaterThan(0);
-  expect(part.files).toBe(2); // 3001.dat and stud.dat
+  expect(part.files).toBeGreaterThanOrEqual(2); // 3001.dat and stud.dat (the palette's pictures may load more meanwhile)
   expect(part.copy).toBe(true);
   expect(part.size[0]).toBeCloseTo(80);
   const missing = await page.evaluate(() => window.studbench.library.loadPart('9999.dat').then(() => 'loaded', (err) => err.message));

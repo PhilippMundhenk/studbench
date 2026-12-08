@@ -20,6 +20,7 @@
     "test:e2e": "playwright test",
     "coverage": "c8 report --check-coverage",
     "screenshots": "node tools/screenshots.js",
+    "bench": "playwright test -c playwright.bench.config.js",
     "serve": "node tools/serve.js"
   },
   "devDependencies": {

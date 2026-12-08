@@ -71,6 +71,15 @@ parts. It came out of Studstash's proposal
   baseplate when its bottom is y = 0). Parts not reached from the baseplate float; a one-stud
   connection is weak when something would float without it (checked by leaving it out).
   `stability-panel.js` lists both in plain words and frames them in the view.
+- **Large models** ([ADR 0003](adr/0003-instancing-cache-spatial-hash.md)). Parts are drawn by
+  `instances.js`: one `InstancedMesh` per piece of a part in a colour, edge and conditional lines as
+  instanced `LineSegments`, so the draw calls grow with the kinds of parts, not their number. Each
+  placed part has a light proxy (an empty group with an invisible box) for picking, the selection
+  frame and bounds. The list, the frame and the picture are refreshed once per burst of changes.
+  Collisions and snapping look only at the parts in nearby cells of `spatial.js` (80 LDU). The
+  server's library files, and where a file is not, are kept in IndexedDB per library version
+  (`part-cache.js`), so a page opened again fetches no parts. `npm run bench` measures a synthetic
+  5,000-part model (CI job, numbers in the job summary).
 - **Storage.** Models are LDraw text. `ldraw-io.js` writes `.ldr` (one model) and `.mpd` (the model as the
   main file of a multi-part document) with a title, `0 Name:`, `0 Author:`, the LDraw colour code and the
   rotation matrix per part, and reads files of other editors tolerantly (any line ending, BOM, META lines,
@@ -130,7 +139,6 @@ See [adr/](adr/README.md).
 - Snapping beyond bricks and plates (slopes, hinges, Technic) needs LDraw connection data; out of
   scope for the MVP.
 - Phone and tablet: touch controls (#15) and whether the palette fits a 390 px screen.
-- Performance on large models: instancing per part and colour.
 
 ## Build and test
 

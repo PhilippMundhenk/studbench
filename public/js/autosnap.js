@@ -3,7 +3,7 @@
 import { STUD } from './coords.js';
 import { overlaps, placement } from './snap.js';
 
-const RADIUS = 4; // studs
+export const RADIUS = 4; // studs
 
 /** placement(), or the nearest valid one (result.snapped is true); the invalid one when nothing near fits. */
 export function nearestPlacement(target, size, rotation, others = []) {

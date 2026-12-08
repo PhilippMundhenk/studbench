@@ -17,6 +17,9 @@ All notable changes to this project are documented here. The format follows
 - Kids mode and local profiles: a profile per child (no accounts) keeps its own current model and kept models in this browser; kids mode shows a starter palette (8 parts, 6 colours), snaps a part to the nearest place that fits, uses big buttons, hides the advanced tools and asks before deleting a part, removing a profile or replacing the model with a file (#37)
 - Stability check: *Check stability* lists floating parts and joints held by a single stud in plain
   words, frames them in the view (red, amber), selects a part from the list and follows changes (#40)
+- Large models: parts drawn as instances per part and colour (one draw for all copies, edges
+  included), the parts library kept in the browser (IndexedDB) so a page opened again fetches no
+  parts, a spatial hash for collisions and snapping, and a 5,000-part benchmark in CI (ADR 0003) (#41)
 - Only what we have: with a Studstash export imported, the palette can be limited to the parts you own, each card says how many are left in the chosen colour, placing stops at zero, and a part with none left in the chosen colour takes the nearest colour you own. Used vs. owned proposes colour substitutes for missing parts and applies them in undoable steps; what has no substitute stays on the exportable missing list (#39)
 - The camera frames the model when a model is opened and on Reset view (`Home`); an empty model
   keeps the view of the whole baseplate (#63)

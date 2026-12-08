@@ -19,6 +19,11 @@ export function serverSource(baseUrl, fetchFn = (...args) => globalThis.fetch(..
   const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
   return {
     kind: 'server',
+    /** What identifies this copy of the library: LDConfig.ldr's ETag or date (the folder is swapped on update). */
+    async tag() {
+      const res = await fetchFn(`${base}LDConfig.ldr`, { method: 'HEAD' });
+      return res.headers.get('etag') ?? res.headers.get('last-modified') ?? '';
+    },
     async read(path) {
       const res = await fetchFn(base + path);
       if (res.ok) return res.text();
