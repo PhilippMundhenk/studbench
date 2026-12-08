@@ -66,6 +66,23 @@ Studbench draws parts from the [LDraw parts library](https://library.ldraw.org/)
 
 You can also unpack `complete.zip` into `data/` yourself (it contains the `ldraw/` folder).
 
+### Building
+
+Pick a part and a colour in the toolbar and press *Add part*. A see-through copy follows the
+pointer: green where the part fits, red where it would overlap another part or hang over the
+baseplate's edge. Click to put it down; it snaps to the studs and stands on the baseplate or on the
+part under the pointer. Press `Esc` when you are done.
+
+| Action | Mouse or touch | Keys |
+| --- | --- | --- |
+| place a part | *Add part*, then click | *Add part*, arrows, `Enter` |
+| select a part | click it | |
+| move it | drag it | arrows (one stud) |
+| turn it by 90° | *Turn* | `R` |
+| delete it | *Delete* | `Delete` |
+| stop placing, deselect | | `Esc` |
+| turn, move, zoom the view | drag, right-drag, wheel | arrows, `Shift`+arrows, `+` `-`, `Home` (nothing selected) |
+
 ## Settings
 
 Every setting has a default; set them in `data/config.json` or as environment variables (these win).

@@ -199,6 +199,63 @@ select {
 
 .view-button:hover { border-color: var(--primary); }
 
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.toolbar .field { display: grid; gap: 2px; color: var(--muted); font-size: 13px; }
+.toolbar .field select { color: var(--fg); font-size: 15px; }
+.toolbar-gap { flex: 1; }
+
+.workspace canvas.placing { cursor: crosshair; }
+
+.parts-list {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: calc(100% - 160px);
+  max-height: calc(100% - 120px);
+  overflow: auto;
+  padding: 4px 12px;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.parts-list summary { min-height: 36px; display: flex; align-items: center; cursor: pointer; }
+.parts-list ul { margin: 4px 0 8px; padding-left: 20px; }
+
+.edit-status {
+  position: absolute;
+  left: 12px;
+  top: 60px;
+  margin: 0;
+  max-width: calc(100% - 24px);
+  pointer-events: none;
+}
+
+.edit-status span:empty { display: none; }
+
+.edit-status span {
+  display: inline-block;
+  padding: 4px 10px;
+  background: var(--card);
+  color: var(--fg);
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.edit-status [data-state="error"] { color: var(--bad); font-weight: 600; }
+.edit-status [data-state="ok"] { color: var(--ok); font-weight: 600; }
+
 .panel-card {
   position: absolute;
   inset: 24px 24px auto;

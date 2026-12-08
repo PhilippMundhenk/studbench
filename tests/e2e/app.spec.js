@@ -13,7 +13,7 @@ test('the page shows the brand bar, an empty 3D scene and the disclaimer', async
     width: window.studbench.view.renderer.domElement.width,
   }));
   expect(info.frames).toBeGreaterThan(0);
-  expect(info.children).toBe(4); // two lights, the baseplate and the (empty) model root
+  expect(info.children).toBe(5); // two lights, the baseplate, the (empty) model root, the selection box
   expect(info.width).toBeGreaterThan(0);
 });
 
