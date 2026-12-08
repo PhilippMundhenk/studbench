@@ -1,6 +1,6 @@
-<img src="docs/branding/icon.svg" width="96" align="right" alt="">
+<p align="center"><img src="docs/branding/icon.svg" width="96" alt="Studbench icon"></p>
 
-# Studbench
+<h1 align="center">Studbench</h1>
 
 Build with bricks in 3D, in your browser. Studbench is a small, self-hosted editor for brick models:
 pick parts from the LDraw parts library, put them on a baseplate, and save the model as an LDraw
