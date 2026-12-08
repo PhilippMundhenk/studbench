@@ -196,6 +196,8 @@ input[type="search"] {
   font: inherit;
 }
 
+.part-more { grid-column: 1 / -1; height: 1px; } /* asks for the next page of cards (#90) */
+.part-source { font-size: 13px; }
 .part-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
 
 .part-tile {

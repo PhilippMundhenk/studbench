@@ -11,6 +11,7 @@ COPY docker/config.default.json /usr/share/studbench/config.default.json
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/studbench
 # the one server-side task: download the parts library on request (ADR 0002)
 COPY --chmod=755 docker/ldraw-download.sh /usr/local/bin/studbench-ldraw-download
+COPY --chmod=755 docker/ldraw-index.sh /usr/local/bin/studbench-ldraw-index
 COPY --chmod=755 docker/api/ /usr/libexec/studbench/api/
 COPY docker/pin-lib.sh /usr/libexec/studbench/pin-lib.sh
 COPY LICENSE public/vendor/three/LICENSE /usr/share/doc/studbench/

@@ -68,6 +68,15 @@ parts. It came out of Studstash's proposal
   The baseplate is 32 × 32 studs with its top face at y = 0; its studs are one instanced mesh.
   *Reset view* and opening a model frame the model's bounding sphere from the home direction
   (`framing.js`, a margin of 20 %, the narrower field of view on phones); an empty model shows the plate.
+- **Palette** (#90). The list is the loaded library's index: the container writes
+  `ldraw/studbench-parts.tsv` (file, description, `!CATEGORY`, `!LDRAW_ORG` type per file in `parts/`;
+  `docker/ldraw-index.sh`) when it unpacks the library, and at start for a library without one; for a
+  `complete.zip` in the browser the index is made from the ZIP once. The browser keeps it in IndexedDB per
+  library version, `part-index.js` filters (aliases, physical colours, obsolete and moved parts, non-parts)
+  and sorts it, and `palette.js` gives every part its name. `palette-panel.js` draws 60 cards at a time and the
+  next 60 when a marker after the last card comes within 600 px of the visible list (IntersectionObserver), so
+  pictures are drawn ahead. Without a library, or until the index is there, a built-in list of common parts
+  is shown and labelled. `npm run bench` measures a synthetic index of 20,000 parts.
 - **Editing.** `model.js` holds the model as a flat list of placed parts (`id`, `part`, `colour`,
   `position` in LDU on LDraw axes, `rotation` in quarter turns, optional `group` name) and reports every change
   (`add`, `update`, `remove`, `clear`, with the part before and after; changes made in one

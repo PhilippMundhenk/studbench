@@ -53,14 +53,32 @@ export const COLOURS = Object.freeze([
 export const STARTER_PARTS = Object.freeze(['3005.dat', '3004.dat', '3003.dat', '3001.dat', '3024.dat', '3023.dat', '3022.dat', '3020.dat']);
 export const STARTER_COLOURS = Object.freeze([4, 1, 14, 2, 15, 0]);
 
+// names from the loaded library's index (#90), for every part, not only the built-in ones
+let libraryNames = new Map();
+/** Uses the library's palette entries ({ part, name }) for partName(). */
+export function registerParts(entries) {
+  libraryNames = new Map(entries.map((e) => [e.part, e.name]));
+}
+
 /** "Brick 2 x 4" for a known part, else the file name without .dat. */
 export function partName(part) {
-  return PARTS.find((p) => p.part === part)?.name ?? part.replace(/\.dat$/, '');
+  return PARTS.find((p) => p.part === part)?.name ?? libraryNames.get(part) ?? part.replace(/\.dat$/, '');
 }
 
 /** "Red" for a known colour, else "Colour 123". */
 export function colourName(code) {
   return COLOURS.find((c) => c.code === code)?.name ?? `Colour ${code}`;
+}
+
+// the words of a part, worked out once per entry (a library has some 20,000)
+const tokenCache = new WeakMap();
+function tokensOf(p) {
+  let tokens = tokenCache.get(p);
+  if (!tokens) {
+    tokens = `${p.name} ${p.part.replace('.dat', '')} ${p.category}`.toLowerCase().replace(/(\d)\s*x\s*(\d)/g, '$1 x $2').split(/\s+/);
+    tokenCache.set(p, tokens);
+  }
+  return tokens;
 }
 
 /**
@@ -72,7 +90,8 @@ export function searchParts(query = '', { category = '', recent = [], parts = PA
   const words = query.toLowerCase().replace(/(\d)\s*x\s*(\d)/g, '$1 x $2').split(/\s+/).filter(Boolean);
   const found = parts.filter((p) => {
     if (category && p.category !== category) return false;
-    const tokens = `${p.name} ${p.part.replace('.dat', '')} ${p.category}`.toLowerCase().split(' ');
+    if (!words.length) return true;
+    const tokens = tokensOf(p);
     return words.every((w) => tokens.some((t) => t.startsWith(w)));
   });
   if (words.length) return found;

@@ -6,6 +6,10 @@ import { LDrawConditionalLineMaterial } from '../vendor/three/LDrawConditionalLi
 import { createPartLoader, serverSource, zipSource } from './library.js';
 import { cachedSource, openPartCache, versionOf } from './part-cache.js';
 import { deleteFile, loadFile, saveFile, LIBRARY_KEY } from './store.js';
+import { INDEX_FILE, buildIndex, parseIndex } from './part-index.js';
+import { registerParts } from './palette.js';
+
+const INDEX_KEY = 'parts-index';
 
 const THREE_LDRAW = { LDrawLoader, LDrawConditionalLineMaterial };
 const MB = 1000 * 1000;
@@ -39,13 +43,40 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
     progress.hidden = !on;
   }
 
-  async function activate(source) {
+  /**
+   * The palette's list of all parts (#90): the server's studbench-parts.tsv, or made from a complete.zip;
+   * kept in the browser per library version (`key`; null: offline, take what is kept).
+   */
+  async function loadIndex(raw, key) {
+    let text = null;
+    const kept = await loadFile(INDEX_KEY).catch(() => null);
+    if (kept) {
+      const all = await kept.text();
+      const head = all.slice(0, all.indexOf('\n'));
+      if (key === null || head === key) text = all.slice(head.length + 1);
+    }
+    if (text === null && key !== null) {
+      if (raw.list) {
+        text = await buildIndex(raw, (done, total) => { app.indexProgress = { done, total }; document.dispatchEvent(new Event('studbench-index-progress')); });
+      } else {
+        text = await raw.read(INDEX_FILE);
+      }
+      if (text !== null) await saveFile(INDEX_KEY, new Blob([`${key}\n${text}`])).catch(() => {});
+    }
+    app.partIndex = text === null ? null : parseIndex(text);
+    if (app.partIndex) registerParts(app.partIndex);
+    document.dispatchEvent(new Event('studbench-index'));
+  }
+
+  async function activate(source, key = `zip ${source.parts}`) {
+    const raw = source;
     if (source.kind === 'server') {
       // the server's files are kept in the browser, per library version (#41)
       const config = await source.read('LDConfig.ldr');
       // offline (no answer to the version check) the cache kept from the last visit is used as it is
       const tag = await source.tag().catch(() => null);
-      source = cachedSource(source, await openPartCache(tag === null ? null : await versionOf(`${tag}\n${config}`)));
+      key = tag === null ? null : await versionOf(`${tag}\n${config}`);
+      source = cachedSource(source, await openPartCache(key));
     }
     app.library = await createPartLoader(source, THREE_LDRAW);
     document.dispatchEvent(new Event('studbench-library'));
@@ -55,6 +86,13 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
     $('library-close').hidden = false;
     panel.hidden = true;
     say('');
+    // the list of all parts follows; until then the palette shows its built-in parts
+    app.indexReady = loadIndex(raw, key).catch((err) => {
+      console.error(err);
+      app.partIndex = null;
+      app.indexError = err.message;
+      document.dispatchEvent(new Event('studbench-index'));
+    });
   }
 
   // errors are always shown in the panel, never swallowed (#95)
@@ -142,7 +180,7 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
     await saveFile(LIBRARY_KEY, file);
     navigator.storage?.persist?.().catch(() => {});
     busy(false);
-    await activate(source);
+    await activate(source, `zip ${source.parts} ${file.size}`);
   }
 
   $('library-download').addEventListener('click', () => download().catch(fail));
@@ -164,7 +202,8 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
     const kept = await loadFile(LIBRARY_KEY).catch(() => null);
     if (kept) {
       try {
-        return await activate(await zipSource(kept));
+        const source = await zipSource(kept);
+        return await activate(source, `zip ${source.parts} ${kept.size}`);
       } catch (err) {
         await deleteFile(LIBRARY_KEY);
         say(`The parts library kept in this browser could not be read (${err.message}). Get it again.`, 'error');

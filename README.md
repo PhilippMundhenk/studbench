@@ -86,6 +86,9 @@ You can also unpack `complete.zip` into `data/` yourself (it contains the `ldraw
 Pick a colour and a part in the parts palette (left; below the view on phones). Search finds parts by
 name or number with all words in any order (`brick 2x4`, `4 x 2 brick`, `3001`), *Category* narrows the
 list, and the last used parts come first. Each part has a picture drawn from your parts library.
+With the parts library loaded, the palette lists all of its parts (some 20,000; aliases, physical colours
+and obsolete parts left out) with LDraw's categories, and draws more cards as you scroll; without it, a
+built-in list of common parts. Kids mode keeps its small starter set.
 Picking a part starts placing it; *Add part* places the chosen part again. A see-through copy follows the
 pointer: green where the part fits, red where it would overlap another part or hang over the
 baseplate's edge. Click to put it down; it snaps to the studs and stands on the baseplate or on the
