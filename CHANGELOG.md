@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- LDraw to Rebrickable part and colour id mapping (both ways), shipped colour table and refresh tool (#32)
 - Owned-parts reader for Studstash parts exports (Rebrickable CSV, BrickLink XML) with used vs. owned (#13)
 - MOC parts list export as Rebrickable CSV for Studstash (#14)
 - Repository layout, ESLint, gitleaks, dependabot and the first CI job (#1)

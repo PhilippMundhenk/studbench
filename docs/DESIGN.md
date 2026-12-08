@@ -54,8 +54,8 @@ Only through files; neither app calls the other.
 | Studbench → Studstash | the model's parts list (Rebrickable CSV) | Studstash's MOC import: "Build" and wanted lists (#14) |
 | both | `.ldr` / `.mpd` | Studstash's 3D view and model upload |
 
-Part numbers differ between LDraw, Rebrickable and BrickLink; a mapping table (from Rebrickable's
-`ldraw` external IDs) is needed for both directions.
+Part numbers differ between LDraw, Rebrickable and BrickLink; a mapping table (shipped, refreshed on demand,
+see [ID-MAPPING.md](ID-MAPPING.md)) is needed for both directions.
 
 ### Model parts (interface of the parts-list modules)
 
@@ -72,7 +72,7 @@ The editor's model module (#10) hands the parts-list modules plain data, so they
 - `public/js/moc-export.js` (#14): `mocPartsCsv(parts)` writes `Part,Color,Quantity` (what Studstash's MOC
   import reads), `mocFileName(name)` the download name.
 - The model module maps LDraw part ids and LDraw colour codes to these numbers (see the mapping table
-  above) before calling; until that table exists, the ids pass through unchanged.
+  above) before calling; `public/js/id-map.js` does this, see [ID-MAPPING.md](ID-MAPPING.md); unknown ids are reported, not dropped.
 
 ## Decisions
 
