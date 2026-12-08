@@ -42,3 +42,9 @@ test('loadConfig reads config.json, or falls back to the defaults', async () => 
   assert.deepEqual(broken.config, DEFAULTS);
   assert.match(broken.warnings[0], /offline/);
 });
+
+test('the container defaults (docker/config.default.json) match the app defaults', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const file = JSON.parse(await readFile(new URL('../../docker/config.default.json', import.meta.url), 'utf8'));
+  assert.deepEqual(file, { ...DEFAULTS });
+});
