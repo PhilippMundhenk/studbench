@@ -5,6 +5,7 @@
 // leave `studstashUrl` empty: studstashEnabled() is the one place that decides.
 
 import { safeUrl } from './config.js';
+import { t } from './i18n.js';
 
 export class StudstashError extends Error {
   constructor(kind, message) {
@@ -49,23 +50,23 @@ async function body(res) {
 function refusal(res, data, { base, origin, hadToken }) {
   const kind = data?.kind ?? '';
   if (res.status === 403 && kind === 'origin_denied') {
-    return new StudstashError('origin_denied', `Studstash does not allow this address yet. In Studstash open Settings and add ${origin || 'the address of Studbench'} to "Addresses that may use Studstash".`);
+    return new StudstashError('origin_denied', t('studstash_client.origin_denied', { origin: origin || t('studstash_client.origin_fallback') }));
   }
   if (res.status === 403 && kind === 'simple_mode') {
     return new StudstashError('simple_mode', hadToken
-      ? 'Studstash did not accept the integration token. Copy it again from Studstash Settings ("Integration token").'
-      : 'Studstash is in simple mode and only accepts this with its integration token. Set one in Studstash Settings ("Integration token") and enter it in the Studstash box here.');
+      ? t('studstash_client.simple_mode_token')
+      : t('studstash_client.simple_mode'));
   }
   if (res.status === 404 || res.status === 405) {
-    return new StudstashError('old_version', `${base} answered, but it does not offer the Studbench connection. Is it an older Studstash or another program? Update Studstash.`);
+    return new StudstashError('old_version', t('studstash_client.old_version', { base }));
   }
   const why = typeof data?.error === 'string' ? ` (${data.error})` : '';
-  return new StudstashError('error', `Studstash answered with an error${why}. Try again in a moment; the details are in the log of Studstash.`);
+  return new StudstashError('error', t('studstash_client.error', { why }));
 }
 
 // A browser hides the reason when Studstash refuses an address (the refusal has no CORS headers by design), so
 // "no answer" also names the setting that is usually missing.
-const unreachable = (base, origin) => new StudstashError('unreachable', `Studstash did not answer at ${base}. Check that it is running and that the address is right. If it is running, open Settings in Studstash and add ${origin || 'the address of Studbench'} to "Addresses that may use Studstash". A page on https cannot reach a Studstash on http.`);
+const unreachable = (base, origin) => new StudstashError('unreachable', t('studstash_client.unreachable', { base, origin: origin || t('studstash_client.origin_fallback') }));
 
 /**
  * The parts in the house, one row per part and colour (Rebrickable numbers).
@@ -81,10 +82,10 @@ export async function fetchOwnedRows(base, { tag = '', fetchFn = globalThis.fetc
   const data = await body(res);
   if (!res.ok) throw refusal(res, data, { base, origin, hadToken: false });
   if (!data?.ok || !Array.isArray(data.parts)) {
-    throw new StudstashError('old_version', `${base} answered, but not with a parts list. Is it an older Studstash? Update Studstash.`);
+    throw new StudstashError('old_version', t('studstash_client.not_a_list', { base }));
   }
   if (data.parts.length === 0) {
-    throw new StudstashError('empty', tag ? `Studstash has no parts for the tag "${tag}".` : 'Studstash has no parts yet. Add sets or loose parts there first.');
+    throw new StudstashError('empty', tag ? t('studstash_client.empty_tag', { tag }) : t('studstash_client.empty'));
   }
   return data.parts.map((p) => ({ part: String(p.part), color: String(p.color), quantity: Number(p.quantity) || 0 }));
 }
@@ -107,7 +108,7 @@ export async function sendMoc(base, { csv, fileName, name, token = '', fetchFn =
     throw unreachable(base, origin);
   }
   const data = await body(res);
-  if (res.status === 400 && typeof data?.error === 'string') throw new StudstashError('invalid', `Studstash refused the parts list: ${data.error}`);
+  if (res.status === 400 && typeof data?.error === 'string') throw new StudstashError('invalid', t('studstash_client.invalid', { error: data.error }));
   if (!res.ok) throw refusal(res, data, { base, origin, hadToken: token !== '' });
   return String(data?.slug ?? name);
 }

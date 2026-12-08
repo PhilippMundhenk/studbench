@@ -95,7 +95,7 @@
           <button id="save-mpd" class="button tool adult-only" type="button" data-kid="file-code" aria-label="Save .mpd" title="Save the model as an LDraw .mpd file" data-i18n-attr="aria-label:page.save_mpd title:page.save_the_model_as_an2"><span class="icon" data-icon="file-code" aria-hidden="true"></span><span class="label" data-i18n="page.save_mpd">Save .mpd</span></button>
           <button id="picture-open" class="button tool adult-only" type="button" data-kid="image" aria-label="Save as PNG…" title="Save the view as a PNG picture" aria-controls="picture-panel" data-i18n-attr="aria-label:page.save_as_png title:page.save_the_view_as_a"><span class="icon" data-icon="image" aria-hidden="true"></span><span class="label" data-i18n="page.save_as_png">Save as PNG…</span></button>
           <button id="export-parts" class="button tool adult-only" type="button" data-kid="share-2" aria-label="Export parts list for Studstash" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC" data-i18n-attr="aria-label:page.export_parts_list_for_studstash title:page.download_the_model_s_parts"><span class="icon" data-icon="share-2" aria-hidden="true"></span><span class="label" data-i18n="page.export_parts_list_for_studstash">Export parts list for Studstash</span></button>
-          <button id="studstash-send" class="button tool adult-only" type="button" data-kid="share-2" aria-label="Send to Studstash" title="Send the model's parts to Studstash as a new MOC, by its address" hidden><span class="icon" data-icon="share-2" aria-hidden="true"></span><span class="label">Send to Studstash</span></button>
+          <button id="studstash-send" class="button tool adult-only" type="button" data-kid="share-2" aria-label="Send to Studstash" title="Send the model's parts to Studstash as a new MOC, by its address" data-i18n-attr="aria-label:page.send_to_studstash title:page.send_the_model_s_parts_to" hidden><span class="icon" data-icon="share-2" aria-hidden="true"></span><span class="label" data-i18n="page.send_to_studstash">Send to Studstash</span></button>
         </div>
       </div>
       <div class="tool-menu" id="tools-menu">
@@ -258,18 +258,18 @@
       </div>
       <p id="owned-status" class="status" role="status" aria-live="polite"></p>
       <div id="studstash-box" hidden>
-        <h3>Studstash connection</h3>
+        <h3 data-i18n="page.studstash_connection">Studstash connection</h3>
         <p id="studstash-where" class="muted"></p>
         <div class="actions">
-          <label class="field">Only parts with this tag (optional)
-            <input id="studstash-tag" type="text" autocomplete="off" placeholder="location=Kids room"></label>
-          <label class="field">Integration token (optional)
+          <label class="field"><span data-i18n="page.only_parts_with_this_tag">Only parts with this tag (optional)</span>
+            <input id="studstash-tag" type="text" autocomplete="off" placeholder="location=Kids room" data-i18n-attr="placeholder:page.location_kids_room"></label>
+          <label class="field"><span data-i18n="page.integration_token_optional">Integration token (optional)</span>
             <input id="studstash-token" type="password" autocomplete="off" spellcheck="false"></label>
-          <button id="studstash-load" class="button button-primary" type="button">Load from Studstash</button>
+          <button id="studstash-load" class="button button-primary" type="button" data-i18n="page.load_from_studstash">Load from Studstash</button>
         </div>
         <p id="studstash-loaded" class="muted"></p>
         <p id="studstash-status" class="status" role="status" aria-live="polite"></p>
-        <p class="muted">Without a connection, import the file Studstash exports with the button above.</p>
+        <p class="muted" data-i18n="page.without_a_connection_import_the">Without a connection, import the file Studstash exports with the button above.</p>
       </div>
       <table id="owned-table" class="owned-table" hidden>
         <caption class="sr-only" data-i18n="page.parts_the_model_uses_how">Parts the model uses, how many you own and how many are missing</caption>
