@@ -63,3 +63,15 @@ test('a canvas that throws is treated as no WebGL', async ({ page }) => {
   await ready(page);
   await expect(page.locator('#no-webgl')).toBeVisible();
 });
+
+test('the icon is the favicon, the brand mark and in the web manifest', async ({ page, request }) => {
+  await ready(page);
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'icons/icon.svg');
+  const mark = page.locator('.brand img');
+  await expect(mark).toHaveAttribute('src', 'icons/icon.svg');
+  expect(await mark.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  const manifest = await (await request.get('/manifest.webmanifest')).json();
+  expect(manifest.name).toBe('Studbench');
+  for (const icon of manifest.icons) expect((await request.get(`/${icon.src}`)).ok()).toBe(true);
+  expect((await request.get('/icons/apple-touch-icon.png')).ok()).toBe(true);
+});
