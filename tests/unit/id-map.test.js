@@ -45,7 +45,7 @@ test('Rebrickable API parts: only differing numbers, first one wins', () => {
   assert.deepEqual(partsFromApi(undefined), {});
 });
 
-const map = createIdMap({ colors: [[43, 41, 'Trans-Light Blue'], [4, 4, 'Red'], [9, 4, 'Dup']], parts: { 3626: '3626c', 3000: '3626c' } });
+const map = createIdMap({ colors: [[43, 41, 'Trans-Light Blue'], [4, 4, 'Red'], [9, 4, 'Dup']], parts: { 3626: '3626c' } });
 
 test('colour lookups both ways, unknown gives null', () => {
   assert.equal(map.rebrickableColor('43'), 41);
