@@ -1,0 +1,66 @@
+// Shared helpers for the browser tests.
+//
+// Coverage: V8 coverage of every page is written to coverage/v8 in the format c8 reads (the
+// same as NODE_V8_COVERAGE), with the served URLs mapped back to the files in public/.
+// `npm run coverage` then merges it with the unit tests and applies one gate per file.
+import { test as base, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const ROOT = resolve(import.meta.dirname, '../..');
+const COVERAGE = resolve(ROOT, 'coverage/v8');
+let n = 0;
+
+export const test = base.extend({
+  page: async ({ page, browserName }, use) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err));
+    const coverage = browserName === 'chromium';
+    // V8 drops a page's counters when it navigates, so take a snapshot before every goto()
+    // and reload() and write them all at the end
+    const snapshots = [];
+    const snapshot = async () => {
+      if (!coverage) return;
+      snapshots.push(...await page.coverage.stopJSCoverage());
+      await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    };
+    for (const name of ['goto', 'reload']) {
+      const original = page[name].bind(page);
+      page[name] = async (...args) => {
+        await snapshot();
+        return original(...args);
+      };
+    }
+    if (coverage) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    await use(page);
+    expect(errors, 'no script errors on the page').toEqual([]);
+    if (!coverage) return;
+    await snapshot();
+    const result = snapshots
+      .filter((e) => /^\/js\/[\w/-]+\.js$/.test(new URL(e.url).pathname))
+      .map((e) => ({
+        scriptId: e.scriptId,
+        url: pathToFileURL(resolve(ROOT, 'public', new URL(e.url).pathname.slice(1))).href,
+        functions: e.functions,
+      }));
+    mkdirSync(COVERAGE, { recursive: true });
+    n += 1;
+    writeFileSync(resolve(COVERAGE, `coverage-e2e-${process.pid}-${n}.json`), JSON.stringify({ result }));
+  },
+});
+
+/** Opens the app and waits until main.js has finished starting. */
+export async function ready(page, path = '/') {
+  await page.goto(path);
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+}
+
+/** Runs axe on the page and expects no violations. */
+export async function axe(page) {
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+}
+
+export { expect };

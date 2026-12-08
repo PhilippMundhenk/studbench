@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#2A6FDB" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1E1E1E" media="(prefers-color-scheme: dark)">
+  <title>Studbench</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <h1 class="brand">Studbench</h1>
+    <nav class="bar-nav" aria-label="Links">
+      <a id="studstash-link" href="#" hidden>Studstash</a>
+    </nav>
+    <details class="menu">
+      <summary aria-label="Menu">☰</summary>
+      <div class="menu-panel">
+        <label for="theme">Theme</label>
+        <select id="theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
+    </details>
+  </header>
+  <main id="workspace" class="workspace" aria-label="3D work area">
+    <canvas id="scene" role="img" aria-label="3D view of the model"></canvas>
+    <p id="hint" class="hint">Drag to turn the view, right-drag to move it, scroll or pinch to zoom.</p>
+    <div id="no-webgl" class="notice notice-bad" role="alert" hidden>
+      <strong>This browser cannot show 3D.</strong>
+      Turn on hardware acceleration or WebGL in the browser settings, or open Studbench in a current
+      Firefox, Chrome, Edge or Safari.
+    </div>
+  </main>
+  <footer class="footer">
+    <p>Studbench is an independent open-source project. It has no relation to the LEGO Group or
+      LDraw.org and is neither endorsed nor supported by them. LEGO is a trademark of the LEGO Group.</p>
+  </footer>
+</body>
+</html>

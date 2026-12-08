@@ -1,0 +1,12 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- Repository layout, ESLint, gitleaks, dependabot and the first CI job (#1)
+- Static app shell with an empty 3D scene (three.js r187 vendored), light and dark theme,
+  `config.json` with defaults, unit and browser tests with 95 % line coverage per file (#2)
