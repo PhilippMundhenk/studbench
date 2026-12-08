@@ -147,7 +147,7 @@ test('in kids mode a file does not replace the model without asking', async ({ p
   await opened;
   // kids mode: a picture and big ✓ / ✗, no sentences (#109)
   await page.evaluate(() => { window.studbench.files.openText('0 Again\n1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat\n', 'again'); });
-  await expect(page.locator('#ask-icon')).toBeVisible();
+  await expect(page.locator('#ask .ask-picture:visible, #ask .ask-icon:visible')).toHaveCount(1); // a picture of the model, or a big icon
   for (const id of ['#ask-ok', '#ask-cancel']) {
     const box = await page.locator(id).boundingBox();
     expect(box.height).toBeGreaterThanOrEqual(56);
