@@ -155,9 +155,64 @@ select {
   font: inherit;
 }
 
+.work { flex: 1; display: flex; min-height: 0; }
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 300px;
+  padding: 8px 12px;
+  background: var(--card);
+  border-right: 1px solid var(--line);
+  min-height: 0;
+}
+
+.palette-title { margin: 0; font-size: 16px; }
+.palette-controls { display: grid; gap: 6px; }
+.palette .field { display: grid; gap: 2px; color: var(--muted); font-size: 13px; }
+.palette .field select, .palette .field input { color: var(--fg); font-size: 15px; width: 100%; }
+.palette p { margin: 0; }
+.palette-scroll { flex: 1; overflow: auto; min-height: 0; }
+
+input[type="search"] {
+  min-height: 44px;
+  padding: 0 8px;
+  background: var(--field);
+  color: var(--fg);
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.part-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+
+.part-tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0;
+  width: 100%;
+  min-height: 108px;
+  padding: 4px;
+  background: var(--field);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.part-tile img { width: 56px; height: 56px; }
+.part-tile:hover { border-color: var(--primary); }
+.part-tile[aria-pressed="true"] { border: 2px solid var(--primary); font-weight: 600; }
+.part-name { font-size: 14px; }
+.part-number { color: var(--muted); font-size: 12px; }
+
 .workspace {
   position: relative;
   flex: 1;
+  min-width: 0;
   min-height: 0;
   background: var(--scene-bg);
 }
@@ -369,3 +424,13 @@ input[type="text"] {
 .choice { display: grid; gap: 4px; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; }
 .choice legend { padding: 0 4px; color: var(--muted); font-size: 13px; }
 .choice label { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+@media (max-width: 700px) {
+  html, body { height: auto; min-height: 100%; }
+  .work { flex: none; flex-direction: column; }
+  .workspace { order: 1; flex: none; height: 55vh; min-height: 240px; }
+  .palette { order: 2; width: auto; border-right: 0; border-top: 1px solid var(--line); }
+  .palette-scroll { max-height: 60vh; }
+  .palette-controls { grid-template-columns: 1fr 1fr; }
+  .palette-controls .field:first-child { grid-column: 1 / -1; }
+  .part-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+}

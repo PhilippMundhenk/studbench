@@ -5,7 +5,7 @@ same software renderer for everyone. Update them with every visible change (see 
 
 ## Desktop
 
-The first start: brand bar with the menu, the toolbar (part, colour, Turn, Delete, Add part), the 3D
+The first start: brand bar with the menu, the toolbar (Turn, Delete, Add part), the 3D
 view with the 32 × 32 stud baseplate, the panel that explains how to get the parts library, the
 *Reset view* button, the hint for the camera, and the footer with the independence disclaimer and
 the parts library's CC BY 4.0 attribution.
@@ -14,6 +14,13 @@ the parts library's CC BY 4.0 attribution.
 | --- | --- |
 | ![Desktop, light](screenshots/desktop-light.png) | ![Desktop, dark](screenshots/desktop-dark.png) |
 
+The build view: the parts palette with search, category, colour and pictures, and a small demo model
+(from hand-written demo parts, `tools/demo-library/`).
+
+| Light | Dark |
+| --- | --- |
+| ![Desktop build, light](screenshots/build-desktop-light.png) | ![Desktop build, dark](screenshots/build-desktop-dark.png) |
+
 ## Phone
 
 The same at 390 px width.
@@ -21,3 +28,9 @@ The same at 390 px width.
 | Light | Dark |
 | --- | --- |
 | ![Phone, light](screenshots/phone-light.png) | ![Phone, dark](screenshots/phone-dark.png) |
+
+The build view on a phone: the palette sits below the 3D view.
+
+| Light | Dark |
+| --- | --- |
+| ![Phone build, light](screenshots/build-phone-light.png) | ![Phone build, dark](screenshots/build-phone-dark.png) |

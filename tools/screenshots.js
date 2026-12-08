@@ -4,13 +4,20 @@
 // CI runs this after the tests and uploads the folder as the "screenshots" artifact; the committed
 // pictures come from that artifact, so WebGL is the same software renderer for everyone.
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { startServer } from './serve.js';
 
 const root = resolve(import.meta.dirname, '..');
 const out = resolve(root, process.env.SHOTS_OUT || 'docs/screenshots');
 const PORT = 8124;
+// a small synthetic parts library (hand-written fixtures) and a demo model made of its parts
+const LIBRARY = resolve(root, 'tools/demo-library');
+const DEMO_MODEL = [
+  ['3001.dat', 4, -40, -24, 0], ['3001.dat', 4, 40, -24, 0], ['3001.dat', 1, 0, -48, 0],
+  ['3003.dat', 14, -20, -72, 0], ['3004.dat', 2, 20, -72, 10], ['3020.dat', 15, 0, -80, 0],
+  ['3005.dat', 4, 10, -104, 10], ['3022.dat', 14, 100, -8, 60], ['3024.dat', 2, -110, -8, 70],
+].map(([part, colour, x, y, z]) => ({ part, colour, position: { x, y, z } }));
 
 const SHOTS = [
   { name: 'desktop-light', width: 1280, height: 800, colorScheme: 'light' },
@@ -36,8 +43,25 @@ try {
     await page.waitForSelector('html[data-ready="true"]');
     await page.waitForFunction(() => !window.studbench.view || window.studbench.view.frames > 0);
     await page.screenshot({ path: resolve(out, `${shot.name}.png`) });
-    await context.close();
     console.log(`${shot.name}.png`);
+
+    // the same page with the demo library and the demo model placed
+    await page.route('**/ldraw/**', (route) => {
+      const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/ldraw\//, ''));
+      try {
+        return route.fulfill({ status: 200, contentType: 'text/plain', body: readFileSync(resolve(LIBRARY, path)) });
+      } catch {
+        return route.fulfill({ status: 404, body: 'Not found' });
+      }
+    });
+    await page.goto(`http://127.0.0.1:${PORT}/`);
+    await page.waitForSelector('html[data-library="server"]');
+    await page.evaluate((parts) => parts.forEach((p) => window.studbench.editor.model.add(p)), DEMO_MODEL);
+    await page.waitForFunction((n) => window.studbench.editor.objects.size === n, DEMO_MODEL.length);
+    await page.waitForFunction(() => document.querySelectorAll('.part-tile img:not([hidden])').length >= 4);
+    await page.screenshot({ path: resolve(out, `build-${shot.name}.png`), fullPage: !!shot.mobile }); // the phone page scrolls
+    await context.close();
+    console.log(`build-${shot.name}.png`);
   }
 } finally {
   await browser.close();

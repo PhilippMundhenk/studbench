@@ -6,11 +6,11 @@ import { createScene, hasWebGL } from './scene.js';
 import { cameraAction } from './keys.js';
 import { initLibrary } from './library-panel.js';
 import { createEditor } from './editor.js';
-import { COLOURS, PARTS } from './palette.js';
 import { initFiles } from './files.js';
 import { initExports } from './exports.js';
 import { initUsedOwned } from './used-owned.js';
 import { initPicture } from './picture.js';
+import { createPalette } from './palette-panel.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -57,11 +57,9 @@ if (hasWebGL()) {
   app.view = createScene(document.getElementById('scene'), sceneColors());
   document.getElementById('reset-view').addEventListener('click', () => app.view.resetView());
   const $ = (id) => document.getElementById(id);
-  $('part-select').replaceChildren(...PARTS.map((p) => new Option(`${p.name} (${p.part.replace('.dat', '')})`, p.part)));
-  $('colour-select').replaceChildren(...COLOURS.map((c) => new Option(c.name, String(c.code))));
-  $('part-select').value = '3001.dat';
+  const picked = { get value() { return app.palette.part; } };
   app.editor = createEditor(app.view, () => app.library, {
-    part: $('part-select'),
+    part: picked,
     colour: $('colour-select'),
     add: $('add-part'),
     rotate: $('rotate-part'),
@@ -117,6 +115,18 @@ if (hasWebGL()) {
     notes: $('owned-notes'),
     notesList: $('owned-notes-list'),
     name: $('model-name'),
+  });
+  app.palette = createPalette(app, {
+    search: $('part-search'),
+    category: $('part-category'),
+    colour: $('colour-select'),
+    grid: $('part-grid'),
+    count: $('part-count'),
+    empty: $('part-empty'),
+  }, () => app.editor.startPlacing());
+  // a new colour applies to the part being placed
+  $('colour-select').addEventListener('change', () => {
+    if (app.editor.state.mode === 'placing') app.editor.startPlacing();
   });
   document.addEventListener('keydown', (event) => {
     if (app.editor.handleKey(event)) {
