@@ -48,6 +48,10 @@ export async function zipSource(blob) {
   return {
     kind: 'zip',
     parts,
+    /** The part files (parts/*.dat, not sub-parts), as read() takes them. */
+    list() {
+      return [...files.keys()].filter((name) => /^parts\/[^/]+\.dat$/.test(name));
+    },
     async read(path) {
       const entry = files.get(path.toLowerCase());
       return entry ? readText(blob, entry) : null;

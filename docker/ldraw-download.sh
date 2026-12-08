@@ -52,6 +52,8 @@ printf '%s\n' "$names" | grep -qx 'ldraw/LDConfig.ldr' \
 
 rm -rf "$work/new"
 unzip -qq "$zip" 'ldraw/*' -d "$work/new" || fail "The parts library could not be unpacked (is the disk full?)."
+# the palette's list of all parts (#90)
+studbench-ldraw-index "$work/new/ldraw" >/dev/null || fail "The list of parts could not be written (is the disk full?)."
 
 # swap: the old library stays in place until the new one is complete
 mkdir -p "$data/ldraw"

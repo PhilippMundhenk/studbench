@@ -239,6 +239,7 @@ if (hasWebGL()) {
     empty: $('part-empty'),
     strict: $('part-strict'),
     note: $('strict-note'),
+    source: $('part-source'),
   }, () => app.editor.startPlacing());
   // a new colour applies to the part being placed
   $('colour-select').addEventListener('change', () => {

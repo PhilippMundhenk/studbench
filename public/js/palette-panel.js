@@ -3,21 +3,26 @@
 import { CATEGORIES, COLOURS, PARTS, STARTER_COLOURS, STARTER_PARTS, colourName, partName, searchParts } from './palette.js';
 import { leftColours, leftIn, limitToOwned, nearestColour } from './owned-limits.js';
 import { createPreviewer } from './preview.js';
+import { categoriesOf } from './part-index.js';
 
 const RECENT_KEY = 'studbench.recent';
 const RECENT_MAX = 8;
 const STRICT_KEY = 'studbench.strict';
+const PAGE = 60; // cards drawn at a time; more follow while the list is scrolled (#90)
 
 function readRecent(storage) {
   try {
     const list = JSON.parse(storage.getItem(RECENT_KEY));
-    return Array.isArray(list) ? list.filter((p) => PARTS.some((x) => x.part === p)).slice(0, RECENT_MAX) : [];
+    return Array.isArray(list) ? list.filter((p) => typeof p === 'string' && /^[\w-]+\.dat$/.test(p)).slice(0, RECENT_MAX) : [];
   } catch {
     return [];
   }
 }
 
-/** els: { search, category, colour, grid, count, empty, strict, note }; onPick(part) starts placing. */
+/**
+ * els: { search, category, colour, grid, count, empty, strict, note, source }; onPick(part) starts placing.
+ * The list is the loaded library's index (app.partIndex, #90), or the built-in parts until it is there.
+ */
 export function createPalette(app, els, onPick, storage = localStorage) {
   const previewer = createPreviewer(app.view.THREE, () => app.library);
   const selection = { part: '3001.dat' };
@@ -28,9 +33,31 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   const inventory = () => app.editor.model.inventory();
   const strict = () => wantStrict && owned() !== null;
 
-  els.category.replaceChildren(new Option('All categories', ''), ...CATEGORIES.map((c) => new Option(c, c)));
   const kids = () => app.profiles?.kids ?? false; // the starter palette (#37)
-  const available = () => (kids() ? PARTS.filter((p) => STARTER_PARTS.includes(p.part)) : PARTS);
+  const library = () => (kids() ? null : app.partIndex ?? null);
+  const available = () => (kids() ? PARTS.filter((p) => STARTER_PARTS.includes(p.part)) : library() ?? PARTS);
+  function fillCategories() {
+    const keep = els.category.value;
+    const list = library() ? categoriesOf(library()) : CATEGORIES;
+    els.category.replaceChildren(new Option('All categories', ''), ...list.map((c) => new Option(c, c)));
+    els.category.value = list.includes(keep) ? keep : '';
+  }
+  fillCategories();
+  function sourceNote() {
+    if (!els.source) return;
+    let text = '';
+    if (kids()) text = '';
+    else if (library()) text = '';
+    else if (app.indexProgress && app.library && app.partIndex === undefined) {
+      text = `Listing the parts of the library: ${app.indexProgress.done.toLocaleString('en')} of ${app.indexProgress.total.toLocaleString('en')}…`;
+    } else if (app.library && app.partIndex === null) {
+      text = app.indexError
+        ? `The library's list of parts could not be read (${app.indexError}); showing ${PARTS.length} common parts.`
+        : `The server has not listed its parts yet; it does at its next start. Showing ${PARTS.length} common parts.`;
+    } else if (!app.library) text = `${PARTS.length} common parts built in. With the parts library, all its parts are listed here.`;
+    els.source.textContent = text;
+    els.source.hidden = !text;
+  }
   function fillColours() {
     const keep = els.colour.value || '4';
     els.colour.replaceChildren(...COLOURS.filter((c) => !kids() || STARTER_COLOURS.includes(c.code)).map((c) => new Option(c.name, String(c.code))));
@@ -62,8 +89,8 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   }
 
   // pictures are drawn one after the other (and cached), in the order of the list
-  function refreshPictures() {
-    for (const t of tiles) fill(t);
+  function refreshPictures(list = tiles) {
+    for (const t of list) fill(t);
   }
 
   const candidates = () => searchParts(els.search.value, { category: els.category.value, recent, parts: available() });
@@ -105,17 +132,42 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     return li;
   }
 
+  // the cards are drawn a page at a time: a marker after the last card asks for the next page when it
+  // comes near the view (scrolling with a finger or the wheel alike), so pictures are drawn ahead
+  let found = [];
+  let shown = 0;
+  const more = document.createElement('li');
+  more.className = 'part-more';
+  more.setAttribute('aria-hidden', 'true');
+  const observer = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) showMore(); }, { root: els.grid.closest('.palette-scroll'), rootMargin: '600px' })
+    : null;
+  function showMore() {
+    if (shown >= found.length) return;
+    const page = found.slice(shown, shown + PAGE).map(tile);
+    shown += page.length;
+    more.remove();
+    els.grid.append(...page);
+    if (shown < found.length) els.grid.append(more);
+    const fresh = page.map((li) => li.querySelector('.part-tile'));
+    tiles.push(...fresh);
+    refreshPictures(fresh);
+  }
+
   function render() {
     els.strict.checked = strict();
     els.strict.disabled = owned() === null;
-    let found = candidates();
+    found = candidates();
     if (strict()) found = limitToOwned(found, owned(), inventory());
-    const items = found.map(tile);
-    els.grid.replaceChildren(...items);
-    tiles = [...els.grid.querySelectorAll('.part-tile')];
-    refreshPictures();
-    els.count.textContent = `${found.length === 1 ? '1 part' : `${found.length} parts`}${strict() ? ' you own' : ''}`;
-    els.empty.hidden = found.length > 0;
+    shown = 0;
+    tiles = [];
+    els.grid.replaceChildren();
+    showMore();
+    observer?.observe(more);
+    sourceNote();
+    const n = found.length;
+    els.count.textContent = `${n === 1 ? '1 part' : `${n.toLocaleString('en')} parts`}${strict() ? ' you own' : ''}`;
+    els.empty.hidden = n > 0;
   }
 
   /** In the strict mode: why a part may not be placed in a colour (or ''). */
@@ -154,8 +206,8 @@ export function createPalette(app, els, onPick, storage = localStorage) {
       if (!STARTER_PARTS.includes(selection.part)) selection.part = '3001.dat';
     }
     fillColours();
+    fillCategories();
     render();
-    refreshPictures();
   });
   els.search.addEventListener('input', render);
   els.search.addEventListener('keydown', (event) => {
@@ -173,16 +225,19 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   let timer = 0;
   function refreshCounts() {
     if (!strict()) return;
-    const shown = tiles.map((t) => t.dataset.part).join();
+    const before = found.map((p) => p.part).join();
     const now = limitToOwned(candidates(), owned(), inventory()).map((p) => p.part).join();
-    if (shown !== now) { render(); return; }
+    if (before !== now) { render(); return; }
     for (const t of tiles) t.querySelector('.part-left').textContent = leftText(t.dataset.part);
   }
   const later = () => { clearTimeout(timer); timer = setTimeout(() => (strict() ? refreshCounts() : render()), 100); };
   app.editor.model.subscribe(later);
   document.addEventListener('studbench-owned', render);
   document.addEventListener('studbench-library', () => { previewer.reset(); for (const t of tiles) t.querySelector('img').dataset.key = ''; refreshPictures(); });
+  // the library's list of all parts replaces the built-in ones (#90)
+  document.addEventListener('studbench-index', () => { fillCategories(); render(); });
+  document.addEventListener('studbench-index-progress', sourceNote);
   render();
 
-  return { selection, previewer, pick, render, allow, get part() { return selection.part; }, get colour() { return colour(); } };
+  return { selection, showMore, get shown() { return shown; }, previewer, pick, render, allow, get part() { return selection.part; }, get colour() { return colour(); } };
 }

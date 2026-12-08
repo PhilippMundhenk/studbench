@@ -82,6 +82,11 @@ if [ -d "$work/lock" ]; then
   printf '{"state":"error","message":"%s","total":0}\n' \
     "The last download was interrupted by a restart. Start it again." > "$work/status.json"
 fi
+# a library without the palette's list of parts (downloaded by an older version, or copied in): make it (#90)
+if [ -f "$data/ldraw/LDConfig.ldr" ] && [ ! -f "$data/ldraw/studbench-parts.tsv" ] && [ -w "$data/ldraw" ]; then
+  echo "listing the parts of the LDraw library in $data/ldraw in the background"
+  setsid studbench-ldraw-index "$data/ldraw" </dev/null >/dev/null 2>&1 &
+fi
 if [ "${STUDBENCH_LDRAW_AUTO_DOWNLOAD:-false}" = true ] && [ -w "$data" ] && [ ! -f "$data/ldraw/LDConfig.ldr" ]; then
   echo "downloading the LDraw parts library into $data/ldraw in the background"
   setsid studbench-ldraw-download </dev/null >/dev/null 2>&1 &
