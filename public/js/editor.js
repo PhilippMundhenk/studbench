@@ -242,7 +242,7 @@ export function createEditor(view, getLibrary, ui) {
       return;
     }
     const p = model.get(state.selected);
-    if (!p) return;
+    if (!p || !sizeOf(p.part)) return; // still loading
     const turned = placement({ x: p.position.x, z: p.position.z, surface: p.position.y + sizeOf(p.part).h }, sizeOf(p.part), p.rotation + 1, othersThan(p.id));
     if (!turned.valid) {
       say(`Cannot turn it: ${turned.reason}.`, 'error');
@@ -266,6 +266,7 @@ export function createEditor(view, getLibrary, ui) {
       return;
     }
     const p = model.get(state.selected);
+    if (!p || !sizeOf(p.part)) return; // still loading
     const moved = moveBy(p.position, dx, dz, sizeOf(p.part), p.rotation, othersThan(p.id));
     if (!moved.valid) {
       say(`Cannot move it: ${moved.reason}.`, 'error');
