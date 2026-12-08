@@ -59,7 +59,6 @@ test('models kept on one device show up on another, and a model being edited is 
   expect(Object.values(server.models.main).map((m) => m.name).sort()).toEqual(['Red house', 'Red house copy']);
 
   // a profile is shared too
-  await page.locator('#gallery-close').click();
   await page.locator('.menu summary').click();
   await page.getByLabel('Name of a new profile').fill('Mia');
   await page.getByRole('button', { name: 'Add profile' }).click();
