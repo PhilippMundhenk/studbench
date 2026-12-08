@@ -29,7 +29,9 @@ not usable.
   and every place where a file is not, is kept in the database `studbench-parts`, for one library
   version (a SHA-256 of `LDConfig.ldr` and its ETag); a new library empties it. A library opened
   from `complete.zip` is already in the browser and is not cached again. Without IndexedDB the
-  cache lives in memory only.
+  cache lives in memory only; offline (the version check gets no answer) the kept cache is used as
+  it is. The service worker's network-first copy of the parts (#42) is for working offline; this
+  cache is read first, so a page opened again does not wait for the network at all.
 - **Benchmark in CI** (`npm run bench`, job "Benchmark with a 5,000-part model"): a synthetic model
   of 5,000 bricks and plates in six colours, measured in the page on SwiftShader (software WebGL,
   so absolute times are slow; the comparison is what counts).

@@ -102,6 +102,14 @@ test('the parts library is kept in the browser: opening the page again fetches n
   await expect.poll(() => drawn(page)).toBe(1);
   expect(log.filter((l) => /^GET (parts|p)\//.test(l))).toEqual([]);
   expect(await run(page, () => window.studbench.library.source.cache.size)).toBeGreaterThan(1);
+
+  // offline the version check gets no answer: the kept cache is used as it is
+  await page.route('**/ldraw/LDConfig.ldr', (route) => (route.request().method() === 'HEAD' ? route.abort() : route.fallback()));
+  log.length = 0;
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect.poll(() => drawn(page)).toBe(1);
+  expect(log.filter((l) => /^GET (parts|p)\//.test(l))).toEqual([]);
 });
 
 test('collisions use the spatial hash: only parts nearby are checked', async ({ page }) => {

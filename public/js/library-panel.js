@@ -43,8 +43,9 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
     if (source.kind === 'server') {
       // the server's files are kept in the browser, per library version (#41)
       const config = await source.read('LDConfig.ldr');
-      const tag = await source.tag().catch(() => '');
-      source = cachedSource(source, await openPartCache(await versionOf(`${tag}\n${config}`)));
+      // offline (no answer to the version check) the cache kept from the last visit is used as it is
+      const tag = await source.tag().catch(() => null);
+      source = cachedSource(source, await openPartCache(tag === null ? null : await versionOf(`${tag}\n${config}`)));
     }
     app.library = await createPartLoader(source, THREE_LDRAW);
     document.dispatchEvent(new Event('studbench-library'));

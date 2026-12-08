@@ -33,6 +33,7 @@ export async function versionOf(text) {
 
 /**
  * Opens the cache for a library version: { has(path), get(path), put(path, text), flush(), size }.
+ * Version null (offline, the version is unknown) takes the cache as it was kept.
  * get gives the text, or null for a file the library does not have. Without IndexedDB (or when it
  * fails) the cache only lives in memory.
  */
@@ -43,6 +44,7 @@ export async function openPartCache(version, idb = globalThis.indexedDB) {
     db = await openDb(idb);
     const tx = db.transaction([FILES, META], 'readwrite');
     const stored = await request(tx.objectStore(META).get('version'));
+    version ??= stored;
     if (stored !== version) {
       tx.objectStore(FILES).clear();
       tx.objectStore(META).put(version, 'version');
