@@ -59,7 +59,7 @@ try {
     await page.evaluate((parts) => parts.forEach((p) => window.studbench.editor.model.add(p)), DEMO_MODEL);
     await page.waitForFunction((n) => window.studbench.editor.objects.size === n, DEMO_MODEL.length);
     await page.waitForFunction(() => document.querySelectorAll('.part-tile img:not([hidden])').length >= 4);
-    await page.screenshot({ path: resolve(out, `build-${shot.name}.png`) });
+    await page.screenshot({ path: resolve(out, `build-${shot.name}.png`), fullPage: !!shot.mobile }); // the phone page scrolls
     await context.close();
     console.log(`build-${shot.name}.png`);
   }
