@@ -167,6 +167,7 @@ More in [docs/screenshots.md](docs/screenshots.md).
 * [docs/UX.md](docs/UX.md): how the app behaves (shared rules with Studstash)
 * [docs/BRANDING.md](docs/BRANDING.md): names, colours, icon
 * [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): building, tests and coverage, CI, releases
+* [docs/ID-MAPPING.md](docs/ID-MAPPING.md), [docs/SOURCES.md](docs/SOURCES.md): part and colour numbers, data sources and their terms
 * [docs/adr/](docs/adr/README.md): decisions
 * [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md)
 
