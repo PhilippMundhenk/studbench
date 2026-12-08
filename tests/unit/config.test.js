@@ -1,0 +1,44 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DEFAULTS, parseConfig, safeUrl, loadConfig } from '../../public/js/config.js';
+
+test('parseConfig merges known keys over the defaults', () => {
+  const { config, warnings } = parseConfig({ studstashUrl: 'http://example.org/' });
+  assert.deepEqual(config, { ...DEFAULTS, studstashUrl: 'http://example.org/' });
+  assert.deepEqual(warnings, []);
+});
+
+test('parseConfig drops unknown keys and wrong types with a warning', () => {
+  const { config, warnings } = parseConfig({ colour: 'red', ldrawLibraryUrl: 42 });
+  assert.deepEqual(config, DEFAULTS);
+  assert.equal(warnings.length, 2);
+  assert.match(warnings[0], /unknown key "colour"/);
+  assert.match(warnings[1], /must be a string/);
+});
+
+test('parseConfig takes the defaults for anything that is not an object', () => {
+  for (const raw of [null, [], 'text', 3]) {
+    const { config, warnings } = parseConfig(raw);
+    assert.deepEqual(config, DEFAULTS);
+    assert.equal(warnings.length, 1);
+  }
+  assert.deepEqual(parseConfig(undefined).warnings, []);
+});
+
+test('safeUrl keeps http and https only', () => {
+  assert.equal(safeUrl(''), '');
+  assert.equal(safeUrl('https://example.org/a'), 'https://example.org/a');
+  assert.equal(safeUrl('http://host:8080'), 'http://host:8080/');
+  assert.equal(safeUrl('javascript:alert(1)'), '');
+  assert.equal(safeUrl('not a url'), '');
+});
+
+test('loadConfig reads config.json, or falls back to the defaults', async () => {
+  const ok = await loadConfig(async () => ({ ok: true, json: async () => ({ studstashUrl: 'https://x.example/' }) }));
+  assert.equal(ok.config.studstashUrl, 'https://x.example/');
+  const missing = await loadConfig(async () => ({ ok: false }));
+  assert.deepEqual(missing, { config: DEFAULTS, warnings: [] });
+  const broken = await loadConfig(async () => { throw new Error('offline'); });
+  assert.deepEqual(broken.config, DEFAULTS);
+  assert.match(broken.warnings[0], /offline/);
+});

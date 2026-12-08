@@ -30,3 +30,40 @@ jobs:
         run: |
           files=$(git ls-files '*.sh')
           if [ -n "$files" ]; then shellcheck --severity=warning $files; fi
+
+  test:
+    name: Unit and browser tests with 95 % line coverage per file
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Browser tests
+        run: npm run test:e2e
+      - name: Coverage gate (unit + browser, per file)
+        run: npm run coverage
+      - name: Coverage summary
+        if: always()
+        run: |
+          if [ -f coverage/js/coverage-summary.json ]; then
+            node -e 'const s=require("./coverage/js/coverage-summary.json");for(const[f,v]of Object.entries(s))console.log(`${v.lines.pct}% ${f.replace(process.cwd()+"/","")}`)' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-reports
+          path: |
+            coverage/js/
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
