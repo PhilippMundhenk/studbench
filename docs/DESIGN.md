@@ -56,7 +56,8 @@ parts. It came out of Studstash's proposal
 - **Editing.** `model.js` holds the model as a flat list of placed parts (`id`, `part`, `colour`,
   `position` in LDU on LDraw axes, `rotation` in quarter turns) and reports every change
   (`add`, `update`, `remove`, `clear`, with the part before and after), which the scene, the parts
-  list, saving (#11) and undo (#12) follow. `snap.js` is the rule set: a part's size comes from its
+  list, saving (#11) and undo follow (`history.js` keeps the last 200 steps as before/after copies and
+  applies them in reverse). `snap.js` is the rule set: a part's size comes from its
   bounding box (studs along X and Z, body height), centres snap to the 20 LDU stud grid (on a stud
   for odd sizes, between studs for even ones), a part stands on the surface under the pointer
   (baseplate or a part's top), and it may go there only inside the baseplate and without
