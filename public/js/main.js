@@ -8,6 +8,7 @@ import { initLibrary } from './library-panel.js';
 import { createEditor } from './editor.js';
 import { COLOURS, PARTS } from './palette.js';
 import { initFiles } from './files.js';
+import { initExports } from './exports.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -88,6 +89,7 @@ if (hasWebGL()) {
     reportClose: $('file-report-close'),
     dropArea: $('workspace'),
   });
+  initExports(app, { name: $('model-name'), exportList: $('export-parts') });
   document.addEventListener('keydown', (event) => {
     if (app.editor.handleKey(event)) {
       event.preventDefault();
