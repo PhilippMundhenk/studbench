@@ -121,3 +121,23 @@ test('collisions use the spatial hash: only parts nearby are checked', async ({ 
   for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowDown');
   await expect(page.locator('#edit-status')).toHaveText('Cannot move it: it overlaps another part.');
 });
+
+test('without IndexedDB for the cache, the library still works from memory', async ({ page }) => {
+  await page.addInitScript(() => {
+    const open = indexedDB.open.bind(indexedDB);
+    indexedDB.open = (name, version) => {
+      if (name === 'studbench-parts') throw new Error('blocked, as in some private windows');
+      return open(name, version);
+    };
+  });
+  await start(page);
+  await run(page, () => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } }));
+  await expect.poll(() => drawn(page)).toBe(1);
+  const cache = await run(page, () => {
+    const { cache: c } = window.studbench.library.source;
+    return { stored: c.stored, size: c.size, version: c.version.length };
+  });
+  expect(cache).toEqual({ stored: false, size: expect.any(Number), version: 24 });
+  expect(cache.size).toBeGreaterThan(1);
+  await run(page, () => window.studbench.library.source.cache.flush()); // nothing to write
+});

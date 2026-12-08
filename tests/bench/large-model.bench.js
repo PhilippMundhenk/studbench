@@ -10,10 +10,12 @@ import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 const PARTS = 5000;
 
 test('a 5,000-part model', async ({ page }) => {
-  let requests = 0;
+  let all = 0;
+  let requests = 0; // for the model's parts and their primitives (the palette's pictures aside)
   await page.route('**/ldraw/**', (route) => {
-    requests += 1;
     const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/ldraw\//, ''));
+    all += 1;
+    if (/(3001|3003|3020|3023|stud)\.dat$/i.test(path)) requests += 1;
     try {
       return route.fulfill({ status: 200, contentType: 'text/plain', body: readFileSync(join(FIXTURE_LIBRARY, path)) });
     } catch {
@@ -84,6 +86,7 @@ test('a 5,000-part model', async ({ page }) => {
   console.log(JSON.stringify(result));
   await page.waitForTimeout(1000); // the autosave
   requests = 0;
+  all = 0;
   const t = Date.now();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 60000 });
@@ -99,6 +102,7 @@ test('a 5,000-part model', async ({ page }) => {
   }
   result.reopen = Date.now() - t;
   result.reopenRequests = requests;
+  result.reopenAll = all;
 
   const round = (n) => Math.round(n * 10) / 10;
   const lines = [
@@ -109,7 +113,8 @@ test('a 5,000-part model', async ({ page }) => {
     `| move a part by a key | ${round(result.move)} ms |`,
     `| ghost follows the pointer | ${round(result.ghost)} ms |`,
     `| open the page again until drawn | ${result.reopen} ms |`,
-    `| parts library requests then | ${result.reopenRequests} |`,
+    `| parts library requests then (all) | ${result.reopenAll} |`,
+    `| of these for the model's parts | ${result.reopenRequests} |`,
   ];
   console.log(lines.join('\n'));
   writeFileSync('bench-results.json', JSON.stringify(result, null, 2));

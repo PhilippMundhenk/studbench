@@ -10,8 +10,9 @@ const FLUSH_MS = 300;
 
 function request(req) {
   return new Promise((done, fail) => {
-    req.onsuccess = () => done(req.result);
-    req.onerror = () => fail(req.error);
+    const settle = () => (req.error ? fail(req.error) : done(req.result));
+    req.onsuccess = settle;
+    req.onerror = settle;
   });
 }
 

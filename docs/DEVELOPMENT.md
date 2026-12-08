@@ -26,6 +26,7 @@
     npx playwright install chromium     # once
     npm run test:e2e                    # Playwright, headless Chromium with SwiftShader WebGL
     npm run coverage                    # merges both and applies the gate
+    npm run bench                       # 5,000-part benchmark (tests/bench, ADR 0003; CI job)
     sh tools/container-smoke.sh         # needs Docker
 
 `npm test` runs lint, unit, e2e and the gate in that order. The test suites run in CI on every pull
