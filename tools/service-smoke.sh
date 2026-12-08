@@ -63,6 +63,7 @@ curl -fsS "$url/config.json" | grep -q '"mode": *"service"' || fail "config.json
 curl -fsS "$url/config.json" | grep -qi 'studstash\|pin\|shared' && fail "config.json carries more than the mode and the library URL"
 curl -fsS "$url/ldraw/LDConfig.ldr" | grep -q '!COLOUR' || fail "library not served from the read-only volume"
 curl -fsS "$url/ldraw/parts/3001.dat" | grep -q 'Brick' || fail "parts not served"
+curl -fsS "$url/ldraw/studbench-parts.tsv" | grep -q '^3001.dat' || fail "palette list not served"
 [ "$(docker exec "$name" id -u)" = 1000 ] || fail "not running as uid 1000"
 docker logs "$name" 2>&1 | grep -q 'public service' || fail "start message"
 if docker logs "$name" 2>&1 | grep -i 'warning'; then fail "warning in the start log"; fi

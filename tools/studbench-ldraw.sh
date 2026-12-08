@@ -144,6 +144,15 @@ log "unpacking"
 unzip -qq "$zip" 'ldraw/*' -d "$tmp/new" || die 4 "the library could not be unpacked (is the disk full?)."
 rm -f "$zip"
 
+# the palette's list of parts (studbench-parts.tsv in the library), made by the same script the container uses
+indexer=$(command -v studbench-ldraw-index 2>/dev/null || true)
+[ -n "$indexer" ] || { here=$(dirname "$0"); [ -f "$here/../docker/ldraw-index.sh" ] && indexer=$here/../docker/ldraw-index.sh; }
+if [ -n "$indexer" ]; then
+  sh "$indexer" "$tmp/new/ldraw" >/dev/null || die 4 "the list of parts could not be written (is the disk full?)."
+else
+  log "warning: ldraw-index.sh not found next to this script; the page will have no list of all parts."
+fi
+
 id=$(date -u +%Y%m%dT%H%M%SZ)
 [ ! -e "$target/releases/$id" ] || id=$id-$$
 mkdir -p "$target/releases" && mv "$tmp/new/ldraw" "$target/releases/$id" || die 4 "the library could not be moved into $target/releases."

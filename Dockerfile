@@ -29,6 +29,7 @@ RUN mkdir -p /data/ldraw && chown 1000:1000 /data/ldraw
 COPY docker/lighttpd-service.conf /etc/lighttpd/studbench.conf
 COPY --chmod=755 docker/entrypoint-service.sh /usr/local/bin/studbench
 COPY --chmod=755 tools/studbench-ldraw.sh /usr/local/bin/studbench-ldraw
+COPY --chmod=755 docker/ldraw-index.sh /usr/local/bin/studbench-ldraw-index
 ENV STUDBENCH_MODE=service \
     STUDBENCH_DATA=/data
 USER 1000:1000
