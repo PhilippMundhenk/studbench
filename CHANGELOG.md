@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- README: the icon sits centred above the title, no longer crossed by the heading line (#88)
 - `tools/update-id-map.mjs` no longer pages through all Rebrickable parts via the API: colours come from the CSV download, differing part numbers are looked up only for the needed parts (`--model`, `--parts`), batched with `part_nums=`, one request per second, honouring 429, cached locally; rules in docs/ID-MAPPING.md and docs/SOURCES.md (#85)
 - Documentation screenshots: the demo parts' studs are round (#81)
 - The autosave publishes its state (`data-autosave` on the page: pending, saved) and the flaky used-owned test waits for it instead of reloading early (#64)
