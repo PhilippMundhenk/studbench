@@ -14,7 +14,7 @@ test('without data there is one main profile; damaged data is ignored', () => {
   assert.equal(readProfiles(memory({ 'studbench.profiles': '{oops' })).active, MAIN);
   const odd = readProfiles(memory({ 'studbench.profiles': JSON.stringify({ active: 'gone', list: [{ id: 'p1', name: 'x'.repeat(50), kids: 'yes' }, { id: 'bad id', name: 'y' }, null, { id: 5 }] }) }));
   assert.equal(odd.active, MAIN);
-  assert.deepEqual(odd.list.map((p) => [p.id, p.name.length, p.kids]), [[MAIN, 9, false], ['p1', 30, false]]);
+  assert.deepEqual(odd.list.map((p) => [p.id, p.name.length, p.kids]), [[MAIN, 6, false], ['p1', 30, false]]);
   assert.equal(readProfiles(memory({ 'studbench.profiles': '{"list":5}' })).list.length, 1);
 });
 
@@ -22,7 +22,7 @@ test('profiles are added, switched on and off, removed and written', () => {
   let state = readProfiles(memory());
   assert.equal(nameProblem(state, '  '), 'Type a name for the profile first.');
   assert.match(nameProblem(state, 'x'.repeat(31)), /at most 30/);
-  assert.match(nameProblem(state, 'grown-ups'), /already/);
+  assert.match(nameProblem(state, 'family'), /already/);
   assert.equal(nameProblem(state, 'Mia'), '');
   state = addProfile(state, ' Mia ');
   assert.deepEqual(state.list.at(-1), { id: 'p1', name: 'Mia', kids: true });
