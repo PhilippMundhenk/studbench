@@ -38,7 +38,7 @@ test('search finds parts by words in any order, by number, and says when nothing
 test('the category filter narrows the list', async ({ page }) => {
   await start(page);
   await page.getByLabel('Category').selectOption('Plates');
-  await expect(tiles(page)).toHaveCount(9);
+  await expect(tiles(page)).toHaveCount(11);
   await expect(page.locator('.part-tile[data-part="3001.dat"]')).toHaveCount(0);
   await page.getByLabel('Search').fill('brick');
   await expect(tiles(page)).toHaveCount(0);
@@ -102,5 +102,5 @@ test('the palette is axe clean in light and dark', async ({ page }) => {
 test('a damaged list of last used parts is ignored', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('studbench.recent', '{oops'));
   await start(page);
-  await expect(tiles(page)).toHaveCount(16);
+  await expect(tiles(page)).toHaveCount(27);
 });
