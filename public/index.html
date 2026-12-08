@@ -54,6 +54,7 @@
     <input id="file-input" type="file" accept=".ldr,.mpd,.dat,text/plain" hidden>
     <button id="save-ldr" class="button" type="button" title="Save the model as an LDraw .ldr file">Save .ldr</button>
     <button id="save-mpd" class="button" type="button" title="Save the model as an LDraw .mpd file">Save .mpd</button>
+    <button id="owned-open" class="button" type="button" aria-controls="owned-panel" title="Compare the parts this model uses with the parts you own, from a Studstash export">Used vs. owned</button>
     <button id="export-parts" class="button" type="button" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC">Export parts list for Studstash</button>
   </section>
   <section class="toolbar" aria-label="Build">
@@ -95,6 +96,30 @@
       <progress id="library-progress" hidden></progress>
       <p id="library-status" class="status" role="status" aria-live="polite"></p>
       <button id="library-close" class="button" type="button" hidden>Close</button>
+    </section>
+    <section id="owned-panel" class="panel-card panel-wide" aria-labelledby="owned-title" hidden>
+      <h2 id="owned-title">Used vs. owned</h2>
+      <p id="owned-intro">Import the parts list Studstash exports for your house (Rebrickable CSV or BrickLink XML).
+        Studbench then shows, per part and colour, how many the model uses, how many you own and how many are
+        missing. The file stays in this browser.</p>
+      <div class="actions">
+        <button id="owned-import" class="button button-primary" type="button">Import Studstash export…</button>
+        <input id="owned-file" type="file" accept=".csv,.xml,text/csv,text/xml,text/plain" hidden>
+        <button id="owned-export" class="button" type="button">Export missing list</button>
+        <button id="owned-forget" class="button" type="button">Forget owned parts</button>
+        <button id="owned-close" class="button" type="button">Close</button>
+      </div>
+      <p id="owned-status" class="status" role="status" aria-live="polite"></p>
+      <table id="owned-table" class="owned-table" hidden>
+        <caption class="sr-only">Parts the model uses, how many you own and how many are missing</caption>
+        <thead><tr><th scope="col">Part</th><th scope="col">Colour</th><th scope="col" class="num">Used</th><th scope="col" class="num">Owned</th><th scope="col" class="num">Missing</th></tr></thead>
+        <tbody id="owned-rows"></tbody>
+      </table>
+      <p id="owned-total" class="owned-total" aria-live="polite"></p>
+      <details id="owned-notes" hidden>
+        <summary>Lines of the export that could not be matched</summary>
+        <ul id="owned-notes-list"></ul>
+      </details>
     </section>
     <section id="file-report" class="panel-card" aria-labelledby="file-report-title" hidden>
       <h2 id="file-report-title">Left out when opening</h2>

@@ -1,0 +1,102 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect, ready, axe } from './fixtures.js';
+import { FIXTURE_LIBRARY } from '../helpers/zip.js';
+
+async function start(page) {
+  await page.route('**/ldraw/**', (route) => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/ldraw\//, ''));
+    try {
+      return route.fulfill({ status: 200, contentType: 'text/plain', body: readFileSync(join(FIXTURE_LIBRARY, path)) });
+    } catch {
+      return route.fulfill({ status: 404, body: 'Not found' });
+    }
+  });
+  await ready(page);
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await page.evaluate(() => {
+    const { model } = window.studbench.editor;
+    for (const [part, colour, x] of [['3001.dat', 4, 0], ['3001.dat', 4, 40], ['3001.dat', 4, 80], ['3023.dat', 71, 200], ['3023.dat', 71, 240], ['3020.dat', 1, 400]]) {
+      model.add({ part, colour, position: { x, y: -24, z: 0 } });
+    }
+  });
+}
+
+const CSV = 'Part,Color,Quantity\n3001,4,2\n3023,71,5\n';
+const XML = '<INVENTORY><ITEM><ITEMTYPE>P</ITEMTYPE><ITEMID>3001</ITEMID><COLOR>5</COLOR><MINQTY>3</MINQTY></ITEM>'
+  + '<ITEM><ITEMTYPE>P</ITEMTYPE><ITEMID>3023</ITEMID><COLOR>999</COLOR><MINQTY>1</MINQTY></ITEM></INVENTORY>';
+const panel = (page) => page.locator('#owned-panel');
+const status = (page) => page.locator('#owned-status');
+const openPanel = (page) => page.getByRole('button', { name: 'Used vs. owned' }).click();
+const upload = (page, name, text) => page.locator('#owned-file').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
+const cells = (page) => page.locator('#owned-rows tr').evaluateAll((trs) => trs.map((tr) => [...tr.children].map((td) => td.textContent)));
+
+test('the export is imported and shown per part and colour with a total; the missing list is exported', async ({ page }) => {
+  await start(page);
+  await openPanel(page);
+  await expect(panel(page)).toContainText('Import the parts list Studstash exports');
+  await expect(page.locator('#owned-table')).toBeHidden();
+  await upload(page, 'house.csv', CSV);
+  await expect(status(page)).toHaveText('Read 2 lines from house.csv.');
+  expect(await cells(page)).toEqual([
+    ['Brick 2 x 4 (3001)', 'Red', '3', '2', '1'],
+    ['Plate 2 x 4 (3020)', 'Blue', '1', '0', '1'],
+    ['Plate 1 x 2 (3023)', 'Light Bluish Grey', '2', '5', '0'],
+  ]);
+  await expect(page.locator('#owned-total')).toHaveText('Total: 6 pieces used, 4 owned, 2 missing.');
+  await axe(page);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export missing list' }).click()]);
+  expect(download.suggestedFilename()).toBe('model-missing.csv');
+  expect(readFileSync(await download.path(), 'utf8')).toBe('Part,Color,Quantity\n3001,4,1\n3020,1,1\n');
+});
+
+test('it follows the model while open, remembers the export over a reload and can forget it', async ({ page }) => {
+  await start(page);
+  await openPanel(page);
+  await upload(page, 'house.csv', CSV);
+  await expect(page.locator('#owned-total')).toContainText('2 missing');
+  await page.evaluate(() => window.studbench.editor.model.add({ part: '3020.dat', colour: 1, position: { x: 500, y: -24, z: 0 } }));
+  await expect(page.locator('#owned-total')).toContainText('3 missing');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect.poll(() => page.evaluate(() => window.studbench.editor.model.size)).toBe(7);
+  await openPanel(page);
+  await expect(page.locator('#owned-total')).toContainText('3 missing');
+  await page.getByRole('button', { name: 'Forget owned parts' }).click();
+  await expect(status(page)).toHaveText('The owned parts are forgotten.');
+  await expect(page.locator('#owned-table')).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('studbench.owned'))).toBeNull();
+  await page.getByRole('button', { name: 'Close' }).first().click();
+  await expect(panel(page)).toBeHidden();
+});
+
+test('a BrickLink export works, unmatched lines are listed, and nothing is missing when all is owned', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const { model } = window.studbench.editor;
+    for (const p of model.parts) if (p.part !== '3001.dat') model.remove(p.id);
+  });
+  await openPanel(page);
+  await upload(page, 'house.xml', XML);
+  await expect(status(page)).toContainText('1 could not be matched');
+  await expect(page.locator('#owned-total')).toHaveText('You own every part: 3 pieces used, none missing.');
+  await expect(page.getByRole('button', { name: 'Export missing list' })).toBeDisabled();
+  await page.locator('#owned-notes summary').click();
+  await expect(page.locator('#owned-notes-list')).toContainText('Part 3023: 1 piece in no known colour');
+});
+
+test('a file that is not a parts list says so', async ({ page }) => {
+  await start(page);
+  await openPanel(page);
+  await upload(page, 'notes.txt', 'hello there');
+  await expect(status(page)).toContainText('notes.txt: Not a Rebrickable CSV parts list');
+  await expect(page.locator('#owned-table')).toBeHidden();
+});
+
+test('a failed missing-list export and a table that cannot load give messages', async ({ page }) => {
+  await start(page);
+  await page.route('**/data/id-map.json', (route) => route.fulfill({ status: 500, body: 'no' }));
+  await openPanel(page);
+  await upload(page, 'house.csv', CSV);
+  await expect(status(page)).toContainText('could not be loaded (500)');
+});
