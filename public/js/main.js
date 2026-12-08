@@ -11,6 +11,7 @@ import { initExports } from './exports.js';
 import { initUsedOwned } from './used-owned.js';
 import { initPicture } from './picture.js';
 import { initStability } from './stability-panel.js';
+import { initInstructions } from './instructions-panel.js';
 import { createPalette } from './palette-panel.js';
 import { createHistory, historyAction } from './history.js';
 import { createProfiles } from './profiles-panel.js';
@@ -154,6 +155,24 @@ if (hasWebGL()) {
     summary: $('stability-summary'),
     list: $('stability-list'),
     close: $('stability-close'),
+  });
+  app.instructions = initInstructions(app, {
+    open: $('steps-open'),
+    panel: $('steps-panel'),
+    label: $('step-label'),
+    prev: $('step-prev'),
+    next: $('step-next'),
+    list: $('step-parts'),
+    split: $('step-split'),
+    merge: $('step-merge'),
+    earlier: $('step-earlier'),
+    later: $('step-later'),
+    auto: $('step-auto'),
+    status: $('steps-status'),
+    pdf: $('steps-pdf'),
+    close: $('steps-close'),
+    name: $('model-name'),
+    author: $('author-name'),
   });
   initUsedOwned(app, {
     open: $('owned-open'),

@@ -71,8 +71,9 @@ test('files of other editors are read: CRLF, BOM, comments, meta lines, upper ca
   assert.equal(back.name, 'Model from elsewhere');
   assert.equal(back.author, 'A. Builder');
   assert.equal(back.parts.length, 2);
-  assert.deepEqual(back.parts[0], { part: '3001.dat', colour: 16, position: { x: 0, y: -24, z: 0 }, rotation: 0 });
+  assert.deepEqual(back.parts[0], { part: '3001.dat', colour: 16, position: { x: 0, y: -24, z: 0 }, rotation: 0, step: 1 });
   assert.equal(back.parts[1].rotation, 3);
+  assert.equal(back.parts[1].step, 2); // after the ROTSTEP
   assert.deepEqual(back.skipped, []);
 });
 
@@ -189,4 +190,39 @@ test('a submodel used twice becomes two groups; nested submodels belong to the o
 test('group file names are unique and never the main file', () => {
   const names = groupFileNames(['Main', 'a b', 'a-b', ''], 'Main.ldr');
   assert.deepEqual([...names.values()], ['Main-2.ldr', 'a-b.ldr', 'a-b-2.ldr', 'model.ldr']);
+});
+
+test('steps are written as 0 STEP and read back (#44)', () => {
+  const model = new Model();
+  model.add({ part: '3001', colour: 4, position: { x: 0, y: -24, z: 0 }, step: 2 });
+  model.add({ part: '3003', colour: 1, position: { x: 60, y: -24, z: 0 }, step: 1 });
+  model.add({ part: '3023', colour: 1, position: { x: 60, y: -32, z: 0 } }); // no step: after the others
+  const text = writeLdr(model.parts, { name: 'Steps' });
+  const body = text.split('\n').filter((l) => /^(1 |0 STEP)/.test(l));
+  assert.deepEqual(body.map((l) => l.split(' ').pop()), ['3003.dat', 'STEP', '3001.dat', 'STEP', '3023.dat']);
+  assert.doesNotMatch(text, /STUDBENCH/);
+  const back = parseLdraw(text);
+  assert.deepEqual(back.parts.map((p) => [p.part, p.step]), [['3003.dat', 1], ['3001.dat', 2], ['3023.dat', 3]]);
+  // a model without steps has no STEP lines
+  assert.doesNotMatch(writeLdr(sample()), /STEP/);
+});
+
+test('an .mpd keeps the steps of groups in their place in the whole model (#44)', () => {
+  const model = new Model();
+  model.add({ part: '3001', colour: 4, position: { x: 0, y: -24, z: 0 }, step: 1 });
+  model.add({ part: '3003', colour: 1, position: { x: 60, y: -24, z: 0 }, group: 'Wing', step: 2 });
+  model.add({ part: '3023', colour: 1, position: { x: 60, y: -32, z: 0 }, step: 3 });
+  model.add({ part: '3020', colour: 2, position: { x: 60, y: -40, z: 0 }, group: 'Wing', step: 4 });
+  const text = writeMpd(model.parts, { name: 'Plane' });
+  assert.match(text, /0 !STUDBENCH STEP 1\n1 4 /);
+  assert.match(text, /\n0 STEP\n0 !STUDBENCH STEP 4\n1 2 /);
+  const back = parseLdraw(text);
+  assert.deepEqual(back.parts.map((p) => [p.part, p.group ?? null, p.step]).sort(), [
+    ['3001.dat', null, 1], ['3003.dat', 'Wing', 2], ['3020.dat', 'Wing', 4], ['3023.dat', null, 3],
+  ]);
+});
+
+test('a file with one step gives parts without step numbers; trailing STEP lines do not count', () => {
+  const back = parseLdraw('0 A\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n1 4 40 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n0 STEP\n');
+  assert.deepEqual(back.parts.map((p) => p.step), [undefined, undefined]);
 });

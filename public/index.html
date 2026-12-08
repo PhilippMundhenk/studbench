@@ -77,6 +77,7 @@
     <button id="picture-open" class="button adult-only" type="button" aria-controls="picture-panel" title="Save the view as a PNG picture">Save as PNG…</button>
     <button id="owned-open" class="button adult-only" type="button" aria-controls="owned-panel" title="Compare the parts this model uses with the parts you own, from a Studstash export">Used vs. owned</button>
     <button id="stability-open" class="button" type="button" aria-controls="stability-panel" title="Find parts that float and joints held by a single stud">Check stability</button>
+    <button id="steps-open" class="button" type="button" aria-controls="steps-panel" title="Building instructions: the model step by step, the parts of each step, and a PDF">Instructions</button>
     <button id="export-parts" class="button adult-only" type="button" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC">Export parts list for Studstash</button>
   </section>
   <section class="toolbar" aria-label="Build">
@@ -208,6 +209,29 @@
       <ul id="stability-list" class="stability-list"></ul>
       <div class="actions">
         <button id="stability-close" class="button" type="button">Close</button>
+      </div>
+    </section>
+    <section id="steps-panel" class="panel-card panel-side" aria-labelledby="steps-title" hidden>
+      <h2 id="steps-title">Building instructions</h2>
+      <div class="step-nav">
+        <button id="step-prev" class="button" type="button">Previous step</button>
+        <p id="step-label" class="step-label" role="status" aria-live="polite"></p>
+        <button id="step-next" class="button" type="button">Next step</button>
+      </div>
+      <h3 class="step-heading">Parts in this step</h3>
+      <ul id="step-parts" class="step-parts"></ul>
+      <h3 class="step-heading">Change the steps</h3>
+      <div class="actions">
+        <button id="step-split" class="button" type="button" title="Select parts of this step in the view first">Split off the selected parts</button>
+        <button id="step-merge" class="button" type="button">Merge with the next step</button>
+        <button id="step-earlier" class="button" type="button">Move step earlier</button>
+        <button id="step-later" class="button" type="button">Move step later</button>
+        <button id="step-auto" class="button" type="button" title="Make the steps again from the order the parts were placed in">Automatic steps</button>
+      </div>
+      <p id="steps-status" role="status" aria-live="polite"></p>
+      <div class="actions">
+        <button id="steps-pdf" class="button button-primary" type="button">Save as PDF</button>
+        <button id="steps-close" class="button" type="button">Close</button>
       </div>
     </section>
     <section id="file-report" class="panel-card" aria-labelledby="file-report-title" hidden>

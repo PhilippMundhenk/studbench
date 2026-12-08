@@ -74,6 +74,15 @@ parts. It came out of Studstash's proposal
   baseplate when its bottom is y = 0). Parts not reached from the baseplate float; a one-stud
   connection is weak when something would float without it (checked by leaving it out).
   `stability-panel.js` lists both in plain words and frames them in the view.
+- **Building instructions** ([ADR 0004](adr/0004-steps-and-pdf.md)). A part may carry a step number;
+  `steps.js` (pure) makes the steps: numbered parts by number, then the rest in automatic steps from
+  the build order (a new step per level, at most six parts), and splits, merges and moves them.
+  `instructions-panel.js` writes the steps into the model when it opens (one undo step) and shows one
+  step at a time: later parts are hidden through the editor (as a dragged part is), the step's parts
+  are framed, the panel lists them. `ldraw-io.js` writes `0 STEP` between steps (an `.mpd` also marks
+  each block `0 !STUDBENCH STEP n`, because a group's parts sit in their own file) and reads `0 STEP` and
+  `0 ROTSTEP` back. `instructions-pdf.js` lays out the booklet and draws it with jsPDF (MIT, vendored in
+  `public/vendor/jspdf/`, loaded only for a PDF); the pictures are the view's capture per step.
 - **Large models** ([ADR 0003](adr/0003-instancing-cache-spatial-hash.md)). Parts are drawn by
   `instances.js`: one `InstancedMesh` per piece of a part in a colour, edge and conditional lines as
   instanced `LineSegments`, so the draw calls grow with the kinds of parts, not their number. Each

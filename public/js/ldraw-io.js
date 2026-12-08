@@ -12,7 +12,13 @@
 // their place in the model, referenced once from the main file without a move or turn; reading
 // gives every part below a submodel the main file refers to that submodel's name as `group`
 // (a submodel used twice becomes two groups, "Wheel" and "Wheel 2"). An .ldr has no groups.
+// Steps (#44): a model with steps (steps.js) is written step by step with `0 STEP` between the
+// steps; an .mpd also marks each step block with `0 !STUDBENCH STEP n`, because a group's parts are
+// in their own file and the plain `0 STEP` lines could not say which step of the whole model they
+// belong to. Reading numbers the parts by these lines (by `0 STEP` and `0 ROTSTEP` in files of
+// other editors); a file with a single step gives parts without step numbers.
 import { rotationMatrix } from './model.js';
+import { hasSteps, stepsOf } from './steps.js';
 
 const MAX_DEPTH = 16;
 const EPS = 0.001;
@@ -44,20 +50,46 @@ export function partLines(parts) {
   });
 }
 
-function body(parts, { name, author }, fileName) {
+/** The step number of every part (by object), or null when the model has no steps. */
+function stepNumbers(parts) {
+  if (!hasSteps(parts)) return null;
+  const numbers = new Map();
+  stepsOf(parts).forEach((step, i) => { for (const p of step) numbers.set(p, i + 1); });
+  return numbers;
+}
+
+/** The part lines of one file, step by step with `0 STEP` between (and `0 !STUDBENCH STEP n` when `mark`). */
+function steppedLines(parts, numbers, mark = false) {
+  if (!numbers) return partLines(parts);
+  const blocks = new Map();
+  for (const p of parts) {
+    const n = numbers.get(p);
+    if (!blocks.has(n)) blocks.set(n, []);
+    blocks.get(n).push(p);
+  }
+  const lines = [];
+  [...blocks.keys()].sort((a, b) => a - b).forEach((n, i) => {
+    if (i) lines.push('0 STEP');
+    if (mark) lines.push(`0 !STUDBENCH STEP ${n}`);
+    lines.push(...partLines(blocks.get(n)));
+  });
+  return lines;
+}
+
+function body(parts, { name, author }, fileName, numbers = null, mark = false) {
   return [
     `0 ${oneLine(name, 'Untitled model')}`,
     `0 Name: ${fileName}`,
     `0 Author: ${oneLine(author, 'Unknown')}`,
     '0 // Created with Studbench',
     '',
-    ...partLines(parts),
+    ...steppedLines(parts, numbers, mark),
   ];
 }
 
 /** An .ldr file: one model. */
 export function writeLdr(parts, { name = '', author = '' } = {}) {
-  return `${body(parts, { name, author }, ldrFileName(name)).join('\n')}\n`;
+  return `${body(parts, { name, author }, ldrFileName(name), stepNumbers(parts)).join('\n')}\n`;
 }
 
 /** The submodel file names of groups: unique, never the main file's name. */
@@ -80,13 +112,14 @@ export function writeMpd(parts, { name = '', author = '' } = {}) {
   const groups = [...new Set(parts.map((p) => p.group).filter(Boolean))];
   const files = groupFileNames(groups, fileName);
   const loose = parts.filter((p) => !p.group);
-  const lines = ['0 FILE ' + fileName, ...body(loose, { name, author }, fileName)];
+  const numbers = stepNumbers(parts);
+  const lines = ['0 FILE ' + fileName, ...body(loose, { name, author }, fileName, numbers, true)];
   for (const group of groups) lines.push(`1 16 0 0 0 ${IDENTITY.join(' ')} ${files.get(group)}`);
   lines.push('0 NOFILE');
   for (const group of groups) {
     const file = files.get(group);
     lines.push(`0 FILE ${file}`, `0 ${oneLine(group, 'Group')}`, `0 Name: ${file}`, `0 Author: ${oneLine(author, 'Unknown')}`, '',
-      ...partLines(parts.filter((p) => p.group === group)), '0 NOFILE');
+      ...steppedLines(parts.filter((p) => p.group === group), numbers, true), '0 NOFILE');
   }
   return `${lines.join('\n')}\n`;
 }
@@ -180,8 +213,18 @@ export function parseLdraw(text) {
     return n === 1 ? base : `${base} ${n}`;
   }
 
+  // steps: `counter` follows 0 STEP lines in reading order; `0 !STUDBENCH STEP n` fixes the number
+  let counter = 1;
+  const stepOf = new Map(); // part -> raw step number
   function walk(file, matrix, offset, inherited, depth, trail, group) {
+    let fixed = null;
     for (const { text: line, number } of file.lines) {
+      const mark = /^0\s+!STUDBENCH\s+STEP\s+(\d+)\s*$/i.exec(line);
+      if (mark) fixed = Number(mark[1]);
+      else if (/^0\s+(ROT)?STEP\b/i.test(line)) {
+        counter += 1;
+        fixed = null;
+      }
       if (!/^1\s/.test(line)) continue;
       const f = line.split(/\s+/);
       const nums = f.slice(1, 14).map(Number);
@@ -209,17 +252,21 @@ export function parseLdraw(text) {
         skipped.push({ line: number, part: name, reason });
         continue;
       }
-      parts.push({
+      const placed = {
         part: key(name).endsWith('.dat') ? key(name) : `${key(name)}.dat`,
         colour: effective,
         position: { x: round(at[0]), y: round(at[1]), z: round(at[2]) },
         rotation: turnsOf(world),
         ...(group ? { group } : {}),
-      });
+      };
+      parts.push(placed);
+      stepOf.set(placed, fixed ?? counter);
     }
   }
 
   walk(main, IDENTITY, [0, 0, 0], 16, 0, new Set([main]), null);
+  const raw = [...new Set(stepOf.values())].sort((a, b) => a - b);
+  if (raw.length > 1) for (const p of parts) p.step = raw.indexOf(stepOf.get(p)) + 1;
   return {
     name: info.title || info.name.replace(/\.(ldr|mpd|dat)$/i, '') || main.name.replace(/\.(ldr|mpd|dat)$/i, ''),
     author: info.author,

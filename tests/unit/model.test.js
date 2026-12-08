@@ -143,3 +143,14 @@ test('batch: changes made together carry one batch id and label; nested batches 
   model.add({ part: '3001', colour: 4, position: { x: 80, y: -24, z: 0 } });
   assert.equal(seen[3], undefined); // a failed batch does not leak into the next change
 });
+
+test('steps: a part may carry its building step; it is checked and can be taken away (#44)', () => {
+  const model = new Model();
+  const a = model.add({ part: '3001', colour: 4, position: { x: 0, y: -24, z: 0 }, step: 2 });
+  assert.equal(a.step, 2);
+  assert.equal('step' in model.add({ part: '3001', colour: 4, position: { x: 0, y: 0, z: 0 } }), false);
+  assert.throws(() => model.add({ part: '3001', colour: 4, position: { x: 0, y: 0, z: 0 }, step: 0 }), /step number/);
+  assert.throws(() => model.add({ part: '3001', colour: 4, position: { x: 0, y: 0, z: 0 }, step: 1.5 }), /step number/);
+  assert.equal(model.update(a.id, { step: 3 }).step, 3);
+  assert.equal('step' in model.update(a.id, { step: null }), false);
+});

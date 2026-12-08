@@ -70,6 +70,11 @@ to do next.
   file, export and owned-parts tools, and asks before anything is deleted. It is not a lock: a grown-up
   turns it off in the menu.
 
+- Instructions (#44, button *Instructions* in the file bar) is a side panel like the stability check:
+  "Step 2 of 5" with *Previous step* and *Next step*, the step's parts with pictures and counts
+  ("2 × Brick 2 x 4, Red"), and the buttons that change the steps. Opening it makes the steps from the
+  build order and says so; every change of the steps is one undo step. Closing it shows all parts again.
+
 - The gallery (#43, button *Gallery* in the file bar) lists the kept models as cards: picture, name, and
   the buttons Open, Rename, Copy, Delete, each named with the model (screen readers hear "Delete House").
   Opening and deleting ask first; a model without a picture shows "No picture yet".

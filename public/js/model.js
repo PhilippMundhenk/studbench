@@ -8,6 +8,8 @@
 //             (-Y is up; the baseplate's top face is y = 0)
 //   rotation  quarter turns around the vertical axis, 0 to 3
 //   group     optional: the name of the group (an LDraw submodel in .mpd files) the part belongs to
+//   step      optional: the building step (1, 2, ...) the part is added in (#44, LDraw `0 STEP`);
+//             parts without one follow in automatic steps (steps.js)
 // Every change goes through add, update, remove or clear and is reported to the listeners as
 // { type, part, before, batch } with copies, so a listener can redraw or record an undo step.
 // Changes made inside batch(fn, label) carry the same `batch` ({ id, label }), so undo takes them
@@ -30,13 +32,14 @@ export function normalizeRotation(turns) {
 const copy = (p) => ({ ...p, position: { ...p.position } });
 
 function checkPart(fields) {
-  const { part, colour, position, rotation = 0, group = null } = fields;
+  const { part, colour, position, rotation = 0, group = null, step = null } = fields;
   if (typeof part !== 'string' || !/^[\w-]+(\.dat)?$/i.test(part)) throw new TypeError(`not a part name: ${part}`);
   if (!Number.isInteger(colour) || colour < 0) throw new TypeError(`not an LDraw colour code: ${colour}`);
   for (const axis of ['x', 'y', 'z']) {
     if (!Number.isFinite(position?.[axis])) throw new TypeError(`position.${axis} must be a number`);
   }
   if (group !== null && (typeof group !== 'string' || !group.trim())) throw new TypeError(`not a group name: ${group}`);
+  if (step !== null && (!Number.isInteger(step) || step < 1)) throw new TypeError(`not a step number: ${step}`);
   const name = part.toLowerCase();
   return {
     part: name.endsWith('.dat') ? name : `${name}.dat`,
@@ -44,6 +47,7 @@ function checkPart(fields) {
     position: { x: position.x, y: position.y, z: position.z },
     rotation: normalizeRotation(rotation),
     ...(group === null ? {} : { group: group.trim() }),
+    ...(step === null ? {} : { step }),
   };
 }
 
@@ -126,7 +130,7 @@ export class Model {
     return copy(p);
   }
 
-  /** Changes part, colour, position, rotation and/or group (null: none) of a part. */
+  /** Changes part, colour, position, rotation, group and/or step (null: none) of a part. */
   update(id, changes) {
     const old = this._parts.get(id);
     if (!old) throw new Error(`no part ${id}`);
