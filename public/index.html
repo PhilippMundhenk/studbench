@@ -68,6 +68,7 @@
     <button id="save-mpd" class="button adult-only" type="button" title="Save the model as an LDraw .mpd file">Save .mpd</button>
     <button id="picture-open" class="button adult-only" type="button" aria-controls="picture-panel" title="Save the view as a PNG picture">Save as PNG…</button>
     <button id="owned-open" class="button adult-only" type="button" aria-controls="owned-panel" title="Compare the parts this model uses with the parts you own, from a Studstash export">Used vs. owned</button>
+    <button id="stability-open" class="button" type="button" aria-controls="stability-panel" title="Find parts that float and joints held by a single stud">Check stability</button>
     <button id="export-parts" class="button adult-only" type="button" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC">Export parts list for Studstash</button>
   </section>
   <section class="toolbar" aria-label="Build">
@@ -181,6 +182,14 @@
         <summary>Lines of the export that could not be matched</summary>
         <ul id="owned-notes-list"></ul>
       </details>
+    </section>
+    <section id="stability-panel" class="panel-card panel-side" aria-labelledby="stability-title" hidden>
+      <h2 id="stability-title">Stability check</h2>
+      <p id="stability-summary" class="stability-summary" role="status" aria-live="polite"></p>
+      <ul id="stability-list" class="stability-list"></ul>
+      <div class="actions">
+        <button id="stability-close" class="button" type="button">Close</button>
+      </div>
     </section>
     <section id="file-report" class="panel-card" aria-labelledby="file-report-title" hidden>
       <h2 id="file-report-title">Left out when opening</h2>

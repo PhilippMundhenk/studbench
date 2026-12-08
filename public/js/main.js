@@ -10,6 +10,7 @@ import { initFiles } from './files.js';
 import { initExports } from './exports.js';
 import { initUsedOwned } from './used-owned.js';
 import { initPicture } from './picture.js';
+import { initStability } from './stability-panel.js';
 import { createPalette } from './palette-panel.js';
 import { createHistory, historyAction } from './history.js';
 import { createProfiles } from './profiles-panel.js';
@@ -118,6 +119,13 @@ if (hasWebGL()) {
     size: $('picture-size'),
     status: $('picture-status'),
     name: $('model-name'),
+  });
+  app.stability = initStability(app, {
+    open: $('stability-open'),
+    panel: $('stability-panel'),
+    summary: $('stability-summary'),
+    list: $('stability-list'),
+    close: $('stability-close'),
   });
   initUsedOwned(app, {
     open: $('owned-open'),

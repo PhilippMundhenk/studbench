@@ -95,6 +95,11 @@ A group is saved as an LDraw submodel when you save as `.mpd` (an `.ldr` file ha
 submodels of `.mpd` files from other editors open as groups. Mirroring turns parts and swaps their
 places; it does not swap a left part for its right version.
 
+*Check stability* lists, in plain words, the parts that float (no studs connect them to the baseplate,
+directly or through other parts) and the weak joints (two parts held together by a single stud, where
+something would come off if it let go), and frames them in the view: red for floating, amber for a
+weak joint. Click an entry to select its part. The list follows your changes while it is open.
+
 On a touch screen, pick a part, then put a finger on the view: the part shows a little above the finger
 so you can see it, move the finger to aim, lift it to put the part down. Drag a part to move it,
 drag on empty space to turn the view, pinch to zoom, move two fingers together to orbit. A second
