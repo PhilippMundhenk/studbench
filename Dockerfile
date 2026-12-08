@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Studbench: the static app behind lighttpd on Alpine, plus two CGI shell scripts for the parts
 # library download (ADR 0002). Nothing is compiled: the image is the same files on every platform. Runs as uid 1000; the LDraw parts library and config.json live in /data.
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk add --no-cache lighttpd jq curl unzip \
  && mkdir -p /data /usr/share/studbench /usr/share/doc/studbench \
  && chown 1000:1000 /data
