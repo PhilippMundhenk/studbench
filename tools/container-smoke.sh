@@ -22,6 +22,15 @@ fail() {
   exit 1
 }
 
+# the number of parts in the fixture library (the log reports it)
+nparts=$(find "$root/tests/fixtures/ldraw/parts" -maxdepth 1 -name '*.dat' | wc -l | tr -d ' ')
+
+# a line in the container log of $1 (the log is followed by tail, so it may take a moment)
+log_has() { # container, grep pattern
+  for _ in $(seq 1 30); do docker logs "$1" 2>&1 | grep -q "$2" && return 0; sleep 0.2; done
+  return 1
+}
+
 wait_healthy() {
   for _ in $(seq 1 40); do
     [ "$(docker inspect -f '{{.State.Health.Status}}' "$1")" = healthy ] && return 0
@@ -197,11 +206,15 @@ code=$(curl -s -o "$work/body" -w '%{http_code}' -X POST -d '' "$dl/api/ldraw-do
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$dl/api/other")" = 404 ] || fail "only the two API scripts exist"
 download error "download failed"
 cp "$work/cut.zip" "$work/www/complete.zip"
+log_has "$name-auto" 'ldraw: ERROR: The download failed' || fail "log: download error in plain words"
 download error "not a complete ZIP"
 cp "$work/other.zip" "$work/www/complete.zip"
 download error "not the LDraw parts library"
 cp "$work/good.zip" "$work/www/complete.zip"
 download "done" "ready"
+log_has "$name-auto" 'ldraw: download started: http' || fail "log: start line"
+log_has "$name-auto" 'ldraw: downloading: 100 %' || fail "log: progress"
+log_has "$name-auto" "ldraw: done: .*version 2099-01, $nparts parts" || fail "log: result with version and part count"
 curl -fsS "$dl/ldraw/LDConfig.ldr" | grep -q '!COLOUR' || fail "LDConfig.ldr not served after the download"
 curl -fsS "$dl/ldraw/parts/3001.dat" | grep -q 'Brick' || fail "parts not served after the download"
 curl -fsS "$dl/ldraw/studbench-parts.tsv" | grep -q "^3001.dat	Brick  2 x  4" || fail "the list of parts was not written (#90)"
@@ -218,6 +231,9 @@ docker restart "$name-auto" >/dev/null
 dl=http://127.0.0.1:$(docker port "$name-auto" 8080 | head -n 1 | sed 's/.*://') # a new port after a restart
 for _ in $(seq 1 50); do curl -fsS "$dl/health" >/dev/null 2>&1 && break; sleep 0.2; done
 curl -fsS "$dl/api/ldraw-status" | grep -q 'interrupted' || fail "interrupted download not reported after a restart"
+# a start with a library present reports its version and part count instead of downloading
+log_has "$name-auto" "ldraw: the parts library in /data/ldraw is present (version 2099-01, $nparts parts)" \
+  || fail "log: library present at start"
 docker rm -f "$name-auto" >/dev/null
 
 # STUDBENCH_LDRAW_AUTO_DOWNLOAD=true fetches the library at the first start
@@ -228,6 +244,9 @@ dl=http://127.0.0.1:$(docker port "$name-auto" 8080 | head -n 1 | sed 's/.*://')
 ok=
 for _ in $(seq 1 100); do curl -fsS "$dl/ldraw/LDConfig.ldr" >/dev/null 2>&1 && { ok=1; break; }; sleep 0.2; done
 [ -n "$ok" ] || fail "automatic download at the first start"
+sleep 1
+log_has "$name-auto" 'downloading the LDraw parts library into /data/ldraw' || fail "log: automatic download announced"
+log_has "$name-auto" "ldraw: done: .*$nparts parts" || fail "log: automatic download result"
 # the page with the downloaded library, in a real browser over plain http on a non-localhost name (#95):
 # the library loads and a part is placed (needs Playwright: SMOKE_BROWSER=1, as in CI)
 if [ "${SMOKE_BROWSER:-0}" = 1 ]; then
