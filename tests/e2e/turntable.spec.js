@@ -75,7 +75,9 @@ test('Save video records one turn as a WebM file and leaves the view as it was',
   expect(bytes.length).toBeGreaterThan(1000);
   expect(bytes.subarray(0, 4).toString('hex')).toBe('1a45dfa3'); // the EBML header of WebM
   // the clip decodes with its length and the model turns: frames early and late differ (#110)
-  const clip = await page.evaluate(async (b64) => {
+  // decoded in a blank page: the app's Content-Security-Policy allows no blob: media
+  const blank = await page.context().newPage();
+  const clip = await blank.evaluate(async (b64) => {
     const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const video = Object.assign(document.createElement('video'), { muted: true, src: URL.createObjectURL(new Blob([data], { type: 'video/webm' })) });
     await new Promise((done, fail) => { video.onloadedmetadata = done; video.onerror = () => fail(new Error('the clip does not decode')); });
@@ -93,6 +95,7 @@ test('Save video records one turn as a WebM file and leaves the view as it was',
     for (let i = 0; i < a.length; i += 1) diff += Math.abs(a[i] - b[i]);
     return { duration: video.duration, diff: diff / a.length };
   }, bytes.toString('base64'));
+  await blank.close();
   expect(clip.duration).toBeGreaterThan(3.5);
   expect(clip.duration).toBeLessThan(4.8);
   expect(clip.diff).toBeGreaterThan(1); // the view turned between the two frames
