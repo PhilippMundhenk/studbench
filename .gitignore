@@ -1,0 +1,9 @@
+node_modules/
+/data/
+/res/
+test-results/
+playwright-report/
+coverage/
+/build/
+*.log
+.DS_Store
