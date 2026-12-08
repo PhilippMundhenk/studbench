@@ -8,7 +8,6 @@ export function createProfiles(rawStorage) {
   let state = readProfiles(rawStorage);
   const profiles = {
     storage: profileStorage(rawStorage, () => state.active),
-    get state() { return state; },
     get active() { return state.list.find((p) => p.id === state.active); },
     get kids() { return profiles.active.kids; },
     /** Wires the menu; call after initFiles. */
