@@ -32,5 +32,25 @@ jq -s '.[0] * .[1]
   "$defaults" "$base" > "$run/config.json"
 echo ok > "$run/health"
 
+# the parts library download (ADR 0002): settings for the CGI scripts, which do not get this
+# environment, and a clean state after a restart that interrupted a download
+quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+{
+  echo "STUDBENCH_DATA=$(quote "$data")"
+  echo "STUDBENCH_LDRAW_SOURCE=$(quote "${STUDBENCH_LDRAW_SOURCE:-https://library.ldraw.org/library/updates/complete.zip}")"
+  echo "STUDBENCH_LDRAW_DOWNLOAD=$(quote "${STUDBENCH_LDRAW_DOWNLOAD:-on}")"
+} > "$run/ldraw.env"
+work=$data/.ldraw-download
+if [ -d "$work/lock" ]; then
+  rmdir "$work/lock"
+  rm -rf "$work/new" "$work/complete.zip.part"
+  printf '{"state":"error","message":"%s","total":0}\n' \
+    "The last download was interrupted by a restart. Start it again." > "$work/status.json"
+fi
+if [ "${STUDBENCH_LDRAW_AUTO_DOWNLOAD:-false}" = true ] && [ -w "$data" ] && [ ! -f "$data/ldraw/LDConfig.ldr" ]; then
+  echo "downloading the LDraw parts library into $data/ldraw in the background"
+  setsid studbench-ldraw-download </dev/null >/dev/null 2>&1 &
+fi
+
 echo "Studbench ${STUDBENCH_VERSION:-dev} on port ${PORT:-8080}; settings: $(jq -c . "$run/config.json")"
 exec lighttpd -D -f /etc/lighttpd/studbench.conf

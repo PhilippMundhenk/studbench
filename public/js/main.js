@@ -4,8 +4,9 @@ import { loadConfig, safeUrl } from './config.js';
 import { effectiveTheme, readTheme, storeTheme } from './theme.js';
 import { createScene, hasWebGL } from './scene.js';
 import { cameraAction } from './keys.js';
+import { initLibrary } from './library-panel.js';
 
-const app = { ready: false, config: null, warnings: [], view: null };
+const app = { ready: false, config: null, warnings: [], view: null, library: null };
 window.studbench = app;
 
 const root = document.documentElement;
@@ -62,3 +63,4 @@ if (hasWebGL()) {
 }
 app.ready = true;
 root.dataset.ready = 'true';
+await initLibrary(app);

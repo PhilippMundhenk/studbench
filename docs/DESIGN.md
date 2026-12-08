@@ -21,22 +21,28 @@ parts. It came out of Studstash's proposal
  │           ├── theme.js    (light/dark)       │          │ /config.json  (generated)│
  │           ├── keys.js     (camera keys)      │          │ /ldraw/  = /data/ldraw/  │
  │           └── scene.js    (three.js r187,    │          │ /health                  │
- │                            OrbitControls,    │          └──────────────────────────┘
- │                            LDrawLoader)      │
- │           coords.js  (LDraw units, axes)     │
- │ models: in the browser, saved as .ldr / .mpd │
+ │                            OrbitControls,    │          │                          │
+ │                            LDrawLoader)      │          │                          │
+ │           coords.js  (LDraw units, axes)     │          │ /api/ldraw-download (CGI)│
+ │           library-panel.js ── library.js     │          │ /api/ldraw-status   (CGI)│
+ │             (first run)   ├── zip.js         │          │ studbench-ldraw-download │
+ │                           └── store.js (IDB) │          │   (curl, unzip; ADR 0002)│
+ │ models: in the browser, saved as .ldr / .mpd │          └──────────────────────────┘
  └──────────────────────────────────────────────┘
 ```
 
-- **No server code.** Everything happens in the browser; the container only serves files. This keeps
-  the image at about 6 MB and the attack surface small ([ADR 0001](adr/0001-static-app-three-ldraw.md)).
+- **Almost no server code.** Everything happens in the browser; the container serves files, plus
+  two CGI shell scripts for the parts library download. This keeps the image small and the attack
+  surface small ([ADR 0001](adr/0001-static-app-three-ldraw.md), [ADR 0002](adr/0002-ldraw-download-cgi.md)).
 - **three.js + LDrawLoader**, the same version as Studstash's 3D view, vendored, no CDN, no build
   step: plain ES modules with relative imports (no import map, because the CSP allows no inline
   script).
 - **The LDraw parts library on demand.** About 140 MB, CC BY 4.0, never in the image or repository.
   library.ldraw.org sends no CORS headers, so the browser cannot download it itself: the container
-  fetches it into `/data/ldraw` on request, or the user opens a downloaded `complete.zip` in the
-  browser (#8).
+  fetches, checks and unpacks it into `/data/ldraw` on request (`api/ldraw-download`, progress from
+  `api/ldraw-status`), or the user opens a downloaded `complete.zip`, which is kept whole in
+  IndexedDB and read part by part (`zip.js`). `library.js` gives LDrawLoader one reader for both;
+  the server's library wins ([ADR 0002](adr/0002-ldraw-download-cgi.md)).
 - **Units.** LDraw units (LDU) throughout: stud pitch 20, plate 8, brick 24. LDraw's Y axis points
   down; the scene converts once at the model root (`coords.js`: three's point is (x, −y, −z)).
   The baseplate is 32 × 32 studs with its top face at y = 0; its studs are one instanced mesh.
@@ -80,8 +86,6 @@ See [adr/](adr/README.md).
 
 ## Open questions
 
-- How the parts library gets into `/data/ldraw`: a download helper in the container (a small CGI or a
-  start-time switch) vs. only the browser path with `complete.zip` (#8).
 - Snapping beyond bricks and plates (slopes, hinges, Technic) needs LDraw connection data; out of
   scope for the MVP.
 - Phone and tablet: touch controls (#15) and whether the palette fits a 390 px screen.

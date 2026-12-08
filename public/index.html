@@ -29,6 +29,9 @@
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
+        <p class="menu-label">Parts library</p>
+        <p class="menu-text"><span id="library-state">not yet</span></p>
+        <button id="library-change" class="button" type="button">Get the parts library…</button>
       </div>
     </details>
   </header>
@@ -37,6 +40,23 @@
     <p id="hint" class="hint">Drag or arrow keys turn the view, right-drag or Shift+arrows move it,
       scroll or + and − zoom, Home resets.</p>
     <button id="reset-view" class="view-button" type="button" title="Reset view (Home)">Reset view</button>
+    <section id="library-panel" class="panel-card" aria-labelledby="library-title" hidden>
+      <h2 id="library-title">No parts library yet</h2>
+      <p>Studbench draws every part from the <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw
+        parts library</a> (CC BY 4.0, about 140 MB). Get it once, in one of two ways:</p>
+      <div class="actions">
+        <button id="library-download" class="button button-primary" type="button">Download to the server</button>
+        <button id="library-open" class="button" type="button">Open complete.zip…</button>
+        <input id="library-file" type="file" accept=".zip,application/zip" hidden>
+      </div>
+      <p class="muted">The download puts the library into the Studbench container's data folder, for
+        every browser. Without internet on the server, download
+        <a href="https://library.ldraw.org/library/updates/complete.zip">complete.zip</a> yourself and open
+        it here; it is kept in this browser only.</p>
+      <progress id="library-progress" hidden></progress>
+      <p id="library-status" class="status" role="status" aria-live="polite"></p>
+      <button id="library-close" class="button" type="button" hidden>Close</button>
+    </section>
     <div id="no-webgl" class="notice notice-bad" role="alert" hidden>
       <strong>This browser cannot show 3D.</strong>
       Turn on hardware acceleration or WebGL in the browser settings, or open Studbench in a current
@@ -46,6 +66,9 @@
   <footer class="footer">
     <p>Studbench is an independent open-source project. It has no relation to the LEGO Group or
       LDraw.org and is neither endorsed nor supported by them. LEGO is a trademark of the LEGO Group.</p>
+    <p>Parts: <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a>
+      by the LDraw.org contributors, licensed under
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
   </footer>
 </body>
 </html>

@@ -1,0 +1,150 @@
+// The parts library in the page: finds a library (the server's first, then one kept in this
+// browser), shows the first-run panel when there is none, runs the container's download with
+// progress, and opens a complete.zip chosen by the user. The result is app.library.
+import { LDrawLoader } from '../vendor/three/LDrawLoader.js';
+import { LDrawConditionalLineMaterial } from '../vendor/three/LDrawConditionalLineMaterial.js';
+import { createPartLoader, serverSource, zipSource } from './library.js';
+import { deleteFile, loadFile, saveFile, LIBRARY_KEY } from './store.js';
+
+const THREE_LDRAW = { LDrawLoader, LDrawConditionalLineMaterial };
+const MB = 1000 * 1000;
+
+/** "52 of 137 MB" or "52 MB" when the size is not known. */
+export function progressText(bytes, total) {
+  const done = Math.round(bytes / MB);
+  return total > 0 ? `${done} of ${Math.round(total / MB)} MB` : `${done} MB`;
+}
+
+const SOURCE_TEXT = {
+  server: 'on the server',
+  zip: 'in this browser',
+};
+
+export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalThis.fetch(...args) } = {}) {
+  const $ = (id) => document.getElementById(id);
+  const panel = $('library-panel');
+  const status = $('library-status');
+  const progress = $('library-progress');
+  const buttons = [$('library-download'), $('library-open')];
+  const root = document.documentElement;
+
+  function say(text, state = 'info') {
+    status.textContent = text;
+    status.dataset.state = state;
+  }
+
+  function busy(on) {
+    for (const button of buttons) button.disabled = on;
+    progress.hidden = !on;
+  }
+
+  async function activate(source) {
+    app.library = await createPartLoader(source, THREE_LDRAW);
+    root.dataset.library = source.kind;
+    $('library-state').textContent = SOURCE_TEXT[source.kind];
+    $('library-title').textContent = 'Parts library';
+    $('library-close').hidden = false;
+    panel.hidden = true;
+    say('');
+  }
+
+  function fail(err) {
+    busy(false);
+    say(err.message, 'error');
+  }
+
+  async function serverLibrary() {
+    const source = serverSource(app.config.ldrawLibraryUrl, fetchFn);
+    try {
+      return (await source.read('LDConfig.ldr')) === null ? null : source;
+    } catch {
+      return null;
+    }
+  }
+
+  async function poll() {
+    const res = await fetchFn('api/ldraw-status', { cache: 'no-store' });
+    const s = await res.json();
+    if (s.state === 'running' || s.state === 'verifying') {
+      busy(true);
+      if (s.state === 'verifying') {
+        progress.removeAttribute('value');
+        say('Checking and unpacking the parts library…');
+      } else if (s.total > 0) {
+        progress.max = s.total;
+        progress.value = s.bytes;
+        say(`Downloading the parts library: ${progressText(s.bytes, s.total)}`);
+      } else {
+        progress.removeAttribute('value');
+        say(`Downloading the parts library: ${progressText(s.bytes, 0)}`);
+      }
+      setTimeout(() => poll().catch(fail), pollMs);
+      return;
+    }
+    if (s.state === 'error') throw new Error(s.message);
+    if (s.state === 'done') {
+      const source = await serverLibrary();
+      if (!source) throw new Error('The download finished, but the parts library is not served at ldraw/. Check STUDBENCH_LDRAW_LIBRARY_URL.');
+      busy(false);
+      await activate(source);
+    }
+  }
+
+  async function download() {
+    busy(true);
+    say('Starting the download…');
+    const res = await fetchFn('api/ldraw-download', { method: 'POST', headers: { 'X-Studbench': 'download' } });
+    if (res.status === 404 || res.status === 405) {
+      throw new Error('This server cannot download the parts library. Open complete.zip instead.');
+    }
+    if (!res.ok && res.status !== 409) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.error || `The server answered ${res.status}. Open complete.zip instead.`);
+    }
+    await poll();
+  }
+
+  async function openZip(file) {
+    busy(true);
+    progress.removeAttribute('value');
+    say(`Reading ${file.name}…`);
+    const source = await zipSource(file);
+    await saveFile(LIBRARY_KEY, file);
+    navigator.storage?.persist?.().catch(() => {});
+    busy(false);
+    await activate(source);
+  }
+
+  $('library-download').addEventListener('click', () => download().catch(fail));
+  $('library-open').addEventListener('click', () => $('library-file').click());
+  $('library-file').addEventListener('change', (event) => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (file) openZip(file).catch(fail);
+  });
+  $('library-change').addEventListener('click', () => {
+    panel.hidden = false;
+    $('library-download').focus();
+  });
+  $('library-close').addEventListener('click', () => { panel.hidden = true; });
+
+  async function start() {
+    const server = await serverLibrary();
+    if (server) return activate(server);
+    const kept = await loadFile(LIBRARY_KEY).catch(() => null);
+    if (kept) {
+      try {
+        return await activate(await zipSource(kept));
+      } catch (err) {
+        await deleteFile(LIBRARY_KEY);
+        say(`The parts library kept in this browser could not be read (${err.message}). Get it again.`, 'error');
+      }
+    }
+    root.dataset.library = 'none';
+    panel.hidden = false;
+    // a download that is still running after a reload
+    return poll().catch(() => {});
+  }
+
+  return start().catch(fail);
+}
