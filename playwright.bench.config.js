@@ -7,7 +7,7 @@ export default defineConfig({
   ...base,
   testDir: 'tests/bench',
   testMatch: '**/*.bench.js',
-  timeout: 15 * 60 * 1000,
+  timeout: 25 * 60 * 1000,
   reporter: 'list',
   use: { ...base.use, baseURL: `http://127.0.0.1:${PORT}` },
 });

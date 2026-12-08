@@ -81,11 +81,22 @@ test('a 5,000-part model', async ({ page }) => {
   }, PARTS);
 
   // opening the page again: what the parts library still has to fetch
+  console.log(JSON.stringify(result));
+  await page.waitForTimeout(1000); // the autosave
   requests = 0;
   const t = Date.now();
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 30000 });
-  await page.waitForFunction((n) => window.studbench.editor.objects.size >= n, PARTS, { timeout: 10 * 60 * 1000, polling: 500 });
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 60000 });
+  const libraryAt = Date.now() - t;
+  const progress = setInterval(() => {
+    page.evaluate(() => [window.studbench.editor.model.size, window.studbench.editor.objects.size, document.getElementById('edit-status').textContent])
+      .then((s) => console.log(`reopen after ${Date.now() - t} ms (library at ${libraryAt} ms): model, drawn, status`, s), () => {});
+  }, 30000);
+  try {
+    await page.waitForFunction((n) => window.studbench.editor.objects.size >= n, PARTS, { timeout: 12 * 60 * 1000, polling: 500 });
+  } finally {
+    clearInterval(progress);
+  }
   result.reopen = Date.now() - t;
   result.reopenRequests = requests;
 

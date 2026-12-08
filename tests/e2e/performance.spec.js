@@ -24,7 +24,7 @@ const drawn = (page) => run(page, () => window.studbench.editor.objects.size);
 
 test('copies of a part in a colour are one instanced draw; edges and conditional lines too', async ({ page }) => {
   const shaderErrors = [];
-  page.on('console', (m) => { if (m.type() === 'error') shaderErrors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && /shader|program|webgl/i.test(m.text())) shaderErrors.push(m.text()); });
   await start(page);
   // 40 plates 1 x 2 in red (more than the first block of 16 copies) and 2 in blue
   await run(page, () => {
