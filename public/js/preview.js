@@ -48,6 +48,5 @@ export function createPreviewer(THREE, getLibrary) {
     reset() {
       cache = new Map();
     },
-    get size() { return cache.size; },
   };
 }
