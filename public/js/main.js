@@ -3,6 +3,7 @@
 import { loadConfig, safeUrl } from './config.js';
 import { effectiveTheme, readTheme, storeTheme } from './theme.js';
 import { createScene, hasWebGL } from './scene.js';
+import { cameraAction } from './keys.js';
 
 const app = { ready: false, config: null, warnings: [], view: null };
 window.studbench = app;
@@ -11,15 +12,19 @@ const root = document.documentElement;
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 const themeSelect = document.getElementById('theme');
 
-function sceneBackground() {
-  return getComputedStyle(root).getPropertyValue('--scene-bg').trim();
+function sceneColors() {
+  const style = getComputedStyle(root);
+  return {
+    background: style.getPropertyValue('--scene-bg').trim(),
+    baseplate: style.getPropertyValue('--baseplate').trim(),
+  };
 }
 
 function applyTheme(choice) {
   root.dataset.theme = choice;
   root.dataset.effectiveTheme = effectiveTheme(choice, darkQuery.matches);
   themeSelect.value = choice;
-  if (app.view) app.view.setBackground(sceneBackground());
+  if (app.view) app.view.setColors(sceneColors());
 }
 
 applyTheme(readTheme(localStorage));
@@ -42,10 +47,18 @@ if (studstash) {
 }
 
 if (hasWebGL()) {
-  app.view = createScene(document.getElementById('scene'), { background: sceneBackground() });
+  app.view = createScene(document.getElementById('scene'), sceneColors());
+  document.getElementById('reset-view').addEventListener('click', () => app.view.resetView());
+  document.addEventListener('keydown', (event) => {
+    const action = cameraAction(event);
+    if (!action) return;
+    event.preventDefault();
+    app.view.apply(action);
+  });
 } else {
   document.getElementById('no-webgl').hidden = false;
   document.getElementById('hint').hidden = true;
+  document.getElementById('reset-view').hidden = true;
 }
 app.ready = true;
 root.dataset.ready = 'true';
