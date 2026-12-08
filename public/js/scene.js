@@ -38,7 +38,7 @@ export function createBaseplate(color) {
 }
 
 export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5A9' } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
   const scene = new THREE.Scene();
@@ -97,6 +97,38 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     render();
   }
 
+  const MAX_SIDE = 8192;
+
+  /**
+   * The view as a PNG. `scale` 1 is the size of the view on the page, 2 twice that (reduced when
+   * the graphics card cannot make it); `transparent` leaves the background out. The selection
+   * frame and the placing ghost (anything in `hide`) are not drawn. The view is restored after.
+   * @returns {Promise<{blob: Blob, width: number, height: number, scale: number}>}
+   */
+  async function capture({ scale = 1, transparent = false, hide = [] } = {}) {
+    const width = Math.max(1, canvas.clientWidth);
+    const height = Math.max(1, canvas.clientHeight);
+    const limit = Math.min(MAX_SIDE, renderer.capabilities.maxTextureSize);
+    const ratio = Math.min(scale, limit / Math.max(width, height));
+    const before = { ratio: renderer.getPixelRatio(), background: scene.background };
+    const hidden = [...hide, ...scene.children.filter((o) => o.type === 'Box3Helper')].filter((o) => o.visible);
+    for (const o of hidden) o.visible = false;
+    try {
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(width, height, false);
+      if (transparent) scene.background = null;
+      render();
+      const blob = await new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error('The browser could not make the picture. Try the 1x size.'))), 'image/png'));
+      return { blob, width: canvas.width, height: canvas.height, scale: ratio };
+    } finally {
+      for (const o of hidden) o.visible = true;
+      scene.background = before.background;
+      renderer.setPixelRatio(before.ratio);
+      renderer.setSize(width, height, false);
+      render();
+    }
+  }
+
   function setColors(colors) {
     if (colors.background) scene.background = new THREE.Color(colors.background);
     if (colors.baseplate) plate.material.color = new THREE.Color(colors.baseplate);
@@ -139,6 +171,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     resize,
     resetView,
     apply,
+    capture,
     setColors,
     get frames() { return frames; },
   };

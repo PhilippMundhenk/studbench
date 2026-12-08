@@ -54,6 +54,7 @@
     <input id="file-input" type="file" accept=".ldr,.mpd,.dat,text/plain" hidden>
     <button id="save-ldr" class="button" type="button" title="Save the model as an LDraw .ldr file">Save .ldr</button>
     <button id="save-mpd" class="button" type="button" title="Save the model as an LDraw .mpd file">Save .mpd</button>
+    <button id="picture-open" class="button" type="button" aria-controls="picture-panel" title="Save the view as a PNG picture">Save as PNG…</button>
     <button id="owned-open" class="button" type="button" aria-controls="owned-panel" title="Compare the parts this model uses with the parts you own, from a Studstash export">Used vs. owned</button>
     <button id="export-parts" class="button" type="button" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC">Export parts list for Studstash</button>
   </section>
@@ -96,6 +97,26 @@
       <progress id="library-progress" hidden></progress>
       <p id="library-status" class="status" role="status" aria-live="polite"></p>
       <button id="library-close" class="button" type="button" hidden>Close</button>
+    </section>
+    <section id="picture-panel" class="panel-card" aria-labelledby="picture-title" hidden>
+      <h2 id="picture-title">Save the view as a picture</h2>
+      <p>The picture shows the model as you see it now, without the selection frame.</p>
+      <fieldset class="choice">
+        <legend>Size</legend>
+        <label><input type="radio" name="picture-scale" value="1" checked> 1x (as on screen)</label>
+        <label><input type="radio" name="picture-scale" value="2"> 2x (twice as sharp)</label>
+      </fieldset>
+      <fieldset class="choice">
+        <legend>Background</legend>
+        <label><input type="radio" name="picture-background" value="plain" checked> Plain (as in the view)</label>
+        <label><input type="radio" name="picture-background" value="transparent"> Transparent</label>
+      </fieldset>
+      <p id="picture-size" class="muted"></p>
+      <div class="actions">
+        <button id="picture-save" class="button button-primary" type="button">Save PNG</button>
+        <button id="picture-close" class="button" type="button">Close</button>
+      </div>
+      <p id="picture-status" class="status" role="status" aria-live="polite"></p>
     </section>
     <section id="owned-panel" class="panel-card panel-wide" aria-labelledby="owned-title" hidden>
       <h2 id="owned-title">Used vs. owned</h2>
