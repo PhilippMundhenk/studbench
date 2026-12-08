@@ -60,9 +60,8 @@ export function initBaseplate(app, ui) {
 
   // the buttons: sizes, colours
   ui.sizes.replaceChildren(...PRESETS.map(([w, d]) => {
-    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'button plate-size', textContent: `${w} × ${d}` });
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'button plate-size', textContent: `${w} × ${d} studs` });
     Object.assign(b.dataset, { width: String(w), depth: String(d) });
-    b.setAttribute('aria-label', `${w} by ${d} studs`);
     b.addEventListener('click', () => { set({ width: w, depth: d, none: false }); say(`The baseplate is ${w} x ${d} studs.`); });
     return b;
   }));

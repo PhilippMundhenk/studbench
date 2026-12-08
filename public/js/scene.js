@@ -242,7 +242,8 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
   /** The home view framed on the model (#63); with no parts, the whole baseplate. */
   function resetView() {
     const bounds = modelBounds();
-    if (bounds.isEmpty() && !plate.state.none) bounds.setFromObject(plate.plate);
+    // an empty model: the home view shows the usual 32 x 32 plate; another plate is framed
+    if (bounds.isEmpty() && !plate.state.none && (plate.state.width !== 32 || plate.state.depth !== 32)) bounds.setFromObject(plate.plate);
     const framed = frameBox(bounds, {
       fov: camera.fov, aspect: camera.aspect, direction: home,
       minDistance: controls.minDistance, maxDistance: controls.maxDistance,

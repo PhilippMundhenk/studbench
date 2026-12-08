@@ -35,7 +35,7 @@ test('size, colour and no baseplate change the view and the rules; parts off the
   await expect(page.locator('#baseplate-now')).toHaveText('This model: 32 x 32 studs, Light Bluish Grey.');
   await axe(page);
 
-  await page.getByRole('button', { name: '16 by 16 studs' }).click();
+  await page.getByRole('button', { name: '16 × 16 studs' }).click();
   expect((await plate(page)).studs).toBe(256);
   await expect(page.locator('#baseplate-outside')).toHaveText('1 part is not on the baseplate. Nothing was deleted; move it or choose a larger plate.');
   await page.getByRole('button', { name: 'Select them' }).click();
@@ -49,7 +49,7 @@ test('size, colour and no baseplate change the view and the rules; parts off the
   expect((await plate(page)).value.width).toBe(24);
   await expect(page.locator('#baseplate-outside')).toBeHidden(); // the brick at x = 200 is on a 24-stud plate (240)
 
-  await page.getByRole('button', { name: 'Green' }).click();
+  await page.getByRole('button', { name: 'Green', exact: true }).click();
   expect((await plate(page)).colour).toBe('237841');
   await page.getByRole('button', { name: 'No baseplate' }).click();
   expect(await plate(page)).toMatchObject({ shown: false, value: { width: 24, depth: 16, colour: 2, none: true } });
@@ -92,7 +92,7 @@ test.describe('on a phone, by touch', () => {
     expect(box.height).toBeGreaterThanOrEqual(48);
     await swatch.tap();
     expect((await plate(page)).colour).toBe('0055bf');
-    await page.getByRole('button', { name: '48 by 48 studs' }).tap();
+    await page.getByRole('button', { name: '48 × 48 studs' }).tap();
     expect((await plate(page)).studs).toBe(2304);
     await axe(page);
   });
