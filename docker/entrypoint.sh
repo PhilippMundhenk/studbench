@@ -71,6 +71,7 @@ echo ok > "$run/health"
 # index.html that lighttpd serves. Only a plain http(s) host[:port] is taken over; with no address
 # the copy is identical to the original.
 origin=$(jq -r '.studstashUrl | if type == "string" then (capture("^(?<o>https?://[A-Za-z0-9.\\-\\[\\]:]+)([/?#]|$)") | .o) // "" else "" end' "$run/config.json")
+[ "$mode" != service ] || origin=   # the service mode has no Studstash connection
 sed "s#connect-src 'self' blob:#connect-src 'self' blob: $origin#" /srv/studbench/index.html > "$run/index.html"
 
 # the parts library download (ADR 0002): settings for the CGI scripts, which do not get this

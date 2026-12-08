@@ -32,6 +32,8 @@ test('service mode switches every server feature off, whatever config.json says'
   const config = await page.evaluate(() => window.studbench.config);
   expect(config).toMatchObject({ mode: 'service', ldrawLibraryUrl: 'ldraw/', studstashUrl: '', sharedModels: false, kids: { pin: '' } });
   await expect(page.locator('#studstash-link')).toBeHidden();
+  await expect(page.locator('#studstash-send')).toBeHidden();
+  await expect(page.locator('#studstash-box')).toBeHidden();
   expect(await page.evaluate(() => window.studbench.shared.state)).toBe('off');
   expect(apiCalls).toEqual([]);
 });
