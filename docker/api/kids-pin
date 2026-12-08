@@ -1,0 +1,27 @@
+#!/bin/sh
+# POST api/kids-pin: checks the grown-ups' PIN for kids mode (#83, ADR 0005). Body {"pin": "..."}.
+# 200 {"ok":true} when it is right (or none is set), 403 {"error":"pin"} when it is wrong; after
+# repeated wrong tries the answer is delayed. The PIN is never logged or echoed.
+PATH=/usr/local/bin:/usr/bin:/bin
+. "${STUDBENCH_PIN_LIB:-/usr/libexec/studbench/pin-lib.sh}"
+
+reply() {
+  printf 'Status: %s\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n\r\n%s\n' "$1" "$2"
+  exit 0
+}
+[ "${REQUEST_METHOD:-}" = POST ] || reply "405 Method Not Allowed" '{"error":"method","message":"Use POST."}'
+[ "${HTTP_X_STUDBENCH:-}" = kids-pin ] || reply "403 Forbidden" '{"error":"header","message":"The request is missing the X-Studbench header."}'
+pin_set || reply "200 OK" '{"ok":true,"required":false}'
+len=${CONTENT_LENGTH:-0}
+case $len in ''|*[!0-9]*) len=0 ;; esac
+[ "$len" -gt 0 ] && [ "$len" -le 1000 ] || reply "400 Bad Request" '{"error":"body","message":"The request is not valid."}'
+body=$(head -c "$len")
+candidate=$(printf '%s' "$body" | jq -er 'if (.pin | type) == "string" and (.pin | length) <= 100 then .pin else empty end' 2>/dev/null) \
+  || reply "400 Bad Request" '{"error":"body","message":"The request is not valid."}'
+pin_delay
+if pin_ok "$candidate"; then
+  pin_succeeded
+  reply "200 OK" '{"ok":true,"required":true}'
+fi
+pin_failed
+reply "403 Forbidden" '{"error":"pin","message":"That PIN is not right."}'

@@ -10,7 +10,7 @@ image=${1:-studbench:smoke}
 name=studbench-smoke-$$
 work=$(mktemp -d)
 cleanup() {
-  docker rm -f "$name" "$name-ro" "$name-auto" "$name-off" >/dev/null 2>&1 || true
+  docker rm -f "$name" "$name-ro" "$name-auto" "$name-off" "$name-pin" "$name-nopin" >/dev/null 2>&1 || true
   [ -z "${www_pid:-}" ] || kill "$www_pid" 2>/dev/null || true
   rm -rf "$work"
 }
@@ -96,6 +96,58 @@ for _ in $(seq 1 50); do curl -fsS "$off/health" >/dev/null 2>&1 && break; sleep
 curl -fsS "$off/config.json" | grep -q '"sharedModels": *false' || fail "STUDBENCH_SHARED_MODELS=off in config.json"
 [ "$(code_of "$off/api/models?op=list&profile=main")" = 403 ] || fail "the folder is served although it is off"
 docker rm -f "$name-off" >/dev/null
+
+# the grown-ups' PIN for kids mode (#83, ADR 0005): a secret that stays on the server
+docker run -d --name "$name-pin" -p 127.0.0.1::8080 -e STUDBENCH_KIDS_PIN=4711 "$image" >/dev/null
+kp=http://127.0.0.1:$(docker port "$name-pin" 8080 | head -n 1 | sed 's/.*://')
+for _ in $(seq 1 50); do curl -fsS "$kp/health" >/dev/null 2>&1 && break; sleep 0.2; done
+curl -fsS "$kp/config.json" | grep -q '"pin": *"set"' || fail "kids.pin is not reported as set"
+curl -fsS "$kp/config.json" | grep -q 4711 && fail "the PIN is in config.json"
+docker logs "$name-pin" 2>&1 | grep -q 4711 && fail "the PIN is in the log"
+kpost() { h=$1; b=$2; p=$3; shift 3; curl -s -o "$work/kbody" -w '%{http_code}' -X POST -H "X-Studbench: $h" -d "$b" "$@" "$kp/api/$p"; }
+[ "$(kpost kids-pin '{"pin":"4711"}' kids-pin)" = 200 ] || fail "the right PIN"
+[ "$(kpost kids-pin '{"pin":"0000"}' kids-pin)" = 403 ] || fail "a wrong PIN"
+grep -q '"error":"pin"' "$work/kbody" || fail "wrong PIN answer"
+[ "$(code_of "$kp/api/kids-pin")" = 405 ] || fail "GET kids-pin"
+[ "$(code_of -X POST -d '{"pin":"4711"}' "$kp/api/kids-pin")" = 403 ] || fail "kids-pin without the header"
+[ "$(kpost kids-pin '{"pin":4711}' kids-pin)" = 400 ] || fail "a PIN that is not text"
+# after three wrong tries in a row the answers are delayed; the right PIN clears it
+for _ in 1 2 3 4; do kpost kids-pin '{"pin":"0000"}' kids-pin >/dev/null; done
+start=$(date +%s)
+kpost kids-pin '{"pin":"0000"}' kids-pin >/dev/null
+[ $(( $(date +%s) - start )) -ge 1 ] || fail "no delay after repeated wrong PINs"
+[ "$(kpost kids-pin '{"pin":"4711"}' kids-pin)" = 200 ] || fail "the right PIN after wrong ones"
+# the shared folder's writes: grown-up changes to the profile list need it, adding kids profiles does not
+km() { b=$1; shift; kpost models "$b" "models?op=profiles" "$@"; }
+[ "$(km '{"profiles":[{"id":"main","name":"Grown-ups","kids":false}]}')" = 200 ] || fail "first profile list"
+[ "$(km '{"profiles":[{"id":"main","name":"Grown-ups","kids":false},{"id":"p1","name":"Mia","kids":true}]}')" = 200 ] || fail "adding a kids profile"
+[ "$(km '{"profiles":[{"id":"main","name":"Grown-ups","kids":false},{"id":"p1","name":"Mia","kids":false}]}')" = 403 ] || fail "kids mode off without the PIN"
+[ "$(km '{"profiles":[{"id":"main","name":"Grown-ups","kids":false}]}')" = 403 ] || fail "removing a profile without the PIN"
+[ "$(km '{"profiles":[{"id":"main","name":"Grown-ups","kids":false},{"id":"p1","name":"Mia","kids":true},{"id":"p2","name":"X","kids":false}]}')" = 403 ] || fail "adding a grown-up profile without the PIN"
+[ "$(km '{"profiles":[{"id":"main","name":"Grown-ups","kids":false},{"id":"p1","name":"Mia","kids":false}]}' -H 'X-Studbench-Pin: 0000')" = 403 ] || fail "a wrong PIN for the profile list"
+[ "$(km '{"profiles":[{"id":"main","name":"Grown-ups","kids":false},{"id":"p1","name":"Mia","kids":false}]}' -H 'X-Studbench-Pin: 4711')" = 200 ] || fail "the right PIN for the profile list"
+docker exec "$name-pin" sh -c 'ls -l /tmp/studbench/kids.env' | grep -q '^-rw-------' || fail "kids.env is not private"
+docker exec "$name-pin" grep -q 4711 /tmp/studbench/kids.env && fail "the PIN is stored in clear"
+# kids.pin in the data folder's config.json works too, and the environment wins over it
+docker exec "$name-pin" sh -c 'jq ".kids.pin = \"9999\"" /data/config.json > /tmp/c.json && cat /tmp/c.json > /data/config.json'
+docker restart "$name-pin" >/dev/null
+kp=http://127.0.0.1:$(docker port "$name-pin" 8080 | head -n 1 | sed 's/.*://')
+for _ in $(seq 1 50); do curl -fsS "$kp/health" >/dev/null 2>&1 && break; sleep 0.2; done
+[ "$(kpost kids-pin '{"pin":"4711"}' kids-pin)" = 200 ] || fail "the environment PIN wins over the data folder's"
+[ "$(kpost kids-pin '{"pin":"9999"}' kids-pin)" = 403 ] || fail "the data folder's PIN is used although the environment sets one"
+docker rm -f "$name-pin" >/dev/null
+docker run -d --name "$name-nopin" -p 127.0.0.1::8080 "$image" >/dev/null
+kp=http://127.0.0.1:$(docker port "$name-nopin" 8080 | head -n 1 | sed 's/.*://')
+for _ in $(seq 1 50); do curl -fsS "$kp/health" >/dev/null 2>&1 && break; sleep 0.2; done
+curl -fsS "$kp/config.json" | grep -q '"pin": *""' || fail "no PIN by default"
+[ "$(kpost kids-pin '{"pin":"x"}' kids-pin)" = 200 ] && grep -q '"required":false' "$work/kbody" || fail "no PIN set: nothing is required"
+docker exec "$name-nopin" sh -c 'jq ".kids.pin = \"2468\"" /data/config.json > /tmp/c.json && cat /tmp/c.json > /data/config.json'
+docker restart "$name-nopin" >/dev/null
+kp=http://127.0.0.1:$(docker port "$name-nopin" 8080 | head -n 1 | sed 's/.*://')
+for _ in $(seq 1 50); do curl -fsS "$kp/health" >/dev/null 2>&1 && break; sleep 0.2; done
+[ "$(kpost kids-pin '{"pin":"2468"}' kids-pin)" = 200 ] && grep -q '"required":true' "$work/kbody" || fail "kids.pin from the data folder"
+curl -fsS "$kp/config.json" | grep -q 2468 && fail "the data folder's PIN is in config.json"
+docker rm -f "$name-nopin" >/dev/null
 
 # the parts library download (ADR 0002), from a stand-in for library.ldraw.org on the host that
 # serves www/complete.zip: missing, cut off, not a library, then the fixture library

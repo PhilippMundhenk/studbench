@@ -48,3 +48,17 @@ test('the container defaults (docker/config.default.json) match the app defaults
   const file = JSON.parse(await readFile(new URL('../../docker/config.default.json', import.meta.url), 'utf8'));
   assert.deepEqual(file, { ...DEFAULTS });
 });
+
+test('kids.pin is read as text; a wrong shape is dropped with a warning and the default stays', () => {
+  assert.deepEqual(parseConfig({ kids: { pin: 'set' } }).config.kids, { pin: 'set' });
+  assert.deepEqual(parseConfig({ kids: {} }).config.kids, { pin: '' });
+  for (const bad of [{ pin: 1234 }, 'x', null, []]) {
+    const { config, warnings } = parseConfig({ kids: bad });
+    assert.deepEqual(config.kids, { pin: '' });
+    assert.match(warnings[0], /"kids" must be an object with a text "pin"/);
+  }
+  assert.deepEqual(DEFAULTS.kids, { pin: '' });
+  const { config } = parseConfig({ kids: { pin: 'set' } });
+  config.kids.pin = 'changed';
+  assert.equal(DEFAULTS.kids.pin, '');
+});

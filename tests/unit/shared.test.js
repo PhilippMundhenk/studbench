@@ -249,3 +249,30 @@ test('reconcileProfiles shares the profile list and rekeys local models', async 
   const { shared: plain } = make({ fetch: async () => ({ status: 404, ok: false, json: async () => { throw new Error('x'); } }) });
   assert.equal(await plain.reconcileProfiles(() => same, () => {}), same);
 });
+
+test('profile changes carry the grown-ups\' PIN, and a refusal is said in plain words', async () => {
+  const server = createFakeServer({ pin: '4711', profiles: [{ id: 'main', name: 'Grown-ups', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
+  let typed = '';
+  const { shared, notes } = make(server, memory(), { pinHeader: () => typed });
+  await shared.start();
+  const kidsOff = [{ id: 'main', name: 'Grown-ups', kids: false }, { id: 'p1', name: 'Mia', kids: false }];
+  await shared.pushProfiles(kidsOff);
+  assert.match(notes.at(-1), /needs the grown-ups' PIN/);
+  assert.equal(server.profiles[1].kids, true);
+  typed = '4711';
+  await shared.pushProfiles(kidsOff);
+  assert.equal(server.profiles[1].kids, false);
+  typed = '';
+  await shared.pushProfiles([...kidsOff, { id: 'p2', name: 'Ben', kids: true }]); // adding a kids profile is free
+  assert.equal(server.profiles.length, 3);
+  await shared.pushProfiles([...kidsOff, { id: 'p2', name: 'Ben', kids: true }, { id: 'p3', name: 'X', kids: false }]); // an adult one is not
+  assert.equal(server.profiles.length, 3);
+  await shared.pushProfiles([kidsOff[0]]); // nor is removing
+  assert.equal(server.profiles.length, 3);
+  const broken = createFakeServer();
+  const other = make(broken);
+  await other.shared.start();
+  broken.handle = () => ({ status: 500, ok: false, data: null });
+  await other.shared.pushProfiles(kidsOff);
+  assert.match(other.notes.at(-1), /could not be saved/);
+});

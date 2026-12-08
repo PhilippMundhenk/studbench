@@ -42,14 +42,30 @@ export function createProfiles(rawStorage) {
         await app.files.reload();
         say(message);
       }
-      ui.select.addEventListener('change', () => change({ ...state, active: ui.select.value }, `Now building as ${state.list.find((p) => p.id === ui.select.value).name}.`));
-      ui.kids.addEventListener('change', () => {
+      // with a PIN set (#83) leaving kids mode and other grown-up actions ask for it first
+      const grownUp = (reason) => app.pin.require(reason);
+      ui.select.addEventListener('change', async () => {
+        const target = state.list.find((p) => p.id === ui.select.value);
+        if (profiles.kids && !target.kids && !(await grownUp('This profile is for grown-ups. Type the PIN to go there.'))) {
+          ui.select.value = state.active;
+          say('Staying in kids mode.');
+          return;
+        }
+        await change({ ...state, active: ui.select.value }, `Now building as ${target.name}.`);
+      });
+      ui.kids.addEventListener('change', async () => {
+        if (!ui.kids.checked && !(await grownUp('Type the PIN to leave kids mode.'))) {
+          ui.kids.checked = true;
+          say('Kids mode stays on.');
+          return;
+        }
         state = setKids(state, state.active, ui.kids.checked);
         save();
         show();
         say(ui.kids.checked ? 'Kids mode is on.' : 'Kids mode is off.');
       });
       ui.add.addEventListener('click', async () => {
+        if (profiles.kids && !(await grownUp('Adding a profile is for grown-ups. Type the PIN.'))) { say('No profile was added.'); return; }
         if (app.shared.state === 'on') state = await app.shared.reconcileProfiles(() => readProfiles(rawStorage), (s) => { writeProfiles(rawStorage, s); });
         const problem = nameProblem(state, ui.name.value);
         if (problem) { say(problem, 'error'); return; }
@@ -57,9 +73,9 @@ export function createProfiles(rawStorage) {
         ui.name.value = '';
         change(addProfile(state, name), `Added the profile ${name}, in kids mode. Its models are kept apart.`);
       });
-      ui.remove.addEventListener('click', () => {
+      ui.remove.addEventListener('click', async () => {
         const p = profiles.active;
-        if (p.id === MAIN || !window.confirm(`Remove the profile ${p.name}? Its models in this browser are deleted. Files you saved stay.`)) return;
+        if (p.id === MAIN || !(await grownUp(`Removing the profile ${p.name} is for grown-ups. Type the PIN.`)) || !window.confirm(`Remove the profile ${p.name}? Its models in this browser are deleted. Files you saved stay.`)) return;
         app.files.saveCurrent();
         forgetProfileModels(rawStorage, p.id);
         state = removeProfile(state, p.id);

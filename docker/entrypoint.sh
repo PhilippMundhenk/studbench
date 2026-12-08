@@ -25,11 +25,36 @@ if [ -f "$data/config.json" ]; then
   fi
 fi
 
+# the grown-ups' PIN for kids mode (#83): kids.pin in the data folder's config.json, or
+# STUDBENCH_KIDS_PIN (wins, empty = none). It is a secret: only a salted hash goes to the CGI
+# scripts (kids.env, mode 600) and the config.json the browser gets says "set" or nothing.
+if [ -n "${STUDBENCH_KIDS_PIN+x}" ]; then
+  pin=$STUDBENCH_KIDS_PIN
+else
+  pin=$(jq -r 'if (.kids.pin | type) == "string" then .kids.pin else "" end' "$base")
+fi
+umask 077
+if [ -n "$pin" ]; then
+  salt=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
+  {
+    echo "STUDBENCH_KIDS_PIN_SALT='$salt'"
+    echo "STUDBENCH_KIDS_PIN_HASH='$(printf '%s' "$salt$pin" | sha256sum | cut -d' ' -f1)'"
+  } > "$run/kids.env"
+  pinstate="set"
+else
+  : > "$run/kids.env"
+  pinstate=
+fi
+rm -f "$run/pin-fails"
+unset pin salt
+umask 022
+
 # defaults, then the data folder's file, then the environment
-jq -s '.[0] * .[1]
+jq -s --arg pinstate "$pinstate" '.[0] * .[1]
   + (if env | has("STUDBENCH_LDRAW_LIBRARY_URL") then {ldrawLibraryUrl: env.STUDBENCH_LDRAW_LIBRARY_URL} else {} end)
   + (if env | has("STUDBENCH_SHARED_MODELS") then {sharedModels: (env.STUDBENCH_SHARED_MODELS != "off")} else {} end)
-  + (if env | has("STUDBENCH_STUDSTASH_URL") then {studstashUrl: env.STUDBENCH_STUDSTASH_URL} else {} end)' \
+  + (if env | has("STUDBENCH_STUDSTASH_URL") then {studstashUrl: env.STUDBENCH_STUDSTASH_URL} else {} end)
+  | .kids = ((.kids | if type == "object" then . else {} end) + {pin: $pinstate})' \
   "$defaults" "$base" > "$run/config.json"
 echo ok > "$run/health"
 

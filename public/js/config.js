@@ -9,6 +9,8 @@ export const DEFAULTS = Object.freeze({
   // keep models and profiles in the container's data folder, shared by every device (ADR 0004);
   // a plain static host has no such folder: the page notices and keeps everything in the browser
   sharedModels: true,
+  // kids mode (#83): `pin` is a secret kept on the server; the page gets "set" or empty, never the PIN
+  kids: Object.freeze({ pin: '' }),
 });
 
 /**
@@ -16,7 +18,7 @@ export const DEFAULTS = Object.freeze({
  * are dropped with a warning in `warnings`, so a typo never breaks the page.
  */
 export function parseConfig(raw) {
-  const config = { ...DEFAULTS };
+  const config = { ...DEFAULTS, kids: { ...DEFAULTS.kids } };
   const warnings = [];
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     if (raw !== undefined) warnings.push('config.json is not an object; using the defaults');
@@ -25,6 +27,12 @@ export function parseConfig(raw) {
   for (const [key, value] of Object.entries(raw)) {
     if (!(key in DEFAULTS)) {
       warnings.push(`config.json: unknown key "${key}" ignored`);
+    } else if (key === 'kids') {
+      if (value !== null && typeof value === 'object' && !Array.isArray(value) && (value.pin === undefined || typeof value.pin === 'string')) {
+        config.kids = { pin: value.pin ?? '' };
+      } else {
+        warnings.push('config.json: "kids" must be an object with a text "pin"; using the default');
+      }
     } else if (typeof value !== typeof DEFAULTS[key]) {
       warnings.push(`config.json: "${key}" must be a ${typeof DEFAULTS[key]}; using the default`);
     } else {
