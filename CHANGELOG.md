@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Touch controls: a finger places a part (it shows above the finger and is put down when the finger
+  lifts), drags a part, pinch zooms, two fingers orbit; on touch screens the build buttons are big
+  (at least 52 px) and sit at the bottom of the screen (#15)
 - Undo and redo of placing, moving, turning, colour changes and deleting, on the model's change events:
   buttons, `Ctrl+Z`, `Ctrl+Shift+Z` / `Ctrl+Y`, a history of the last 200 steps, emptied by New and by
   loading a file (#12)
