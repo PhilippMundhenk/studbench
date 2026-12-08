@@ -53,8 +53,10 @@ Chromium with SwiftShader:
 | of these for the model's parts | (not counted) | 0 |
 
 The remaining requests on a second visit are `LDConfig.ldr` (read and checked for its version) and
-the palette's pictures of parts the fixture library does not have. Times vary by about a third
-between CI runs (an earlier run of the same code: 210 ms, 3.8 ms, 0.4 ms, 7.2 ms).
+the palette's pictures of parts the fixture library does not have. Times vary between CI runs by
+up to a factor of two (other runs of the same code: 210 and 354 ms to draw, 3.8 and 4.4 ms per
+frame, 0.4 and 0.5 ms per key, 7.2 and 10.7 ms for the ghost, 4.0 s to open again); the draw calls
+do not vary.
 
 ## Consequences
 
