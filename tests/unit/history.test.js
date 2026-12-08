@@ -133,3 +133,14 @@ test('a batch is one step: undo and redo take all of its changes back and forth 
   model.update(1, { group: null });
   assert.equal(history.undo(), 'the group of Brick 2 x 4, Red');
 });
+
+test('a change of building steps is undone and redone (#44)', () => {
+  const model = new Model();
+  const history = createHistory(model);
+  const p = model.add({ part: '3001', colour: 4, position: { x: 0, y: -24, z: 0 }, step: 1 });
+  model.update(p.id, { step: 2 });
+  history.undo();
+  assert.equal(model.get(p.id).step, 1);
+  history.redo();
+  assert.equal(model.get(p.id).step, 2);
+});

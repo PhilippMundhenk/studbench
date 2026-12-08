@@ -68,7 +68,7 @@ export function createHistory(model, { limit = HISTORY_LIMIT } = {}) {
       if (reverse) model.add(before); else model.remove(before.id);
     } else {
       const target = reverse ? before : after;
-      model.update(target.id, { part: target.part, colour: target.colour, position: target.position, rotation: target.rotation, group: target.group ?? null });
+      model.update(target.id, { part: target.part, colour: target.colour, position: target.position, rotation: target.rotation, group: target.group ?? null, step: target.step ?? null });
     }
   }
 
