@@ -12,8 +12,9 @@ work=$(mktemp -d)
 cleanup() {
   docker rm -f "$name" >/dev/null 2>&1 || true
   [ -z "${www_pid:-}" ] || kill "$www_pid" 2>/dev/null || true
-  chmod -R u+w "$work" 2>/dev/null || true
-  rm -rf "$work"
+  # the library files belong to uid 1000 (the one-shot container wrote them): remove them as that user
+  docker run --rm --user 1000 -v "$work/lib:/lib" --entrypoint sh "$image" -c 'rm -rf /lib/* /lib/.[!.]*' >/dev/null 2>&1 || true
+  rm -rf "$work" 2>/dev/null || true
 }
 trap cleanup EXIT
 fail() {
