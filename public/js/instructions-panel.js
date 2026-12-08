@@ -124,12 +124,13 @@ export function initInstructions(app, ui) {
     if (ui.panel.hidden || busy) return;
     clearTimeout(timer);
     timer = setTimeout(() => editor.drawn().then(() => {
+      if (ui.panel.hidden) return; // closed meanwhile
       if (change.type === 'add') index = steps().findIndex((s) => s.some((p) => p.id === change.part.id));
       render();
     }), 50);
   });
   // a part clicked in the view may be split off
-  const refreshSoon = () => { if (!ui.panel.hidden && !busy) setTimeout(render, 0); };
+  const refreshSoon = () => setTimeout(() => { if (!ui.panel.hidden && !busy) render(); }, 0);
   app.view.renderer.domElement.parentElement.addEventListener('pointerup', refreshSoon);
   document.addEventListener('keyup', refreshSoon);
 
@@ -145,6 +146,7 @@ export function initInstructions(app, ui) {
   });
   function close() {
     ui.panel.hidden = true;
+    clearTimeout(timer);
     clearMarks();
     for (const id of editor.objects.keys()) editor.show(id, true);
     app.view.render();
