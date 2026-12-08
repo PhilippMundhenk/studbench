@@ -479,7 +479,7 @@ export function createEditor(view, getLibrary, ui) {
   function remove() {
     const parts = selectedParts();
     if (!parts.length) return;
-    if (ui.confirmDelete && !ui.confirmDelete(parts.length === 1 ? label(parts[0]) : many(parts.length))) return; // kids mode asks first (#37)
+    ui.onDelete?.(parts); // no question: Undo brings them back (#109)
     model.batch(() => { for (const p of parts) model.remove(p.id); }, `deleting ${parts.length === 1 ? label(parts[0]) : many(parts.length)}`);
     say(`Removed ${parts.length === 1 ? label(parts[0]) : many(parts.length)}.`);
   }

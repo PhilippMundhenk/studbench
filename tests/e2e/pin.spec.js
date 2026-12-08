@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, answer } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { createFakeServer, routeFake } from '../helpers/fake-shared.js';
 
@@ -85,9 +85,9 @@ test('with a PIN, a kids profile cannot go to the grown-ups, add or remove profi
   await page.getByRole('button', { name: 'Add profile' }).click();
   await page.locator('#pin-cancel').click();
   await expect(page.locator('#profile-status')).toHaveText('No profile was added.');
-  page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Remove profile' }).click();
   await typePin(page, PIN);
+  await answer(page, true, 'Remove the profile Mia');
   await expect(page.locator('#profile-status')).toContainText('Removed the profile Mia');
   await page.getByLabel('Profile', { exact: true }).selectOption('main');
   await expect(page.locator('#pin-panel')).toBeHidden();

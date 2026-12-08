@@ -79,7 +79,7 @@ export function initFiles(app, ui, storage = localStorage) {
 
   /** Replaces the model by the LDraw text; parts the library does not have are reported. */
   async function openText(text, fallbackName, { imported = false } = {}) {
-    if (model.size > 0 && app.profiles?.kids && !window.confirm('Open this file? The model you are building is replaced.')) return false;
+    if (model.size > 0 && app.profiles?.kids && !(await app.ask({ title: 'Open this file?', text: 'The model you are building is replaced.', ok: 'Open', icon: 'folder-open', picture: await app.snapshot?.() }))) return false;
     if (!app.library) {
       say('Get the parts library first (menu), then open the file again.', 'error');
       return false;
@@ -159,8 +159,8 @@ export function initFiles(app, ui, storage = localStorage) {
     event.target.value = '';
     if (file) openFile(file).catch((err) => say(err.message, 'error'));
   });
-  ui.newModel.addEventListener('click', () => {
-    if (model.size > 0 && !window.confirm(`Start a new model? The ${model.size} parts of this one are lost unless you saved them as a file or kept them in this browser.`)) return;
+  ui.newModel.addEventListener('click', async () => {
+    if (model.size > 0 && !(await app.ask({ title: 'Start a new model?', text: `The ${model.size} parts of this one are lost unless you saved them as a file or kept them in this browser.`, ok: 'New model', icon: 'file-plus', picture: await app.snapshot?.(), danger: true }))) return;
     model.clear();
     app.shared?.unlock();
     app.baseplate?.set(app.baseplate.defaults, { emit: false });
@@ -211,9 +211,9 @@ export function initFiles(app, ui, storage = localStorage) {
     const name = ui.list.value;
     if (name) openKept(name).catch((err) => say(err.message, 'error'));
   });
-  ui.remove.addEventListener('click', () => {
+  ui.remove.addEventListener('click', async () => {
     const name = ui.list.value;
-    if (!name || !window.confirm(`Remove ${name} from this browser? A file you saved from it stays.`)) return;
+    if (!name || !(await app.ask({ title: `Remove ${name} from this browser?`, text: 'A file you saved from it stays.', ok: 'Remove', icon: 'trash-2', danger: true }))) return;
     deleteModel(storage, name);
     say(`Removed ${name} from this browser.`);
     showList();

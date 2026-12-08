@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, action } from './fixtures.js';
+import { test, expect, ready, action, answer } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { createFakeServer, routeFake } from '../helpers/fake-shared.js';
 
@@ -22,7 +22,6 @@ const add = (page, x = 0) => page.evaluate((px) => window.studbench.editor.model
 
 test('models kept on one device show up on another, and a model being edited is protected', async ({ page, browser }) => {
   const server = createFakeServer({ now: () => Math.floor(Date.now() / 1000) });
-  page.on('dialog', (d) => d.accept());
   await start(page, server);
   await expect(page.locator('#shared-status')).toContainText('shared folder');
   await add(page);
@@ -35,7 +34,6 @@ test('models kept on one device show up on another, and a model being edited is 
   // the second device has an empty browser; the first still holds the model, so it gets a copy
   const other = await browser.newContext();
   const second = await other.newPage();
-  second.on('dialog', (d) => d.accept());
   await start(second, server);
   await action(second, 'Gallery');
   await expect(second.locator('#gallery-list .gallery-name')).toHaveText(['Red house']);
@@ -48,6 +46,7 @@ test('models kept on one device show up on another, and a model being edited is 
 
   // the first device starts something new, which lets go; the second may now take the model
   await page.locator('#file-new').dispatchEvent('click');
+  await answer(page, true);
   await action(page, 'Gallery');
   await page.getByRole('button', { name: 'Refresh' }).click();
   await expect(page.locator('#gallery-list .gallery-name')).toHaveText(['Red house', 'Red house copy']);

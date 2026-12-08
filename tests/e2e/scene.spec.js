@@ -1,4 +1,4 @@
-import { test, expect, ready, action } from './fixtures.js';
+import { test, expect, ready, action, answer } from './fixtures.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
@@ -123,8 +123,8 @@ test('opening a model and Reset view frame the model; an empty model shows the w
   await page.keyboard.press('Home');
   expect(await camera(page)).toEqual(framed);
 
-  page.once('dialog', (dialog) => dialog.accept());
   await action(page, 'New');
+  await answer(page, true);
   await page.getByRole('button', { name: 'Reset view' }).click();
   expect(await camera(page)).toEqual(home);
 });

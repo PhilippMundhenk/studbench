@@ -1,5 +1,5 @@
 // Profiles and kids mode in the page (#37). Kids mode is a setting of the active profile: the
-// starter palette, auto-snap, big buttons, and a question before anything is deleted. It is no
+// starter palette, auto-snap, big buttons; deleting needs no question (Undo, #109). It is no
 // lock: a grown-up can turn it off in the menu. Models are kept per profile in this browser.
 // The bar shows who is building (#104): the profile's picture, plus its name outside kids mode; a tap
 // opens a grid of the profiles' pictures to switch.
@@ -121,7 +121,7 @@ export function createProfiles(rawStorage) {
       });
       ui.remove.addEventListener('click', async () => {
         const p = profiles.active;
-        if (p.id === MAIN || !(await grownUp(`Removing the profile ${p.name} is for grown-ups. Type the PIN.`)) || !window.confirm(`Remove the profile ${p.name}? Its models in this browser are deleted. Files you saved stay.`)) return;
+        if (p.id === MAIN || !(await grownUp(`Removing the profile ${p.name} is for grown-ups. Type the PIN.`)) || !(await app.ask({ title: `Remove the profile ${p.name}?`, text: 'Its models in this browser are deleted. Files you saved stay.', ok: 'Remove', icon: avatarOf(p).icon, danger: true }))) return;
         app.files.saveCurrent();
         forgetProfileModels(rawStorage, p.id);
         state = removeProfile(state, p.id);
