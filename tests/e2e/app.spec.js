@@ -36,10 +36,9 @@ test('the scene follows the size of the window', async ({ page }) => {
   await ready(page);
   const width = () => page.evaluate(() => window.studbench.view.renderer.domElement.width);
   const wide = await width();
-  await page.setViewportSize({ width: 600, height: 700 });
+  await page.setViewportSize({ width: 500, height: 900 });
   await expect.poll(width).toBeLessThan(wide);
-  const aspect = await page.evaluate(() => window.studbench.view.camera.aspect);
-  expect(aspect).toBeLessThan(1);
+  await expect.poll(() => page.evaluate(() => window.studbench.view.camera.aspect)).toBeLessThan(1);
 });
 
 test('without WebGL the page says what to do', async ({ page }) => {
