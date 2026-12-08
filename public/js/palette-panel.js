@@ -188,6 +188,8 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     els.strict.disabled = owned() === null;
     found = candidates();
     if (strict()) found = limitToOwned(found, owned(), inventory());
+    failed.clear(); // the summary speaks of the cards in this list only (#91)
+    pictureNote();
     shown = 0;
     tiles = [];
     els.grid.replaceChildren();
