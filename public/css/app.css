@@ -620,6 +620,7 @@ html[data-kids="true"] #pin-input { font-size: 32px; text-align: center; letter-
 .icon[data-icon="snail"] { --icon: url("../vendor/lucide/snail.svg"); }
 .icon[data-icon="panda"] { --icon: url("../vendor/lucide/panda.svg"); }
 .icon[data-icon="rocket"] { --icon: url("../vendor/lucide/rocket.svg"); }
+.tool[hidden] { display: none; }
 .tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .tool-sr, .tool-menu-button .caret { flex: none; }
 .bar-button {

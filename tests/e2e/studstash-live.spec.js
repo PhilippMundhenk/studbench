@@ -3,7 +3,7 @@
 // may connect to it because tools/serve.js adds its origin to the Content-Security-Policy.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, action, menuItem } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { PORT, STUDSTASH_PORT } from '../../playwright.config.js';
 
@@ -33,7 +33,8 @@ async function setup(page, sim = {}, config = { studstashUrl: `${SIM}/` }) {
 }
 
 const imports = async (page) => (await page.request.get(`${SIM}/__imports`)).json();
-const openPanel = (page) => page.getByRole('button', { name: 'Used vs. owned' }).click();
+const openPanel = (page) => action(page, 'Used vs. owned');
+const sendToStudstash = (page) => action(page, 'Send to Studstash');
 const status = (page) => page.locator('#studstash-status');
 const cells = (page) => page.locator('#owned-rows tr').evaluateAll((trs) => trs.map((tr) => [...tr.children].map((td) => td.textContent)));
 
@@ -108,7 +109,7 @@ test('the model is sent as a MOC with the token', async ({ page }) => {
   await page.locator('#studstash-token').fill('bench-token-4711');
   await page.locator('#studstash-token').press('Tab');
   await page.getByRole('button', { name: 'Close' }).first().click();
-  await page.getByRole('button', { name: 'Send to Studstash' }).click();
+  await sendToStudstash(page);
   await expect(page.locator('#edit-status')).toContainText('Sent "Tower" to Studstash: 6 pieces in 3 part and colour lines. It is a new MOC there.');
   const [sent] = await imports(page);
   expect(sent).toMatchObject({ name: 'Tower', source: 'Studbench', fileName: 'Tower-parts.csv', token: 'bench-token-4711' });
@@ -117,7 +118,7 @@ test('the model is sent as a MOC with the token', async ({ page }) => {
 
 test('sending without the right token or with an empty model says why', async ({ page }) => {
   await setup(page);
-  const send = page.getByRole('button', { name: 'Send to Studstash' });
+  const send = { click: () => sendToStudstash(page) };
   await send.click();
   await expect(page.locator('#edit-status')).toContainText('only accepts this with its integration token');
   await expect(page.locator('#edit-status')).toContainText('You can still save the parts list as a file and import it in Studstash.');
@@ -140,7 +141,7 @@ test('parts that have no Rebrickable number are left out and only unmappable par
   await page.locator('#studstash-token').fill('bench-token-4711');
   await page.locator('#studstash-token').press('Tab');
   await page.getByRole('button', { name: 'Close' }).first().click();
-  await page.getByRole('button', { name: 'Send to Studstash' }).click();
+  await sendToStudstash(page);
   await expect(page.locator('#edit-status')).toContainText('Some parts were left out.');
   expect((await imports(page))[0].csv).toBe('Part,Color,Quantity\n3001,4,3\n3020,1,1\n3023,71,2\n');
 });
@@ -151,7 +152,8 @@ test('without an address nothing of the connection is shown and nothing is reque
   await setup(page, {}, {});
   await openPanel(page);
   await expect(page.locator('#studstash-box')).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Send to Studstash' })).toBeHidden();
+  await page.locator('#file-menu-button').click();
+  await expect(menuItem(page, 'Send to Studstash')).toBeHidden();
   await expect(page.locator('#owned-intro')).toBeVisible();
   expect(requested.filter((u) => !u.includes('__'))).toEqual([]);
 });
