@@ -182,7 +182,7 @@ for (const [name, start, states, message] of [
   ['without the container helper', { status: 404, body: 'Not found' }, [], 'This server cannot download the parts library'],
   ['turned off by the administrator', { status: 403, body: { error: 'The download is turned off on this server.' } }, [], 'turned off on this server'],
   ['with a server error', { status: 500, body: 'oops' }, [], 'The server answered 500'],
-  ['when the library is not served after the download', { status: 409, body: { state: 'running' } }, [{ state: 'idle' }, { state: 'done' }], 'not served at ldraw/'],
+  ['when the library is not served after the download', { status: 409, body: { state: 'running' } }, [{ state: 'idle' }, { state: 'done' }], 'cannot be read: ldraw/LDConfig.ldr answered 404'],
 ]) {
   test(`the download explains what to do ${name}`, async ({ page }) => {
     await simulateDownload(page, { start, states });
@@ -193,3 +193,12 @@ for (const [name, start, states, message] of [
     await expect(page.getByRole('button', { name: 'Open complete.zip…' })).toBeEnabled();
   });
 }
+
+test('a finished download whose library cannot be read says so at start, with the HTTP status (#95)', async ({ page }) => {
+  await simulateDownload(page, { states: [{ state: 'done' }] });
+  await page.route('**/ldraw/LDConfig.ldr', (route) => route.fulfill({ status: 403, body: 'Forbidden' }));
+  await ready(page);
+  await expect(panel(page)).toBeVisible();
+  await expect(status(page)).toContainText('the parts library cannot be read: ldraw/LDConfig.ldr could not be read: The parts library answered 403');
+  await expect(status(page)).toHaveAttribute('data-state', 'error');
+});

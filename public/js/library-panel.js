@@ -57,23 +57,41 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
     say('');
   }
 
+  // errors are always shown in the panel, never swallowed (#95)
   function fail(err) {
     busy(false);
+    panel.hidden = false;
     say(err.message, 'error');
+    console.error(err);
   }
 
+  let lastProblem = '';
+  /** The server's library, or null; `lastProblem` says why not (HTTP status or network error). */
   async function serverLibrary() {
-    const source = serverSource(app.config.ldrawLibraryUrl, fetchFn);
+    const url = app.config.ldrawLibraryUrl;
+    const source = serverSource(url, fetchFn);
     try {
-      return (await source.read('LDConfig.ldr')) === null ? null : source;
-    } catch {
-      return null;
+      if ((await source.read('LDConfig.ldr')) !== null) return source;
+      lastProblem = `${url}LDConfig.ldr answered 404 (not found)`;
+    } catch (err) {
+      lastProblem = `${url}LDConfig.ldr could not be read: ${err.message}`;
+    }
+    return null;
+  }
+
+  /** The download's state from the server; `quiet` when the server has no download (a plain static server). */
+  async function downloadState() {
+    try {
+      const res = await fetchFn('api/ldraw-status', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`api/ldraw-status answered ${res.status}`);
+      return await res.json();
+    } catch (err) {
+      throw Object.assign(new Error(`The server's download status could not be read (${err.message}).`), { quiet: true });
     }
   }
 
   async function poll() {
-    const res = await fetchFn('api/ldraw-status', { cache: 'no-store' });
-    const s = await res.json();
+    const s = await downloadState();
     if (s.state === 'running' || s.state === 'verifying') {
       busy(true);
       if (s.state === 'verifying') {
@@ -93,7 +111,10 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
     if (s.state === 'error') throw new Error(s.message);
     if (s.state === 'done') {
       const source = await serverLibrary();
-      if (!source) throw new Error('The download finished, but the parts library is not served at ldraw/. Check STUDBENCH_LDRAW_LIBRARY_URL.');
+      if (!source) {
+        throw new Error(`The download finished, but the parts library cannot be read: ${lastProblem}. `
+          + 'Check that a reverse proxy passes ldraw/ on, that the data folder is the mounted one, and STUDBENCH_LDRAW_LIBRARY_URL.');
+      }
       busy(false);
       await activate(source);
     }
@@ -151,8 +172,8 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
     }
     root.dataset.library = 'none';
     panel.hidden = false;
-    // a download that is still running after a reload
-    return poll().catch(() => {});
+    // a download that is still running (or done) after a reload; a server without the download stays quiet
+    return poll().catch((err) => (err.quiet ? null : fail(err)));
   }
 
   return start().catch(fail);

@@ -27,7 +27,8 @@ not usable.
   moving, turning, mirroring, pasting and kids-mode auto-snap compare only with parts in nearby cells.
 - **Parts library cache in IndexedDB** (`part-cache.js`). Every file read from the server's library,
   and every place where a file is not, is kept in the database `studbench-parts`, for one library
-  version (a SHA-256 of `LDConfig.ldr` and its ETag); a new library empties it. A library opened
+  version (a hash of `LDConfig.ldr` and its ETag; cyrb53, not SHA-256, since #95: `crypto.subtle`
+  is missing over plain http); a new library empties it. A library opened
   from `complete.zip` is already in the browser and is not cached again. Without IndexedDB the
   cache lives in memory only; offline (the version check gets no answer) the kept cache is used as
   it is. The service worker's network-first copy of the parts (#42) is for working offline; this
