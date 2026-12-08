@@ -74,7 +74,7 @@ parts. It came out of Studstash's proposal
   baseplate when its bottom is y = 0). Parts not reached from the baseplate float; a one-stud
   connection is weak when something would float without it (checked by leaving it out).
   `stability-panel.js` lists both in plain words and frames them in the view.
-- **Building instructions** ([ADR 0004](adr/0004-steps-and-pdf.md)). A part may carry a step number;
+- **Building instructions** ([ADR 0005](adr/0005-steps-and-pdf.md)). A part may carry a step number;
   `steps.js` (pure) makes the steps: numbered parts by number, then the rest in automatic steps from
   the build order (a new step per level, at most six parts), and splits, merges and moves them.
   `instructions-panel.js` writes the steps into the model when it opens (one undo step) and shows one
