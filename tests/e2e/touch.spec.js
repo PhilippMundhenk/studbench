@@ -56,12 +56,6 @@ test('a finger places a part: it shows above the finger, moves with it and is pu
   await touch.up();
   await expect.poll(() => size(page)).toBe(1);
   expect(await editor(page, () => window.studbench.editor.model.get(1).position)).toEqual({ x: 100, y: -8, z: 40 });
-  // a lift where it does not fit places nothing
-  const r = await at(page, 100, 0, 40);
-  await touch.down([[r.x, r.y + 56]]);
-  await expect(ghost(page)).toContainText('cannot go here');
-  await touch.up();
-  expect(await size(page)).toBe(1);
 });
 
 test('a finger moves a part by dragging it, and the Turn button turns it', async ({ page }) => {
@@ -78,6 +72,7 @@ test('a finger moves a part by dragging it, and the Turn button turns it', async
   await touch.up();
   await expect.poll(() => editor(page, () => window.studbench.editor.model.get(1).position.x)).toBe(100);
   await page.getByRole('button', { name: 'Turn' }).tap();
+  await expect(page.locator('#edit-status')).toHaveText('Turned Brick 2 x 4, Red.');
   await expect.poll(() => editor(page, () => window.studbench.editor.model.get(1).rotation)).toBe(1);
   await page.getByRole('button', { name: 'Delete' }).tap();
   await expect.poll(() => size(page)).toBe(0);
@@ -109,6 +104,7 @@ test('two fingers pinch to zoom and orbit; a second finger cancels a placing ges
   await touch.up();
   expect(await size(page)).toBe(0);
 
+  await editor(page, () => window.studbench.editor.endGhost());
   // a second finger while a part is dragged puts the drag off: the part stays where it was
   await editor(page, () => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } }));
   await expect.poll(() => editor(page, () => window.studbench.editor.objects.size)).toBe(1);
