@@ -47,7 +47,7 @@ export const test = base.extend({
       }));
     mkdirSync(COVERAGE, { recursive: true });
     n += 1;
-    writeFileSync(resolve(COVERAGE, `coverage-e2e-${process.pid}-${n}.json`), JSON.stringify({ result }));
+    writeFileSync(resolve(COVERAGE, `coverage-e2e-${process.env.PW_SHARD || 0}-${process.pid}-${n}.json`), JSON.stringify({ result }));
   },
 });
 
