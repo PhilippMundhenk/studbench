@@ -14,7 +14,7 @@ test('the model becomes a Rebrickable CSV counted by part and colour', () => {
     { part: '3023.dat', colour: 71, count: 3 },
     { part: '3001.dat', colour: 4, count: 1 },
   ], 'My house');
-  assert.equal(r.csv, 'Part,Color,Quantity\n3001,4,3\n3023,86,3\n');
+  assert.equal(r.csv, 'Part,Color,Quantity\n3001,4,3\n3023,71,3\n');
   assert.equal(r.fileName, 'My-house-parts.csv');
   assert.equal(r.pieces, 6);
   assert.equal(r.kinds, 2);

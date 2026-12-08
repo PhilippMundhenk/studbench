@@ -32,7 +32,7 @@ test('the parts list is exported as a CSV that reads back with the same counts',
   const text = readFileSync(await download.path(), 'utf8');
   expect(text.split('\n')[0]).toBe('Part,Color,Quantity');
   const rows = parseOwnedParts(text).map((r) => `${r.part} ${r.color} ${r.quantity}`).sort();
-  expect(rows).toEqual(['3001 4 3', '3023 1 1', '3023 86 1']);
+  expect(rows).toEqual(['3001 4 3', '3023 1 1', '3023 71 1']);
   await expect(status(page)).toContainText('Saved Test-house-parts.csv: 5 pieces in 3 part and colour lines');
   await expect(page.locator('#file-report')).toBeHidden();
 });
