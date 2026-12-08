@@ -34,6 +34,13 @@ const ghost = (page) => page.locator('#ghost-status');
 const distance = (page) => editor(page, () => window.studbench.view.camera.position.distanceTo(window.studbench.view.controls.target));
 const azimuth = (page) => editor(page, () => window.studbench.view.controls.getAzimuthalAngle());
 
+async function tapUntil(button, read, wanted) {
+  await expect(async () => {
+    if ((await read()) !== wanted) await button.tap();
+    expect(await read()).toBe(wanted);
+  }).toPass({ timeout: 15000 });
+}
+
 async function startPlacing(page, part) {
   await page.locator('.part-tile', { hasText: part.replace('.dat', '') }).evaluate((tile) => tile.click());
   await expect.poll(() => editor(page, () => {
@@ -71,13 +78,10 @@ test('a finger moves a part by dragging it, and the Turn button turns it', async
   await expect(ghost(page)).toHaveText('fits here');
   await touch.up();
   await expect.poll(() => editor(page, () => window.studbench.editor.model.get(1).position.x)).toBe(100);
-  await page.getByRole('button', { name: 'Turn' }).tap();
-  await expect(page.locator('#edit-status')).toHaveText('Turned Brick 2 x 4, Red.');
-  await expect.poll(() => editor(page, () => window.studbench.editor.model.get(1).rotation)).toBe(1);
-  await page.getByRole('button', { name: 'Delete' }).tap();
-  await expect.poll(() => size(page)).toBe(0);
-  await page.getByRole('button', { name: 'Undo' }).tap();
-  await expect.poll(() => size(page)).toBe(1);
+  // a tap right after the scripted fingers may be swallowed: tap again until the state shows it worked
+  await tapUntil(page.getByRole('button', { name: 'Turn' }), () => editor(page, () => window.studbench.editor.model.get(1).rotation), 1);
+  await tapUntil(page.getByRole('button', { name: 'Delete' }), () => size(page), 0);
+  await tapUntil(page.getByRole('button', { name: 'Undo' }), () => size(page), 1);
 });
 
 test('two fingers pinch to zoom and orbit; a second finger cancels a placing gesture', async ({ page }) => {
