@@ -110,6 +110,7 @@ docker exec "$name-auto" mkdir /data/.ldraw-download/lock
   || fail "a second download while one runs"
 # a restart clears an interrupted download
 docker restart "$name-auto" >/dev/null
+dl=http://127.0.0.1:$(docker port "$name-auto" 8080 | head -n 1 | sed 's/.*://') # a new port after a restart
 for _ in $(seq 1 50); do curl -fsS "$dl/health" >/dev/null 2>&1 && break; sleep 0.2; done
 curl -fsS "$dl/api/ldraw-status" | grep -q 'interrupted' || fail "interrupted download not reported after a restart"
 docker rm -f "$name-auto" >/dev/null
