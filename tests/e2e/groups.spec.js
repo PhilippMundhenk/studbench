@@ -61,13 +61,13 @@ test('Shift+click and Shift+drag select several parts; they move together, by ke
   expect(await selection(page)).toEqual([]);
 
   // a box from the plate right of the parts towards the middle one selects the middle and right ones
-  const start = await at(page, 220, 0, -60);
+  const from0 = await at(page, 220, 0, -60);
   const centres = await Promise.all([[-100], [0], [100]].map(([x]) => at(page, x, -12, 0)));
-  const end = { x: Math.min(centres[1].x, centres[2].x) - 5, y: Math.min(centres[1].y, centres[2].y, start.y) - 5 };
+  const end = { x: Math.min(centres[1].x, centres[2].x) - 5, y: Math.min(centres[1].y, centres[2].y, from0.y) - 5 };
   expect(centres[0].x).toBeLessThan(end.x);
-  expect(start.y).toBeGreaterThan(Math.max(centres[1].y, centres[2].y));
+  expect(from0.y).toBeGreaterThan(Math.max(centres[1].y, centres[2].y));
   await page.keyboard.down('Shift');
-  await page.mouse.move(start.x, start.y);
+  await page.mouse.move(from0.x, from0.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y, { steps: 4 });
   await expect(page.locator('.select-box')).toBeVisible();
