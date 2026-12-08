@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- The container smoke test counts the fixture library's parts instead of expecting four (#93)
 - Turntable video: the model now turns through the whole clip (fixed-rate capture with a time-based turn, exactly one turn) and the WebM file has its duration, so players show the right length; a CI test decodes the clip and checks its length and that the frames change (#110)
 - CI: the browser tests run in 6 shards on their own runners, the V8 coverage and blob reports are merged in the gate job (same 95 % per-file gate), the screenshots run in their own parallel job, and npm and the Playwright browsers are cached (#115); the benchmark moved to its own workflow (main, nightly, by hand, rendering or model changes); pull requests build the image for amd64 only
 - The container start no longer logs `unknown config-key: dir-listing.activate`; the smoke test fails on any warning in the start log and checks that directories are not listed (#94)
