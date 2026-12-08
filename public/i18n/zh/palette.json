@@ -48,5 +48,10 @@
   "library.not_zip": "这个 ZIP 文件不是 LDraw 零件库。请打开 library.ldraw.org 上的 complete.zip。",
   "library.part_missing": "零件 {file} 不在零件库里。请从菜单获取更新的零件库。",
   "library.no_config": "零件库里没有 LDConfig.ldr。请从菜单重新获取零件库。",
-  "palette.colour_n": "颜色 {code}"
+  "palette.colour_n": "颜色 {code}",
+  "page.part_pictures_need_library": "零件图片和完整零件列表需要 LDraw 零件库（约 140 MB，只需一次）：下载到服务器，或打开 complete.zip。",
+  "page.load_the_parts_library": "加载零件库…",
+  "palette_panel.picture_failed_one": "有 1 张图片无法绘制：{name}（{number}）：{reason}",
+  "palette_panel.picture_failed_other": "有 {count} 张图片无法绘制：{name}（{number}）：{reason}（还有其他；每张卡片都写明了原因）",
+  "palette_panel.no_picture": "没有图片：{reason}"
 }

@@ -48,5 +48,10 @@
   "library.not_zip": "This ZIP file is not the LDraw parts library. Open complete.zip from library.ldraw.org.",
   "library.part_missing": "Part {file} is not in the parts library. Get a newer parts library from the menu.",
   "library.no_config": "The parts library has no LDConfig.ldr. Get the parts library again from the menu.",
-  "palette.colour_n": "Colour {code}"
+  "palette.colour_n": "Colour {code}",
+  "page.part_pictures_need_library": "Part pictures and the full list of parts need the LDraw parts library (about 140 MB, once): download it to the server or open complete.zip.",
+  "page.load_the_parts_library": "Load the parts library…",
+  "palette_panel.picture_failed_one": "1 picture could not be drawn: {name} ({number}): {reason}",
+  "palette_panel.picture_failed_other": "{count} pictures could not be drawn: {name} ({number}): {reason} (and others; each card says why)",
+  "palette_panel.no_picture": "No picture: {reason}"
 }

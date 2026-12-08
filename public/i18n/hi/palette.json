@@ -48,5 +48,10 @@
   "library.not_zip": "यह ZIP फ़ाइल LDraw पार्ट्स लाइब्रेरी नहीं है। library.ldraw.org से complete.zip खोलें।",
   "library.part_missing": "पार्ट {file} पार्ट्स लाइब्रेरी में नहीं है। मेनू से नई पार्ट्स लाइब्रेरी लें।",
   "library.no_config": "पार्ट्स लाइब्रेरी में LDConfig.ldr नहीं है। मेनू से पार्ट्स लाइब्रेरी फिर से लें।",
-  "palette.colour_n": "रंग {code}"
+  "palette.colour_n": "रंग {code}",
+  "page.part_pictures_need_library": "पार्ट्स की तस्वीरों और पूरी पार्ट्स सूची के लिए LDraw पार्ट्स लाइब्रेरी चाहिए (लगभग 140 MB, एक बार): इसे सर्वर पर डाउनलोड करें या complete.zip खोलें।",
+  "page.load_the_parts_library": "पार्ट्स लाइब्रेरी लोड करें…",
+  "palette_panel.picture_failed_one": "1 तस्वीर नहीं बन सकी: {name} ({number}): {reason}",
+  "palette_panel.picture_failed_other": "{count} तस्वीरें नहीं बन सकीं: {name} ({number}): {reason} (और भी; हर कार्ड पर कारण लिखा है)",
+  "palette_panel.no_picture": "कोई तस्वीर नहीं: {reason}"
 }

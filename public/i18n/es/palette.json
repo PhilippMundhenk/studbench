@@ -48,5 +48,10 @@
   "library.not_zip": "Este archivo ZIP no es la biblioteca de piezas de LDraw. Abre complete.zip de library.ldraw.org.",
   "library.part_missing": "La pieza {file} no está en la biblioteca de piezas. Consigue una biblioteca de piezas más nueva desde el menú.",
   "library.no_config": "La biblioteca de piezas no tiene LDConfig.ldr. Consigue la biblioteca de piezas de nuevo desde el menú.",
-  "palette.colour_n": "Color {code}"
+  "palette.colour_n": "Color {code}",
+  "page.part_pictures_need_library": "Las imágenes de las piezas y la lista completa necesitan la biblioteca de piezas LDraw (unos 140 MB, una sola vez): descárgala en el servidor o abre complete.zip.",
+  "page.load_the_parts_library": "Cargar la biblioteca de piezas…",
+  "palette_panel.picture_failed_one": "No se pudo dibujar 1 imagen: {name} ({number}): {reason}",
+  "palette_panel.picture_failed_other": "No se pudieron dibujar {count} imágenes: {name} ({number}): {reason} (y otras; cada tarjeta dice por qué)",
+  "palette_panel.no_picture": "Sin imagen: {reason}"
 }

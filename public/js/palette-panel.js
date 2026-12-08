@@ -77,15 +77,15 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     els.failed.hidden = n === 0 || !app.library;
     if (!n) return;
     const [part, reason] = [...failed][0];
-    els.failed.textContent = `${n === 1 ? '1 picture' : `${n} pictures`} could not be drawn: ${partName(part)} (${part.replace('.dat', '')}): ${reason}${n > 1 ? ' (and others; each card says why)' : ''}`;
+    els.failed.textContent = t(n === 1 ? 'palette_panel.picture_failed_one' : 'palette_panel.picture_failed_other', { count: n, name: partName(part), number: part.replace('.dat', ''), reason });
   }
   function markMissing(tile, reason) {
     const why = tile.querySelector('.part-why');
     why.hidden = !reason;
     why.textContent = reason ? '!' : '';
     why.title = reason;
-    why.setAttribute('aria-label', reason ? `No picture: ${reason}` : '');
-    if (reason) tile.setAttribute('aria-description', `No picture: ${reason}`); else tile.removeAttribute('aria-description');
+    why.setAttribute('aria-label', reason ? t('palette_panel.no_picture', { reason }) : '');
+    if (reason) tile.setAttribute('aria-description', t('palette_panel.no_picture', { reason })); else tile.removeAttribute('aria-description');
   }
 
   async function fill(tile) {

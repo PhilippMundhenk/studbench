@@ -48,5 +48,10 @@
   "library.not_zip": "Diese ZIP-Datei ist nicht die LDraw-Teilebibliothek. Öffne complete.zip von library.ldraw.org.",
   "library.part_missing": "Das Teil {file} ist nicht in der Teilebibliothek. Hole im Menü eine neuere Teilebibliothek.",
   "library.no_config": "Der Teilebibliothek fehlt LDConfig.ldr. Hole die Teilebibliothek im Menü noch einmal.",
-  "palette.colour_n": "Farbe {code}"
+  "palette.colour_n": "Farbe {code}",
+  "page.part_pictures_need_library": "Teilebilder und die vollständige Teileliste brauchen die LDraw-Teilebibliothek (etwa 140 MB, einmalig): lade sie auf den Server herunter oder öffne complete.zip.",
+  "page.load_the_parts_library": "Teilebibliothek laden…",
+  "palette_panel.picture_failed_one": "1 Bild konnte nicht gezeichnet werden: {name} ({number}): {reason}",
+  "palette_panel.picture_failed_other": "{count} Bilder konnten nicht gezeichnet werden: {name} ({number}): {reason} (und weitere; jede Karte sagt, warum)",
+  "palette_panel.no_picture": "Kein Bild: {reason}"
 }
