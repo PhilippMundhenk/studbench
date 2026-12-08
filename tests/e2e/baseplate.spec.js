@@ -72,12 +72,38 @@ test('size, colour and no baseplate change the view and the rules; parts off the
   await expect(panel).toBeHidden();
 });
 
-test('a real LDraw baseplate that the library does not have is refused in words', async ({ page }) => {
+test('a real LDraw baseplate is placed as a part, or refused in words when the library lacks it', async ({ page }) => {
+  // a tiny stand-in for 3811 (a flat 32 x 32 plate); 3857 is not in the fixture library
+  await page.route('**/ldraw/parts/3811.dat', (route) => route.fulfill({ status: 200, contentType: 'text/plain',
+    body: '0 Baseplate 32 x 32\n0 Name: 3811.dat\n4 16 -320 0 -320 320 0 -320 320 0 320 -320 0 320\n4 16 -320 4 -320 -320 4 320 320 4 320 320 4 -320\n' }));
   await start(page);
   await page.getByRole('button', { name: 'Baseplate…' }).click();
-  await page.getByRole('button', { name: /Place Baseplate 32 x 32/ }).click();
-  await expect(page.locator('#baseplate-status')).toHaveText('Baseplate 32 x 32 is not in your parts library.');
+  await page.getByRole('button', { name: /Place Baseplate 16 x 32/ }).click();
+  await expect(page.locator('#baseplate-status')).toHaveText('Baseplate 16 x 32 is not in your parts library.');
   expect(await run(page, () => window.studbench.editor.model.size)).toBe(0);
+  await page.getByRole('button', { name: /Place Baseplate 32 x 32/ }).click();
+  await expect(page.locator('#baseplate-status')).toContainText('Placed Baseplate 32 x 32 as a part');
+  expect(await run(page, () => window.studbench.editor.model.parts.map((p) => p.part))).toEqual(['3811.dat']);
+  expect((await plate(page)).value.none).toBe(true);
+  // two parts off a small plate: said in the plural
+  await run(page, () => {
+    const { model } = window.studbench.editor;
+    model.clear();
+    model.add({ part: '3001.dat', colour: 4, position: { x: 200, y: -24, z: 0 } });
+    model.add({ part: '3001.dat', colour: 4, position: { x: -200, y: -24, z: 0 } });
+  });
+  await page.getByRole('button', { name: '16 × 16 studs' }).click();
+  await expect(page.locator('#baseplate-outside')).toHaveText('2 parts are not on the baseplate. Nothing was deleted; move them or choose a larger plate.');
+});
+
+test('in kids mode only the sizes, the starter colours and No baseplate are offered', async ({ page }) => {
+  await start(page);
+  await page.locator('summary[aria-label="Menu"]').click();
+  await page.getByLabel('Kids mode').check();
+  await expect(page.locator('html')).toHaveAttribute('data-kids', 'true');
+  await page.locator('summary[aria-label="Menu"]').click();
+  await page.getByRole('button', { name: 'Baseplate…' }).click();
+  await expect(page.locator('#baseplate-colours .swatch:not([hidden])')).toHaveCount(6);
 });
 
 test.describe('on a phone, by touch', () => {

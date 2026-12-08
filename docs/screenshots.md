@@ -42,6 +42,12 @@ says "connects here".
 | --- | --- |
 | ![Connections, light](screenshots/connections-desktop-light.png) | ![Connections, dark](screenshots/connections-desktop-dark.png) |
 
+The baseplate panel: a green 48 x 48 plate, size buttons and colour swatches.
+
+| Light | Dark |
+| --- | --- |
+| ![Baseplate, light](screenshots/baseplate-desktop-light.png) | ![Baseplate, dark](screenshots/baseplate-desktop-dark.png) |
+
 ## Phone
 
 The same at 390 px width.
