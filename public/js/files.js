@@ -116,8 +116,8 @@ export function initFiles(app, ui, storage = localStorage) {
     await openText(await file.text(), file.name.replace(/\.(ldr|mpd|dat)$/i, ''));
   }
 
-  function download(text, fileName) {
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  function download(text, fileName, type = 'text/plain') {
+    const url = URL.createObjectURL(new Blob([text], { type }));
     const a = Object.assign(document.createElement('a'), { href: url, download: fileName });
     document.body.append(a);
     a.click();
@@ -193,5 +193,5 @@ export function initFiles(app, ui, storage = localStorage) {
   new MutationObserver(() => restore().catch((err) => say(err.message, 'error'))).observe(root, { attributes: true, attributeFilter: ['data-library'] });
   restore().catch((err) => say(err.message, 'error'));
 
-  return { openText, restore, saveCurrent };
+  return { openText, restore, saveCurrent, download, report, say };
 }

@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- "Export parts list for Studstash" in the file bar: the model's parts as Rebrickable CSV through the id mapping; parts and colours that cannot be mapped are listed in plain words (#14)
 - Save and load models as `.ldr` / `.mpd` (picker, drag and drop, tolerant reading, a report of what was left out), the current model kept across reloads and a list of models kept in the browser (#11)
 - LDraw to Rebrickable part and colour id mapping (both ways), shipped colour table and refresh tool (#32)
 - Owned-parts reader for Studstash parts exports (Rebrickable CSV, BrickLink XML) with used vs. owned (#13)
