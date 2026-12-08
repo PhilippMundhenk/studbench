@@ -8,9 +8,11 @@ import { ldrawToThree, threeToLdraw } from './coords.js';
 import { isTyping } from './keys.js';
 import { Model } from './model.js';
 import { colourName, partName } from './palette.js';
-import { nearestPlacement } from './autosnap.js';
+import { RADIUS as SNAP_RADIUS, nearestPlacement } from './autosnap.js';
 import { insideBaseplate, moveBy, overlaps, partBox, placement, sizeFromBox } from './snap.js';
 import { STUD } from './coords.js';
+import { createInstancer } from './instances.js';
+import { SpatialHash } from './spatial.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const GHOST_OK = 0x2e7d32;
@@ -24,7 +26,14 @@ export function createEditor(view, getLibrary, ui) {
   const { THREE, camera, controls, renderer } = view;
   const canvas = renderer.domElement;
   const model = new Model();
-  const objects = new Map(); // id → three.js group
+  // id → proxy: an empty group with an invisible box, for picking, frames and bounds; the part
+  // itself is drawn by the instancer, one draw per part and colour for all copies (#41)
+  const objects = new Map();
+  const instancer = createInstancer(THREE, view.model);
+  const templates = new Map(); // "part colour" → loaded part (the copy the instances draw)
+  const proxyGeometry = new Map(); // part file → box geometry
+  const proxyMaterial = new THREE.MeshBasicMaterial();
+  const hash = new SpatialHash(); // part boxes for collisions and snapping
   const sizes = new Map(); // part file → { w, d, h }
   const raycaster = new THREE.Raycaster();
   const ghostMaterial = new THREE.MeshStandardMaterial({ color: GHOST_OK, transparent: true, opacity: 0.55, depthWrite: false });
@@ -57,6 +66,71 @@ export function createEditor(view, getLibrary, ui) {
   function place(object, p) {
     object.position.set(p.position.x, p.position.y, p.position.z);
     object.rotation.set(0, (p.rotation * Math.PI) / 2, 0);
+    if (object.userData.partId !== undefined) instancer.update(object.userData.partId);
+  }
+
+  /** Shows or hides a placed part (it is hidden while it is dragged). */
+  function show(id, on) {
+    const object = objects.get(id);
+    if (!object) return;
+    object.visible = on;
+    instancer.update(id);
+  }
+
+  /** The part in a colour as drawn by the instances, loaded once. */
+  function template(part, colour) {
+    const key = `${part} ${colour}`;
+    if (!templates.has(key)) {
+      const promise = load(part, colour);
+      templates.set(key, promise);
+      promise.catch(() => templates.delete(key));
+    }
+    return templates.get(key);
+  }
+
+  /** A placed part: the proxy for picking and bounds, and its copy in the instances. */
+  async function drawPart(p) {
+    const shape = await template(p.part, p.colour);
+    if (!proxyGeometry.has(p.part)) {
+      const box = new THREE.Box3().setFromObject(shape);
+      const size = box.getSize(new THREE.Vector3());
+      const centre = box.getCenter(new THREE.Vector3());
+      proxyGeometry.set(p.part, new THREE.BoxGeometry(size.x, size.y, size.z).translate(centre.x, centre.y, centre.z));
+    }
+    const proxy = new THREE.Group();
+    const box = new THREE.Mesh(proxyGeometry.get(p.part), proxyMaterial);
+    box.visible = false;
+    proxy.add(box);
+    return { proxy, shape };
+  }
+
+  function putInScene(id, now, { proxy, shape }) {
+    proxy.userData.partId = id;
+    objects.set(id, proxy);
+    view.model.add(proxy);
+    instancer.add(id, `${now.part} ${now.colour}`, shape, proxy);
+    place(proxy, now);
+    hash.set(id, boxOf(now));
+  }
+
+  function takeOut(id) {
+    view.model.remove(objects.get(id));
+    objects.delete(id);
+    instancer.remove(id);
+    hash.delete(id);
+  }
+
+  // the list, the selection frame and the picture follow once per burst of changes (a file of
+  // thousands of parts is one update, not thousands)
+  let refreshing = 0;
+  function refresh() {
+    if (refreshing) return;
+    refreshing = setTimeout(() => {
+      refreshing = 0;
+      updateList();
+      showSelection();
+      view.render();
+    }, 0);
   }
 
   // ---- the scene follows the model ----
@@ -76,13 +150,10 @@ export function createEditor(view, getLibrary, ui) {
 
   /** Loads a part and puts it into the scene; false when it moved away or is gone meanwhile. */
   async function draw(part) {
-    const object = await load(part.part, part.colour);
+    const drawing = await drawPart(part);
     const now = model.get(part.id); // it may have moved or gone while the part loaded
     if (!now || objects.has(part.id)) return false;
-    object.userData.partId = part.id;
-    place(object, now);
-    objects.set(part.id, object);
-    view.model.add(object);
+    putInScene(part.id, now, drawing);
     return true;
   }
 
@@ -97,23 +168,22 @@ export function createEditor(view, getLibrary, ui) {
       const object = objects.get(part.id);
       if (object && (change.before.colour !== part.colour || change.before.part !== part.part)) {
         // another colour (or part): draw it again, unless it changed again meanwhile
-        const fresh = await load(part.part, part.colour);
+        const fresh = await drawPart(part);
         const now = model.get(part.id);
         const old = objects.get(part.id);
         if (!now || !old || now.colour !== part.colour || now.part !== part.part) return;
-        view.model.remove(old);
-        fresh.userData.partId = part.id;
-        place(fresh, now);
-        objects.set(part.id, fresh);
-        view.model.add(fresh);
+        const visible = old.visible;
+        takeOut(part.id);
+        putInScene(part.id, now, fresh);
+        if (!visible) show(part.id, false);
       } else if (object) {
         place(object, part);
+        if (sizes.has(part.part)) hash.set(part.id, boxOf(part));
       }
     } else {
       // remove one, or clear all
       for (const id of type === 'remove' ? [part.id] : [...objects.keys()]) {
-        view.model.remove(objects.get(id));
-        objects.delete(id);
+        takeOut(id);
         if (state.selection.has(id)) {
           state.selection.delete(id);
           if (state.selected === id) state.selected = state.selection.size ? [...state.selection][0] : null;
@@ -121,26 +191,32 @@ export function createEditor(view, getLibrary, ui) {
         }
       }
     }
-    updateList();
-    showSelection();
-    view.render();
+    refresh();
   });
 
   // ---- geometry helpers ----
   const sizeOf = (part) => sizes.get(part);
   const boxOf = (p) => partBox(sizeOf(p.part), p.position, p.rotation);
-  /** Boxes of the parts that are not `id` (one id, or a Set of ids). */
-  const othersThan = (id) => {
+  /**
+   * Boxes of the parts that are not `id` (one id, or a Set of ids) near `area` (a box, or a point
+   * { x, z } with the part's size): only those can collide, found through the spatial hash.
+   */
+  const othersThan = (id, area) => {
     const skip = id instanceof Set ? id : new Set([id]);
-    return model.parts.filter((p) => !skip.has(p.id) && sizes.has(p.part)).map(boxOf);
+    return hash.boxesNear(area, skip);
+  };
+  /** The area a part of `size` may cover around (x, z) in any turn, as a box for othersThan. */
+  const around = (x, z, size) => {
+    const r = (Math.max(size.w, size.d) * STUD) / 2 + STUD;
+    return { min: { x: x - r, y: 0, z: z - r }, max: { x: x + r, y: 0, z: z + r } };
   };
   const selectedParts = () => [...state.selection].map((id) => model.get(id)).filter(Boolean);
   const many = (n) => `${n} part${n === 1 ? '' : 's'}`;
 
   /** Why parts may not stand where they are given ('' when they may); `skip` are ids to ignore. */
   function problemOf(parts, skip) {
-    const others = othersThan(skip);
     const boxes = parts.map(boxOf);
+    const others = boxes.flatMap((b) => othersThan(skip, b));
     if (!boxes.every(insideBaseplate)) return 'outside the baseplate';
     if (boxes.some((b, i) => others.some((o) => overlaps(b, o)) || boxes.some((c, j) => j !== i && overlaps(b, c)))) return 'it overlaps another part';
     return '';
@@ -202,8 +278,11 @@ export function createEditor(view, getLibrary, ui) {
     state.target = target;
     const { spec, ghost } = state;
     if (!ghost || !target) return;
-    const others = othersThan(state.mode === 'dragging' ? state.selection : null);
-    const result = (ui.autoSnap?.() ? nearestPlacement : placement)(target, sizeOf(spec.part), state.rotation, others); // kids mode: the nearest place that fits (#37)
+    const snapping = !!ui.autoSnap?.(); // kids mode: the nearest place that fits (#37)
+    const area = around(target.x, target.z, sizeOf(spec.part));
+    if (snapping) for (const a of ['x', 'z']) { area.min[a] -= SNAP_RADIUS * STUD; area.max[a] += SNAP_RADIUS * STUD; }
+    const others = othersThan(state.mode === 'dragging' ? state.selection : null, area);
+    const result = (snapping ? nearestPlacement : placement)(target, sizeOf(spec.part), state.rotation, others);
     state.result = result;
     place(ghost, { position: result.position, rotation: state.rotation });
     ghost.visible = true;
@@ -330,7 +409,7 @@ export function createEditor(view, getLibrary, ui) {
     }
     const p = model.get(state.selected);
     if (!p || !sizeOf(p.part)) return; // still loading
-    const turned = placement({ x: p.position.x, z: p.position.z, surface: p.position.y + sizeOf(p.part).h }, sizeOf(p.part), p.rotation + 1, othersThan(p.id));
+    const turned = placement({ x: p.position.x, z: p.position.z, surface: p.position.y + sizeOf(p.part).h }, sizeOf(p.part), p.rotation + 1, othersThan(p.id, around(p.position.x, p.position.z, sizeOf(p.part))));
     if (!turned.valid) {
       say(`Cannot turn it: ${turned.reason}.`, 'error');
       return;
@@ -426,7 +505,7 @@ export function createEditor(view, getLibrary, ui) {
     }
     const p = model.get(state.selected);
     if (!p || !sizeOf(p.part)) return; // still loading
-    const moved = moveBy(p.position, dx, dz, sizeOf(p.part), p.rotation, othersThan(p.id));
+    const moved = moveBy(p.position, dx, dz, sizeOf(p.part), p.rotation, othersThan(p.id, around(p.position.x + dx * STUD, p.position.z + dz * STUD, sizeOf(p.part))));
     if (!moved.valid) {
       say(`Cannot move it: ${moved.reason}.`, 'error');
       return;
@@ -488,7 +567,7 @@ export function createEditor(view, getLibrary, ui) {
   function abortGesture() {
     state.touchId = null;
     if (state.mode === 'dragging') {
-      objects.get(state.selected).visible = true;
+      show(state.selected, true);
       endGhost();
       showSelection();
     }
@@ -597,7 +676,7 @@ export function createEditor(view, getLibrary, ui) {
       const ghost = await state.ghostLoad;
       if (state.mode !== 'dragging') return; // released while it loaded
       if (!state.ghost) {
-        objects.get(state.selected).visible = false;
+        show(state.selected, false);
         setGhost(ghost);
       }
     }
@@ -621,7 +700,7 @@ export function createEditor(view, getLibrary, ui) {
     if (state.mode === 'dragging') {
       const id = state.selected;
       const result = state.result;
-      objects.get(id).visible = true;
+      show(id, true);
       endGhost();
       if (state.moved && result) {
         if (!result.valid) {
@@ -654,5 +733,5 @@ export function createEditor(view, getLibrary, ui) {
   select(null);
   updateList();
 
-  return { model, state, objects, sizes, drawn, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost };
+  return { model, state, objects, sizes, instancer, hash, drawn, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost };
 }

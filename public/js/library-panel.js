@@ -4,6 +4,7 @@
 import { LDrawLoader } from '../vendor/three/LDrawLoader.js';
 import { LDrawConditionalLineMaterial } from '../vendor/three/LDrawConditionalLineMaterial.js';
 import { createPartLoader, serverSource, zipSource } from './library.js';
+import { cachedSource, openPartCache, versionOf } from './part-cache.js';
 import { deleteFile, loadFile, saveFile, LIBRARY_KEY } from './store.js';
 
 const THREE_LDRAW = { LDrawLoader, LDrawConditionalLineMaterial };
@@ -39,6 +40,12 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
   }
 
   async function activate(source) {
+    if (source.kind === 'server') {
+      // the server's files are kept in the browser, per library version (#41)
+      const config = await source.read('LDConfig.ldr');
+      const tag = await source.tag().catch(() => '');
+      source = cachedSource(source, await openPartCache(await versionOf(`${tag}\n${config}`)));
+    }
     app.library = await createPartLoader(source, THREE_LDRAW);
     document.dispatchEvent(new Event('studbench-library'));
     root.dataset.library = source.kind;
