@@ -119,6 +119,17 @@ try {
         .catch(() => console.warn('connections: the ghost did not connect'));
       await page.screenshot({ path: resolve(out, `connections-${shot.name}.png`) });
       console.log(`connections-${shot.name}.png`);
+
+      // the baseplate (#96): a green 48 x 48 plate, the panel open
+      await page.keyboard.press('Escape');
+      await page.click('#tools-menu-button');
+      await page.click('#baseplate-open');
+      await page.click('#baseplate-sizes button[data-width="48"]');
+      await page.click('#baseplate-colours button[data-colour="2"]');
+      await page.evaluate(() => { window.studbench.view.resetView(); window.studbench.view.render(); });
+      await page.screenshot({ path: resolve(out, `baseplate-${shot.name}.png`) });
+      console.log(`baseplate-${shot.name}.png`);
+      await page.click('#baseplate-close');
     }
     // kids mode (#100) and the profile pictures (#104)
     await page.evaluate((k) => { localStorage.setItem('studbench.profiles', k); }, KIDS);

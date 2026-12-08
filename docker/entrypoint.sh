@@ -54,6 +54,8 @@ jq -s --arg pinstate "$pinstate" '.[0] * .[1]
   + (if env | has("STUDBENCH_LDRAW_LIBRARY_URL") then {ldrawLibraryUrl: env.STUDBENCH_LDRAW_LIBRARY_URL} else {} end)
   + (if env | has("STUDBENCH_SHARED_MODELS") then {sharedModels: (env.STUDBENCH_SHARED_MODELS != "off")} else {} end)
   + (if env | has("STUDBENCH_STUDSTASH_URL") then {studstashUrl: env.STUDBENCH_STUDSTASH_URL} else {} end)
+  + (if env | has("STUDBENCH_BASEPLATE") then {baseplate: env.STUDBENCH_BASEPLATE} else {} end)
+  + (if (env.STUDBENCH_BASEPLATE_COLOUR // "" | test("^[0-9]+$")) then {baseplateColour: (env.STUDBENCH_BASEPLATE_COLOUR | tonumber)} else {} end)
   | .kids = ((.kids | if type == "object" then . else {} end) + {pin: $pinstate})' \
   "$defaults" "$base" > "$run/config.json"
 echo ok > "$run/health"

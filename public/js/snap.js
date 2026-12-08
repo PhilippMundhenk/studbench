@@ -5,8 +5,16 @@
 import { BASEPLATE_STUDS, STUD } from './coords.js';
 import { normalizeRotation } from './model.js';
 
-const HALF_PLATE = (BASEPLATE_STUDS * STUD) / 2;
 const EPSILON = 0.5;
+// the model's baseplate (#96): parts must stay on it; without one they may stand anywhere on the ground
+// within GROUND studs of the centre
+export const GROUND = 160;
+let plate = { width: BASEPLATE_STUDS, depth: BASEPLATE_STUDS, none: false };
+/** Sets the baseplate the rules check against: { width, depth, none }. */
+export function setPlate(next) {
+  plate = { width: next.width, depth: next.depth, none: !!next.none };
+}
+export const currentPlate = () => ({ ...plate });
 
 /** A part's size from its bounding box in LDraw coordinates (studs on top are above y = 0). */
 export function sizeFromBox(box) {
@@ -48,8 +56,10 @@ export function overlaps(a, b) {
 }
 
 export function insideBaseplate(box) {
-  return box.min.x >= -HALF_PLATE - EPSILON && box.max.x <= HALF_PLATE + EPSILON
-    && box.min.z >= -HALF_PLATE - EPSILON && box.max.z <= HALF_PLATE + EPSILON;
+  const hx = ((plate.none ? GROUND : plate.width) * STUD) / 2;
+  const hz = ((plate.none ? GROUND : plate.depth) * STUD) / 2;
+  return box.min.x >= -hx - EPSILON && box.max.x <= hx + EPSILON
+    && box.min.z >= -hz - EPSILON && box.max.z <= hz + EPSILON;
 }
 
 /**

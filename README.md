@@ -145,6 +145,13 @@ the pin) while placing: the ghost lines the part up, turns it if needed, and say
 The connections come from the LDraw files where they carry them, else from a small table of common
 parts (see `public/js/connections.js`). Parts still turn only about the vertical axis.
 
+*Baseplate…* sets the model's plate: a size (16 x 16, 32 x 32, 48 x 48, 16 x 32, or any even width and
+depth from 8 to 64 studs), its colour, or no baseplate at all (the model then stands on the ground; nothing
+moves or is deleted). A real LDraw baseplate (3811, 3857, 4186) can be placed as a normal part instead.
+The plate is saved with the model (`0 !STUDBENCH BASEPLATE` in the file); parts that are no longer on a
+smaller plate are counted and can be selected. The generated plate is never a part: not in the parts list,
+exports or instructions.
+
 On a touch screen, pick a part, then put a finger on the view: the part shows a little above the finger
 so you can see it, move the finger to aim, lift it to put the part down. Drag a part to move it,
 drag on empty space to turn the view, pinch to zoom, move two fingers together to orbit. A second
@@ -178,6 +185,8 @@ Every setting has a default; set them in `data/config.json` or as environment va
 | `STUDBENCH_STUDSTASH_URL` | `studstashUrl` | empty | address of your Studstash, shown as a link in the bar; also switches on the connection below |
 | `STUDBENCH_LDRAW_LIBRARY_URL` | `ldrawLibraryUrl` | `ldraw/` | where the browser loads the parts library from |
 | `STUDBENCH_KIDS_PIN` | `kids.pin` (only in `/data/config.json`; the page is told just "set") | empty | a PIN for leaving kids mode, removing profiles and similar grown-up actions, also enforced for the shared folder's profile list; secret: never logged or served |
+| `STUDBENCH_BASEPLATE` | `baseplate` | `32x32` | the baseplate of new models: width x depth in studs (even, 8 to 64), or `none`; each model keeps its own |
+| `STUDBENCH_BASEPLATE_COLOUR` | `baseplateColour` | `71` | its LDraw colour code (71 Light Bluish Grey, 2 Green, 1 Blue, 19 Tan) |
 | `STUDBENCH_SHARED_MODELS` | `sharedModels` | `on` | `off`: models and profiles stay in each browser; on: they are files in `/data/models`, shared by every device that opens this address |
 | `STUDBENCH_LOCK_TIMEOUT` | | `120` | seconds after which another device may take over a model that is "being edited" |
 | `STUDBENCH_MODELS_MAX_MB` | | `500` | size limit of `/data/models` |

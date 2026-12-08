@@ -11,6 +11,10 @@ export const DEFAULTS = Object.freeze({
   sharedModels: true,
   // kids mode (#83): `pin` is a secret kept on the server; the page gets "set" or empty, never the PIN
   kids: Object.freeze({ pin: '' }),
+  // the baseplate of new models (#96): "32x32" (width x depth in studs, even, 8 to 64) or "none"
+  baseplate: '32x32',
+  // its LDraw colour code (71 Light Bluish Grey)
+  baseplateColour: 71,
 });
 
 /**
