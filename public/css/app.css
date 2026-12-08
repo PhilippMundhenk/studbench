@@ -425,9 +425,11 @@ input[type="text"] {
 .choice legend { padding: 0 4px; color: var(--muted); font-size: 13px; }
 .choice label { display: flex; align-items: center; gap: 8px; min-height: 32px; }
 @media (max-width: 700px) {
-  .work { flex-direction: column; }
-  .workspace { order: 1; min-height: 240px; }
-  .palette { order: 2; width: auto; height: 38vh; border-right: 0; border-top: 1px solid var(--line); }
+  html, body { height: auto; min-height: 100%; }
+  .work { flex: none; flex-direction: column; }
+  .workspace { order: 1; flex: none; height: 55vh; min-height: 240px; }
+  .palette { order: 2; width: auto; border-right: 0; border-top: 1px solid var(--line); }
+  .palette-scroll { max-height: 60vh; }
   .palette-controls { grid-template-columns: 1fr 1fr; }
   .palette-controls .field:first-child { grid-column: 1 / -1; }
   .part-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
