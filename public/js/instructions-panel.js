@@ -1,0 +1,211 @@
+// Building instructions (#44): the step view and the PDF. The panel shows one step at a time: the
+// view shows the model as it is after that step (later parts hidden, the step's parts framed) and
+// the panel lists the step's parts. Steps come from the build order (steps.js) and are written into
+// the model when the panel opens, so they are saved with it as `0 STEP` (ldraw-io.js). Splitting,
+// merging and moving steps are undo steps like any other change. "Save as PDF" draws every step
+// and makes the booklet with instructions-pdf.js.
+import { colourName, partName } from './palette.js';
+import { ldrFileName } from './ldraw-io.js';
+import { hasSteps, mergeSteps, moveStep, splitStep, stepChanges, stepIds, stepInventory, stepsOf } from './steps.js';
+import { loadJsPdf, makeInstructionsPdf } from './instructions-pdf.js';
+
+const FRAME = 0x1565c0;
+
+const blobUrl = (blob) => new Promise((done, fail) => {
+  const reader = new FileReader();
+  reader.addEventListener('load', () => done(reader.result));
+  reader.addEventListener('error', () => fail(reader.error));
+  reader.readAsDataURL(blob);
+});
+
+/** The text of a parts list entry: "2 × Brick 2 x 4, Red". */
+export const itemText = (item) => `${item.count} × ${partName(item.part)}, ${colourName(item.colour)}`;
+
+export function initInstructions(app, ui) {
+  const { THREE } = app.view;
+  const editor = app.editor;
+  const model = editor.model;
+  const marks = [];
+  let index = 0;
+  let timer = 0;
+  let busy = false;
+
+  const say = (text, kind = 'info') => {
+    ui.status.textContent = text;
+    ui.status.dataset.state = kind;
+  };
+  const steps = () => stepsOf(model.parts);
+  const picture = (item) => app.palette?.previewer.preview(item.part, item.colour).catch(() => null) ?? Promise.resolve(null);
+
+  /** Writes step numbers into the model (one undo step) so that they match `ids`. */
+  function apply(ids, label) {
+    const changes = stepChanges(model.parts, ids);
+    if (changes.length) model.batch(() => { for (const c of changes) model.update(c.id, { step: c.step }); }, label);
+  }
+
+  function clearMarks() {
+    for (const m of marks.splice(0)) app.view.scene.remove(m);
+  }
+
+  /** Shows the parts up to step `upTo` (all when it is -1); returns the steps. */
+  function showUpTo(all, upTo) {
+    const shown = new Set(all.slice(0, upTo < 0 ? all.length : upTo + 1).flat().map((p) => p.id));
+    for (const id of editor.objects.keys()) editor.show(id, shown.has(id));
+  }
+
+  function render() {
+    const all = steps();
+    index = Math.max(0, Math.min(index, all.length - 1));
+    const step = all[index] ?? [];
+    showUpTo(all, index);
+    clearMarks();
+    const box = new THREE.Box3();
+    for (const p of step) {
+      const object = editor.objects.get(p.id);
+      if (object) box.expandByObject(object);
+    }
+    if (!box.isEmpty()) {
+      const frame = new THREE.Box3Helper(box, FRAME);
+      frame.name = 'step-mark';
+      marks.push(frame);
+      app.view.scene.add(frame);
+    }
+    app.view.render();
+    ui.label.textContent = all.length ? `Step ${index + 1} of ${all.length}` : 'The model has no parts yet.';
+    ui.prev.disabled = index === 0;
+    ui.next.disabled = index >= all.length - 1;
+    ui.merge.disabled = index >= all.length - 1;
+    ui.earlier.disabled = index === 0;
+    ui.later.disabled = index >= all.length - 1;
+    const chosen = step.filter((p) => editor.state.selection.has(p.id)).length;
+    ui.split.disabled = chosen === 0 || chosen === step.length;
+    ui.auto.disabled = all.length === 0;
+    ui.pdf.disabled = all.length === 0 || busy;
+    ui.list.replaceChildren(...stepInventory(step).map((item) => {
+      const li = document.createElement('li');
+      const img = Object.assign(document.createElement('img'), { alt: '', width: 40, height: 40 });
+      picture(item).then((url) => { if (url) img.src = url; });
+      li.append(img, Object.assign(document.createElement('span'), { textContent: itemText(item) }));
+      return li;
+    }));
+    return all;
+  }
+
+  /** Changes the steps (split, merge, move, automatic) and shows step `to`. */
+  function edit(ids, label, to, text) {
+    apply(ids, label);
+    index = to;
+    render();
+    say(text);
+  }
+
+  const current = () => stepIds(steps());
+  const go = (delta) => {
+    index += delta;
+    render();
+  };
+  ui.prev.addEventListener('click', () => go(-1));
+  ui.next.addEventListener('click', () => go(1));
+  ui.split.addEventListener('click', () => {
+    const ids = current();
+    const take = ids[index].filter((id) => editor.state.selection.has(id));
+    edit(splitStep(ids, index, take), 'splitting a step', index + 1, `The selected parts are step ${index + 2} now.`);
+  });
+  ui.merge.addEventListener('click', () => edit(mergeSteps(current(), index), 'merging steps', index, `Steps ${index + 1} and ${index + 2} are one step now.`));
+  ui.earlier.addEventListener('click', () => edit(moveStep(current(), index, -1), 'moving a step', index - 1, `This is step ${index} now.`));
+  ui.later.addEventListener('click', () => edit(moveStep(current(), index, 1), 'moving a step', index + 1, `This is step ${index + 2} now.`));
+  ui.auto.addEventListener('click', () => {
+    const plain = model.parts.map((p) => ({ ...p, step: undefined }));
+    edit(stepIds(stepsOf(plain)), 'making steps', 0, 'The steps follow the build order again.');
+  });
+
+  // while the panel is open the view follows the model; a new part shows its step
+  model.subscribe((change) => {
+    if (ui.panel.hidden || busy) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => editor.drawn().then(() => {
+      if (ui.panel.hidden) return; // closed meanwhile
+      if (change.type === 'add') index = steps().findIndex((s) => s.some((p) => p.id === change.part.id));
+      render();
+    }), 50);
+  });
+  // a part clicked in the view may be split off
+  const refreshSoon = () => setTimeout(() => { if (!ui.panel.hidden && !busy) render(); }, 0);
+  app.view.renderer.domElement.parentElement.addEventListener('pointerup', refreshSoon);
+  document.addEventListener('keyup', refreshSoon);
+
+  ui.open.addEventListener('click', async () => {
+    ui.panel.hidden = false;
+    await editor.drawn();
+    const fresh = !hasSteps(model.parts);
+    apply(current(), 'making steps');
+    index = 0;
+    const all = render();
+    say(fresh && all.length ? `Made ${all.length} step${all.length === 1 ? '' : 's'} from the build order. They are saved with the model.` : '');
+    ui.close.focus();
+  });
+  function close() {
+    ui.panel.hidden = true;
+    clearTimeout(timer);
+    clearMarks();
+    for (const id of editor.objects.keys()) editor.show(id, true);
+    app.view.render();
+  }
+  ui.close.addEventListener('click', () => {
+    close();
+    ui.open.focus();
+  });
+
+  /** The booklet: pictures of every step from the home view, then the PDF. */
+  async function savePdf() {
+    busy = true;
+    ui.pdf.disabled = true;
+    const camera = app.view.camera.position.clone();
+    const target = app.view.controls.target.clone();
+    const ghost = editor.state.ghost;
+    try {
+      const all = steps();
+      say('Making the PDF…');
+      const JsPdf = await loadJsPdf();
+      clearMarks();
+      showUpTo(all, -1);
+      app.view.resetView();
+      const shot = async () => {
+        const { blob, width, height } = await app.view.capture({ transparent: true, hide: ghost ? [ghost] : [] });
+        return { url: await blobUrl(blob), width, height };
+      };
+      const withPictures = (items) => Promise.all(items.map(async (item) => {
+        const url = await picture(item);
+        return { picture: url ? { url, width: 1, height: 1 } : null, count: item.count, name: `${partName(item.part)}, ${colourName(item.colour)}` };
+      }));
+      const cover = await shot();
+      const pages = [];
+      for (let i = 0; i < all.length; i += 1) {
+        say(`Making the PDF: step ${i + 1} of ${all.length}…`);
+        showUpTo(all, i);
+        pages.push({ picture: await shot(), items: await withPictures(stepInventory(all[i])) });
+      }
+      const doc = makeInstructionsPdf(JsPdf, {
+        title: ui.name.value.trim(),
+        author: ui.author.value.trim(),
+        cover,
+        steps: pages,
+        parts: await withPictures(model.inventory()),
+      });
+      const fileName = ldrFileName(ui.name.value, 'pdf');
+      app.files.download(doc.output('blob'), fileName, 'application/pdf');
+      say(`Saved ${fileName}: ${all.length} step${all.length === 1 ? '' : 's'} on ${doc.getNumberOfPages()} pages.`);
+    } catch (err) {
+      say(err.message, 'error');
+    } finally {
+      busy = false;
+      app.view.camera.position.copy(camera);
+      app.view.controls.target.copy(target);
+      app.view.controls.update();
+      render();
+    }
+  }
+  ui.pdf.addEventListener('click', () => { savePdf(); });
+
+  return { render, close, savePdf, get index() { return index; }, get marks() { return marks.length; } };
+}

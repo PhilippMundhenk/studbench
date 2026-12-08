@@ -74,6 +74,16 @@ try {
       await page.waitForFunction(() => window.studbench.stability.marks > 0);
       await page.screenshot({ path: resolve(out, `stability-${shot.name}.png`) });
       console.log(`stability-${shot.name}.png`);
+
+      // building instructions (#44): the second step of the demo model, its parts listed
+      await page.click('#stability-close');
+      await page.click('#steps-open');
+      await page.waitForFunction(() => /^Step 1 of/.test(document.getElementById('step-label').textContent));
+      await page.click('#step-next');
+      await page.waitForFunction(() => window.studbench.instructions.marks > 0 && /^Step 2 of/.test(document.getElementById('step-label').textContent));
+      await page.waitForFunction(() => [...document.querySelectorAll('#step-parts img')].every((img) => img.complete && img.src));
+      await page.screenshot({ path: resolve(out, `instructions-${shot.name}.png`) });
+      console.log(`instructions-${shot.name}.png`);
     }
     await context.close();
   }

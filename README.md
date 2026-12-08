@@ -111,6 +111,15 @@ directly or through other parts) and the weak joints (two parts held together by
 something would come off if it let go), and frames them in the view: red for floating, amber for a
 weak joint. Click an entry to select its part. The list follows your changes while it is open.
 
+*Instructions* turns the model into building instructions. The steps come from the order you placed
+the parts in (a new step for every level, at most six parts per step) and are saved with the model as
+LDraw `0 STEP` lines, so other LDraw programs show them too; files with steps open with their steps.
+The view shows the model as it is after the step, frames the step's parts and lists them with pictures.
+*Previous step* and *Next step* page through; *Split off the selected parts*, *Merge with the next step*,
+*Move step earlier* and *Move step later* change the steps (undo takes them back), *Automatic steps*
+makes them again from the build order. *Save as PDF* makes a booklet in the browser: a cover, a page per
+step with its parts, and the parts list.
+
 On a touch screen, pick a part, then put a finger on the view: the part shows a little above the finger
 so you can see it, move the finger to aim, lift it to put the part down. Drag a part to move it,
 drag on empty space to turn the view, pinch to zoom, move two fingers together to orbit. A second
@@ -154,4 +163,4 @@ More in [docs/screenshots.md](docs/screenshots.md).
 * [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md)
 
 Questions and problems: [GitHub issues](https://github.com/PhilippMundhenk/studbench/issues).
-Licence: [MIT](LICENSE). three.js is MIT, the LDraw parts library CC BY 4.0.
+Licence: [MIT](LICENSE). three.js and jsPDF are MIT, the LDraw parts library CC BY 4.0.

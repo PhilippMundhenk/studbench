@@ -10,6 +10,7 @@
 | `tools/serve.js` | static server for development, tests and screenshots (`/health` included) |
 | `tools/container-smoke.sh` | builds/starts the image and checks it |
 | `tools/vendor-three.sh` | vendors a three.js version into `public/vendor/three/` |
+| `tools/vendor-jspdf.sh` | vendors a jsPDF version into `public/vendor/jspdf/` |
 | `docker/` | lighttpd config, entrypoint, default `config.json` |
 | `docs/branding/` | icon source and `render-icons.mjs` |
 
@@ -72,6 +73,14 @@ Keep the version equal to Studstash's 3D view.
 
 Then update the version in `public/vendor/three/README.md` and `docs/DESIGN.md`, and let CI run the
 browser tests.
+
+## Updating jsPDF
+
+jsPDF (MIT) makes the instructions PDF (#44). It is loaded only when a PDF is made.
+
+    sh tools/vendor-jspdf.sh 4.2.1
+
+Then update the version in `public/vendor/jspdf/README.md` and let CI run the browser tests.
 
 ## Releases
 

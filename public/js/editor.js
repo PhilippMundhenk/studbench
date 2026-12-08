@@ -239,7 +239,7 @@ export function createEditor(view, getLibrary, ui) {
   function pick(clientX, clientY, ignore = null) {
     const rect = canvas.getBoundingClientRect();
     raycaster.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1), camera);
-    const targets = [view.scene.getObjectByName('baseplate'), ...[...objects.values()].filter((o) => o.userData.partId !== ignore)];
+    const targets = [view.scene.getObjectByName('baseplate'), ...[...objects.values()].filter((o) => o.visible && o.userData.partId !== ignore)];
     const hit = raycaster.intersectObjects(targets, true).find((h) => h.object.isMesh);
     if (!hit) return null;
     let object = hit.object;
@@ -733,5 +733,5 @@ export function createEditor(view, getLibrary, ui) {
   select(null);
   updateList();
 
-  return { model, state, objects, sizes, instancer, hash, drawn, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost };
+  return { model, state, objects, sizes, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost };
 }

@@ -360,6 +360,14 @@ input[type="search"] {
   cursor: pointer;
 }
 .stability-summary[data-state="ok"] { font-weight: 600; }
+/* Building instructions (#44): the step view at the side, the parts of the step with pictures */
+.step-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.step-label { font-weight: 600; text-align: center; }
+.step-heading { margin: 12px 0 4px; font-size: 15px; }
+.step-parts { margin: 0; padding: 0; list-style: none; }
+.step-parts li { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.step-parts img { flex: none; width: 40px; height: 40px; }
+#steps-status[data-state="error"] { color: var(--bad); font-weight: 600; }
 .panel-card h2 { margin: 0 0 8px; font-size: 18px; }
 .panel-card p { margin: 8px 0; }
 .panel-card progress { width: 100%; height: 12px; accent-color: var(--primary); }
