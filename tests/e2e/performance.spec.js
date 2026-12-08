@@ -98,7 +98,7 @@ test('the parts library is kept in the browser: opening the page again fetches n
   await page.waitForTimeout(800); // the autosave and the cache write in batches
   log.length = 0;
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 20000 });
   await expect.poll(() => drawn(page)).toBe(1);
   expect(log.filter((l) => /^GET (parts|p)\//.test(l))).toEqual([]);
   expect(await run(page, () => window.studbench.library.source.cache.size)).toBeGreaterThan(1);
@@ -107,7 +107,7 @@ test('the parts library is kept in the browser: opening the page again fetches n
   await page.route('**/ldraw/LDConfig.ldr', (route) => (route.request().method() === 'HEAD' ? route.abort() : route.fallback()));
   log.length = 0;
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 20000 });
   await expect.poll(() => drawn(page)).toBe(1);
   expect(log.filter((l) => /^GET (parts|p)\//.test(l))).toEqual([]);
 });

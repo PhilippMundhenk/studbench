@@ -25,6 +25,11 @@ if [ -f "$data/config.json" ]; then
   fi
 fi
 
+# STUDBENCH_MODE=service (#111): the public service; here only the page and the CGI scripts are switched off
+# (the -service image does not contain the scripts at all). Anything but "service" is home.
+mode=${STUDBENCH_MODE:-$(jq -r '.mode // "home"' "$base")}
+[ "$mode" = service ] || mode=home
+
 # the grown-ups' PIN for kids mode (#83): kids.pin in the data folder's config.json, or
 # STUDBENCH_KIDS_PIN (wins, empty = none). It is a secret: only a salted hash goes to the CGI
 # scripts (kids.env, mode 600) and the config.json the browser gets says "set" or nothing.
@@ -33,6 +38,7 @@ if [ -n "${STUDBENCH_KIDS_PIN+x}" ]; then
 else
   pin=$(jq -r 'if (.kids.pin | type) == "string" then .kids.pin else "" end' "$base")
 fi
+[ "$mode" = home ] || pin=
 umask 077
 if [ -n "$pin" ]; then
   salt=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
@@ -50,7 +56,7 @@ unset pin salt
 umask 022
 
 # defaults, then the data folder's file, then the environment
-jq -s --arg pinstate "$pinstate" '.[0] * .[1]
+jq -s --arg pinstate "$pinstate" --arg mode "$mode" '.[0] * .[1] + {mode: $mode}
   + (if env | has("STUDBENCH_LDRAW_LIBRARY_URL") then {ldrawLibraryUrl: env.STUDBENCH_LDRAW_LIBRARY_URL} else {} end)
   + (if env | has("STUDBENCH_SHARED_MODELS") then {sharedModels: (env.STUDBENCH_SHARED_MODELS != "off")} else {} end)
   + (if env | has("STUDBENCH_STUDSTASH_URL") then {studstashUrl: env.STUDBENCH_STUDSTASH_URL} else {} end)
@@ -73,10 +79,11 @@ quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 {
   echo "STUDBENCH_DATA=$(quote "$data")"
   echo "STUDBENCH_LDRAW_SOURCE=$(quote "${STUDBENCH_LDRAW_SOURCE:-https://library.ldraw.org/library/updates/complete.zip}")"
-  echo "STUDBENCH_LDRAW_DOWNLOAD=$(quote "${STUDBENCH_LDRAW_DOWNLOAD:-on}")"
+  if [ "$mode" = service ]; then echo "STUDBENCH_LDRAW_DOWNLOAD='off'"; else echo "STUDBENCH_LDRAW_DOWNLOAD=$(quote "${STUDBENCH_LDRAW_DOWNLOAD:-on}")"; fi
 } > "$run/ldraw.env"
 # the shared model folder (ADR 0004): settings for the CGI script; off in config.json also turns it off there
 shared=${STUDBENCH_SHARED_MODELS:-}
+[ "$mode" != service ] || shared=off
 [ -n "$shared" ] || { [ "$(jq -r '.sharedModels' "$run/config.json")" = false ] && shared=off || shared=on; }
 {
   echo "STUDBENCH_DATA=$(quote "$data")"

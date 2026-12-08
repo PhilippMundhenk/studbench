@@ -188,6 +188,12 @@ The editor's model module (#10) hands the parts-list modules plain data, so they
 - The model module maps LDraw part ids and LDraw colour codes to these numbers (see the mapping table
   above) before calling; `public/js/id-map.js` does this, see [ID-MAPPING.md](ID-MAPPING.md); unknown ids are reported, not dropped.
 
+## Public service
+
+`mode: "service"` (ADR 0008, [SERVICE.md](SERVICE.md)): everything stays in the visitor's browser and in files they save; the
+`-service` image has no CGI and no writable path, the parts library comes from a read-only volume filled by
+`tools/studbench-ldraw.sh`. Home mode is unchanged.
+
 ## Decisions
 
 See [adr/](adr/README.md).

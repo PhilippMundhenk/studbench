@@ -5,6 +5,7 @@ import { LDrawLoader } from '../vendor/three/LDrawLoader.js';
 import { LDrawConditionalLineMaterial } from '../vendor/three/LDrawConditionalLineMaterial.js';
 import { createPartLoader, serverSource, zipSource } from './library.js';
 import { cachedSource, openPartCache, versionOf } from './part-cache.js';
+import { isService } from './mode.js';
 import { deleteFile, loadFile, saveFile, LIBRARY_KEY } from './store.js';
 import { INDEX_FILE, buildIndex, parseIndex } from './part-index.js';
 import { registerParts } from './palette.js';
@@ -212,6 +213,7 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
     root.dataset.library = 'none';
     panel.hidden = false;
     // a download that is still running (or done) after a reload; a server without the download stays quiet
+    if (isService(app.config)) return null; // the service has no download: the operator's library or complete.zip
     return poll().catch((err) => (err.quiet ? null : fail(err)));
   }
 

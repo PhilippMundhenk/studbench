@@ -2,6 +2,9 @@
 // STUDBENCH_* environment variables at start; without it every key has its default.
 
 export const DEFAULTS = Object.freeze({
+  // 'home' (default): the container keeps data for the household; 'service' (#111, ADR 0006): a public,
+  // stateless deployment: no server storage, no shared folder, no Studstash link, no kids PIN, no library download
+  mode: 'home',
   // where the unpacked LDraw parts library is served (relative to the page)
   ldrawLibraryUrl: 'ldraw/',
   // address of a Studstash installation; shown as a link in the bar when set
@@ -16,6 +19,8 @@ export const DEFAULTS = Object.freeze({
   // its LDraw colour code (71 Light Bluish Grey)
   baseplateColour: 71,
 });
+
+export const SERVICE = 'service';
 
 /**
  * Merges a parsed config.json over the defaults. Unknown keys and values of the wrong type
@@ -37,11 +42,20 @@ export function parseConfig(raw) {
       } else {
         warnings.push('config.json: "kids" must be an object with a text "pin"; using the default');
       }
+    } else if (key === 'mode') {
+      if (value === 'home' || value === 'service') config.mode = value;
+      else warnings.push('config.json: "mode" must be "home" or "service"; using "home"');
     } else if (typeof value !== typeof DEFAULTS[key]) {
       warnings.push(`config.json: "${key}" must be a ${typeof DEFAULTS[key]}; using the default`);
     } else {
       config[key] = value;
     }
+  }
+  if (config.mode === SERVICE) {
+    // nothing here needs or may use the server: everything stays in the browser
+    config.sharedModels = false;
+    config.studstashUrl = '';
+    config.kids = { pin: '' };
   }
   return { config, warnings };
 }

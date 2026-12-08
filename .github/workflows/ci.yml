@@ -133,7 +133,15 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           browser: 'true'
+      - name: studbench-ldraw.sh against a stand-in for LDraw.org
+        run: sh tests/ldraw-script.sh
+      - name: Build the public service image
+        run: docker build --target service -t studbench:ci-service .
+      - name: Smoke test of the service image (read-only file systems, no write endpoint)
+        run: sh tools/service-smoke.sh studbench:ci-service
       - name: Smoke test (with the page in a browser)
         run: SMOKE_BROWSER=1 sh tools/container-smoke.sh studbench:ci
       - name: Compose file is valid
-        run: docker compose -f docker-compose.yml config -q
+        run: |
+          docker compose -f docker-compose.yml config -q
+          docker compose -f docker-compose.service.yml config -q

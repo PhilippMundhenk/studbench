@@ -1,0 +1,35 @@
+# Studbench as a public, stateless service (docs/SERVICE.md, ADR 0008): nothing is saved on the server,
+# the container cannot write, and the parts library comes from a volume that is filled once.
+#   docker compose -f docker-compose.service.yml up -d
+# Put a reverse proxy with HTTPS in front (see docs/SERVICE.md); the port is only published on localhost.
+services:
+  ldraw:
+    # runs once and exits: fetches (or refreshes, at most once a day) the parts library into the volume
+    image: ghcr.io/philippmundhenk/studbench:latest-service
+    command: ["studbench-ldraw", "/data/ldraw"]
+    volumes:
+      - ldraw:/data/ldraw
+    restart: "no"
+
+  studbench:
+    image: ghcr.io/philippmundhenk/studbench:latest-service
+    # build: { context: ., target: service }
+    container_name: studbench
+    restart: unless-stopped
+    depends_on:
+      ldraw:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ldraw:/data/ldraw:ro
+
+volumes:
+  ldraw:

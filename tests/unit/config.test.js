@@ -62,3 +62,19 @@ test('kids.pin is read as text; a wrong shape is dropped with a warning and the 
   config.kids.pin = 'changed';
   assert.equal(DEFAULTS.kids.pin, '');
 });
+
+test('mode service switches off the shared folder, the Studstash link and the kids PIN', () => {
+  const { config, warnings } = parseConfig({ mode: 'service', sharedModels: true, studstashUrl: 'http://x.example/', kids: { pin: '1234' } });
+  assert.equal(config.mode, 'service');
+  assert.equal(config.sharedModels, false);
+  assert.equal(config.studstashUrl, '');
+  assert.deepEqual(config.kids, { pin: '' });
+  assert.deepEqual(warnings, []);
+});
+
+test('mode accepts only home and service', () => {
+  assert.equal(parseConfig({ mode: 'home' }).config.mode, 'home');
+  const { config, warnings } = parseConfig({ mode: 'public' });
+  assert.equal(config.mode, 'home');
+  assert.match(warnings[0], /"mode" must be/);
+});

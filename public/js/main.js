@@ -28,6 +28,7 @@ import { initA11y } from './a11y.js';
 import { initMenus } from './menus.js';
 import { initLayout } from './layout.js';
 import { createAsk } from './ask.js';
+import { applyMode } from './mode.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -61,6 +62,7 @@ const { config, warnings } = await loadConfig();
 app.config = config;
 app.warnings = warnings;
 for (const warning of warnings) console.warn(warning);
+applyMode(config);
 
 const studstash = safeUrl(config.studstashUrl);
 if (studstash) {

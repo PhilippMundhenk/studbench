@@ -1,0 +1,102 @@
+// Public service mode (#111, ADR 0006): config.json says mode "service"; the page then needs and
+// uses nothing from the server except the page and the parts library.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect, ready, axe, action } from './fixtures.js';
+import { FIXTURE_LIBRARY } from '../helpers/zip.js';
+
+const SERVICE = { mode: 'service', studstashUrl: 'http://studstash.example/', sharedModels: true, kids: { pin: '1234' } };
+
+async function start(page, { config = SERVICE, library = true } = {}) {
+  const apiCalls = [];
+  page.on('request', (request) => { if (/\/api\//.test(new URL(request.url()).pathname)) apiCalls.push(request.url()); });
+  await page.route('**/config.json', (route) => route.fulfill({ json: config }));
+  if (library) {
+    await page.route('**/ldraw/**', (route) => {
+      const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/ldraw\//, ''));
+      try {
+        return route.fulfill({ status: 200, contentType: 'text/plain', body: readFileSync(join(FIXTURE_LIBRARY, path)) });
+      } catch {
+        return route.fulfill({ status: 404, body: 'Not found' });
+      }
+    });
+  }
+  await ready(page);
+  await expect(page.locator('html')).toHaveAttribute('data-library', library ? 'server' : 'none');
+  return apiCalls;
+}
+
+test('service mode switches every server feature off, whatever config.json says', async ({ page }) => {
+  const apiCalls = await start(page);
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'service');
+  const config = await page.evaluate(() => window.studbench.config);
+  expect(config).toMatchObject({ mode: 'service', ldrawLibraryUrl: 'ldraw/', studstashUrl: '', sharedModels: false, kids: { pin: '' } });
+  await expect(page.locator('#studstash-link')).toBeHidden();
+  expect(await page.evaluate(() => window.studbench.shared.state)).toBe('off');
+  expect(apiCalls).toEqual([]);
+});
+
+test('models stay in the browser and as files: kept, survive a reload, saved as a file, no server call', async ({ page }) => {
+  const apiCalls = await start(page);
+  await page.evaluate(() => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } }));
+  await page.getByLabel('Model name').fill('Tower');
+  await action(page, 'Gallery');
+  await expect(page.locator('#gallery-panel')).toContainText('Your models stay in this browser', { useInnerText: true });
+  await page.getByRole('button', { name: 'Keep current' }).click();
+  await expect(page.locator('#gallery-list .gallery-name')).toHaveText(['Tower']);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+  await action(page, 'Gallery');
+  await expect(page.locator('#gallery-list .gallery-name')).toHaveText(['Tower']);
+  const [download] = await Promise.all([page.waitForEvent('download'), action(page, 'Save .ldr')]);
+  expect(readFileSync(await download.path(), 'utf8')).toContain('3001.dat');
+  expect(apiCalls).toEqual([]);
+});
+
+test('a kids profile has no PIN in service mode (the browser cannot keep a secret)', async ({ page }) => {
+  const apiCalls = await start(page);
+  expect(await page.evaluate(() => window.studbench.pin.header)).toBeFalsy();
+  expect(await page.evaluate(() => window.studbench.pin.require())).toBe(true);
+  expect(apiCalls).toEqual([]);
+});
+
+test('without a library the panel offers complete.zip only and never asks the server to download', async ({ page }) => {
+  const apiCalls = await start(page, { library: false });
+  await expect(page.locator('#library-panel')).toBeVisible();
+  await expect(page.locator('#library-download')).toBeHidden();
+  await expect(page.locator('#library-open')).toBeVisible();
+  await expect(page.locator('#library-panel')).toContainText('keeps nothing for you on the server', { useInnerText: true });
+  expect(apiCalls).toEqual([]);
+});
+
+test('the About panel says what is stored where and that nothing is logged; axe clean', async ({ page }) => {
+  await start(page);
+  await page.locator('.menu summary').click();
+  await page.locator('#menu-about').click();
+  const about = page.locator('#about-panel');
+  await expect(about).toBeVisible();
+  await expect(about).toContainText('stay in this browser', { useInnerText: true });
+  await expect(about).toContainText('does not log what you build', { useInnerText: true });
+  await expect(about).not.toContainText('shared folder', { useInnerText: true });
+  await axe(page);
+  await page.keyboard.press('Escape');
+  await expect(about).toBeHidden();
+});
+
+test('home mode keeps the download button and the home texts', async ({ page }) => {
+  await start(page, { config: {}, library: false });
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'home');
+  await expect(page.locator('#library-download')).toBeVisible();
+  await page.locator('.menu summary').click();
+  await page.locator('#menu-about').click();
+  await expect(page.locator('#about-panel')).toContainText('shared folder', { useInnerText: true });
+  await expect(page.locator('#about-panel')).not.toContainText('does not log what you build', { useInnerText: true });
+});
+
+test('a wrong mode in config.json is ignored with a warning', async ({ page }) => {
+  const messages = [];
+  page.on('console', (msg) => { if (msg.type() === 'warning') messages.push(msg.text()); });
+  await start(page, { config: { mode: 'public' }, library: false });
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'home');
+  expect(messages.join('\n')).toContain('"mode" must be');
+});
