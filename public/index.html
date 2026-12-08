@@ -15,6 +15,12 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#scene">Skip to the 3D view</a>
+  <div id="update-banner" class="banner" role="status" hidden>
+    <span>A new version of Studbench is ready.</span>
+    <button id="update-reload" class="button" type="button">Reload</button>
+  </div>
+  <p id="offline-note" class="banner" role="status" hidden>You are offline. Models and the parts you used before still work.</p>
   <header class="bar">
     <h1 class="brand"><img src="icons/icon.svg" alt="" width="32" height="32">Studbench</h1>
     <nav class="bar-nav" aria-label="Links">
@@ -73,10 +79,10 @@
     <button id="export-parts" class="button adult-only" type="button" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC">Export parts list for Studstash</button>
   </section>
   <section class="toolbar" aria-label="Build">
-    <button id="undo" class="button" type="button" title="Undo the last change (Ctrl+Z)" disabled>Undo</button>
-    <button id="redo" class="button" type="button" title="Redo (Ctrl+Shift+Z or Ctrl+Y)" disabled>Redo</button>
-    <button id="rotate-part" class="button" type="button" title="Turn the selected part by 90° (R)">Turn</button>
-    <button id="delete-part" class="button" type="button" title="Delete the selected parts (Delete)">Delete</button>
+    <button id="undo" class="button" type="button" aria-keyshortcuts="Control+Z" title="Undo the last change (Ctrl+Z)" disabled>Undo</button>
+    <button id="redo" class="button" type="button" aria-keyshortcuts="Control+Shift+Z Control+Y" title="Redo (Ctrl+Shift+Z or Ctrl+Y)" disabled>Redo</button>
+    <button id="rotate-part" class="button" type="button" aria-keyshortcuts="R" title="Turn the selected part by 90° (R)">Turn</button>
+    <button id="delete-part" class="button" type="button" aria-keyshortcuts="Delete" title="Delete the selected parts (Delete)">Delete</button>
     <button id="mirror-part" class="button" type="button" title="Mirror the selected parts left to right (M)">Mirror</button>
     <button id="copy-part" class="button" type="button" title="Copy the selected parts (Ctrl+C)">Copy</button>
     <button id="paste-part" class="button" type="button" title="Paste the copied parts next to the originals (Ctrl+V)">Paste</button>
@@ -106,7 +112,7 @@
     <div class="palette-scroll"><ul id="part-grid" class="part-grid" aria-label="Parts"></ul></div>
   </aside>
   <main id="workspace" class="workspace" aria-label="3D work area">
-    <canvas id="scene" role="img" aria-label="3D view of the model"></canvas>
+    <canvas id="scene" tabindex="0" role="application" aria-label="3D view of the model" aria-describedby="hint"></canvas>
     <details id="parts-list" class="parts-list">
       <summary>Parts in this model (<span id="parts-count">0</span>)</summary>
       <ul id="parts-items"></ul>
@@ -115,7 +121,7 @@
       <span id="ghost-status" aria-live="polite"></span></p>
     <p id="hint" class="hint">Drag or arrow keys turn the view, right-drag or Shift+arrows move it,
       scroll or + and − zoom, Home resets. Shift+click or Shift+drag selects several parts.</p>
-    <button id="reset-view" class="view-button" type="button" title="Reset view (Home)">Reset view</button>
+    <button id="reset-view" class="view-button" type="button" aria-keyshortcuts="Home" title="Reset view (Home)">Reset view</button>
     <section id="library-panel" class="panel-card" aria-labelledby="library-title" hidden>
       <h2 id="library-title">No parts library yet</h2>
       <p>Studbench draws every part from the <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw

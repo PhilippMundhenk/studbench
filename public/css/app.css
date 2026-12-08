@@ -513,3 +513,9 @@ html[data-kids="true"] .hint { display: none; }
 .gallery-name { font-weight: 600; overflow-wrap: anywhere; }
 .gallery-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .gallery-actions .button { flex: 1 1 70px; }
+/* Offline notice, update notice, skip link and focus (#42) */
+.banner { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 0; padding: 6px 12px; background: var(--card); color: var(--fg); border-bottom: 1px solid var(--line); font-size: 14px; }
+.banner[hidden] { display: none; }
+.skip-link { position: absolute; left: 8px; top: -60px; z-index: 20; padding: 10px 14px; background: var(--card); color: var(--fg); border: 2px solid var(--primary); border-radius: 6px; }
+.skip-link:focus { top: 8px; }
+.workspace canvas:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }

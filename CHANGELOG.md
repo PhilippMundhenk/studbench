@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - Model gallery: the models kept in this browser as cards with a thumbnail of the view (made when a model is kept); open (after a question), rename, copy and delete (with a question). Thumbnails belong to the profile and go with the model (#43)
+- Offline use and installing (#42): a service worker keeps the app shell (network first, so you always get the newest files online) and the parts of the library you used, the page offers a new version with a Reload button, says when it is offline, and the web app manifest makes it installable
+- Accessibility pass (#42): a skip link to the 3D view, the view is a focusable, named region that describes its keys, controls announce their shortcuts (`aria-keyshortcuts`), Escape closes the panel that has the focus, a visible focus ring everywhere; axe clean in light and dark
 - Kids mode and local profiles: a profile per child (no accounts) keeps its own current model and kept models in this browser; kids mode shows a starter palette (8 parts, 6 colours), snaps a part to the nearest place that fits, uses big buttons, hides the advanced tools and asks before deleting a part, removing a profile or replacing the model with a file (#37)
 - Stability check: *Check stability* lists floating parts and joints held by a single stud in plain
   words, frames them in the view (red, amber), selects a part from the list and follows changes (#40)
