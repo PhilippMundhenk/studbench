@@ -1,0 +1,75 @@
+# Development
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `public/` | the app as served: `index.html`, `css/`, `js/` (own modules), `vendor/three/`, `icons/` |
+| `tests/unit/` | node:test unit tests of the modules that run without a browser |
+| `tests/e2e/` | Playwright browser tests; `fixtures.js` collects V8 coverage and runs axe |
+| `tools/serve.js` | static server for development, tests and screenshots (`/health` included) |
+| `tools/container-smoke.sh` | builds/starts the image and checks it |
+| `tools/vendor-three.sh` | vendors a three.js version into `public/vendor/three/` |
+| `docker/` | lighttpd config, entrypoint, default `config.json` |
+| `docs/branding/` | icon source and `render-icons.mjs` |
+
+## Running it
+
+    npm ci
+    npm run serve                       # http://127.0.0.1:8080/
+    docker build -t studbench . && docker run --rm -p 8080:8080 studbench
+
+## Checks
+
+    npm run lint                        # ESLint
+    npm run test:unit                   # node:test under c8
+    npx playwright install chromium     # once
+    npm run test:e2e                    # Playwright, headless Chromium with SwiftShader WebGL
+    npm run coverage                    # merges both and applies the gate
+    sh tools/container-smoke.sh         # needs Docker
+
+`npm test` runs lint, unit, e2e and the gate in that order. The test suites run in CI on every pull
+request; locally, lint is usually enough before pushing.
+
+### Coverage
+
+Every file in `public/js/` needs 95 % lines (and 90 % functions, 85 % branches), per file
+(`.c8rc.json`). Unit tests write V8 coverage to `coverage/v8` through c8; the browser fixture
+(`tests/e2e/fixtures.js`) takes `page.coverage` snapshots before every navigation, maps the served
+URLs back to `public/js/...` and writes them to the same folder, so one `c8 report` covers both.
+Vendored code is excluded. The report is in the `test-reports` CI artifact (`coverage/js/`).
+
+Measured on 2026-12-08: 100 % lines in all four modules (`config.js`, `main.js`, `scene.js`,
+`theme.js`).
+
+### Browser tests
+
+- WebGL runs on SwiftShader (`--use-angle=swiftshader --enable-unsafe-swiftshader`), so tests and
+  screenshots are the same on every machine.
+- `window.studbench` exposes the scene, camera, renderer and config for assertions; `data-ready` on
+  `<html>` says when the app has started.
+- Every page error fails the test (fixture), and `axe(page)` must find nothing.
+
+## CI
+
+- `ci.yml` (pull requests, and called by `release.yml` on main and tags): lint (ESLint, shellcheck),
+  unit + browser tests with the gate, container build + smoke test + compose check.
+- `release.yml`: on main the image `:edge`; on `v*` tags `:X.Y.Z`, `:X.Y`, `:X`, `:latest` and a
+  GitHub release with the CHANGELOG section. Platforms amd64, arm64, arm/v7.
+- `secret-scan.yml`: gitleaks on every PR and weekly over the full history.
+- Dependabot: actions, npm, Docker, weekly.
+
+Logs of a failed job: `gh api --allow-escape-sequences repos/PhilippMundhenk/studbench/actions/jobs/<id>/logs`.
+
+## Updating three.js
+
+Keep the version equal to Studstash's 3D view.
+
+    sh tools/vendor-three.sh 0.188.0
+
+Then update the version in `public/vendor/three/README.md` and `docs/DESIGN.md`, and let CI run the
+browser tests.
+
+## Releases
+
+See [CONTRIBUTING.md](../CONTRIBUTING.md#releases).

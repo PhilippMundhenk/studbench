@@ -1,3 +1,84 @@
+<img src="docs/branding/icon.svg" width="96" align="right" alt="">
+
 # Studbench
 
-Set-up in progress.
+Build with bricks in 3D, in your browser. Studbench is a small, self-hosted editor for brick models:
+pick parts from the LDraw parts library, put them on a baseplate, and save the model as an LDraw
+file that LeoCAD, Studio and LDView open too. It runs on your own server, works offline and needs no
+account. It is the sister project of [Studstash](https://github.com/PhilippMundhenk/studstash), the
+collection manager: Studbench can limit the parts to the ones your house owns and hand a finished
+model back to Studstash as a parts list.
+
+> Studbench is an independent open-source project. It has no relation to the LEGO Group or
+> LDraw.org and is neither endorsed nor supported by them. "LEGO" is a trademark of the LEGO Group
+> and only says which bricks Studbench can describe. The LDraw parts library is the work of the
+> LDraw.org community and is used under its licence (CC BY 4.0).
+
+**Status:** early. The app shell, the container and the release pipeline are in place; the editor
+itself is being built (see the [plan](https://github.com/PhilippMundhenk/studbench/issues/16)).
+
+**Works with:** current Firefox, Chrome, Edge and Safari with WebGL 2, on desktop, tablet and phone;
+LDraw files (`.ldr`, `.mpd`); Studstash's parts exports (planned).
+
+## Getting started
+
+1. Create a folder and put this `docker-compose.yml` into it:
+
+   ```yaml
+   services:
+     studbench:
+       image: ghcr.io/philippmundhenk/studbench:latest
+       container_name: studbench
+       restart: unless-stopped
+       ports:
+         - "8080:8080"
+       volumes:
+         # config.json and the LDraw parts library (ldraw/); owned by uid 1000
+         - ./data:/data
+       # environment:
+         # address of your Studstash, shown as a link in the bar
+         # STUDBENCH_STUDSTASH_URL: "http://studstash.local/"
+   ```
+
+2. Start it:
+
+   ```sh
+   mkdir -p data && sudo chown 1000:1000 data
+   docker compose up -d
+   ```
+
+3. Open `http://<your server>:8080/`.
+
+The container runs as uid 1000, so the `data` folder must belong to that user. Until the parts
+library download is built in, Studbench shows an empty scene.
+
+### The LDraw parts library
+
+Studbench draws parts from the [LDraw parts library](https://library.ldraw.org/) (about 140 MB as
+`complete.zip`, CC BY 4.0). It is never part of the image: you download it once, when you start
+using Studbench, into `data/ldraw/`. How exactly (a button in the app, or opening the zip you
+downloaded) is being built in [#8](https://github.com/PhilippMundhenk/studbench/issues/8).
+
+## Settings
+
+Every setting has a default; set them in `data/config.json` or as environment variables (these win).
+
+| Variable | `config.json` key | Default | Meaning |
+| --- | --- | --- | --- |
+| `STUDBENCH_STUDSTASH_URL` | `studstashUrl` | empty | address of your Studstash, shown as a link in the bar |
+| `STUDBENCH_LDRAW_LIBRARY_URL` | `ldrawLibraryUrl` | `ldraw/` | where the browser loads the parts library from |
+| `PORT` | | `8080` | port inside the container |
+
+Image tags: `:latest` (newest release), `:X.Y` / `:X.Y.Z` to pin a version, `:edge` (main branch).
+
+## Documentation
+
+* [docs/DESIGN.md](docs/DESIGN.md): what Studbench is, how it works, and the open questions
+* [docs/UX.md](docs/UX.md): how the app behaves (shared rules with Studstash)
+* [docs/BRANDING.md](docs/BRANDING.md): names, colours, icon
+* [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): building, tests and coverage, CI, releases
+* [docs/adr/](docs/adr/README.md): decisions
+* [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md)
+
+Questions and problems: [GitHub issues](https://github.com/PhilippMundhenk/studbench/issues).
+Licence: [MIT](LICENSE). three.js is MIT, the LDraw parts library CC BY 4.0.

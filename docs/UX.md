@@ -1,0 +1,72 @@
+# UX principles
+
+Studbench follows [Studstash's UX principles](https://github.com/PhilippMundhenk/studstash/blob/main/docs/UX.md)
+so the two apps feel like one family: the same colours and components ([BRANDING.md](BRANDING.md)),
+the same words, the same rules for forms, feedback, touch and accessibility. This page lists how
+those rules apply to an editor, and what is different. When a rule and a screen disagree, fix the
+screen.
+
+## 1. Screen structure
+
+Studstash pages are lists; Studbench is one work area. The order is fixed:
+
+- the brand bar (icon, name, links such as *Studstash*, the menu);
+- the 3D view, as large as possible;
+- panels at the side on wide screens and as a bottom sheet on phones: the parts palette on the left,
+  the selected part's properties on the right;
+- the footer with the independence disclaimer.
+
+A toolbar above the view keeps its order everywhere: file actions (new, open, save) · undo/redo ·
+the edit tools (move, rotate, delete) · the primary action on the right.
+
+## 2. Words
+
+Studstash's terms, plus the editor's own. One term per thing:
+
+| Term | Means |
+| --- | --- |
+| part | an LDraw part (brick, plate, tile, ...) in a colour |
+| colour | an LDraw colour, shown with its name ("Bright Red"), never only its code |
+| model | what you build; saved as one `.ldr` or `.mpd` file |
+| MOC | a model of your own, as Studstash calls it when you hand it over |
+| baseplate | the plate the model stands on |
+| parts library | the LDraw parts library the palette is built from |
+
+Never show internal ids as the main text: show *Brick 2 x 4* with `3001` as secondary text, and
+colour names instead of numbers. Plain words, short sentences, no exclamation marks; errors say what
+to do next.
+
+## 3. Feedback and states
+
+- Anything that takes longer than a moment shows progress in place (the parts library download,
+  loading a model).
+- Empty states say what to do first ("No parts library yet. Download it once, about 140 MB.").
+- Destructive actions (new model, delete several parts) can be undone; when they cannot, they ask
+  and name what is lost.
+
+## 4. Input
+
+- Mouse: left-drag turns the view, right-drag moves it, the wheel zooms; on a part, left-drag moves
+  the part.
+- Keyboard: every action has a key and a button; arrows move the selection by one stud, `R` rotates
+  by 90°, `Delete` removes, `Ctrl+Z` / `Ctrl+Shift+Z` undo and redo. Focus is visible.
+- Touch: targets at least 44 × 44 px, nothing only on hover, one finger turns or drags, two fingers
+  move and zoom (#15).
+
+## 5. Accessibility
+
+- axe clean in light and dark, desktop and phone (Playwright `axe()` helper).
+- The 3D view has a text alternative: the model's parts are also listed as text (name, colour,
+  count).
+- State is never shown by colour alone.
+
+## 6. Speed
+
+- The page opens with an empty scene in well under a second; the parts library loads only the
+  parts that are used, and caches them.
+- Rendering happens on demand (after a change or a camera move), not in a loop.
+
+## Checking a screen
+
+Before merging a UI change, check it against this list in light and dark, at 390 px and 1280 px,
+and update the screenshots (`npm run screenshots`, see [DEVELOPMENT.md](DEVELOPMENT.md)).
