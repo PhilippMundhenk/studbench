@@ -471,3 +471,18 @@ input[type="text"] {
   .hint { display: none; }
   .parts-list summary { min-height: 52px; }
 }
+
+/* Profiles and kids mode (#37) */
+.badge { padding: 4px 10px; border-radius: 12px; background: var(--bar-fg); color: var(--bar-bg); font-size: 14px; font-weight: 600; }
+.menu-block { display: grid; gap: 4px; }
+.badge[hidden], .menu-block[hidden] { display: none; }
+html[data-kids="true"] .adult-only { display: none; }
+html[data-kids="true"] .button,
+html[data-kids="true"] select,
+html[data-kids="true"] .view-button { min-height: 56px; font-size: 18px; }
+html[data-kids="true"] .toolbar .button { min-width: 72px; }
+html[data-kids="true"] .part-pic,
+html[data-kids="true"] .part-pic img { width: 80px; height: 80px; }
+html[data-kids="true"] .part-name { font-size: 17px; }
+html[data-kids="true"] .part-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+html[data-kids="true"] .hint { display: none; }

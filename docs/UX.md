@@ -65,6 +65,11 @@ to do next.
   ("3 left", "none left in Red": text, not colour). A colour with none left is replaced by the nearest
   colour you own, said in words; changing parts to substitutes is one undoable step per part.
 
+- Kids mode (#37) belongs to a profile (menu: Profile). It shows the starter palette, snaps a part to the
+  nearest place that fits instead of showing red, makes buttons at least 56 px high, hides search and the
+  file, export and owned-parts tools, and asks before anything is deleted. It is not a lock: a grown-up
+  turns it off in the menu.
+
 ## 5. Accessibility
 
 - axe clean in light and dark, desktop and phone (Playwright `axe()` helper).

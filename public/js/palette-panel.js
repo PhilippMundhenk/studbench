@@ -1,6 +1,6 @@
 // The parts palette in the page: search, category, colour and a grid of parts with pictures.
 // Picking a part starts placing it (editor.js). The choice is app.palette.part / .colour.
-import { CATEGORIES, COLOURS, PARTS, colourName, partName, searchParts } from './palette.js';
+import { CATEGORIES, COLOURS, PARTS, STARTER_COLOURS, STARTER_PARTS, colourName, partName, searchParts } from './palette.js';
 import { leftColours, leftIn, limitToOwned, nearestColour } from './owned-limits.js';
 import { createPreviewer } from './preview.js';
 
@@ -29,8 +29,14 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   const strict = () => wantStrict && owned() !== null;
 
   els.category.replaceChildren(new Option('All categories', ''), ...CATEGORIES.map((c) => new Option(c, c)));
-  els.colour.replaceChildren(...COLOURS.map((c) => new Option(c.name, String(c.code))));
-  els.colour.value = '4';
+  const kids = () => app.profiles?.kids ?? false; // the starter palette (#37)
+  const available = () => (kids() ? PARTS.filter((p) => STARTER_PARTS.includes(p.part)) : PARTS);
+  function fillColours() {
+    const keep = els.colour.value || '4';
+    els.colour.replaceChildren(...COLOURS.filter((c) => !kids() || STARTER_COLOURS.includes(c.code)).map((c) => new Option(c.name, String(c.code))));
+    els.colour.value = [...els.colour.options].some((o) => o.value === keep) ? keep : els.colour.options[0].value;
+  }
+  fillColours();
 
   const colour = () => Number(els.colour.value);
 
@@ -59,6 +65,8 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   function refreshPictures() {
     for (const t of tiles) fill(t);
   }
+
+  const candidates = () => searchParts(els.search.value, { category: els.category.value, recent, parts: available() });
 
   function leftText(part) {
     const n = leftIn(owned(), inventory(), part, colour());
@@ -100,7 +108,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   function render() {
     els.strict.checked = strict();
     els.strict.disabled = owned() === null;
-    let found = searchParts(els.search.value, { category: els.category.value, recent });
+    let found = candidates();
     if (strict()) found = limitToOwned(found, owned(), inventory());
     const items = found.map(tile);
     els.grid.replaceChildren(...items);
@@ -138,6 +146,17 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     onPick(part);
   }
 
+  // another profile or kids mode switched: the starter parts and colours, no search or category
+  document.addEventListener('studbench-kids', () => {
+    if (kids()) {
+      els.search.value = '';
+      els.category.value = '';
+      if (!STARTER_PARTS.includes(selection.part)) selection.part = '3001.dat';
+    }
+    fillColours();
+    render();
+    refreshPictures();
+  });
   els.search.addEventListener('input', render);
   els.search.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && tiles[0]) { event.preventDefault(); pick(tiles[0].dataset.part); }
@@ -155,7 +174,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   function refreshCounts() {
     if (!strict()) return;
     const shown = tiles.map((t) => t.dataset.part).join();
-    const now = limitToOwned(searchParts(els.search.value, { category: els.category.value, recent }), owned(), inventory()).map((p) => p.part).join();
+    const now = limitToOwned(candidates(), owned(), inventory()).map((p) => p.part).join();
     if (shown !== now) { render(); return; }
     for (const t of tiles) t.querySelector('.part-left').textContent = leftText(t.dataset.part);
   }

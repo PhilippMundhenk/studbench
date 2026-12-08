@@ -8,6 +8,7 @@ import { ldrawToThree, threeToLdraw } from './coords.js';
 import { isTyping } from './keys.js';
 import { Model } from './model.js';
 import { colourName, partName } from './palette.js';
+import { nearestPlacement } from './autosnap.js';
 import { insideBaseplate, moveBy, overlaps, partBox, placement, sizeFromBox } from './snap.js';
 import { STUD } from './coords.js';
 
@@ -202,7 +203,7 @@ export function createEditor(view, getLibrary, ui) {
     const { spec, ghost } = state;
     if (!ghost || !target) return;
     const others = othersThan(state.mode === 'dragging' ? state.selection : null);
-    const result = placement(target, sizeOf(spec.part), state.rotation, others);
+    const result = (ui.autoSnap?.() ? nearestPlacement : placement)(target, sizeOf(spec.part), state.rotation, others); // kids mode: the nearest place that fits (#37)
     state.result = result;
     place(ghost, { position: result.position, rotation: state.rotation });
     ghost.visible = true;
@@ -349,6 +350,7 @@ export function createEditor(view, getLibrary, ui) {
   function remove() {
     const parts = selectedParts();
     if (!parts.length) return;
+    if (ui.confirmDelete && !ui.confirmDelete(parts.length === 1 ? label(parts[0]) : many(parts.length))) return; // kids mode asks first (#37)
     model.batch(() => { for (const p of parts) model.remove(p.id); }, `deleting ${parts.length === 1 ? label(parts[0]) : many(parts.length)}`);
     say(`Removed ${parts.length === 1 ? label(parts[0]) : many(parts.length)}.`);
   }
