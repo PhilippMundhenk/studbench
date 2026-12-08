@@ -1,0 +1,198 @@
+// Files in the page: New, Open (picker and drag and drop), Save as .ldr or .mpd, the models kept
+// in this browser, and the autosave of the current model. The LDraw text itself is ldraw-io.js.
+import { ldrFileName, parseLdraw, writeLdr, writeMpd } from './ldraw-io.js';
+import { deleteModel, listModels, loadModel, readAuthor, readCurrent, saveModel, writeAuthor, writeCurrent } from './model-store.js';
+
+export const MAX_FILE_BYTES = 20 * 1000 * 1000;
+const SHOWN = 40;
+
+/** One line per problem, grouped by part and reason: "3 × 3001s01.dat: reason". */
+export function problemLines(skipped) {
+  const groups = new Map();
+  for (const s of skipped) {
+    const k = `${s.part}\u0000${s.reason}`;
+    const g = groups.get(k) ?? { ...s, count: 0 };
+    g.count += 1;
+    groups.set(k, g);
+  }
+  return [...groups.values()].map((g) => `${g.part || 'a line'}${g.count > 1 ? ` (${g.count} times)` : g.line ? ` (line ${g.line})` : ''}: ${g.reason}`);
+}
+
+export function initFiles(app, ui, storage = localStorage) {
+  const editor = app.editor;
+  const model = editor.model;
+  const root = document.documentElement;
+  let restored = false;
+  let timer = 0;
+  let kept = '';
+
+  const say = (text, kind = 'info') => {
+    ui.status.textContent = text;
+    ui.status.dataset.state = kind;
+  };
+  const meta = () => ({ name: ui.name.value.trim(), author: ui.author.value.trim() });
+
+  // ---- autosave of the current model ----
+  function saveCurrent() {
+    if (!restored) return;
+    const err = writeCurrent(storage, ui.name.value.trim(), writeLdr(model.parts, meta()));
+    if (err) say(err, 'error');
+  }
+  const later = () => {
+    clearTimeout(timer);
+    timer = setTimeout(saveCurrent, 250);
+  };
+  model.subscribe(later);
+  ui.name.addEventListener('input', later);
+  ui.author.value = readAuthor(storage);
+  ui.author.addEventListener('change', () => writeAuthor(storage, ui.author.value.trim()));
+
+  // ---- the list of models kept in this browser ----
+  function showList(select = '') {
+    const names = listModels(storage);
+    ui.list.replaceChildren(...names.map((n) => new Option(n, n)));
+    ui.list.value = select;
+    const none = names.length === 0;
+    ui.open.disabled = none;
+    ui.remove.disabled = none;
+    ui.listHint.hidden = !none;
+  }
+
+  // ---- report of a file that was opened ----
+  function report(title, lines) {
+    ui.report.hidden = lines.length === 0;
+    if (!lines.length) return;
+    ui.reportTitle.textContent = title;
+    const shown = lines.slice(0, SHOWN).map((t) => Object.assign(document.createElement('li'), { textContent: t }));
+    if (lines.length > SHOWN) shown.push(Object.assign(document.createElement('li'), { textContent: `and ${lines.length - SHOWN} more` }));
+    ui.reportList.replaceChildren(...shown);
+    ui.reportClose.focus();
+  }
+
+  /** Replaces the model by the LDraw text; parts the library does not have are reported. */
+  async function openText(text, fallbackName) {
+    if (!app.library) {
+      say('Get the parts library first (menu), then open the file again.', 'error');
+      return false;
+    }
+    const parsed = parseLdraw(text);
+    const problems = [...parsed.skipped];
+    const missing = new Map();
+    const good = [];
+    for (const p of parsed.parts) {
+      const k = `${p.part} ${p.colour}`;
+      if (!missing.has(k)) {
+        missing.set(k, await app.library.loadPart(p.part, p.colour).then(() => '', (err) => err.message));
+      }
+      if (missing.get(k)) problems.push({ line: 0, part: p.part, reason: 'it is not in the parts library' });
+      else good.push(p);
+    }
+    const wasRestored = restored;
+    restored = false; // one autosave after the whole file, not one per part
+    model.clear();
+    for (const p of good) {
+      try {
+        model.add(p);
+      } catch (err) {
+        problems.push({ line: 0, part: p.part, reason: err.message });
+      }
+    }
+    restored = wasRestored;
+    ui.name.value = parsed.name || fallbackName;
+    if (parsed.author && !ui.author.value) ui.author.value = parsed.author;
+    saveCurrent();
+    const total = parsed.parts.length + parsed.skipped.length;
+    say(model.size === 0 && total === 0
+      ? `${ui.name.value || 'The file'} has no parts.`
+      : `Opened ${ui.name.value}: ${model.size} parts${problems.length ? ', some left out' : ''}.`, problems.length ? 'error' : 'info');
+    report(`Left out when opening ${ui.name.value}`, problemLines(problems));
+    return true;
+  }
+
+  async function openFile(file) {
+    if (file.size > MAX_FILE_BYTES) {
+      say(`${file.name} is larger than ${MAX_FILE_BYTES / 1e6} MB. Studbench opens .ldr and .mpd model files.`, 'error');
+      return;
+    }
+    await openText(await file.text(), file.name.replace(/\.(ldr|mpd|dat)$/i, ''));
+  }
+
+  function download(text, fileName) {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: fileName });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    say(`Saved ${fileName}.`);
+  }
+
+  ui.saveLdr.addEventListener('click', () => download(writeLdr(model.parts, meta()), ldrFileName(ui.name.value)));
+  ui.saveMpd.addEventListener('click', () => download(writeMpd(model.parts, meta()), ldrFileName(ui.name.value, 'mpd')));
+  ui.openFile.addEventListener('click', () => ui.file.click());
+  ui.file.addEventListener('change', (event) => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (file) openFile(file).catch((err) => say(err.message, 'error'));
+  });
+  ui.newModel.addEventListener('click', () => {
+    if (model.size > 0 && !window.confirm(`Start a new model? The ${model.size} parts of this one are lost unless you saved them as a file or kept them in this browser.`)) return;
+    model.clear();
+    ui.name.value = '';
+    ui.report.hidden = true;
+    say('New model.');
+    saveCurrent();
+  });
+  ui.reportClose.addEventListener('click', () => { ui.report.hidden = true; });
+
+  ui.keep.addEventListener('click', () => {
+    const name = ui.name.value.trim() || 'Untitled model';
+    ui.name.value = name;
+    const err = saveModel(storage, name, writeLdr(model.parts, meta()));
+    say(err || `Kept ${name} in this browser.`, err ? 'error' : 'info');
+    showList(name);
+  });
+  ui.open.addEventListener('click', () => {
+    const name = ui.list.value;
+    const ldr = name && loadModel(storage, name);
+    if (ldr) openText(ldr, name).catch((err) => say(err.message, 'error'));
+  });
+  ui.remove.addEventListener('click', () => {
+    const name = ui.list.value;
+    if (!name || !window.confirm(`Remove ${name} from this browser? A file you saved from it stays.`)) return;
+    deleteModel(storage, name);
+    say(`Removed ${name} from this browser.`);
+    showList();
+  });
+  showList();
+
+  // drag and drop of a file onto the work area
+  const area = ui.dropArea;
+  area.addEventListener('dragover', (event) => {
+    if (event.dataTransfer?.types?.includes('Files')) event.preventDefault();
+  });
+  area.addEventListener('drop', (event) => {
+    const [file] = event.dataTransfer?.files ?? [];
+    if (!file) return;
+    event.preventDefault();
+    openFile(file).catch((err) => say(err.message, 'error'));
+  });
+
+  // the model open last comes back once the parts library is there
+  async function restore() {
+    if (restored) return;
+    const current = readCurrent(storage);
+    if (!current) {
+      restored = true;
+      return;
+    }
+    if (!app.library) return;
+    restored = true;
+    await openText(current.ldr, current.name);
+    ui.name.value = current.name;
+  }
+  new MutationObserver(() => restore().catch((err) => say(err.message, 'error'))).observe(root, { attributes: true, attributeFilter: ['data-library'] });
+  restore().catch((err) => say(err.message, 'error'));
+
+  return { openText, restore, saveCurrent };
+}

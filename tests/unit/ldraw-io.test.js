@@ -1,0 +1,152 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { formatNumber, ldrFileName, parseLdraw, partLines, turnsOf, writeLdr, writeMpd } from '../../public/js/ldraw-io.js';
+import { Model, rotationMatrix } from '../../public/js/model.js';
+
+const sample = () => {
+  const m = new Model();
+  m.add({ part: '3001.dat', colour: 4, position: { x: 10, y: -24, z: 0 } });
+  m.add({ part: '3023.dat', colour: 71, position: { x: -30, y: -8, z: 20 }, rotation: 1 });
+  m.add({ part: '3020.dat', colour: 1, position: { x: 0.5, y: 0, z: -40 }, rotation: 2 });
+  m.add({ part: '3003.dat', colour: 14, position: { x: 0, y: -48, z: 0 }, rotation: 3 });
+  return m.parts;
+};
+const strip = (parts) => parts.map(({ id, ...p }) => p);
+
+test('numbers have no trailing zeros and no minus zero', () => {
+  assert.equal(formatNumber(20), '20');
+  assert.equal(formatNumber(-0), '0');
+  assert.equal(formatNumber(0.12345678), '0.1235');
+  assert.equal(formatNumber(-0.00001), '0');
+});
+
+test('file names are made safe', () => {
+  assert.equal(ldrFileName('Red house!'), 'Red-house.ldr');
+  assert.equal(ldrFileName('', 'mpd'), 'model.mpd');
+  assert.equal(ldrFileName('../x'), 'x.ldr');
+});
+
+test('an .ldr has the header, colours and matrices LDraw programs expect', () => {
+  const text = writeLdr(sample(), { name: 'Test house', author: 'Tester' });
+  const lines = text.split('\n');
+  assert.equal(lines[0], '0 Test house');
+  assert.equal(lines[1], '0 Name: Test-house.ldr');
+  assert.equal(lines[2], '0 Author: Tester');
+  assert.ok(text.endsWith('\n'));
+  assert.ok(lines.includes('1 4 10 -24 0 1 0 0 0 1 0 0 0 1 3001.dat'));
+  assert.ok(lines.includes('1 71 -30 -8 20 0 0 1 0 1 0 -1 0 0 3023.dat'));
+  assert.ok(lines.includes('1 1 0.5 0 -40 -1 0 0 0 1 0 0 0 -1 3020.dat'));
+  assert.equal(partLines(sample()).length, 4);
+});
+
+test('blank name and author get defaults; control characters cannot break a line', () => {
+  const text = writeLdr([], { name: 'a\nb', author: '' });
+  assert.match(text, /^0 a b\n0 Name: a-b\.ldr\n0 Author: Unknown\n/);
+  assert.match(writeLdr([]), /^0 Untitled model\n/);
+});
+
+test('an .ldr round-trips', () => {
+  const back = parseLdraw(writeLdr(sample(), { name: 'Test house', author: 'Tester' }));
+  assert.deepEqual(strip(back.parts), strip(sample()));
+  assert.equal(back.name, 'Test house');
+  assert.equal(back.author, 'Tester');
+  assert.deepEqual(back.skipped, []);
+});
+
+test('an .mpd round-trips', () => {
+  const text = writeMpd(sample(), { name: 'Test house', author: 'Tester' });
+  assert.match(text, /^0 FILE Test-house\.ldr\n/);
+  assert.match(text, /0 NOFILE\n$/);
+  const back = parseLdraw(text);
+  assert.deepEqual(strip(back.parts), strip(sample()));
+  assert.equal(back.name, 'Test house');
+  assert.equal(back.submodels, 0);
+});
+
+test('files of other editors are read: CRLF, BOM, comments, meta lines, upper case, backslash', () => {
+  const text = '﻿0 Model from elsewhere\r\n0 Name: x.ldr\r\n0 Author: A. Builder\r\n0 !LDRAW_ORG Model\r\n0 BFC CERTIFY CCW\r\n'
+    + '0 // note\r\n0 STEP\r\n1 16 0 -24 0 1 0 0 0 1 0 0 0 1 3001.DAT\r\n0 ROTSTEP 0 0 0 ABS\r\n2 24 0 0 0 1 1 1\r\n\r\n'
+    + '1 4  20  -8 40 0 0 -1 0 1 0 1 0 0   3023.dat\r\n';
+  const back = parseLdraw(text);
+  assert.equal(back.name, 'Model from elsewhere');
+  assert.equal(back.author, 'A. Builder');
+  assert.equal(back.parts.length, 2);
+  assert.deepEqual(back.parts[0], { part: '3001.dat', colour: 16, position: { x: 0, y: -24, z: 0 }, rotation: 0 });
+  assert.equal(back.parts[1].rotation, 3);
+  assert.deepEqual(back.skipped, []);
+});
+
+test('a bare name and a matrix with rounding noise are accepted', () => {
+  const back = parseLdraw('0 Name: bare.ldr\n1 4 0 0 0 1 0 6.1e-17 0 1 0 -6.1e-17 0 1 3001\n');
+  assert.equal(back.name, 'bare');
+  assert.equal(back.parts[0].part, '3001.dat');
+  assert.equal(back.parts[0].rotation, 0);
+});
+
+test('what cannot be placed is reported with a reason', () => {
+  const back = parseLdraw([
+    '0 Odd',
+    '1 4 0 0 0 1 0 0 0 1 0 0 0 1 s\\3001s01.dat',
+    '1 4 0 0 0 1 0 0 0 1 0 0 0 1 other.ldr',
+    '1 4 0 0 0 1 0 0 0 0 1 0 -1 0 3001.dat',
+    '1 0x2FF0000 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat',
+    '1 4 0 0 0 1 0 0 0 1',
+    '1 4 0 0 x 1 0 0 0 1 0 0 0 1 3001.dat',
+    '1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat',
+  ].join('\n'));
+  assert.equal(back.parts.length, 1);
+  assert.equal(back.skipped.length, 6);
+  assert.deepEqual(back.skipped.map((s) => s.line), [2, 3, 4, 5, 6, 7]);
+  assert.match(back.skipped[0].reason, /sub-part/);
+  assert.match(back.skipped[1].reason, /not in this file/);
+  assert.match(back.skipped[2].reason, /90 degree/);
+  assert.match(back.skipped[3].reason, /direct colour/);
+  assert.match(back.skipped[4].reason, /not a valid part line/);
+});
+
+test('sub-models of an .mpd are flattened with their position, turn and colour', () => {
+  const back = parseLdraw([
+    '0 FILE main.ldr',
+    '0 Tower',
+    '1 4 100 0 0 0 0 1 0 1 0 -1 0 0 wing.ldr',
+    '1 15 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat',
+    '0 FILE wing.ldr',
+    '1 16 20 -8 0 1 0 0 0 1 0 0 0 1 3023.dat',
+    '1 1 0 0 0 1 0 0 0 1 0 0 0 1 3020.dat',
+  ].join('\n'));
+  assert.equal(back.name, 'Tower');
+  assert.equal(back.submodels, 1);
+  assert.equal(back.parts.length, 3);
+  const [a, b, c] = back.parts;
+  assert.deepEqual(a, { part: '3023.dat', colour: 4, position: { x: 100, y: -8, z: -20 }, rotation: 1 });
+  assert.deepEqual(b, { part: '3020.dat', colour: 1, position: { x: 100, y: 0, z: 0 }, rotation: 1 });
+  assert.equal(c.colour, 15);
+});
+
+test('a sub-model that contains itself is reported, not followed forever', () => {
+  const back = parseLdraw('0 FILE a.ldr\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 b.ldr\n0 FILE b.ldr\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 a.ldr\n');
+  assert.equal(back.parts.length, 0);
+  assert.equal(back.skipped.length, 1);
+  assert.match(back.skipped[0].reason, /contains itself/);
+});
+
+test('a very deep chain of sub-models stops at the limit', () => {
+  const files = [];
+  for (let i = 0; i < 30; i += 1) files.push(`0 FILE f${i}.ldr\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 f${i + 1}.ldr`);
+  files.push('0 FILE f30.ldr\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat');
+  const back = parseLdraw(files.join('\n'));
+  assert.equal(back.parts.length, 0);
+  assert.match(back.skipped[0].reason, /contains itself/);
+});
+
+test('empty and odd input gives an empty model', () => {
+  assert.deepEqual(parseLdraw('').parts, []);
+  assert.deepEqual(parseLdraw(undefined).parts, []);
+  assert.equal(parseLdraw('0 Only a title').parts.length, 0);
+  assert.equal(parseLdraw('0 FILE a.mpd\n0 NOFILE\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat').parts.length, 0);
+});
+
+test('turns are recognised for the four rotations only', () => {
+  for (let t = 0; t < 4; t += 1) assert.equal(turnsOf(rotationMatrix(t)), t);
+  assert.equal(turnsOf([1, 0, 0, 0, -1, 0, 0, 0, 1]), -1);
+});

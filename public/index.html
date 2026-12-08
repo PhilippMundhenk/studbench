@@ -29,12 +29,32 @@
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
+        <label for="author-name">Author in saved files</label>
+        <input id="author-name" type="text" maxlength="80" autocomplete="name">
+        <p class="menu-label">Models in this browser</p>
+        <select id="model-list" aria-label="Models in this browser"></select>
+        <p id="model-list-hint" class="menu-text muted">None yet. Keep the current model here, or save it as a file.</p>
+        <div class="menu-row">
+          <button id="model-keep" class="button" type="button">Keep current</button>
+          <button id="model-open" class="button" type="button">Open</button>
+          <button id="model-remove" class="button" type="button">Remove</button>
+        </div>
         <p class="menu-label">Parts library</p>
         <p class="menu-text"><span id="library-state">not yet</span></p>
         <button id="library-change" class="button" type="button">Get the parts library…</button>
       </div>
     </details>
   </header>
+  <section class="toolbar" aria-label="File" id="file-bar">
+    <label class="field">Model name
+      <input id="model-name" type="text" maxlength="80" autocomplete="off" placeholder="Untitled model">
+    </label>
+    <button id="file-new" class="button" type="button" title="Start a new, empty model">New</button>
+    <button id="file-open" class="button" type="button" title="Open an .ldr or .mpd file (or drop it on the view)">Open…</button>
+    <input id="file-input" type="file" accept=".ldr,.mpd,.dat,text/plain" hidden>
+    <button id="save-ldr" class="button" type="button" title="Save the model as an LDraw .ldr file">Save .ldr</button>
+    <button id="save-mpd" class="button" type="button" title="Save the model as an LDraw .mpd file">Save .mpd</button>
+  </section>
   <section class="toolbar" aria-label="Build">
     <label class="field">Part
       <select id="part-select"></select>
@@ -74,6 +94,11 @@
       <progress id="library-progress" hidden></progress>
       <p id="library-status" class="status" role="status" aria-live="polite"></p>
       <button id="library-close" class="button" type="button" hidden>Close</button>
+    </section>
+    <section id="file-report" class="panel-card" aria-labelledby="file-report-title" hidden>
+      <h2 id="file-report-title">Left out when opening</h2>
+      <ul id="file-report-list"></ul>
+      <button id="file-report-close" class="button" type="button">Close</button>
     </section>
     <div id="no-webgl" class="notice notice-bad" role="alert" hidden>
       <strong>This browser cannot show 3D.</strong>
