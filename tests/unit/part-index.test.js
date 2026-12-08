@@ -36,7 +36,7 @@ test('a ZIP library is indexed part by part with progress', async () => {
   assert.deepEqual(text.split('\n'), ['3001.dat\tBrick  2 x  4\t\t', '3020.dat\tPlate  2 x  4\t\t', 'bad.dat\t\t\t']);
   assert.deepEqual(seen, [[2, 3], [3, 3]]);
   assert.equal(parseIndex(text).length, 2);
-  assert.equal(await buildIndex({ list: () => [], read: async () => '' }), ''); // no progress callback
+  assert.equal(await buildIndex({ list: () => ['parts/a.dat'], read: async () => '0 A' }), 'a.dat\tA\t\t'); // no progress callback
 });
 
 test('library names are used for every part, and 20,000 entries are searched quickly', () => {
