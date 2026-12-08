@@ -9,6 +9,7 @@ import { createEditor } from './editor.js';
 import { COLOURS, PARTS } from './palette.js';
 import { initFiles } from './files.js';
 import { initExports } from './exports.js';
+import { initUsedOwned } from './used-owned.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -90,6 +91,23 @@ if (hasWebGL()) {
     dropArea: $('workspace'),
   });
   initExports(app, { name: $('model-name'), exportList: $('export-parts') });
+  initUsedOwned(app, {
+    open: $('owned-open'),
+    panel: $('owned-panel'),
+    intro: $('owned-intro'),
+    import: $('owned-import'),
+    file: $('owned-file'),
+    forget: $('owned-forget'),
+    exportMissing: $('owned-export'),
+    close: $('owned-close'),
+    status: $('owned-status'),
+    table: $('owned-table'),
+    rows: $('owned-rows'),
+    total: $('owned-total'),
+    notes: $('owned-notes'),
+    notesList: $('owned-notes-list'),
+    name: $('model-name'),
+  });
   document.addEventListener('keydown', (event) => {
     if (app.editor.handleKey(event)) {
       event.preventDefault();

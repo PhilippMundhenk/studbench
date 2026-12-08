@@ -91,6 +91,9 @@ export function createIdMap(data) {
   const partsToLd = new Map();
   for (const [ld, rb] of partsToRb) if (!partsToLd.has(rb)) partsToLd.set(rb, ld);
 
+  const byName = new Map();
+  for (const [, rb, name] of data?.colors ?? []) if (!byName.has(normName(name))) byName.set(normName(name), rb);
+
   const colorNumber = (v) => (/^-?\d+$/.test(String(v ?? '').trim()) ? Number(v) : NaN);
 
   return {
@@ -98,6 +101,8 @@ export function createIdMap(data) {
     rebrickableColor: (ldrawCode) => toRb.get(colorNumber(ldrawCode)) ?? null,
     /** LDraw colour code for a Rebrickable colour id, or null when unknown. */
     ldrawColor: (rebrickableId) => toLd.get(colorNumber(rebrickableId)) ?? null,
+    /** Rebrickable colour id for a colour name (case, `-`/`_` and gray/grey ignored), or null. */
+    colorIdByName: (name) => byName.get(normName(name)) ?? null,
     /** Colour name for a Rebrickable id, or null. */
     colorName: (rebrickableId) => names.get(colorNumber(rebrickableId)) ?? null,
     /** Rebrickable part number for an LDraw part (file name or number); equal numbers pass through. */

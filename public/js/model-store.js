@@ -6,6 +6,7 @@
 const CURRENT = 'studbench.current';
 const LIST = 'studbench.models';
 const AUTHOR = 'studbench.author';
+const OWNED = 'studbench.owned';
 
 function readJson(storage, key, fallback) {
   try {
@@ -57,4 +58,20 @@ export function deleteModel(storage, name) {
   const all = readJson(storage, LIST, {});
   delete all[name];
   return write(storage, LIST, JSON.stringify(all));
+}
+
+/** { name, text } of the Studstash parts export that was imported last, or null. */
+export function readOwned(storage) {
+  const v = readJson(storage, OWNED, null);
+  return v && typeof v.text === 'string' ? { name: String(v.name ?? ''), text: v.text } : null;
+}
+
+export const writeOwned = (storage, name, text) => write(storage, OWNED, JSON.stringify({ name, text }));
+
+export function clearOwned(storage) {
+  try {
+    storage.removeItem(OWNED);
+  } catch {
+    // nothing kept, nothing to forget
+  }
 }

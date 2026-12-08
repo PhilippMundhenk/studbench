@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Used vs. owned: import a Studstash parts export (mapped through the id table) and see per part and colour how many the model uses, owns and misses, with a total; the missing list is exported as Rebrickable CSV (#36)
 - "Export parts list for Studstash" in the file bar: the model's parts as Rebrickable CSV through the id mapping; parts and colours that cannot be mapped are listed in plain words (#14)
 - Save and load models as `.ldr` / `.mpd` (picker, drag and drop, tolerant reading, a report of what was left out), the current model kept across reloads and a list of models kept in the browser (#11)
 - LDraw to Rebrickable part and colour id mapping (both ways), shipped colour table and refresh tool (#32)
