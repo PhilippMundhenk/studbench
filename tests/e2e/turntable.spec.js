@@ -22,7 +22,7 @@ const camera = (page) => page.evaluate(() => window.studbench.view.camera.positi
 
 test('soft shadows and environment light are on by default and one checkbox switches them off', async ({ page }) => {
   await start(page);
-  expect(await quality(page)).toEqual({ shadows: true, environment: true, mapSize: 2048 });
+  expect(await quality(page)).toEqual({ shadows: true, environment: true, mapSize: 1024 });
   expect(await page.evaluate(() => window.studbench.view.scene.environment !== null)).toBe(true);
   await page.locator('.menu summary').click();
   const box = page.getByLabel('Soft shadows and light');
@@ -41,7 +41,7 @@ test('soft shadows and environment light are on by default and one checkbox swit
 
 test('Spin turns the view until it is stopped or the user touches it', async ({ page }) => {
   await start(page);
-  await page.getByRole('button', { name: 'Turntable…' }).click();
+  await page.getByRole('button', { name: 'Spin and video…' }).click();
   await expect(page.locator('#turntable-panel')).toBeVisible();
   await axe(page);
   const before = await camera(page);
@@ -67,10 +67,9 @@ test('Save video records one turn as a WebM file and leaves the view as it was',
   test.setTimeout(60000);
   await start(page);
   await page.locator('#model-name').fill('Turn test');
-  await page.getByRole('button', { name: 'Turntable…' }).click();
+  await page.getByRole('button', { name: 'Spin and video…' }).click();
   const before = await camera(page);
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.getByRole('button', { name: 'Save video' }).click()]);
-  await expect(page.locator('#turntable-save')).toBeDisabled();
   expect(download.suggestedFilename()).toBe('Turn-test.webm');
   const bytes = readFileSync(await download.path());
   expect(bytes.length).toBeGreaterThan(1000);

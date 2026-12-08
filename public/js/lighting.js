@@ -10,7 +10,7 @@ export const MAX_SHADOW_PARTS = 3000;
 /** What to draw: { shadows, environment, mapSize } for the setting, the number of parts and the device. */
 export function qualityFor({ enabled = true, parts = 0, phone = false } = {}) {
   if (!enabled) return { shadows: false, environment: false, mapSize: 0 };
-  return { shadows: parts <= MAX_SHADOW_PARTS, environment: true, mapSize: phone ? 1024 : 2048 };
+  return { shadows: parts <= MAX_SHADOW_PARTS, environment: true, mapSize: phone ? 512 : 1024 };
 }
 
 /** The saved choice; on unless it was switched off. */
@@ -55,7 +55,7 @@ export function createEnvironment(THREE, renderer) {
   panel(-40, 15, 20, 20, 30, 1.6);
   panel(40, 10, -25, 20, 30, 1.2);
   const generator = new THREE.PMREMGenerator(renderer);
-  const texture = generator.fromScene(room, 0.04).texture;
+  const texture = generator.fromScene(room, 0.04, 0.1, 100, { size: 64 }).texture;
   generator.dispose();
   return texture;
 }
