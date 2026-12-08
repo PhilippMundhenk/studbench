@@ -47,8 +47,8 @@ test('File and Tools are compact menus: they open, close with Escape or a click 
 
 test('the toolbar, the parts and the footer hide, and each profile remembers it', async ({ page }) => {
   await ready(page);
-  const height = () => page.locator('#scene').evaluate((c) => c.getBoundingClientRect().height);
-  const width = () => page.locator('#scene').evaluate((c) => c.getBoundingClientRect().width);
+  const height = () => page.locator('#workspace').evaluate((c) => c.getBoundingClientRect().height);
+  const width = () => page.locator('#workspace').evaluate((c) => c.getBoundingClientRect().width);
   const [h0, w0] = [await height(), await width()];
   await page.locator('#toolbar-hide').click();
   await expect(page.locator('#toolbars')).toBeHidden();
