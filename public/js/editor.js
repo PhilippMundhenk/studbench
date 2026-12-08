@@ -68,18 +68,25 @@ export function createEditor(view, getLibrary, ui) {
   /** Resolves when every added part is drawn (or failed to load). */
   const drawn = () => Promise.allSettled([...pending]);
 
+  /** Loads a part and puts it into the scene; false when it moved away or is gone meanwhile. */
+  async function draw(part) {
+    const object = await load(part.part, part.colour);
+    const now = model.get(part.id); // it may have moved or gone while the part loaded
+    if (!now || objects.has(part.id)) return false;
+    object.userData.partId = part.id;
+    place(object, now);
+    objects.set(part.id, object);
+    view.model.add(object);
+    return true;
+  }
+
   model.subscribe(async (change) => {
     const { type, part } = change;
     if (type === 'add') {
-      const loading = load(part.part, part.colour);
-      pending.add(loading);
-      const object = await loading.finally(() => pending.delete(loading));
-      const now = model.get(part.id); // it may have moved or gone while the part loaded
-      if (!now || objects.has(part.id)) return;
-      object.userData.partId = part.id;
-      place(object, now);
-      objects.set(part.id, object);
-      view.model.add(object);
+      const drawing = draw(part);
+      pending.add(drawing);
+      const done = await drawing.finally(() => pending.delete(drawing));
+      if (!done) return;
     } else if (type === 'update') {
       const object = objects.get(part.id);
       if (object && (change.before.colour !== part.colour || change.before.part !== part.part)) {
