@@ -62,10 +62,10 @@ test('a part is placed with a ghost that shows where it fits, stacks on studs an
   await expect(status(page)).toHaveText('Placed Brick 2 x 4, Red.');
 
   // half on the first brick: red, and a click does nothing
-  await hover(page, 0, 0, -30);
+  await hover(page, 0, 0, -25);
   await expect(ghost(page)).toHaveText('cannot go here: it overlaps another part');
   expect(await editor(page, () => window.studbench.editor.state.ghost.getObjectByProperty('isMesh', true).material.color.getHexString())).toBe('c62828');
-  await clickAt(page, 0, 0, -30);
+  await clickAt(page, 0, 0, -25);
   await expect(status(page)).toContainText('cannot go here: it overlaps another part');
   expect((await parts(page)).length).toBe(1);
 
@@ -168,7 +168,7 @@ test('dragging moves a part; a drop where it does not fit puts it back', async (
   });
   await page.locator('#part-select').selectOption('3023.dat');
   await addPart(page);
-  await clickAt(page, 100, 0, -100);
+  await clickAt(page, 100, 0, -95);
   await page.keyboard.press('Escape');
   await expect.poll(() => drawn(page)).toBe(2);
   const plate = () => editor(page, () => window.studbench.editor.model.parts.find((p) => p.part === '3023.dat'));
@@ -180,7 +180,7 @@ test('dragging moves a part; a drop where it does not fit puts it back', async (
   await page.mouse.down();
   await hover(page, 60, 0, -100);
   await expect(ghost(page)).toHaveText('fits here');
-  await hover(page, -100, 0, -60);
+  await hover(page, -100, 0, -55);
   await page.mouse.up();
   expect((await plate()).position).toEqual({ x: -100, y: -8, z: -50 });
   expect(await camera()).toEqual(before); // the view did not turn
@@ -190,7 +190,7 @@ test('dragging moves a part; a drop where it does not fit puts it back', async (
   const now = (await plate()).position;
   await hover(page, now.x, now.y, now.z);
   await page.mouse.down();
-  await hover(page, 310, 0, 0);
+  await hover(page, 315, 0, 0);
   await page.mouse.up();
   await expect(status(page)).toHaveText('Cannot move it there: outside the baseplate.');
   expect((await plate()).position).toEqual(now);
