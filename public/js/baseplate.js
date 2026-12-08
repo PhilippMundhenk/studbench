@@ -4,6 +4,8 @@
 // with the default for new models from config.json (`baseplate`, `baseplateColour`). The generated plate is
 // never a part: not in the parts list, exports, instructions or pictures.
 
+import { t } from './i18n.js';
+
 export const MIN = 8;
 export const MAX = 64;
 export const DEFAULT = Object.freeze({ width: 32, depth: 32, colour: 71, none: false });
@@ -72,4 +74,4 @@ export function partsOutside(parts, boxOf, plate) {
 }
 
 /** Words for a plate: "32 x 32 studs" or "no baseplate". */
-export const describe = (plate) => (plate.none ? 'no baseplate' : `${plate.width} x ${plate.depth} studs`);
+export const describe = (plate) => (plate.none ? t('baseplate.none') : t('baseplate.size', { width: plate.width, depth: plate.depth }));

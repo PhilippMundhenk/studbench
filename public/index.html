@@ -102,7 +102,7 @@
         <button id="tools-menu-button" class="button tool-menu-button" type="button" aria-expanded="false" aria-controls="tools-menu-list" title="Tools menu" data-i18n-attr="title:page.tools_menu"><span class="icon" data-icon="wrench" aria-hidden="true"></span><span data-i18n="page.tools">Tools</span><span class="icon caret" data-icon="chevron-down" aria-hidden="true"></span></button>
         <div id="tools-menu-list" class="tool-menu-list" role="group" aria-label="Tools" data-i18n-attr="aria-label:page.tools">
           <button id="steps-open" class="button tool" type="button" data-kid="book-open" aria-label="Instructions" title="Building instructions: the model step by step, the parts of each step, and a PDF" aria-controls="steps-panel" data-i18n-attr="aria-label:page.instructions title:page.building_instructions_the_model_step"><span class="icon" data-icon="book-open" aria-hidden="true"></span><span class="label" data-i18n="page.instructions">Instructions</span></button>
-          <button id="baseplate-open" class="button tool" type="button" data-kid="grid-2x2" aria-label="Baseplate…" title="Size and colour of the baseplate, or none" aria-controls="baseplate-panel"><span class="icon" data-icon="grid-2x2" aria-hidden="true"></span><span class="label">Baseplate…</span></button>
+          <button id="baseplate-open" class="button tool" type="button" data-kid="grid-2x2" aria-label="Baseplate…" title="Size and colour of the baseplate, or none" aria-controls="baseplate-panel" data-i18n-attr="aria-label:page.baseplate_open title:page.size_and_colour_of_the_baseplate"><span class="icon" data-icon="grid-2x2" aria-hidden="true"></span><span class="label" data-i18n="page.baseplate_open">Baseplate…</span></button>
           <button id="stability-open" class="button tool" type="button" data-kid="shield-check" aria-label="Check stability" title="Find parts that float and joints held by a single stud" aria-controls="stability-panel" data-i18n-attr="aria-label:page.check_stability title:page.find_parts_that_float_and"><span class="icon" data-icon="shield-check" aria-hidden="true"></span><span class="label" data-i18n="page.check_stability">Check stability</span></button>
           <button id="turntable-open" class="button tool" type="button" data-kid="rotate-3d" aria-label="Spin and video…" title="Spin the view around the model, or save one turn as a short video" aria-controls="turntable-panel" data-i18n-attr="aria-label:page.spin_and_video title:page.spin_the_view_around_the"><span class="icon" data-icon="rotate-3d" aria-hidden="true"></span><span class="label" data-i18n="page.spin_and_video">Spin and video…</span></button>
           <button id="owned-open" class="button tool adult-only" type="button" data-kid="list-checks" aria-label="Used vs. owned" title="Compare the parts this model uses with the parts you own, from a Studstash export" aria-controls="owned-panel" data-i18n-attr="aria-label:page.used_vs_owned title:page.compare_the_parts_this_model"><span class="icon" data-icon="list-checks" aria-hidden="true"></span><span class="label" data-i18n="page.used_vs_owned">Used vs. owned</span></button>
@@ -321,28 +321,28 @@
       </div>
     </section>
     <section id="baseplate-panel" class="panel-card panel-side" aria-labelledby="baseplate-title" hidden>
-      <h2 id="baseplate-title">Baseplate</h2>
+      <h2 id="baseplate-title" data-i18n="page.baseplate">Baseplate</h2>
       <p id="baseplate-now"></p>
-      <h3 class="step-heading">Size</h3>
-      <div id="baseplate-sizes" class="plate-sizes" role="group" aria-label="Baseplate size"></div>
+      <h3 class="step-heading" data-i18n="page.size">Size</h3>
+      <div id="baseplate-sizes" class="plate-sizes" role="group" aria-label="Baseplate size" data-i18n-attr="aria-label:page.baseplate_size"></div>
       <div class="plate-custom adult-only">
-        <label class="field">Width in studs <input id="baseplate-width" type="number" min="8" max="64" step="2" inputmode="numeric"></label>
-        <label class="field">Depth in studs <input id="baseplate-depth" type="number" min="8" max="64" step="2" inputmode="numeric"></label>
+        <label class="field"><span data-i18n="page.width_in_studs">Width in studs</span> <input id="baseplate-width" type="number" min="8" max="64" step="2" inputmode="numeric"></label>
+        <label class="field"><span data-i18n="page.depth_in_studs">Depth in studs</span> <input id="baseplate-depth" type="number" min="8" max="64" step="2" inputmode="numeric"></label>
       </div>
-      <h3 class="step-heading">Colour</h3>
+      <h3 class="step-heading" data-i18n="page.colour">Colour</h3>
       <div id="baseplate-colours" class="plate-colours"></div>
       <div class="actions">
-        <button id="baseplate-none" class="button" type="button" aria-pressed="false">No baseplate</button>
+        <button id="baseplate-none" class="button" type="button" aria-pressed="false" data-i18n="page.no_baseplate">No baseplate</button>
       </div>
       <div class="adult-only">
-        <p class="muted">Or a real LDraw baseplate, placed as a part of the model:</p>
+        <p class="muted" data-i18n="page.or_a_real_ldraw_baseplate_placed">Or a real LDraw baseplate, placed as a part of the model:</p>
         <div id="baseplate-parts" class="actions"></div>
       </div>
       <p id="baseplate-outside" class="baseplate-outside" role="status" hidden></p>
-      <button id="baseplate-select" class="button" type="button" hidden>Select them</button>
+      <button id="baseplate-select" class="button" type="button" hidden data-i18n="page.select_them">Select them</button>
       <p id="baseplate-status" role="status" aria-live="polite"></p>
       <div class="actions">
-        <button id="baseplate-close" class="button" type="button">Close</button>
+        <button id="baseplate-close" class="button" type="button" data-i18n="page.close">Close</button>
       </div>
     </section>
     <section id="file-report" class="panel-card" aria-labelledby="file-report-title" hidden>
