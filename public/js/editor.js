@@ -28,7 +28,7 @@ export function createEditor(view, getLibrary, ui) {
   view.scene.add(selectionBox);
 
   // mode: idle | placing (a new part follows the pointer) | dragging (a part is moved)
-  const state = { mode: 'idle', selected: null, ghost: null, spec: null, rotation: 0, target: null, result: null, moved: false, ghostLoad: null };
+  const state = { mode: 'idle', selected: null, ghost: null, spec: null, rotation: 0, target: null, result: null, moved: false, ghostLoad: null, touchId: null };
 
   function say(text, kind = 'info') {
     ui.status.textContent = text;
@@ -275,13 +275,40 @@ export function createEditor(view, getLibrary, ui) {
   }
 
   // ---- pointer: capture phase on the work area, so a press on a part never turns the camera ----
+  // Touch: a finger down while placing shows the part a little above the finger (so the finger
+  // does not hide it), moving the finger moves it, lifting the finger puts it down. A second
+  // finger cancels the gesture and belongs to the camera (pinch zoom, two-finger orbit).
+  const fingers = new Set();
+  const FINGER_LIFT = 56; // px above a touch point
+  const lift = (event) => (event.pointerType === 'touch' ? FINGER_LIFT : 0);
+
+  function abortGesture() {
+    state.touchId = null;
+    if (state.mode === 'dragging') {
+      objects.get(state.selected).visible = true;
+      endGhost();
+      showSelection();
+    }
+    controls.enabled = true;
+  }
+
   function onPointerDown(event) {
+    if (event.pointerType === 'touch') {
+      fingers.add(event.pointerId);
+      if (fingers.size > 1) {
+        abortGesture();
+        return;
+      }
+    }
     if (event.button !== 0 || event.target !== canvas) return;
     if (state.mode === 'placing') {
       controls.enabled = false;
-      const target = pick(event.clientX, event.clientY);
-      if (target) {
-        showGhost(target);
+      const target = pick(event.clientX, event.clientY - lift(event));
+      if (target) showGhost(target);
+      if (event.pointerType === 'touch') {
+        state.touchId = event.pointerId;
+        canvas.setPointerCapture?.(event.pointerId);
+      } else if (target) {
         commitPlacing();
       }
       return;
@@ -306,7 +333,8 @@ export function createEditor(view, getLibrary, ui) {
 
   async function onPointerMove(event) {
     if (state.mode === 'placing') {
-      const target = pick(event.clientX, event.clientY);
+      if (event.pointerType === 'touch' && state.touchId !== event.pointerId) return;
+      const target = pick(event.clientX, event.clientY - lift(event));
       if (target) showGhost(target);
       return;
     }
@@ -325,7 +353,14 @@ export function createEditor(view, getLibrary, ui) {
     showGhost(target);
   }
 
-  function onPointerUp() {
+  function onPointerUp(event) {
+    fingers.delete(event.pointerId);
+    if (state.touchId === event.pointerId) {
+      state.touchId = null;
+      if (event.type === 'pointerup' && state.result) commitPlacing();
+      controls.enabled = true;
+      return;
+    }
     if (state.mode === 'dragging') {
       const id = state.selected;
       const result = state.result;

@@ -52,8 +52,9 @@ to do next.
   `Shift`+arrows move it, `+` and `-` zoom and `Home` resets it (also the *Reset view* button);
   with a selection the arrows move the selection by one stud, `R` rotates
   by 90°, `Delete` removes, `Ctrl+Z` / `Ctrl+Shift+Z` undo and redo. Focus is visible.
-- Touch: targets at least 44 × 44 px, nothing only on hover, one finger turns or drags, two fingers
-  move and zoom (#15).
+- Touch: targets at least 44 × 44 px, nothing only on hover, one finger turns the view or drags a part,
+  two fingers pinch to zoom and orbit; a placed part shows above the finger and is put down when the
+  finger lifts; a second finger cancels a placing or dragging gesture (#15).
 
 ## 5. Accessibility
 

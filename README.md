@@ -85,6 +85,11 @@ part under the pointer. Press `Esc` when you are done.
 | delete it | *Delete* | `Delete` |
 | undo, redo the last change | *Undo*, *Redo* | `Ctrl+Z`, `Ctrl+Shift+Z` or `Ctrl+Y` |
 | stop placing, deselect | | `Esc` |
+
+On a touch screen, pick a part, then put a finger on the view: the part shows a little above the finger
+so you can see it, move the finger to aim, lift it to put the part down. Drag a part to move it,
+drag on empty space to turn the view, pinch to zoom, move two fingers together to orbit. A second
+finger cancels a placing or dragging gesture. The build buttons sit at the bottom of the screen.
 | turn, move, zoom the view | drag, right-drag, wheel | arrows, `Shift`+arrows, `+` `-`, `Home` (nothing selected) |
 
 ## Settings

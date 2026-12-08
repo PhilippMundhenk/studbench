@@ -434,3 +434,25 @@ input[type="text"] {
   .palette-controls .field:first-child { grid-column: 1 / -1; }
   .part-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
 }
+
+/* Touch screens (phones, tablets): big targets, the build buttons stay in reach of the thumb at the
+   bottom of the screen, and the hint for mouse and keys goes away */
+@media (pointer: coarse) {
+  body { padding-bottom: 76px; }
+  .button, select, input[type="text"], input[type="search"], .view-button, .menu summary { min-height: 52px; }
+  .toolbar .button { font-size: 16px; }
+  .toolbar[aria-label="Build"] {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 6;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 8px;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -2px 8px rgb(0 0 0 / 15%);
+  }
+  .toolbar[aria-label="Build"] .button { min-width: 52px; padding: 0 8px; }
+  .part-tile { min-height: 124px; }
+  .hint { display: none; }
+  .parts-list summary { min-height: 52px; }
+}

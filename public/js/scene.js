@@ -70,6 +70,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
   controls.maxDistance = 4000;
   controls.maxPolarAngle = Math.PI / 2 - 0.05; // never below the ground
   controls.maxTargetRadius = 1200; // panning cannot lose the baseplate
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE }; // pinch zooms, two fingers orbit
   controls.target.set(0, 0, 0);
   controls.update();
 
