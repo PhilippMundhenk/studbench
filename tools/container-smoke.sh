@@ -193,11 +193,15 @@ code=$(curl -s -o "$work/body" -w '%{http_code}' -X POST -d '' "$dl/api/ldraw-do
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$dl/api/other")" = 404 ] || fail "only the two API scripts exist"
 download error "download failed"
 cp "$work/cut.zip" "$work/www/complete.zip"
+docker logs "$name-auto" 2>&1 | grep -q 'ldraw: ERROR: The download failed' || fail "log: download error in plain words"
 download error "not a complete ZIP"
 cp "$work/other.zip" "$work/www/complete.zip"
 download error "not the LDraw parts library"
 cp "$work/good.zip" "$work/www/complete.zip"
 download "done" "ready"
+docker logs "$name-auto" 2>&1 | grep -q 'ldraw: download started: http' || fail "log: start line"
+docker logs "$name-auto" 2>&1 | grep -q 'ldraw: downloading: 100 %' || fail "log: progress"
+docker logs "$name-auto" 2>&1 | grep -q 'ldraw: done: .*version 2099-01, 4 parts' || fail "log: result with version and part count"
 curl -fsS "$dl/ldraw/LDConfig.ldr" | grep -q '!COLOUR' || fail "LDConfig.ldr not served after the download"
 curl -fsS "$dl/ldraw/parts/3001.dat" | grep -q 'Brick' || fail "parts not served after the download"
 [ "$(docker exec "$name-auto" stat -c %u /data/ldraw/parts/3001.dat)" = 1000 ] || fail "library not owned by uid 1000"
@@ -213,6 +217,9 @@ docker restart "$name-auto" >/dev/null
 dl=http://127.0.0.1:$(docker port "$name-auto" 8080 | head -n 1 | sed 's/.*://') # a new port after a restart
 for _ in $(seq 1 50); do curl -fsS "$dl/health" >/dev/null 2>&1 && break; sleep 0.2; done
 curl -fsS "$dl/api/ldraw-status" | grep -q 'interrupted' || fail "interrupted download not reported after a restart"
+# a start with a library present reports its version and part count instead of downloading
+docker logs "$name-auto" 2>&1 | grep -q 'ldraw: the parts library in /data/ldraw is present (version 2099-01, 4 parts)' \
+  || fail "log: library present at start"
 docker rm -f "$name-auto" >/dev/null
 
 # STUDBENCH_LDRAW_AUTO_DOWNLOAD=true fetches the library at the first start
@@ -223,6 +230,9 @@ dl=http://127.0.0.1:$(docker port "$name-auto" 8080 | head -n 1 | sed 's/.*://')
 ok=
 for _ in $(seq 1 100); do curl -fsS "$dl/ldraw/LDConfig.ldr" >/dev/null 2>&1 && { ok=1; break; }; sleep 0.2; done
 [ -n "$ok" ] || fail "automatic download at the first start"
+sleep 1
+docker logs "$name-auto" 2>&1 | grep -q 'downloading the LDraw parts library into /data/ldraw' || fail "log: automatic download announced"
+docker logs "$name-auto" 2>&1 | grep -q 'ldraw: done: .*4 parts' || fail "log: automatic download result"
 # the page with the downloaded library, in a real browser over plain http on a non-localhost name (#95):
 # the library loads and a part is placed (needs Playwright: SMOKE_BROWSER=1, as in CI)
 if [ "${SMOKE_BROWSER:-0}" = 1 ]; then

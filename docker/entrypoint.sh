@@ -83,8 +83,11 @@ if [ -d "$work/lock" ]; then
     "The last download was interrupted by a restart. Start it again." > "$work/status.json"
 fi
 if [ "${STUDBENCH_LDRAW_AUTO_DOWNLOAD:-false}" = true ] && [ -w "$data" ] && [ ! -f "$data/ldraw/LDConfig.ldr" ]; then
-  echo "downloading the LDraw parts library into $data/ldraw in the background"
+  echo "downloading the LDraw parts library into $data/ldraw in the background (progress follows in this log)"
   setsid studbench-ldraw-download </dev/null >/dev/null 2>&1 &
+else
+  # say what is there (version and part count), or that nothing is yet
+  [ ! -w "$data" ] || studbench-ldraw-download --info || true
 fi
 
 echo "Studbench ${STUDBENCH_VERSION:-dev} on port ${PORT:-8080}; settings: $(jq -c . "$run/config.json")"
