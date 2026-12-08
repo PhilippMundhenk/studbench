@@ -1,7 +1,7 @@
 // The baseplate per model (#96): size, colour, none, saved in the file; parts off the plate are flagged, never deleted.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action } from './fixtures.js';
+import { test, expect, ready, axe, action, answer } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -65,8 +65,9 @@ test('size, colour and no baseplate change the view and the rules; parts off the
   expect((await plate(page)).value).toEqual({ width: 24, depth: 16, colour: 2, none: true });
 
   // a new model gets the default plate
-  page.once('dialog', (d) => d.accept());
+  const asks = await page.evaluate(() => window.studbench.editor.model.size > 0);
   await action(page, 'New');
+  if (asks) await answer(page, true); // the app's own question (#109)
   expect((await plate(page)).value).toEqual({ width: 32, depth: 32, colour: 71, none: false });
   await page.locator('#baseplate-close').click();
   await expect(panel).toBeHidden();
