@@ -51,6 +51,9 @@ parts. It came out of Studstash's proposal
   which phones cannot spare, so it is not offered. The turntable turns the camera around the model:
   *Spin* for looking, *Save video* records one turn with `MediaRecorder` from the canvas (WebM or MP4,
   whatever the browser has, in real time, `turntable.js`): no encoder library, no extra dependency.
+  The canvas is captured at a fixed 30 frames per second while a loop turns the view by the time that
+  has passed, so the clip always moves and makes exactly one turn; the WebM then gets the Duration
+  MediaRecorder leaves out (`webm-duration.js`, #110).
 - **three.js + LDrawLoader**, the same version as Studstash's 3D view, vendored, no CDN, no build
   step: plain ES modules with relative imports (no import map, because the CSP allows no inline
   script).

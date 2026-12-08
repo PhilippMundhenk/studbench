@@ -74,6 +74,31 @@ test('Save video records one turn as a WebM file and leaves the view as it was',
   const bytes = readFileSync(await download.path());
   expect(bytes.length).toBeGreaterThan(1000);
   expect(bytes.subarray(0, 4).toString('hex')).toBe('1a45dfa3'); // the EBML header of WebM
+  // the clip decodes with its length and the model turns: frames early and late differ (#110)
+  // decoded in a blank page: the app's Content-Security-Policy allows no blob: media
+  const blank = await page.context().newPage();
+  const clip = await blank.evaluate(async (b64) => {
+    const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const video = Object.assign(document.createElement('video'), { muted: true, src: URL.createObjectURL(new Blob([data], { type: 'video/webm' })) });
+    await new Promise((done, fail) => { video.onloadedmetadata = done; video.onerror = () => fail(new Error('the clip does not decode')); });
+    const frameAt = async (t) => {
+      video.currentTime = t;
+      await new Promise((done) => { video.onseeked = done; });
+      const c = Object.assign(document.createElement('canvas'), { width: 64, height: 36 });
+      const g = c.getContext('2d');
+      g.drawImage(video, 0, 0, 64, 36);
+      return [...g.getImageData(0, 0, 64, 36).data];
+    };
+    const a = await frameAt(0.2);
+    const b = await frameAt(1.8);
+    let diff = 0;
+    for (let i = 0; i < a.length; i += 1) diff += Math.abs(a[i] - b[i]);
+    return { duration: video.duration, diff: diff / a.length };
+  }, bytes.toString('base64'));
+  await blank.close();
+  expect(clip.duration).toBeGreaterThan(3.5);
+  expect(clip.duration).toBeLessThan(4.8);
+  expect(clip.diff).toBeGreaterThan(1); // the view turned between the two frames
   await expect(page.locator('#turntable-status')).toHaveText('Saved Turn-test.webm, a 4 second turn.');
   await expect(page.locator('#turntable-save')).toBeEnabled();
   const after = await camera(page);

@@ -1,8 +1,9 @@
 // The turntable (#48): the view turns once around the model, to look at it (Spin) or to save as a
 // short video. The video is recorded in the browser with MediaRecorder from the canvas: no library,
 // nothing to download, WebM (or MP4 where that is all the browser has). The recording runs in real
-// time, one frame per step of the turn, so a 4 second video takes 4 seconds.
+// time at a fixed frame rate, so a 4 second video takes 4 seconds (#110).
 import { ldrFileName } from './ldraw-io.js';
+import { fixDuration } from './webm-duration.js';
 
 const TYPES = [
   { mime: 'video/webm;codecs=vp9', type: 'video/webm', ext: 'webm' },
@@ -17,22 +18,21 @@ export function recorderType(MR = globalThis.MediaRecorder) {
   return TYPES.find((t) => MR.isTypeSupported(t.mime)) ?? null;
 }
 
-/** How many frames a turn of `seconds` at `fps` has, and the angle between two of them. */
-export function turnPlan(seconds, fps) {
-  const count = Math.max(1, Math.round(seconds * fps));
-  return { count, step: (2 * Math.PI) / count };
-}
-
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
+/** The angle of the view after `elapsed` of `total` seconds: one full turn, never more. */
+export const angleAt = (elapsed, total) => (2 * Math.PI * Math.min(1, Math.max(0, elapsed / total)));
+
 /**
- * Records one turn. `rotate(angle)` turns the view (and draws it); the canvas is read frame by
- * frame (`captureStream(0)` and `requestFrame`), so a slow frame never repeats the picture.
- * Resolves to the video as a Blob.
+ * Records one turn (#110). The canvas is captured at a fixed frame rate (`captureStream(fps)`) while a loop
+ * turns the view by the time that has passed and draws it, frame after frame, so the video always moves and
+ * makes exactly one turn in `seconds`, even when frames are slow. `rotate(delta)` turns the view by an angle
+ * and draws it. The recorder stops after the last frame; the WebM then gets its duration (webm-duration.js),
+ * which MediaRecorder leaves out. Resolves to the video as a Blob.
  */
-export async function recordTurn({ canvas, rotate, seconds = 4, fps = 30, type, MR = globalThis.MediaRecorder, wait = sleep, onProgress = () => {} }) {
-  const { count, step } = turnPlan(seconds, fps);
-  const stream = canvas.captureStream(0);
+export async function recordTurn({ canvas, rotate, seconds = 4, fps = 30, type, MR = globalThis.MediaRecorder, wait = sleep, now = () => performance.now(), onProgress = () => {} }) {
+  if (typeof MR !== 'function') throw new Error('This browser cannot record video.');
+  const stream = canvas.captureStream(fps);
   const track = stream.getVideoTracks()[0];
   const recorder = new MR(stream, { mimeType: type.mime, videoBitsPerSecond: 4_000_000 });
   const chunks = [];
@@ -41,18 +41,28 @@ export async function recordTurn({ canvas, rotate, seconds = 4, fps = 30, type, 
     recorder.onstop = () => done(new Blob(chunks, { type: type.type }));
     recorder.onerror = (event) => fail(event.error ?? new Error('The browser could not record the video.'));
   });
-  recorder.start();
+  rotate(0);
+  recorder.start(250);
+  const t0 = now();
+  let angle = 0;
   try {
-    for (let i = 0; i < count; i += 1) {
-      if (i > 0) rotate(step);
-      track.requestFrame?.();
-      onProgress((i + 1) / count);
+    for (;;) {
+      const elapsed = (now() - t0) / 1000;
+      const next = angleAt(elapsed, seconds);
+      rotate(next - angle);
+      angle = next;
+      track?.requestFrame?.();
+      onProgress(Math.min(1, elapsed / seconds));
+      if (elapsed >= seconds) break;
       await wait(1000 / fps);
     }
+    await wait(2000 / fps); // the last frame reaches the recorder
   } finally {
-    recorder.stop();
+    track?.stop?.();
+    if (recorder.state !== 'inactive') recorder.stop();
   }
-  return finished;
+  const ms = now() - t0;
+  return fixDuration(await finished, Math.min(ms, seconds * 1000 + 2000 / fps));
 }
 
 export function initTurntable(app, ui, MR = globalThis.MediaRecorder) {
