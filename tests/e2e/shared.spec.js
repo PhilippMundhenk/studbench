@@ -32,30 +32,30 @@ test('models kept on one device show up on another, and a model being edited is 
   expect(Object.values(server.models.main).map((m) => m.name)).toEqual(['Red house']);
   expect(Object.values(server.models.main)[0].thumb).toMatch(/^data:image\/png/);
 
-  // the second device has an empty browser
+  // the second device has an empty browser; the first still holds the model, so it gets a copy
   const other = await browser.newContext();
   const second = await other.newPage();
+  second.on('dialog', (d) => d.accept());
   await start(second, server);
   await second.locator('#gallery-open').click();
   await expect(second.locator('#gallery-list .gallery-name')).toHaveText(['Red house']);
   await second.getByRole('button', { name: 'Open Red house' }).click();
-  await expect(second.locator('#model-name')).toHaveValue('Red house');
+  await expect(second.locator('#edit-status')).toContainText('Red house is being edited on another device');
+  await expect(second.locator('#model-name')).toHaveValue('Red house copy');
   expect(await second.evaluate(() => window.studbench.editor.model.size)).toBe(1);
+  await second.locator('#model-keep').dispatchEvent('click');
+  await expect(second.locator('#edit-status')).toContainText('Kept Red house copy in the shared folder');
 
-  // the first device kept it, so it held the lock until it started something new; now the second has it
+  // the first device starts something new, which lets go; the second may now take the model
   await page.locator('#file-new').dispatchEvent('click');
   await page.locator('#gallery-open').click();
   await page.getByRole('button', { name: 'Refresh' }).click();
-  await page.getByRole('button', { name: 'Open Red house' }).click();
-  await expect(page.locator('#edit-status')).toContainText('Red house is being edited on another device');
-  await expect(page.locator('#model-name')).toHaveValue('Red house copy');
-  await page.locator('#model-keep').dispatchEvent('click');
-  await expect(page.locator('#edit-status')).toContainText('Kept Red house copy in the shared folder');
-
-  // a second keep of the locked name is refused
-  await page.locator('#model-name').fill('Red house');
-  await page.locator('#model-keep').dispatchEvent('click');
-  await expect(page.locator('#edit-status')).toContainText('being edited on another device');
+  await expect(page.locator('#gallery-list .gallery-name')).toHaveText(['Red house', 'Red house copy']);
+  await page.getByRole('button', { name: 'Open Red house', exact: true }).click();
+  await expect(page.locator('#edit-status')).toContainText('Opened Red house');
+  await second.locator('#model-name').fill('Red house');
+  await second.locator('#model-keep').dispatchEvent('click');
+  await expect(second.locator('#edit-status')).toContainText('being edited on another device');
   expect(Object.values(server.models.main).map((m) => m.name).sort()).toEqual(['Red house', 'Red house copy']);
 
   // a profile is shared too

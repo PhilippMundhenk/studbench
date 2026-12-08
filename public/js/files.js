@@ -170,7 +170,8 @@ export function initFiles(app, ui, storage = localStorage) {
     const ldr = loadModel(storage, name);
     if (!ldr) return false;
     const r = shared() ? await app.shared.lock(app.profiles.active.id, name) : { refused: false };
-    if (!(await openText(ldr, r.refused ? freeName(listModels(storage), `${name} copy`) : name))) return false;
+    if (!(await openText(ldr, name))) return false;
+    if (r.refused) ui.name.value = freeName(listModels(storage), `${name} copy`);
     if (r.refused) say(`${busyText(name, r)} You are working on a copy; keep it under a new name.`, 'error');
     return true;
   }
