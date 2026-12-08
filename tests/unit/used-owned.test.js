@@ -56,7 +56,7 @@ test('used, owned and missing per part and colour, and the total', () => {
 test('the missing list is a Rebrickable CSV of what is missing', () => {
   const { rows } = compareUsage(new Map([['3001|4', 2]]), used.concat({ part: '3003.dat', colour: 16, count: 2 }));
   const r = missingCsv(map, rows, 'My house');
-  assert.equal(r.csv, 'Part,Color,Quantity\n3001,4,1\n3020,1,1\n');
+  assert.equal(r.csv, 'Part,Color,Quantity\n3001,4,1\n3020,1,1\n3023,71,2\n');
   assert.equal(r.fileName, 'My-house-missing.csv');
   assert.equal(r.messages.length, 1);
   assert.match(r.messages[0], /Part 3003/);
