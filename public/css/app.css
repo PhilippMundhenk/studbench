@@ -527,3 +527,12 @@ html[data-kids="true"] .hint { display: none; }
 .skip-link { position: absolute; left: 8px; top: -60px; z-index: 20; padding: 10px 14px; background: var(--card); color: var(--fg); border: 2px solid var(--primary); border-radius: 6px; }
 .skip-link:focus { top: 8px; }
 .workspace canvas:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+
+/* the PIN question (#83) in kids mode: a lock instead of words; the hint stays for screen readers */
+html[data-kids="true"] #pin-panel h2,
+html[data-kids="true"] #pin-panel > p:not(.status),
+html[data-kids="true"] #pin-panel label[for="pin-input"] {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+html[data-kids="true"] #pin-panel::before { content: "🔒"; display: block; font-size: 48px; text-align: center; }
+html[data-kids="true"] #pin-input { font-size: 32px; text-align: center; letter-spacing: 0.3em; }
