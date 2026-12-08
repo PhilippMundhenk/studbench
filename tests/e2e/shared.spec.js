@@ -86,3 +86,12 @@ test('an unreachable folder keeps models in the browser and says so', async ({ p
   await page.locator('#model-keep').dispatchEvent('click');
   await expect(page.locator('#edit-status')).toContainText('Kept Untitled model in this browser; it is sent to the shared folder');
 });
+
+test('Refresh in the gallery says when the folder cannot be reached', async ({ page }) => {
+  const server = createFakeServer();
+  server.down = true;
+  await start(page, server);
+  await page.locator('#gallery-open').click();
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(page.locator('#gallery-status')).toContainText('cannot be reached');
+});

@@ -69,7 +69,7 @@ if (hasWebGL()) {
   app.shared = createShared({
     raw: localStorage,
     session: sessionStorage,
-    onStatus: (text) => { $('shared-status').textContent = text; $('shared-status').hidden = text === ''; $('gallery-refresh').hidden = app.shared.state !== 'on'; },
+    onStatus: (text) => { $('shared-status').textContent = text; $('shared-status').hidden = text === ''; $('gallery-refresh').hidden = app.shared.state === 'off'; },
     onNotice: (text) => { $('edit-status').textContent = text; $('edit-status').dataset.state = 'error'; },
   });
   if (config.sharedModels && await app.shared.start()) {
