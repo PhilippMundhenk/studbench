@@ -59,6 +59,41 @@ export function buildColorTable(rebrickable, ldraw, overrides = {}) {
   return { colors: colors.sort((a, b) => a[0] - b[0] || a[1] - b[1]), unmatched };
 }
 
+// Rebrickable API use (#85): only targeted lookups of the part numbers a model or an import needs, never the
+// whole parts list (Rebrickable: "If you just want a full list of all Sets/Parts/Minifigs/etc you must use the
+// CSV files from the Downloads page instead"). The tool tools/update-id-map.mjs sends these requests with the
+// user's own key, about one per second, and keeps the answers in a local cache.
+export const API_PARTS = 'https://rebrickable.com/api/v3/lego/parts/';
+export const LOOKUP_BATCH = 50;
+
+/** The part numbers to look up: normalised, unique, without those already in `known` (a Set). */
+export function lookupNumbers(numbers, known = new Set()) {
+  return [...new Set([...numbers].map(ldrawPartNumber).filter((n) => n && !known.has(n)))].sort();
+}
+
+/** Batched lookups by part number (`part_nums=`), at most LOOKUP_BATCH numbers per request. */
+export function partLookupUrls(numbers, base = API_PARTS) {
+  const urls = [];
+  for (let i = 0; i < numbers.length; i += LOOKUP_BATCH) {
+    const batch = numbers.slice(i, i + LOOKUP_BATCH).map(encodeURIComponent).join(',');
+    urls.push(`${base}?part_nums=${batch}&inc_part_details=1&inc_color_details=0&page_size=${LOOKUP_BATCH}`);
+  }
+  return urls;
+}
+
+/** The lookup of one LDraw number that is not a Rebrickable number (`ldraw_id=`). */
+export const ldrawLookupUrl = (number, base = API_PARTS) => `${base}?ldraw_id=${encodeURIComponent(number)}&inc_part_details=1&inc_color_details=0`;
+
+/** The part numbers a lookup answered for: Rebrickable numbers and the LDraw ids they list. */
+export function answeredNumbers(results) {
+  const out = new Set();
+  for (const p of results ?? []) {
+    if (p.part_num) out.add(String(p.part_num).toLowerCase());
+    for (const id of p.external_ids?.LDraw ?? []) out.add(ldrawPartNumber(id));
+  }
+  return out;
+}
+
 /**
  * Reads one page of Rebrickable's /api/v3/lego/parts/ response (with external_ids) into LDraw -> Rebrickable
  * part numbers, only where they differ.

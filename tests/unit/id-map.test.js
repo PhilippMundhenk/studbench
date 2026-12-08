@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   ldrawPartNumber, parseLdConfig, parseRebrickableColors, buildColorTable, partsFromApi, createIdMap,
+  lookupNumbers, partLookupUrls, ldrawLookupUrl, answeredNumbers, LOOKUP_BATCH,
   describeUnknown, mapLdrawToRebrickable, mapRebrickableToLdraw, loadIdMap,
 } from '../../public/js/id-map.js';
 
@@ -116,4 +117,20 @@ test('round trip through the export and the owned-parts reader', async () => {
   const back = mapRebrickableToLdraw(map, parseOwnedParts(csv));
   assert.deepEqual(back.rows.map((r) => [r.part, r.color, r.quantity]), [['3001', 4, 3], ['3626', 43, 2]]);
   assert.deepEqual(back.unknown, []);
+});
+
+test('Rebrickable lookups are targeted: only the needed numbers, batched with part_nums, never the whole list (#85)', () => {
+  assert.deepEqual(lookupNumbers(['3001.dat', 'parts/3001.DAT', '3003', '', '3626bp01.dat'], new Set(['3003'])), ['3001', '3626bp01']);
+  assert.deepEqual(lookupNumbers([]), []);
+  const many = Array.from({ length: LOOKUP_BATCH + 1 }, (_, i) => `p${i}`);
+  const urls = partLookupUrls(many);
+  assert.equal(urls.length, 2);
+  assert.match(urls[0], /^https:\/\/rebrickable\.com\/api\/v3\/lego\/parts\/\?part_nums=p0,p1,/);
+  assert.match(urls[0], /&inc_part_details=1&inc_color_details=0&page_size=50$/);
+  assert.match(urls[1], /part_nums=p50&/);
+  assert.ok(urls.every((u) => !/page=\d/.test(u.replace('page_size', ''))));
+  assert.deepEqual(partLookupUrls([]), []);
+  assert.equal(ldrawLookupUrl('a b', 'https://x/'), 'https://x/?ldraw_id=a%20b&inc_part_details=1&inc_color_details=0');
+  assert.deepEqual([...answeredNumbers([{ part_num: '970C00', external_ids: { LDraw: ['970c00p1.dat'] } }, {}])], ['970c00', '970c00p1']);
+  assert.deepEqual([...answeredNumbers(undefined)], []);
 });
