@@ -484,7 +484,7 @@ input[type="text"] {
     box-shadow: 0 -2px 8px rgb(0 0 0 / 15%);
     overflow-x: auto; /* more build buttons than fit a phone's width scroll sideways */
   }
-  .toolbar[aria-label="Build"] .button { min-width: 52px; padding: 0 8px; }
+  .toolbar[aria-label="Build"] .button { flex: none; min-width: 52px; padding: 0 8px; } /* scroll, never squeeze the words */
   .part-tile { min-height: 124px; }
   .hint { display: none; }
   .parts-list summary { min-height: 52px; }
