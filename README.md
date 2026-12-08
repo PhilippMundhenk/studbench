@@ -150,13 +150,32 @@ so you can see it, move the finger to aim, lift it to put the part down. Drag a 
 drag on empty space to turn the view, pinch to zoom, move two fingers together to orbit. A second
 finger cancels a placing or dragging gesture. The build buttons sit at the bottom of the screen.
 
+## Connect to Studstash
+
+Set `studstashUrl` (for example `http://192.168.1.20:8080/`) and Studbench talks to your
+[Studstash](https://github.com/PhilippMundhenk/studstash) by address:
+
+* **Used vs. owned** and **Only what we have** load the parts in your house from Studstash when the panel opens
+  (button *Load from Studstash* to refresh, with the time of the last load and an optional Studstash tag, for
+  example `location=Kids room`).
+* **Send to Studstash** (bar) saves the model's parts list there as a new MOC.
+* In Studstash, open Settings and add the address you open Studbench with (for example `http://192.168.1.30:8123`)
+  to *Addresses that may use Studstash*; to send a MOC also set an *Integration token* there and enter the same
+  token in the *Studstash connection* box of the Used vs. owned panel (the token stays in this browser only).
+* If anything is wrong the page says in plain words what to change. The file import (*Import Studstash export*) and
+  the CSV download always work without a connection.
+* Plain `http` on the home network works. A page on `https` cannot reach a Studstash on `http` (the browser blocks it).
+* The container allows requests to the origin of `studstashUrl` in the page's Content-Security-Policy; on a plain static
+  host add it to `connect-src` in `index.html` yourself. With `studstashUrl` empty (or in the service mode) none of this is
+  shown and no request is made.
+
 ## Settings
 
 Every setting has a default; set them in `data/config.json` or as environment variables (these win).
 
 | Variable | `config.json` key | Default | Meaning |
 | --- | --- | --- | --- |
-| `STUDBENCH_STUDSTASH_URL` | `studstashUrl` | empty | address of your Studstash, shown as a link in the bar |
+| `STUDBENCH_STUDSTASH_URL` | `studstashUrl` | empty | address of your Studstash, shown as a link in the bar; also switches on the connection below |
 | `STUDBENCH_LDRAW_LIBRARY_URL` | `ldrawLibraryUrl` | `ldraw/` | where the browser loads the parts library from |
 | `STUDBENCH_KIDS_PIN` | `kids.pin` (only in `/data/config.json`; the page is told just "set") | empty | a PIN for leaving kids mode, removing profiles and similar grown-up actions, also enforced for the shared folder's profile list; secret: never logged or served |
 | `STUDBENCH_SHARED_MODELS` | `sharedModels` | `on` | `off`: models and profiles stay in each browser; on: they are files in `/data/models`, shared by every device that opens this address |

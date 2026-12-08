@@ -58,6 +58,13 @@ jq -s --arg pinstate "$pinstate" '.[0] * .[1]
   "$defaults" "$base" > "$run/config.json"
 echo ok > "$run/health"
 
+# Studstash by address (#97): the page's Content-Security-Policy (a <meta> tag in index.html) only
+# allows requests to itself, so the origin of studstashUrl is added to connect-src in the copy of
+# index.html that lighttpd serves. Only a plain http(s) host[:port] is taken over; with no address
+# the copy is identical to the original.
+origin=$(jq -r '.studstashUrl | if type == "string" then (capture("^(?<o>https?://[A-Za-z0-9.\\-\\[\\]:]+)([/?#]|$)") | .o) // "" else "" end' "$run/config.json")
+sed "s#connect-src 'self' blob:#connect-src 'self' blob: $origin#" /srv/studbench/index.html > "$run/index.html"
+
 # the parts library download (ADR 0002): settings for the CGI scripts, which do not get this
 # environment, and a clean state after a restart that interrupted a download
 quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }

@@ -41,6 +41,7 @@ curl -fsS "$url/" | grep -q '<title>Studbench</title>' || fail "page"
 curl -fsSI "$url/vendor/three/three.module.js" | grep -qi '^content-type: text/javascript' || fail "three.js type"
 curl -fsS "$url/config.json" | grep -q '"studstashUrl": *"http://studstash.example/"' || fail "env override in config.json"
 curl -fsS "$url/config.json" | grep -q '"ldrawLibraryUrl": *"ldraw/"' || fail "default in config.json"
+curl -fsS "$url/" | grep -q "connect-src 'self' blob: http://studstash.example;" || fail "Studstash origin in the page's CSP"
 curl -fsSI "$url/" | grep -qi '^x-content-type-options: nosniff' || fail "security headers"
 code=$(curl -s -o /dev/null -w '%{http_code}' --path-as-is "$url/../../etc/passwd")
 [ "$code" != 200 ] || fail "path traversal answered 200"

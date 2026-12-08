@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 - Icons for every action (#100): Lucide (ISC) vendored as SVG, with names and tooltips; kids mode shows all its actions as big icons in their own colours, words only as tooltip and accessible name
 - Profile in the bar (#104): the profile's picture (and its name outside kids mode) instead of "Building as …"; a tap opens a grid of the profiles' pictures to switch; the first profile is called *Family*
 
+### Added
+- Studstash by address (#97, ADR 0007): with `studstashUrl` set, *Used vs. owned* and *Only what we have* load the owned parts live from Studstash (refresh button, last loaded time, optional Studstash tag filter, mapped through the id map) and *Send to Studstash* posts the model's parts list as a MOC import (optional integration token, kept only in this browser); errors say in plain words what to change (Studstash unreachable, address not allowed, simple mode, old version); the file import and the CSV download stay as the fallback; the page's Content-Security-Policy names the Studstash origin (container entrypoint and `tools/serve.js`); tests run against a simulated Studstash; the whole integration is off without `studstashUrl` or in the service mode (#111)
+
 ### Fixed
 - Turntable video: the model now turns through the whole clip (fixed-rate capture with a time-based turn, exactly one turn) and the WebM file has its duration, so players show the right length; a CI test decodes the clip and checks its length and that the frames change (#110)
 - CI: the browser tests run in 6 shards on their own runners, the V8 coverage and blob reports are merged in the gate job (same 95 % per-file gate), the screenshots run in their own parallel job, and npm and the Playwright browsers are cached (#115); the benchmark moved to its own workflow (main, nightly, by hand, rendering or model changes); pull requests build the image for amd64 only

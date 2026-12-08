@@ -9,6 +9,7 @@ import { createEditor } from './editor.js';
 import { initFiles } from './files.js';
 import { initExports } from './exports.js';
 import { initUsedOwned } from './used-owned.js';
+import { initStudstashLive } from './studstash-live.js';
 import { initPicture } from './picture.js';
 import { initTurntable } from './turntable.js';
 import { qualityFor, readNicer, writeNicer } from './lighting.js';
@@ -228,6 +229,19 @@ if (hasWebGL()) {
     subsList: $('owned-subs-list'),
     subsRest: $('owned-subs-rest'),
     subsApply: $('owned-subs-apply'),
+    name: $('model-name'),
+  });
+  // Studstash by address (#97): nothing happens without studstashUrl (or in the service mode)
+  initStudstashLive(app, {
+    open: $('owned-open'),
+    box: $('studstash-box'),
+    where: $('studstash-where'),
+    tag: $('studstash-tag'),
+    token: $('studstash-token'),
+    load: $('studstash-load'),
+    loaded: $('studstash-loaded'),
+    status: $('studstash-status'),
+    send: $('studstash-send'),
     name: $('model-name'),
   });
   app.palette = createPalette(app, {

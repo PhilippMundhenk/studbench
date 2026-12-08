@@ -85,6 +85,7 @@
           <button id="save-mpd" class="button tool adult-only" type="button" data-kid="file-code" aria-label="Save .mpd" title="Save the model as an LDraw .mpd file"><span class="icon" data-icon="file-code" aria-hidden="true"></span><span class="label">Save .mpd</span></button>
           <button id="picture-open" class="button tool adult-only" type="button" data-kid="image" aria-label="Save as PNG…" title="Save the view as a PNG picture" aria-controls="picture-panel"><span class="icon" data-icon="image" aria-hidden="true"></span><span class="label">Save as PNG…</span></button>
           <button id="export-parts" class="button tool adult-only" type="button" data-kid="share-2" aria-label="Export parts list for Studstash" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC"><span class="icon" data-icon="share-2" aria-hidden="true"></span><span class="label">Export parts list for Studstash</span></button>
+          <button id="studstash-send" class="button tool adult-only" type="button" data-kid="share-2" aria-label="Send to Studstash" title="Send the model's parts to Studstash as a new MOC, by its address" hidden><span class="icon" data-icon="share-2" aria-hidden="true"></span><span class="label">Send to Studstash</span></button>
         </div>
       </div>
       <div class="tool-menu" id="tools-menu">
@@ -242,6 +243,20 @@
         <button id="owned-close" class="button" type="button">Close</button>
       </div>
       <p id="owned-status" class="status" role="status" aria-live="polite"></p>
+      <div id="studstash-box" hidden>
+        <h3>Studstash connection</h3>
+        <p id="studstash-where" class="muted"></p>
+        <div class="actions">
+          <label class="field">Only parts with this tag (optional)
+            <input id="studstash-tag" type="text" autocomplete="off" placeholder="location=Kids room"></label>
+          <label class="field">Integration token (optional)
+            <input id="studstash-token" type="password" autocomplete="off" spellcheck="false"></label>
+          <button id="studstash-load" class="button button-primary" type="button">Load from Studstash</button>
+        </div>
+        <p id="studstash-loaded" class="muted"></p>
+        <p id="studstash-status" class="status" role="status" aria-live="polite"></p>
+        <p class="muted">Without a connection, import the file Studstash exports with the button above.</p>
+      </div>
       <table id="owned-table" class="owned-table" hidden>
         <caption class="sr-only">Parts the model uses, how many you own and how many are missing</caption>
         <thead><tr><th scope="col">Part</th><th scope="col">Colour</th><th scope="col" class="num">Used</th><th scope="col" class="num">Owned</th><th scope="col" class="num">Missing</th></tr></thead>

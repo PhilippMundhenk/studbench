@@ -161,16 +161,21 @@ export function initUsedOwned(app, ui, storage = localStorage) {
     ui.open.focus();
   });
   ui.import.addEventListener('click', () => ui.file.click());
+  /** Takes an export (a file or Studstash by address, #97): reads, keeps it in the browser and redraws. */
+  async function set(name, text) {
+    const lines = await load(name, text);
+    const error = writeOwned(storage, name, text);
+    await render();
+    return { lines, error, unmatched: state.messages.length };
+  }
+  app.usedOwned = { set };
   ui.file.addEventListener('change', async (event) => {
     const [file] = event.target.files;
     event.target.value = '';
     if (!file) return;
     try {
-      const text = await file.text();
-      const lines = await load(file.name, text);
-      const err = writeOwned(storage, file.name, text);
-      await render();
-      say(err || `Read ${lines} lines from ${file.name}${state.messages.length ? `; ${state.messages.length} could not be matched` : ''}.`, err ? 'error' : 'info');
+      const { lines, error, unmatched } = await set(file.name, await file.text());
+      say(error || `Read ${lines} lines from ${file.name}${unmatched ? `; ${unmatched} could not be matched` : ''}.`, error ? 'error' : 'info');
     } catch (err) {
       say(`${file.name}: ${err.message}`, 'error');
     }

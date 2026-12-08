@@ -20,7 +20,17 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-export function startServer({ port = 8080, root = 'public', host = '127.0.0.1' } = {}) {
+/**
+ * The page's Content-Security-Policy is a <meta> tag that only allows requests to itself. For
+ * Studstash by address (#97) its origin is added to connect-src, as docker/entrypoint.sh does for the
+ * container. Only a plain http(s) origin is taken over, so a config value cannot add anything else.
+ */
+export function withStudstashOrigin(html, url) {
+  const origin = /^(https?:\/\/[A-Za-z0-9.\-[\]:]+)(?:[/?#]|$)/.exec(url ?? '')?.[1];
+  return origin ? html.replace("connect-src 'self' blob:", `connect-src 'self' blob: ${origin}`) : html;
+}
+
+export function startServer({ port = 8080, root = 'public', host = '127.0.0.1', studstash = '' } = {}) {
   const base = resolve(root);
   const server = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -35,7 +45,8 @@ export function startServer({ port = 8080, root = 'public', host = '127.0.0.1' }
     }
     try {
       if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
-      const body = await readFile(file);
+      let body = await readFile(file);
+      if (file === join(base, 'index.html')) body = withStudstashOrigin(body.toString(), studstash);
       res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
       res.end(body);
     } catch {
@@ -52,6 +63,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     return i > 0 ? process.argv[i + 1] : fallback;
   };
   const port = Number(arg('--port', process.env.PORT || 8080));
-  await startServer({ port, root: arg('--root', 'public'), host: arg('--host', '127.0.0.1') });
+  await startServer({ port, root: arg('--root', 'public'), host: arg('--host', '127.0.0.1'), studstash: arg('--studstash', process.env.STUDBENCH_STUDSTASH_URL || '') });
   console.log(`Studbench on http://127.0.0.1:${port}/`);
 }
