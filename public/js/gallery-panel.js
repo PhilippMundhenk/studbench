@@ -48,7 +48,7 @@ export function initGallery(app, ui, storage) {
   async function open(name) {
     const ldr = loadModel(storage, name);
     if (!ldr) return;
-    if (app.editor.model.size > 0 && !window.confirm(`Open ${name}? The model you are building is replaced. Keep it first if you want it back.`)) return;
+    if (app.editor.model.size > 0 && !(await app.ask({ title: `Open ${name}?`, text: 'The model you are building is replaced. Keep it first if you want it back.', ok: 'Open', icon: 'folder-open', picture: thumbOf(name) }))) return;
     if (await app.files.openKept(name)) {
       say(`Opened ${name}.`);
       ui.panel.hidden = true;
@@ -56,8 +56,10 @@ export function initGallery(app, ui, storage) {
     }
   }
 
-  function rename(name) {
-    const to = window.prompt(`New name for ${name}`, name);
+  const thumbOf = (name) => readThumbs(storage)[name] ?? '';
+
+  async function rename(name) {
+    const to = await app.ask({ title: `Rename ${name}`, label: `New name for ${name}`, value: name, ok: 'Rename', icon: 'pencil', picture: thumbOf(name) });
     if (to === null) return;
     const err = renameModel(storage, name, to);
     if (!err && ui.name.value.trim() === name) ui.name.value = to.trim();
@@ -71,8 +73,8 @@ export function initGallery(app, ui, storage) {
     refresh();
   }
 
-  function remove(name) {
-    if (!window.confirm(`Delete ${name} from this browser? A file you saved from it stays.`)) return;
+  async function remove(name) {
+    if (!(await app.ask({ title: `Delete ${name} from this browser?`, text: 'A file you saved from it stays.', ok: 'Delete', icon: 'trash-2', picture: thumbOf(name), danger: true }))) return;
     deleteModel(storage, name);
     say(`Deleted ${name}.`);
     refresh();

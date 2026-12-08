@@ -27,6 +27,7 @@ import { initPwa } from './pwa.js';
 import { initA11y } from './a11y.js';
 import { initMenus } from './menus.js';
 import { initLayout } from './layout.js';
+import { createAsk } from './ask.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -73,6 +74,19 @@ if (hasWebGL()) {
   document.getElementById('reset-view').addEventListener('click', () => app.view.resetView());
   const $ = (id) => document.getElementById(id);
   const picked = { get value() { return app.palette.part; } };
+  // the app's own questions (#109); never the browser's confirm() or prompt()
+  app.ask = createAsk({
+    dialog: $('ask'), title: $('ask-title'), text: $('ask-text'), picture: $('ask-picture'), icon: $('ask-icon'),
+    input: $('ask-input'), inputLabel: $('ask-label'), ok: $('ask-ok'), okLabel: $('ask-ok-label'), cancel: $('ask-cancel'), cancelLabel: $('ask-cancel-label'),
+  });
+  /** A picture of the view for a question about the whole model ('' when it cannot be made). */
+  app.snapshot = async () => {
+    try {
+      return URL.createObjectURL((await app.view.capture({ scale: 1, hide: app.editor.state.ghost ? [app.editor.state.ghost] : [] })).blob);
+    } catch {
+      return '';
+    }
+  };
   app.pin = createPin({
     required: () => pinRequired(config),
     ask: initPinPanel({ panel: $('pin-panel'), input: $('pin-input'), ok: $('pin-ok'), cancel: $('pin-cancel'), status: $('pin-status') }),
@@ -108,7 +122,22 @@ if (hasWebGL()) {
     count: $('parts-count'),
     allow: (spec) => app.palette?.allow(spec) ?? '',
     autoSnap: () => app.profiles.kids,
-    confirmDelete: (what) => !app.profiles.kids || window.confirm(`Delete ${what}? Undo can bring it back.`),
+    // deleting needs no question, Undo brings it back (#109): the parts puff away and Undo pulses
+    onDelete: (parts) => {
+      for (const p of parts.slice(0, 12)) {
+        const at = app.editor.screenPoint(p.position);
+        const puff = Object.assign(document.createElement('div'), { className: 'puff' });
+        puff.style.left = `${at.x}px`;
+        puff.style.top = `${at.y}px`;
+        $('workspace').append(puff);
+        puff.addEventListener('animationend', () => puff.remove());
+        setTimeout(() => puff.remove(), 1000);
+      }
+      const undo = $('undo');
+      undo.classList.remove('pulse');
+      void undo.offsetWidth; // restart the animation
+      undo.classList.add('pulse');
+    },
   });
   app.baseplate = initBaseplate(app, {
     open: $('baseplate-open'),

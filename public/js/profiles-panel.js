@@ -121,7 +121,7 @@ export function createProfiles(rawStorage) {
       });
       ui.remove.addEventListener('click', async () => {
         const p = profiles.active;
-        if (p.id === MAIN || !(await grownUp(`Removing the profile ${p.name} is for grown-ups. Type the PIN.`)) || !window.confirm(`Remove the profile ${p.name}? Its models in this browser are deleted. Files you saved stay.`)) return;
+        if (p.id === MAIN || !(await grownUp(`Removing the profile ${p.name} is for grown-ups. Type the PIN.`)) || !(await app.ask({ title: `Remove the profile ${p.name}?`, text: 'Its models in this browser are deleted. Files you saved stay.', ok: 'Remove', icon: avatarOf(p).icon, danger: true }))) return;
         app.files.saveCurrent();
         forgetProfileModels(rawStorage, p.id);
         state = removeProfile(state, p.id);

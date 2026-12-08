@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, answer } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -71,11 +71,11 @@ test('profiles keep their own models; removing a profile asks first and deletes 
   await expect(html(page)).toHaveAttribute('data-kids', 'true');
   await expect.poll(() => size(page)).toBe(2);
   await page.locator('.menu summary').click();
-  page.once('dialog', (dialog) => dialog.dismiss());
   await page.getByRole('button', { name: 'Remove profile' }).click();
+  await answer(page, false);
   await expect(page.locator('#profile-select')).toHaveValue('p1');
-  page.once('dialog', (dialog) => { expect(dialog.message()).toContain('Remove the profile Mia'); dialog.accept(); });
   await page.getByRole('button', { name: 'Remove profile' }).click();
+  await answer(page, true, 'Remove the profile Mia');
   await expect(page.locator('#profile-status')).toHaveText('Removed the profile Mia.');
   await expect(page.locator('#profile-select option')).toHaveCount(1);
   await expect(html(page)).toHaveAttribute('data-kids', 'false');
@@ -112,14 +112,17 @@ test('kids mode snaps a part to the nearest place that fits, and asks before del
   await expect.poll(() => size(page)).toBe(2);
   const [a, b] = await page.evaluate(() => window.studbench.editor.model.parts.map((q) => q.position));
   expect(Math.hypot(a.x - b.x, a.z - b.z) + Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(24);
-  // delete: the question can be answered with no
+  // delete: no question (#109), the part puffs away and Undo pulses; Undo brings it back
   await page.keyboard.press('Escape');
   await page.evaluate(() => window.studbench.editor.select(2));
-  page.once('dialog', (dialog) => { expect(dialog.message()).toContain('Delete Brick 2 x 4, Red?'); dialog.dismiss(); });
   await page.getByRole('button', { name: 'Delete' }).click();
-  expect(await size(page)).toBe(2);
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect.poll(() => size(page)).toBe(1);
+  await expect(page.locator('#ask')).toBeHidden();
+  await expect(page.locator('#undo')).toHaveClass(/pulse/);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(() => size(page)).toBe(2);
+  await page.evaluate(() => window.studbench.editor.select(2));
+  await page.keyboard.press('Delete');
   await expect.poll(() => size(page)).toBe(1);
   // and kids mode can be turned off again
   await menu(page).click();
@@ -135,10 +138,24 @@ test('in kids mode a file does not replace the model without asking', async ({ p
   await page.getByLabel('Kids mode').check();
   await menu(page).click();
   const file = '0 Other\n1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat\n';
-  page.once('dialog', (dialog) => dialog.dismiss());
-  await page.evaluate((text) => window.studbench.files.openText(text, 'other'), file);
+  const asked = page.evaluate((text) => window.studbench.files.openText(text, 'other'), file);
+  await answer(page, false);
+  await asked;
   expect(await page.evaluate(() => window.studbench.editor.model.parts.map((q) => q.part))).toEqual(['3001.dat']);
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.evaluate((text) => window.studbench.files.openText(text, 'other'), file);
+  const opened = page.evaluate((text) => window.studbench.files.openText(text, 'other'), file);
+  await answer(page, true);
+  await opened;
+  // kids mode: a picture and big ✓ / ✗, no sentences (#109)
+  await page.evaluate(() => { window.studbench.files.openText('0 Again\n1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat\n', 'again'); });
+  await expect(page.locator('#ask-icon')).toBeVisible();
+  for (const id of ['#ask-ok', '#ask-cancel']) {
+    const box = await page.locator(id).boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(56);
+    expect(await page.locator(`${id} .label`).evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+  }
+  expect(await page.locator('#ask-text').evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+  await axe(page);
+  await page.keyboard.press('Escape'); // Escape answers no
+  await expect(page.locator('#ask')).toBeHidden();
   await expect.poll(() => page.evaluate(() => window.studbench.editor.model.parts.map((q) => q.part))).toEqual(['3003.dat']);
 });

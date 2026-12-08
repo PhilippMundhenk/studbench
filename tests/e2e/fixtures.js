@@ -17,6 +17,11 @@ export const test = base.extend({
   page: async ({ page, browserName }, use) => {
     const errors = [];
     page.on('pageerror', (err) => errors.push(err));
+    // the app never uses the browser's own confirm(), alert() or prompt() (#109)
+    page.on('dialog', (dialog) => {
+      errors.push(new Error(`native ${dialog.type()} dialog: ${dialog.message()}`));
+      dialog.dismiss().catch(() => {});
+    });
     const coverage = browserName === 'chromium';
     // V8 drops a page's counters when it navigates, so take a snapshot before every goto()
     // and reload() and write them all at the end
@@ -71,6 +76,16 @@ export async function action(page, name) {
   const item = menuItem(page, name);
   if (!(await item.isVisible())) await page.locator('.tool-menu', { has: item }).locator('.tool-menu-button').click();
   await item.click();
+}
+
+/** Answers the app's own question (#109): true (✓), false (✗) or a text for a question with a field. */
+export async function answer(page, reply = true, contains = '') {
+  const dialog = page.locator('#ask');
+  await expect(dialog).toBeVisible();
+  if (contains) await expect(dialog).toContainText(contains);
+  if (typeof reply === 'string') await page.locator('#ask-input').fill(reply);
+  await page.locator(reply === false ? '#ask-cancel' : '#ask-ok').click();
+  await expect(dialog).toBeHidden();
 }
 
 export { expect };

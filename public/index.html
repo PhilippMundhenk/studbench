@@ -362,6 +362,18 @@
         <button id="profiles-close" class="button tool" type="button" aria-label="Close" title="Close"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label">Close</span></button>
       </div>
     </section>
+    <dialog id="ask" class="ask" aria-labelledby="ask-title" hidden>
+      <h2 id="ask-title"></h2>
+      <span id="ask-icon" class="icon ask-icon" data-icon="check" aria-hidden="true"></span>
+      <img id="ask-picture" class="ask-picture" alt="" hidden>
+      <p id="ask-text"></p>
+      <label id="ask-label" for="ask-input" hidden></label>
+      <input id="ask-input" type="text" maxlength="80" autocomplete="off" hidden>
+      <div class="actions ask-actions">
+        <button id="ask-ok" class="button button-primary tool" type="button" data-kid="plus"><span class="icon" data-icon="check" aria-hidden="true"></span><span class="label" id="ask-ok-label">OK</span></button>
+        <button id="ask-cancel" class="button tool" type="button" data-kid="trash-2"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" id="ask-cancel-label">Cancel</span></button>
+      </div>
+    </dialog>
     <div id="no-webgl" class="notice notice-bad" role="alert" hidden>
       <strong>This browser cannot show 3D.</strong>
       Turn on hardware acceleration or WebGL in the browser settings, or open Studbench in a current

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action } from './fixtures.js';
+import { test, expect, ready, axe, action, answer } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -47,39 +47,40 @@ test('a kept model gets a thumbnail; it can be copied, renamed, opened and delet
   await expect(names(page)).toHaveText(['House', 'House copy']);
   await expect(cards(page).nth(1).locator('img')).toHaveAttribute('src', /^data:image\/png/);
 
-  page.once('dialog', (dialog) => { expect(dialog.type()).toBe('prompt'); dialog.accept('House'); });
   await page.getByRole('button', { name: 'Rename House copy' }).click();
+  await answer(page, 'House');
   await expect(status(page)).toHaveText('There is a model called House already.');
-  page.once('dialog', (dialog) => dialog.accept('Tower'));
   await page.getByRole('button', { name: 'Rename House copy' }).click();
+  await answer(page, 'Tower');
   await expect(status(page)).toHaveText('Renamed House copy to Tower.');
   await expect(names(page)).toHaveText(['House', 'Tower']);
   await expect(cards(page).nth(1).locator('img')).toHaveAttribute('src', /^data:image\/png/);
-  page.once('dialog', (dialog) => dialog.dismiss());
   await page.getByRole('button', { name: 'Rename Tower' }).click();
-  page.once('dialog', (dialog) => dialog.accept('Tower'));
+  await answer(page, false);
   await page.getByRole('button', { name: 'Rename Tower' }).click();
+  await expect(page.locator('#ask-input')).toBeFocused();
+  await page.locator('#ask-input').press('Enter'); // Enter answers with the name as it is
   await expect(status(page)).toHaveText('The name is the same.');
   // the menu's list shows the same models
   await expect(page.locator('#model-list option')).toHaveText(['House', 'Tower']);
 
   // deleting asks first
-  page.once('dialog', (dialog) => { expect(dialog.message()).toContain('Delete Tower'); dialog.dismiss(); });
   await page.getByRole('button', { name: 'Delete Tower' }).click();
+  await answer(page, false, 'Delete Tower');
   await expect(names(page)).toHaveText(['House', 'Tower']);
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Delete Tower' }).click();
+  await answer(page, true);
   await expect(status(page)).toHaveText('Deleted Tower.');
   await expect(names(page)).toHaveText(['House']);
   expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('studbench.thumbs'))))).toEqual(['House']);
 
   // opening replaces the model, after a question
   await page.evaluate(() => window.studbench.editor.model.add({ part: '3023.dat', colour: 2, position: { x: 300, y: -8, z: 0 } }));
-  page.once('dialog', (dialog) => dialog.dismiss());
   await page.getByRole('button', { name: 'Open House' }).click();
+  await answer(page, false);
   expect(await size(page)).toBe(3);
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Open House' }).click();
+  await answer(page, true);
   await expect.poll(() => size(page)).toBe(2);
   await expect(page.locator('#gallery-panel')).toBeHidden();
   await expect(page.locator('#file-menu-button')).toBeFocused();

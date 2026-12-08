@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action } from './fixtures.js';
+import { test, expect, ready, axe, action, answer } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page, { library = true } = {}) {
@@ -68,8 +68,8 @@ test('a saved file opens again with the same parts', async ({ page }) => {
   const before = (await parts(page)).map((p) => ({ ...p, id: undefined }));
   const [download] = await Promise.all([page.waitForEvent('download'), action(page, 'Save .ldr')]);
   const text = readFileSync(await download.path(), 'utf8');
-  page.once('dialog', (d) => d.accept());
   await action(page, 'New');
+  await answer(page, true);
   await expect.poll(() => drawn(page)).toBe(0);
   await upload(page, 'again.ldr', text);
   await expect.poll(() => drawn(page)).toBe(2);
@@ -141,11 +141,11 @@ test('models are kept in this browser, opened and removed', async ({ page }) => 
   await expect.poll(() => drawn(page)).toBe(0);
   await page.locator('#model-open').click();
   await expect.poll(() => drawn(page)).toBe(2);
-  page.once('dialog', (d) => d.dismiss());
   await page.locator('#model-remove').click();
+  await answer(page, false);
   await expect(page.locator('#model-list')).toHaveValue('Shelf');
-  page.once('dialog', (d) => d.accept());
   await page.locator('#model-remove').click();
+  await answer(page, true);
   await expect(status(page)).toHaveText('Removed Shelf from this browser.');
   await expect(page.locator('#model-open')).toBeDisabled();
   await axe(page);
@@ -154,11 +154,11 @@ test('models are kept in this browser, opened and removed', async ({ page }) => 
 test('New asks before it throws parts away', async ({ page }) => {
   await start(page);
   await addParts(page);
-  page.once('dialog', (d) => d.dismiss());
   await action(page, 'New');
+  await answer(page, false);
   expect(await parts(page)).toHaveLength(2);
-  page.once('dialog', (d) => d.accept());
   await action(page, 'New');
+  await answer(page, true);
   await expect.poll(() => drawn(page)).toBe(0);
   await expect(status(page)).toHaveText('New model.');
   await action(page, 'New'); // empty: no question

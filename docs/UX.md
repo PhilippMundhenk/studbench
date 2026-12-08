@@ -80,8 +80,14 @@ to do next.
 
 - Kids mode (#37) belongs to a profile (menu: Profile). It shows the starter palette, snaps a part to the
   nearest place that fits instead of showing red, makes buttons at least 56 px high, hides search and the
-  file, export and owned-parts tools, and asks before anything is deleted. It is not a lock: a grown-up
-  turns it off in the menu.
+  file, export and owned-parts tools. Deleting a part asks nothing (Undo brings it back): the part puffs
+  away and the Undo button pulses (#109). It is not a lock: a grown-up turns it off in the menu.
+- Questions (#109) are the app's own dialog, never the browser's `confirm()`, `alert()` or `prompt()`:
+  a title, a sentence, sometimes a picture (the model's thumbnail) and two buttons, ✓ and ✗ (Escape
+  is ✗); a text field where a name is asked. Only what cannot be undone asks: starting a new model,
+  replacing the model with a file or a kept model, deleting a kept model, removing a profile. In kids
+  mode the dialog shows only the picture or a big icon and big ✓ / ✗ buttons; the words stay as its
+  accessible names. The browser tests fail on any native dialog.
 - Kids mode uses as few words as possible (#100): the actions of both menus stand in the bar as big
   icons (64 px), each in its own colour with a white icon; words stay as tooltip and accessible name.
   The bar shows only the child's picture (an animal in a colour, #104); a tap on it opens a grid of
