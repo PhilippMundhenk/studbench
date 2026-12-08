@@ -69,6 +69,7 @@ if (hasWebGL()) {
     ghost: $('ghost-status'),
     list: $('parts-items'),
     count: $('parts-count'),
+    allow: (spec) => app.palette?.allow(spec) ?? '',
   });
   app.files = initFiles(app, {
     name: $('model-name'),
@@ -115,6 +116,10 @@ if (hasWebGL()) {
     total: $('owned-total'),
     notes: $('owned-notes'),
     notesList: $('owned-notes-list'),
+    subs: $('owned-subs'),
+    subsList: $('owned-subs-list'),
+    subsRest: $('owned-subs-rest'),
+    subsApply: $('owned-subs-apply'),
     name: $('model-name'),
   });
   app.palette = createPalette(app, {
@@ -124,6 +129,8 @@ if (hasWebGL()) {
     grid: $('part-grid'),
     count: $('part-count'),
     empty: $('part-empty'),
+    strict: $('part-strict'),
+    note: $('strict-note'),
   }, () => app.editor.startPlacing());
   // a new colour applies to the part being placed
   $('colour-select').addEventListener('change', () => {

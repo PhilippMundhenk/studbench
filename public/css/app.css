@@ -211,6 +211,9 @@ input[type="search"] {
 .part-tile[aria-pressed="true"] { border: 2px solid var(--primary); font-weight: 600; }
 .part-name { font-size: 14px; }
 .part-number { color: var(--muted); font-size: 12px; }
+.part-left { font-size: 12px; font-weight: 600; }
+.part-left[hidden] { display: none; }
+.check { display: flex; gap: 8px; align-items: center; min-height: 44px; font-size: 15px; }
 
 .workspace {
   position: relative;

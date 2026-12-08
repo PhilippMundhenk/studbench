@@ -23,18 +23,18 @@ export const PARTS = Object.freeze([
 export const CATEGORIES = Object.freeze(['Bricks', 'Plates']);
 
 export const COLOURS = Object.freeze([
-  { code: 4, name: 'Red' },
-  { code: 1, name: 'Blue' },
-  { code: 14, name: 'Yellow' },
-  { code: 2, name: 'Green' },
-  { code: 15, name: 'White' },
-  { code: 0, name: 'Black' },
-  { code: 71, name: 'Light Bluish Grey' },
-  { code: 72, name: 'Dark Bluish Grey' },
-  { code: 70, name: 'Reddish Brown' },
-  { code: 19, name: 'Tan' },
-  { code: 25, name: 'Orange' },
-  { code: 27, name: 'Lime' },
+  { code: 4, name: 'Red', rgb: 0xC91A09 },
+  { code: 1, name: 'Blue', rgb: 0x0055BF },
+  { code: 14, name: 'Yellow', rgb: 0xF2CD37 },
+  { code: 2, name: 'Green', rgb: 0x237841 },
+  { code: 15, name: 'White', rgb: 0xFFFFFF },
+  { code: 0, name: 'Black', rgb: 0x05131D },
+  { code: 71, name: 'Light Bluish Grey', rgb: 0xA0A5A9 },
+  { code: 72, name: 'Dark Bluish Grey', rgb: 0x6C6E68 },
+  { code: 70, name: 'Reddish Brown', rgb: 0x582A12 },
+  { code: 19, name: 'Tan', rgb: 0xE4CD9E },
+  { code: 25, name: 'Orange', rgb: 0xFE8A18 },
+  { code: 27, name: 'Lime', rgb: 0xBBE90B },
 ]);
 
 /** "Brick 2 x 4" for a known part, else the file name without .dat. */

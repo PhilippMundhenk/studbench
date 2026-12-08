@@ -101,3 +101,74 @@ test('a failed missing-list export and a table that cannot load give messages', 
   await upload(page, 'house.csv', CSV);
   await expect(status(page)).toContainText('could not be loaded (500)');
 });
+
+// ---- strict mode and colour substitutes (#39) ----
+const strictBox = (page) => page.getByLabel('Only what we have');
+const STRICT_CSV = 'Part,Color,Quantity\n3001,4,3\n3001,1,2\n3023,71,5\n';
+
+test('only what we have: the palette shows owned parts with what is left, and placing stops at zero', async ({ page }) => {
+  await start(page);
+  await expect(strictBox(page)).toBeDisabled(); // nothing imported yet
+  await openPanel(page);
+  await upload(page, 'house.csv', STRICT_CSV);
+  await expect(status(page)).toContainText('Read 3 lines');
+  await page.getByRole('button', { name: 'Close' }).first().click();
+  await expect(strictBox(page)).toBeEnabled();
+  await strictBox(page).check();
+  await expect(page.locator('#part-count')).toHaveText('2 parts you own');
+  await expect(page.locator('.part-tile[data-part="3001.dat"] .part-left')).toHaveText('none left in Red');
+  await page.getByLabel('Colour').selectOption({ label: 'Blue' });
+  await expect(page.locator('.part-tile[data-part="3001.dat"] .part-left')).toHaveText('2 left');
+  await page.getByLabel('Colour').selectOption({ label: 'Light Bluish Grey' });
+  await expect(page.locator('.part-tile[data-part="3023.dat"] .part-left')).toHaveText('3 left'); // 5 owned, 2 used
+  await axe(page);
+  // the model uses up the blue ones; one more is not placed
+  await page.getByLabel('Colour').selectOption({ label: 'Blue' });
+  await page.locator('.part-tile[data-part="3001.dat"]').click();
+  await page.evaluate(() => { window.studbench.editor.model.add({ part: '3001.dat', colour: 1, position: { x: 0, y: -24, z: 300 } }); window.studbench.editor.model.add({ part: '3001.dat', colour: 1, position: { x: 0, y: -24, z: 340 } }); });
+  await expect(page.locator('#part-count')).toHaveText('1 part you own'); // no Brick 2 x 4 is left in any colour
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#edit-status')).toContainText('You own no more Brick 2 x 4 in Blue');
+  expect(await page.evaluate(() => window.studbench.editor.model.size)).toBe(8);
+  // turning it off shows every part again
+  await strictBox(page).uncheck();
+  await expect(page.locator('#part-count')).toHaveText('16 parts');
+});
+
+test('a part with nothing left in the chosen colour takes the nearest colour you own', async ({ page }) => {
+  await start(page);
+  await openPanel(page);
+  await upload(page, 'house.csv', 'Part,Color,Quantity\n3001,4,3\n3001,25,2\n3001,1,2\n');
+  await expect(status(page)).toContainText('Read 3 lines');
+  await page.getByRole('button', { name: 'Close' }).first().click();
+  await strictBox(page).check();
+  await page.locator('.part-tile[data-part="3001.dat"]').click();
+  await expect(page.locator('#strict-note')).toHaveText('No Brick 2 x 4 left in Red: using Orange, the nearest colour you own.');
+  await expect(page.getByLabel('Colour')).toHaveValue('25');
+});
+
+test('colour substitutes: missing parts get the nearest owned colour in one step that undo takes back', async ({ page }) => {
+  await start(page);
+  await openPanel(page);
+  await upload(page, 'house.csv', 'Part,Color,Quantity\n3001,4,1\n3001,25,5\n3023,71,2\n3020,1,1\n');
+  await expect(page.locator('#owned-subs')).toBeVisible();
+  await expect(page.locator('#owned-subs-list li')).toHaveText(['2 × Brick 2 x 4 (3001): Orange instead of Red']);
+  await expect(page.locator('#owned-subs-rest')).toHaveText('');
+  await page.locator('#owned-subs-apply').click();
+  await expect(status(page)).toHaveText('2 parts have the nearest colour you own now. Undo takes it back.');
+  await expect.poll(() => page.evaluate(() => window.studbench.editor.model.parts.filter((p) => p.colour === 25).length)).toBe(2);
+  await expect(page.locator('#owned-subs')).toBeHidden();
+  await expect(page.locator('#owned-total')).toContainText('none missing');
+  await page.getByRole('button', { name: 'Close' }).first().click();
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(() => page.evaluate(() => window.studbench.editor.model.parts.filter((p) => p.colour === 25).length)).toBe(0);
+});
+
+test('parts without a substitute stay on the missing list', async ({ page }) => {
+  await start(page);
+  await openPanel(page);
+  await upload(page, 'house.csv', 'Part,Color,Quantity\n3001,4,3\n3023,71,2\n');
+  await expect(page.locator('#owned-subs')).toBeVisible();
+  await expect(page.locator('#owned-subs-apply')).toBeHidden();
+  await expect(page.locator('#owned-subs-rest')).toHaveText('1 piece has no substitute and stays on the missing list.');
+});

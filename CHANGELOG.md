@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - Palette cards show a neutral placeholder while the picture is drawn (and when a part has none), cards carry `data-preview`, and the screenshot script waits until none is still drawing (#62)
 
 ### Added
+- Only what we have: with a Studstash export imported, the palette can be limited to the parts you own, each card says how many are left in the chosen colour, placing stops at zero, and a part with none left in the chosen colour takes the nearest colour you own. Used vs. owned proposes colour substitutes for missing parts and applies them in undoable steps; what has no substitute stays on the exportable missing list (#39)
 - Touch controls: a finger places a part (it shows above the finger and is put down when the finger
   lifts), drags a part, pinch zooms, two fingers orbit; on touch screens the build buttons are big
   (at least 52 px) and sit at the bottom of the screen (#15)

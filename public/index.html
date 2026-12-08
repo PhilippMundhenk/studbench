@@ -79,7 +79,9 @@
       <label class="field">Colour
         <select id="colour-select"></select>
       </label>
+      <label class="check"><input id="part-strict" type="checkbox" disabled> Only what we have</label>
     </div>
+    <p id="strict-note" class="muted" role="status" aria-live="polite"></p>
     <p id="part-count" class="muted" role="status" aria-live="polite"></p>
     <p id="part-empty" class="muted" hidden>No part matches. Try fewer words or another category.</p>
     <div class="palette-scroll"><ul id="part-grid" class="part-grid" aria-label="Parts"></ul></div>
@@ -151,6 +153,13 @@
         <tbody id="owned-rows"></tbody>
       </table>
       <p id="owned-total" class="owned-total" aria-live="polite"></p>
+      <div id="owned-subs" hidden>
+        <h3>Colour substitutes</h3>
+        <p id="owned-subs-intro">These parts are missing in their colour, but you own the same part in a near colour:</p>
+        <ul id="owned-subs-list"></ul>
+        <button id="owned-subs-apply" class="button" type="button">Use the nearest colours</button>
+        <p id="owned-subs-rest" class="muted"></p>
+      </div>
       <details id="owned-notes" hidden>
         <summary>Lines of the export that could not be matched</summary>
         <ul id="owned-notes-list"></ul>
