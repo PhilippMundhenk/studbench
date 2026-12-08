@@ -15,7 +15,12 @@ cleanup() {
   rm -rf "$work"
 }
 trap cleanup EXIT
-fail() { echo "FAIL: $*"; docker logs "$name" 2>&1 | tail -20; exit 1; }
+fail() {
+  echo "FAIL: $*"
+  docker logs "$name" 2>&1 | tail -20
+  docker logs "$name-auto" 2>&1 | tail -20
+  exit 1
+}
 
 wait_healthy() {
   for _ in $(seq 1 40); do
@@ -70,7 +75,7 @@ dl=http://127.0.0.1:$(docker port "$name-auto" 8080 | head -n 1 | sed 's/.*://')
 for _ in $(seq 1 50); do curl -fsS "$dl/health" >/dev/null 2>&1 && break; sleep 0.2; done
 
 download() { # expected final state, a text the status must contain
-  code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Studbench: download' "$dl/api/ldraw-download")
+  code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '' -H 'X-Studbench: download' "$dl/api/ldraw-download")
   [ "$code" = 202 ] || fail "download start answered $code"
   for _ in $(seq 1 100); do
     s=$(curl -fsS "$dl/api/ldraw-status")
@@ -83,7 +88,8 @@ download() { # expected final state, a text the status must contain
 
 curl -fsS "$dl/api/ldraw-status" | grep -q '"state":"idle"' || fail "status before any download"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$dl/api/ldraw-download")" = 405 ] || fail "GET must not start a download"
-[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$dl/api/ldraw-download")" = 403 ] || fail "POST without the header"
+code=$(curl -s -o "$work/body" -w '%{http_code}' -X POST -d '' "$dl/api/ldraw-download")
+[ "$code" = 403 ] || fail "POST without the header answered $code: $(cat "$work/body")"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$dl/api/other")" = 404 ] || fail "only the two API scripts exist"
 download error "download failed"
 cp "$work/cut.zip" "$work/www/complete.zip"
@@ -100,7 +106,7 @@ docker exec "$name-auto" test ! -e /data/.ldraw-download/complete.zip.part || fa
 code=$(curl -s -o /dev/null -w '%{http_code}' --path-as-is "$dl/ldraw/../.ldraw-download/status.json")
 [ "$code" != 200 ] || fail "the download folder is served"
 docker exec "$name-auto" mkdir /data/.ldraw-download/lock
-[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Studbench: download' "$dl/api/ldraw-download")" = 409 ] \
+[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '' -H 'X-Studbench: download' "$dl/api/ldraw-download")" = 409 ] \
   || fail "a second download while one runs"
 # a restart clears an interrupted download
 docker restart "$name-auto" >/dev/null
