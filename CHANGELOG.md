@@ -28,3 +28,6 @@ All notable changes to this project are documented here. The format follows
   it into `/data/ldraw` with progress (two CGI shell scripts, ADR 0002; also
   `STUDBENCH_LDRAW_AUTO_DOWNLOAD`), or the user opens `complete.zip`, kept in the browser;
   LDrawLoader reads parts from either; CC BY 4.0 attribution in the footer (#8)
+- Place, select, move (drag or arrows), turn (90°) and delete bricks and plates with stud snapping
+  (20 LDU grid, plates 8 LDU), a green/red ghost while placing, no overlapping parts, Pointer
+  Events for mouse and touch, a parts list as text, and the in-memory model (`model.js`) (#10)

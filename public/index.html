@@ -35,8 +35,26 @@
       </div>
     </details>
   </header>
+  <section class="toolbar" aria-label="Build">
+    <label class="field">Part
+      <select id="part-select"></select>
+    </label>
+    <label class="field">Colour
+      <select id="colour-select"></select>
+    </label>
+    <button id="rotate-part" class="button" type="button" title="Turn the selected part by 90° (R)">Turn</button>
+    <button id="delete-part" class="button" type="button" title="Delete the selected part (Delete)">Delete</button>
+    <span class="toolbar-gap"></span>
+    <button id="add-part" class="button button-primary" type="button" title="Place the part: click a stud, or arrows and Enter">Add part</button>
+  </section>
   <main id="workspace" class="workspace" aria-label="3D work area">
     <canvas id="scene" role="img" aria-label="3D view of the model"></canvas>
+    <details id="parts-list" class="parts-list">
+      <summary>Parts in this model (<span id="parts-count">0</span>)</summary>
+      <ul id="parts-items"></ul>
+    </details>
+    <p class="edit-status"><span id="edit-status" role="status" aria-live="polite"></span>
+      <span id="ghost-status" aria-live="polite"></span></p>
     <p id="hint" class="hint">Drag or arrow keys turn the view, right-drag or Shift+arrows move it,
       scroll or + and − zoom, Home resets.</p>
     <button id="reset-view" class="view-button" type="button" title="Reset view (Home)">Reset view</button>

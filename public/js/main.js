@@ -5,8 +5,10 @@ import { effectiveTheme, readTheme, storeTheme } from './theme.js';
 import { createScene, hasWebGL } from './scene.js';
 import { cameraAction } from './keys.js';
 import { initLibrary } from './library-panel.js';
+import { createEditor } from './editor.js';
+import { COLOURS, PARTS } from './palette.js';
 
-const app = { ready: false, config: null, warnings: [], view: null, library: null };
+const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null };
 window.studbench = app;
 
 const root = document.documentElement;
@@ -50,7 +52,26 @@ if (studstash) {
 if (hasWebGL()) {
   app.view = createScene(document.getElementById('scene'), sceneColors());
   document.getElementById('reset-view').addEventListener('click', () => app.view.resetView());
+  const $ = (id) => document.getElementById(id);
+  $('part-select').replaceChildren(...PARTS.map((p) => new Option(`${p.name} (${p.part.replace('.dat', '')})`, p.part)));
+  $('colour-select').replaceChildren(...COLOURS.map((c) => new Option(c.name, String(c.code))));
+  $('part-select').value = '3001.dat';
+  app.editor = createEditor(app.view, () => app.library, {
+    part: $('part-select'),
+    colour: $('colour-select'),
+    add: $('add-part'),
+    rotate: $('rotate-part'),
+    remove: $('delete-part'),
+    status: $('edit-status'),
+    ghost: $('ghost-status'),
+    list: $('parts-items'),
+    count: $('parts-count'),
+  });
   document.addEventListener('keydown', (event) => {
+    if (app.editor.handleKey(event)) {
+      event.preventDefault();
+      return;
+    }
     const action = cameraAction(event);
     if (!action) return;
     event.preventDefault();
@@ -60,6 +81,7 @@ if (hasWebGL()) {
   document.getElementById('no-webgl').hidden = false;
   document.getElementById('hint').hidden = true;
   document.getElementById('reset-view').hidden = true;
+  for (const button of document.querySelectorAll('.toolbar button')) button.disabled = true;
 }
 app.ready = true;
 root.dataset.ready = 'true';

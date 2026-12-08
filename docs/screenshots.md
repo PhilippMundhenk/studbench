@@ -5,10 +5,10 @@ same software renderer for everyone. Update them with every visible change (see 
 
 ## Desktop
 
-The first start: brand bar with the menu, the 3D view with the 32 × 32 stud baseplate, the
-panel that explains how to get the parts library, the *Reset view* button, the hint for the
-camera, and the footer with the independence disclaimer and the parts library's CC BY 4.0
-attribution.
+The first start: brand bar with the menu, the toolbar (part, colour, Turn, Delete, Add part), the 3D
+view with the 32 × 32 stud baseplate, the panel that explains how to get the parts library, the
+*Reset view* button, the hint for the camera, and the footer with the independence disclaimer and
+the parts library's CC BY 4.0 attribution.
 
 | Light | Dark |
 | --- | --- |
