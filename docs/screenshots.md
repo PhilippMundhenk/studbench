@@ -5,8 +5,8 @@ same software renderer for everyone. Update them with every visible change (see 
 
 ## Desktop
 
-The app shell: brand bar with the menu, the empty 3D view (the editor features follow), the hint
-for the camera, and the footer with the independence disclaimer.
+The app shell: brand bar with the menu, the 3D view with the 32 × 32 stud baseplate and the
+*Reset view* button, the hint for the camera, and the footer with the independence disclaimer.
 
 | Light | Dark |
 | --- | --- |

@@ -20,3 +20,6 @@ All notable changes to this project are documented here. The format follows
   docs/DESIGN.md, docs/UX.md, docs/DEVELOPMENT.md and ADR 0001 (#5)
 - Documentation screenshots (light and dark, desktop and phone) made in CI by
   `npm run screenshots` (#6)
+- 3D scene with a 32 x 32 stud baseplate (instanced studs, light and dark colours), camera keys
+  (arrows turn, Shift+arrows move, + and - zoom, Home resets), a Reset view button, and the LDraw
+  coordinate module (#7)

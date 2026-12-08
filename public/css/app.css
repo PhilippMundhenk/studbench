@@ -14,6 +14,7 @@
   --warn: #8F5600;
   --bad: #C62828;
   --scene-bg: #E8EBF0;
+  --baseplate: #A0A5A9;
   --bar-bg: var(--primary);
   --bar-fg: var(--on-primary);
   --bar-border: transparent;
@@ -34,6 +35,7 @@
   --warn: #FDD663;
   --bad: #F28B82;
   --scene-bg: #1A1C20;
+  --baseplate: #4A4F57;
   --bar-bg: var(--card);
   --bar-fg: var(--fg);
   --bar-border: var(--primary);
@@ -55,6 +57,7 @@
     --warn: #FDD663;
     --bad: #F28B82;
     --scene-bg: #1A1C20;
+  --baseplate: #4A4F57;
     --bar-bg: var(--card);
     --bar-fg: var(--fg);
     --bar-border: var(--primary);
@@ -179,6 +182,22 @@ select {
   font-size: 13px;
   pointer-events: none;
 }
+
+.view-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.view-button:hover { border-color: var(--primary); }
 
 .notice {
   position: absolute;

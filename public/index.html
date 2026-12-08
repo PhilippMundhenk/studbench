@@ -34,7 +34,9 @@
   </header>
   <main id="workspace" class="workspace" aria-label="3D work area">
     <canvas id="scene" role="img" aria-label="3D view of the model"></canvas>
-    <p id="hint" class="hint">Drag to turn the view, right-drag to move it, scroll or pinch to zoom.</p>
+    <p id="hint" class="hint">Drag or arrow keys turn the view, right-drag or Shift+arrows move it,
+      scroll or + and − zoom, Home resets.</p>
+    <button id="reset-view" class="view-button" type="button" title="Reset view (Home)">Reset view</button>
     <div id="no-webgl" class="notice notice-bad" role="alert" hidden>
       <strong>This browser cannot show 3D.</strong>
       Turn on hardware acceleration or WebGL in the browser settings, or open Studbench in a current

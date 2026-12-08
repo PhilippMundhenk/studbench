@@ -48,7 +48,9 @@ to do next.
 
 - Mouse: left-drag turns the view, right-drag moves it, the wheel zooms; on a part, left-drag moves
   the part.
-- Keyboard: every action has a key and a button; arrows move the selection by one stud, `R` rotates
+- Keyboard: every action has a key and a button. With nothing selected the arrows turn the view,
+  `Shift`+arrows move it, `+` and `-` zoom and `Home` resets it (also the *Reset view* button);
+  with a selection the arrows move the selection by one stud, `R` rotates
   by 90°, `Delete` removes, `Ctrl+Z` / `Ctrl+Shift+Z` undo and redo. Focus is visible.
 - Touch: targets at least 44 × 44 px, nothing only on hover, one finger turns or drags, two fingers
   move and zoom (#15).
