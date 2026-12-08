@@ -2,6 +2,7 @@
 // (after a camera move, a resize or a theme change), not in a loop, so an idle page costs nothing.
 import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
+import { frameBox } from './framing.js';
 import { BASEPLATE_STUDS, PLATE, STUD_HEIGHT, STUD_RADIUS, studCentres, studsToLdu, ldrawToThree } from './coords.js';
 
 /** True when the browser can create a WebGL 2 context. */
@@ -136,9 +137,23 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     render();
   }
 
+  /** The box of the placed parts (objects with a part id, not the ghost), in three.js coordinates. */
+  function modelBounds() {
+    const box = new THREE.Box3();
+    for (const object of model.children) {
+      if (object.visible && object.userData.partId !== undefined) box.expandByObject(object);
+    }
+    return box;
+  }
+
+  /** The home view framed on the model (#63); with no parts, the whole baseplate. */
   function resetView() {
-    camera.position.copy(home);
-    controls.target.set(0, 0, 0);
+    const framed = frameBox(modelBounds(), {
+      fov: camera.fov, aspect: camera.aspect, direction: home,
+      minDistance: controls.minDistance, maxDistance: controls.maxDistance,
+    });
+    camera.position.copy(framed ? framed.position : home);
+    controls.target.copy(framed ? framed.target : new THREE.Vector3(0, 0, 0));
     controls.update();
   }
 
@@ -171,6 +186,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     render,
     resize,
     resetView,
+    modelBounds,
     apply,
     capture,
     setColors,

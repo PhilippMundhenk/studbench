@@ -1,4 +1,7 @@
 import { test, expect, ready } from './fixtures.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 const camera = (page) => page.evaluate(() => {
   const { camera: c, controls } = window.studbench.view;
@@ -83,4 +86,44 @@ test('the camera never goes under the baseplate', async ({ page }) => {
   for (let i = 0; i < 20; i += 1) await page.keyboard.press('ArrowDown');
   const low = await camera(page);
   expect(low.position[1]).toBeGreaterThan(low.target[1]);
+});
+
+test('opening a model and Reset view frame the model; an empty model shows the whole baseplate (#63)', async ({ page }) => {
+  await page.route('**/ldraw/**', (route) => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/ldraw\//, ''));
+    try {
+      return route.fulfill({ status: 200, contentType: 'text/plain', body: readFileSync(join(FIXTURE_LIBRARY, path)) });
+    } catch {
+      return route.fulfill({ status: 404, body: 'Not found' });
+    }
+  });
+  await ready(page);
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  const home = await camera(page);
+  const ldr = ['0 Small', '1 4 100 -24 100 1 0 0 0 1 0 0 0 1 3001.dat', '1 1 100 -48 100 1 0 0 0 1 0 0 0 1 3001.dat', ''].join('\n');
+  await page.locator('#file-input').setInputFiles({ name: 'small.ldr', mimeType: 'text/plain', buffer: Buffer.from(ldr) });
+  await expect(page.locator('#edit-status')).toContainText('Opened Small: 2 parts');
+  const framed = await camera(page);
+  expect(framed.distance).toBeLessThan(home.distance / 2);
+  expect(framed.target[0]).toBeCloseTo(100, 0); // LDraw x stays x
+  expect(framed.target[2]).toBeCloseTo(-100, 0); // LDraw z is three's -z
+  // the model fills the view: both parts are on screen
+  const onScreen = await page.evaluate(() => [1, 2].every((id) => {
+    const p = window.studbench.editor.screenPoint(window.studbench.editor.model.get(id).position);
+    const r = window.studbench.view.renderer.domElement.getBoundingClientRect();
+    return p.x > r.left && p.x < r.right && p.y > r.top && p.y < r.bottom;
+  }));
+  expect(onScreen).toBe(true);
+
+  await page.keyboard.press('ArrowLeft');
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  expect(await camera(page)).toEqual(framed);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Home');
+  expect(await camera(page)).toEqual(framed);
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'New' }).click();
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  expect(await camera(page)).toEqual(home);
 });

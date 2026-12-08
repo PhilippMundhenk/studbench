@@ -64,16 +64,29 @@ export function createEditor(view, getLibrary, ui) {
     ui.count.textContent = String(model.size);
   }
 
+  const pending = new Set(); // parts still loading for the scene
+  /** Resolves when every added part is drawn (or failed to load). */
+  const drawn = () => Promise.allSettled([...pending]);
+
+  /** Loads a part and puts it into the scene; false when it moved away or is gone meanwhile. */
+  async function draw(part) {
+    const object = await load(part.part, part.colour);
+    const now = model.get(part.id); // it may have moved or gone while the part loaded
+    if (!now || objects.has(part.id)) return false;
+    object.userData.partId = part.id;
+    place(object, now);
+    objects.set(part.id, object);
+    view.model.add(object);
+    return true;
+  }
+
   model.subscribe(async (change) => {
     const { type, part } = change;
     if (type === 'add') {
-      const object = await load(part.part, part.colour);
-      const now = model.get(part.id); // it may have moved or gone while the part loaded
-      if (!now || objects.has(part.id)) return;
-      object.userData.partId = part.id;
-      place(object, now);
-      objects.set(part.id, object);
-      view.model.add(object);
+      const drawing = draw(part);
+      pending.add(drawing);
+      const done = await drawing.finally(() => pending.delete(drawing));
+      if (!done) return;
     } else if (type === 'update') {
       const object = objects.get(part.id);
       if (object && (change.before.colour !== part.colour || change.before.part !== part.part)) {
@@ -229,7 +242,7 @@ export function createEditor(view, getLibrary, ui) {
       return;
     }
     const p = model.get(state.selected);
-    if (!p) return;
+    if (!p || !sizeOf(p.part)) return; // still loading
     const turned = placement({ x: p.position.x, z: p.position.z, surface: p.position.y + sizeOf(p.part).h }, sizeOf(p.part), p.rotation + 1, othersThan(p.id));
     if (!turned.valid) {
       say(`Cannot turn it: ${turned.reason}.`, 'error');
@@ -253,6 +266,7 @@ export function createEditor(view, getLibrary, ui) {
       return;
     }
     const p = model.get(state.selected);
+    if (!p || !sizeOf(p.part)) return; // still loading
     const moved = moveBy(p.position, dx, dz, sizeOf(p.part), p.rotation, othersThan(p.id));
     if (!moved.valid) {
       say(`Cannot move it: ${moved.reason}.`, 'error');
@@ -404,5 +418,5 @@ export function createEditor(view, getLibrary, ui) {
   select(null);
   updateList();
 
-  return { model, state, objects, sizes, handleKey, screenPoint, select, startPlacing, endGhost };
+  return { model, state, objects, sizes, drawn, handleKey, screenPoint, select, startPlacing, endGhost };
 }

@@ -53,6 +53,8 @@ parts. It came out of Studstash's proposal
 - **Units.** LDraw units (LDU) throughout: stud pitch 20, plate 8, brick 24. LDraw's Y axis points
   down; the scene converts once at the model root (`coords.js`: three's point is (x, −y, −z)).
   The baseplate is 32 × 32 studs with its top face at y = 0; its studs are one instanced mesh.
+  *Reset view* and opening a model frame the model's bounding sphere from the home direction
+  (`framing.js`, a margin of 20 %, the narrower field of view on phones); an empty model shows the plate.
 - **Editing.** `model.js` holds the model as a flat list of placed parts (`id`, `part`, `colour`,
   `position` in LDU on LDraw axes, `rotation` in quarter turns) and reports every change
   (`add`, `update`, `remove`, `clear`, with the part before and after), which the scene, the parts

@@ -63,6 +63,7 @@ test('Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y work; typing in a field keeps its own undo
 test('undo covers moving and deleting by keys, and New empties the history', async ({ page }) => {
   await start(page);
   await add(page, 0);
+  await expect.poll(() => drawn(page)).toBe(1); // its size is known once it is drawn
   await page.evaluate(() => window.studbench.editor.select(1));
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => page.evaluate(() => window.studbench.editor.model.get(1).position.x)).toBe(20);
