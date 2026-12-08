@@ -13,6 +13,7 @@ export default [
     },
   },
   { files: ['public/js/**/*.js'], languageOptions: { globals: { ...globals.browser } } },
+  { files: ['public/sw.js'], languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } } },
   // page.evaluate callbacks run in the browser
   { files: ['tests/e2e/**/*.js', 'tools/**/*.js', 'tools/**/*.mjs', 'docs/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
 ];
