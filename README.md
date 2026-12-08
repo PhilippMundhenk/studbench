@@ -132,6 +132,12 @@ The view shows the model as it is after the step, frames the step's parts and li
 makes them again from the build order. *Save as PDF* makes a booklet in the browser: a cover, a page per
 step with its parts, and the parts list.
 
+Technic parts and hinges connect where they really do: a pin or an axle goes into a Technic hole, a
+Technic brick goes onto a pin that sticks out, and a hinge top onto a hinge base. Point at the hole (or
+the pin) while placing: the ghost lines the part up, turns it if needed, and says "connects here".
+The connections come from the LDraw files where they carry them, else from a small table of common
+parts (see `public/js/connections.js`). Parts still turn only about the vertical axis.
+
 On a touch screen, pick a part, then put a finger on the view: the part shows a little above the finger
 so you can see it, move the finger to aim, lift it to put the part down. Drag a part to move it,
 drag on empty space to turn the view, pinch to zoom, move two fingers together to orbit. A second

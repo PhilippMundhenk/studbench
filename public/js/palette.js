@@ -1,5 +1,5 @@
-// The parts and colours offered for building: common bricks and plates (the MVP's snapping
-// handles these) and the common LDraw colours, by name.
+// The parts and colours offered for building: common bricks and plates (stud snapping), a few
+// Technic parts and hinges (connection snapping, #45) and the common LDraw colours, by name.
 
 export const PARTS = Object.freeze([
   { part: '3005.dat', category: 'Bricks', name: 'Brick 1 x 1' },
@@ -18,9 +18,21 @@ export const PARTS = Object.freeze([
   { part: '3020.dat', category: 'Plates', name: 'Plate 2 x 4' },
   { part: '3795.dat', category: 'Plates', name: 'Plate 2 x 6' },
   { part: '3034.dat', category: 'Plates', name: 'Plate 2 x 8' },
+  // Technic and hinges (#45): they connect by pins, axles and hinges (connections.js)
+  { part: '3700.dat', category: 'Bricks', name: 'Technic Brick 1 x 2 with Hole' },
+  { part: '3701.dat', category: 'Bricks', name: 'Technic Brick 1 x 4 with Holes' },
+  { part: '3709b.dat', category: 'Plates', name: 'Technic Plate 2 x 4 with Holes' },
+  { part: '3738.dat', category: 'Plates', name: 'Technic Plate 2 x 8 with Holes' },
+  { part: '3673.dat', category: 'Technic', name: 'Technic Pin' },
+  { part: '2780.dat', category: 'Technic', name: 'Technic Pin with Friction' },
+  { part: '3704.dat', category: 'Technic', name: 'Technic Axle 2' },
+  { part: '3705.dat', category: 'Technic', name: 'Technic Axle 4' },
+  { part: '3706.dat', category: 'Technic', name: 'Technic Axle 6' },
+  { part: '3937.dat', category: 'Hinges', name: 'Hinge 1 x 2 Base' },
+  { part: '3938.dat', category: 'Hinges', name: 'Hinge 1 x 2 Top' },
 ]);
 
-export const CATEGORIES = Object.freeze(['Bricks', 'Plates']);
+export const CATEGORIES = Object.freeze(['Bricks', 'Plates', 'Technic', 'Hinges']);
 
 export const COLOURS = Object.freeze([
   { code: 4, name: 'Red', rgb: 0xC91A09 },

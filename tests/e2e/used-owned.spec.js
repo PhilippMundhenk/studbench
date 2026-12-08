@@ -132,7 +132,7 @@ test('only what we have: the palette shows owned parts with what is left, and pl
   expect(await page.evaluate(() => window.studbench.editor.model.size)).toBe(8);
   // turning it off shows every part again
   await strictBox(page).uncheck();
-  await expect(page.locator('#part-count')).toHaveText('16 parts');
+  await expect(page.locator('#part-count')).toHaveText('27 parts');
 });
 
 test('a part with nothing left in the chosen colour takes the nearest colour you own', async ({ page }) => {
