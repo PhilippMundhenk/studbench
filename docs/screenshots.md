@@ -35,6 +35,13 @@ and the buttons that change the steps or save the PDF.
 | --- | --- |
 | ![Building instructions, light](screenshots/instructions-desktop-light.png) | ![Building instructions, dark](screenshots/instructions-desktop-dark.png) |
 
+Connections: a Technic pin lined up with the hole of a Technic brick while it is placed; the ghost
+says "connects here".
+
+| Light | Dark |
+| --- | --- |
+| ![Connections, light](screenshots/connections-desktop-light.png) | ![Connections, dark](screenshots/connections-desktop-dark.png) |
+
 ## Phone
 
 The same at 390 px width.

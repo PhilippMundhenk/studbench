@@ -84,6 +84,21 @@ try {
       await page.waitForFunction(() => [...document.querySelectorAll('#step-parts img')].every((img) => img.complete && img.src));
       await page.screenshot({ path: resolve(out, `instructions-${shot.name}.png`) });
       console.log(`instructions-${shot.name}.png`);
+
+      // connections (#45): a Technic pin about to go into the hole of a Technic brick
+      await page.click('#steps-close');
+      await page.evaluate(() => window.studbench.editor.model.add({ part: '3700.dat', colour: 0, position: { x: 140, y: -24, z: -90 } }));
+      await page.waitForFunction(() => window.studbench.editor.connectors.get('3700.dat')?.length === 1);
+      await page.fill('#part-search', '3673');
+      await page.click('.part-tile[data-part="3673.dat"]');
+      await page.waitForFunction(() => window.studbench.editor.state.ghost && window.studbench.editor.connectors.get('3673.dat')?.length === 2);
+      for (const z of [-102, -100]) {
+        const p = await page.evaluate((q) => window.studbench.editor.screenPoint(q), { x: 140, y: -14, z });
+        await page.mouse.move(p.x, p.y, { steps: 2 });
+      }
+      await page.waitForFunction(() => document.getElementById('ghost-status').textContent === 'connects here');
+      await page.screenshot({ path: resolve(out, `connections-${shot.name}.png`) });
+      console.log(`connections-${shot.name}.png`);
     }
     await context.close();
   }
