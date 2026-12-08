@@ -25,10 +25,28 @@ function openDb(idb) {
   return request(req);
 }
 
-/** A short hex hash of a text (SHA-256). */
+/** A 53-bit hash of a text (cyrb53, public domain) as 14 hex digits. */
+function cyrb53(text, seed) {
+  let h1 = 0xdeadbeef ^ seed;
+  let h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+
+/**
+ * A short hex hash of a text, as the cache key of a library version. Not cryptographic on purpose:
+ * `crypto.subtle` exists only in secure contexts (HTTPS or localhost), and Studbench is also opened
+ * over plain http on the home network (#95).
+ */
 export async function versionOf(text) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const s = String(text);
+  return cyrb53(s, 1) + cyrb53(s, 2);
 }
 
 /**

@@ -105,7 +105,14 @@ jobs:
         run: |
           size=$(docker image inspect studbench:ci --format '{{.Size}}')
           echo "Image size: $((size / 1000000)) MB ($size bytes)" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Smoke test
-        run: sh tools/container-smoke.sh studbench:ci
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Smoke test (with the page in a browser)
+        run: SMOKE_BROWSER=1 sh tools/container-smoke.sh studbench:ci
       - name: Compose file is valid
         run: docker compose -f docker-compose.yml config -q

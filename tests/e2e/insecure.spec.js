@@ -1,0 +1,44 @@
+// Plain http on the home network (#95): a host name that is not localhost is not a secure context, so
+// crypto.subtle, service workers and other secure-context APIs are missing. The app must still load the
+// server's parts library and place parts. The name is mapped to 127.0.0.1 inside Chromium.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect, ready } from './fixtures.js';
+import { FIXTURE_LIBRARY } from '../helpers/zip.js';
+import { PORT } from '../../playwright.config.js';
+
+test.use({
+  baseURL: `http://studbench.test:${PORT}`,
+  launchOptions: {
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--host-resolver-rules=MAP studbench.test 127.0.0.1'],
+  },
+});
+
+test('over plain http on a LAN name the server library loads and a part can be placed', async ({ page }) => {
+  await page.route('**/ldraw/**', (route) => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/ldraw\//, ''));
+    try {
+      return route.fulfill({ status: 200, contentType: 'text/plain', body: readFileSync(join(FIXTURE_LIBRARY, path)) });
+    } catch {
+      return route.fulfill({ status: 404, body: 'Not found' });
+    }
+  });
+  await ready(page);
+  expect(await page.evaluate(() => ({ secure: window.isSecureContext, subtle: !!globalThis.crypto?.subtle, sw: 'serviceWorker' in navigator })))
+    .toEqual({ secure: false, subtle: false, sw: false });
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('#library-state')).toHaveText('on the server');
+
+  await page.locator('.part-tile[data-part="3001.dat"]').click();
+  await expect.poll(() => page.evaluate(() => {
+    const { state } = window.studbench.editor;
+    return state.mode === 'placing' && !!state.ghost;
+  })).toBe(true);
+  const p = await page.evaluate(() => window.studbench.editor.screenPoint({ x: 5, y: 0, z: 5 }));
+  await page.mouse.move(p.x, p.y, { steps: 2 });
+  await expect(page.locator('#ghost-status')).toHaveText('fits here');
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => window.studbench.editor.objects.size)).toBe(1);
+  await expect(page.locator('#edit-status')).toContainText('Placed Brick 2 x 4');
+});

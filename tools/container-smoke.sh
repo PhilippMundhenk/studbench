@@ -221,6 +221,11 @@ dl=http://127.0.0.1:$(docker port "$name-auto" 8080 | head -n 1 | sed 's/.*://')
 ok=
 for _ in $(seq 1 100); do curl -fsS "$dl/ldraw/LDConfig.ldr" >/dev/null 2>&1 && { ok=1; break; }; sleep 0.2; done
 [ -n "$ok" ] || fail "automatic download at the first start"
+# the page with the downloaded library, in a real browser over plain http on a non-localhost name (#95):
+# the library loads and a part is placed (needs Playwright: SMOKE_BROWSER=1, as in CI)
+if [ "${SMOKE_BROWSER:-0}" = 1 ]; then
+  STUDBENCH_URL="$dl" npx playwright test -c "$root/playwright.smoke.config.js" || fail "the page did not load the downloaded library"
+fi
 
 # a read-only root file system with only /tmp writable, no data volume written
 docker run -d --name "$name-ro" --read-only --tmpfs /tmp --health-interval=1s \

@@ -51,6 +51,10 @@ LDraw files (`.ldr`, `.mpd`); Studstash's parts exports (planned).
 
 The container runs as uid 1000, so the `data` folder must belong to that user.
 
+Plain `http://` on the home network is fine: everything works there. Only installing Studbench as an app
+and keeping it for offline use need HTTPS (or `localhost`), because browsers allow service workers only
+in a secure context.
+
 ### The LDraw parts library
 
 ## Models on every device
