@@ -37,14 +37,22 @@ async function clickAt(page, x, y, z) {
   return p;
 }
 const status = (page) => page.locator('#edit-status');
+// presses Add part and waits until the chosen part follows the pointer (it loads first)
+async function addPart(page) {
+  const part = await page.locator('#part-select').inputValue();
+  await page.getByRole('button', { name: 'Add part' }).click();
+  await expect.poll(() => editor(page, () => {
+    const { state } = window.studbench.editor;
+    return state.mode === 'placing' && state.ghost ? state.spec.part : '';
+  })).toBe(part);
+}
 const ghost = (page) => page.locator('#ghost-status');
 
 test('a part is placed with a ghost that shows where it fits, stacks on studs and never overlaps', async ({ page }) => {
   await start(page);
-  await page.getByLabel('Part').selectOption('3001.dat');
-  await page.getByLabel('Colour').selectOption({ label: 'Red' });
-  await page.getByRole('button', { name: 'Add part' }).click();
-  expect(await mode(page)).toBe('placing');
+  await page.locator('#part-select').selectOption('3001.dat');
+  await page.locator('#colour-select').selectOption({ label: 'Red' });
+  await addPart(page);
   await hover(page, 5, 0, 5);
   await expect(ghost(page)).toHaveText('fits here');
   expect(await editor(page, () => window.studbench.editor.state.ghost.visible)).toBe(true);
@@ -86,13 +94,13 @@ test('a part is placed with a ghost that shows where it fits, stacks on studs an
 
 test('keys place, move, turn and delete parts; the camera keys work again when nothing is selected', async ({ page }) => {
   await start(page);
-  await page.getByRole('button', { name: 'Add part' }).click(); // Brick 2 x 4, Red at the centre
+  await addPart(page); // Brick 2 x 4, Red at the centre
   await page.keyboard.press('Enter');
   await expect.poll(() => drawn(page)).toBe(1);
 
-  await page.getByLabel('Part').selectOption('3023.dat');
-  await page.getByLabel('Colour').selectOption({ label: 'Blue' });
-  await page.getByRole('button', { name: 'Add part' }).click();
+  await page.locator('#part-select').selectOption('3023.dat');
+  await page.locator('#colour-select').selectOption({ label: 'Blue' });
+  await addPart(page);
   await page.keyboard.press('Enter'); // on the brick's place: refused
   await expect(status(page)).toContainText('cannot go here');
   for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowDown');
@@ -158,8 +166,8 @@ test('dragging moves a part; a drop where it does not fit puts it back', async (
     const { model } = window.studbench.editor;
     model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } });
   });
-  await page.getByLabel('Part').selectOption('3023.dat');
-  await page.getByRole('button', { name: 'Add part' }).click();
+  await page.locator('#part-select').selectOption('3023.dat');
+  await addPart(page);
   await clickAt(page, 100, 0, -100);
   await page.keyboard.press('Escape');
   await expect.poll(() => drawn(page)).toBe(2);
@@ -198,7 +206,7 @@ test('dragging moves a part; a drop where it does not fit puts it back', async (
 
 test('parts missing from the library and a missing library are explained', async ({ page }) => {
   await start(page);
-  await page.getByLabel('Part').selectOption('3005.dat');
+  await page.locator('#part-select').selectOption('3005.dat');
   await page.getByRole('button', { name: 'Add part' }).click();
   await expect(status(page)).toContainText('Part 3005.dat is not in the parts library');
   await expect(status(page)).toHaveAttribute('data-state', 'error');
