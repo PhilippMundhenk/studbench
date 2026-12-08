@@ -173,7 +173,7 @@ test('group, turn, copy, paste, mirror and ungroup, with undo; groups come back 
   // .ldr has no groups and says so; the kept model is an .mpd, so groups come back after a reload
   await Promise.all([page.waitForEvent('download'), action(page, 'Save .ldr')]);
   await expect(status(page)).toContainText('An .ldr file has no groups');
-  const [mpd] = await Promise.all([page.waitForEvent('download'), button(page, 'Save .mpd').click()]);
+  const [mpd] = await Promise.all([page.waitForEvent('download'), action(page, 'Save .mpd')]);
   expect(readFileSync(await mpd.path(), 'utf8')).toContain('\n0 FILE Group-1.ldr\n0 Group 1\n');
   await page.waitForTimeout(400); // the autosave waits 250 ms
   await page.reload();

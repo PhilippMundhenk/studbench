@@ -106,7 +106,6 @@ export function initLayout(app, ui, { storage = localStorage, doc = document } =
   const full = () => root.dataset.fullscreen === 'true';
   function setFull(on) {
     root.dataset.fullscreen = String(on);
-    ui.bar.inert = on; // hidden, but its heading still names the page
     ui.fullscreen.setAttribute('aria-pressed', String(on));
     const label = on ? 'Leave full screen' : 'Full screen';
     ui.fullscreen.setAttribute('aria-label', label);

@@ -299,7 +299,6 @@ app.menus = initMenus();
     menuButton: document.querySelector('.menu summary'),
     menuClose: $('menu-close'),
     fullscreen: $('fullscreen'),
-    bar: document.querySelector('header.bar'),
     scene: $('scene'),
   });
 }

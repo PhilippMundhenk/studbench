@@ -259,7 +259,7 @@ input[type="search"] {
   position: absolute;
   top: 12px;
   right: 12px;
-  z-index: 4;
+  z-index: 6; /* above the panels: the bars can always come back */
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -714,6 +714,8 @@ html[data-kids="true"] #pin-input { font-size: 32px; text-align: center; letter-
 .avatar-choice .avatar .icon { width: 40px; height: 40px; }
 
 /* Full-screen building (#92): only the view, the view buttons and the build buttons over it */
+/* only the page's heading is left of the bar, for screen readers */
+html[data-fullscreen="true"] .bar > :not(.brand) { display: none; }
 html[data-fullscreen="true"] .bar { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 html[data-fullscreen="true"] #file-bar,
 html[data-fullscreen="true"] .footer,
