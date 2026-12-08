@@ -76,7 +76,7 @@ parts. It came out of Studstash's proposal
   (baseplate or a part's top), and it may go there only inside the baseplate and without
   overlapping another part's box. `editor.js` turns Pointer Events and keys into these actions and
   shows a ghost, green where the part fits and red where not, with the reason as text.
-- **Connections** ([ADR 0005](adr/0005-connections.md)). `connections.js` (pure) gives a part its
+- **Connections** ([ADR 0006](adr/0006-connections.md)). `connections.js` (pure) gives a part its
   connectors (pin, axle, round or axle hole, hinge; male or female; centre and axis per stud length):
   from the LDraw file and its sub-parts (the hole primitives `connhole.dat`, `beamhole.dat`,
   `peghole.dat`, and LDCad `0 !LDCAD SNAP_CYL` lines) or, when a file has none, from a small table of

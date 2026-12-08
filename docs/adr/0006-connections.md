@@ -1,4 +1,4 @@
-# 0005. Connections (pins, axles, holes, hinges) come from LDraw data where present, else from a curated table; stud snapping stays as it is
+# 0006. Connections (pins, axles, holes, hinges) come from LDraw data where present, else from a curated table; stud snapping stays as it is
 
 Date: 2026-12-08 · Status: accepted
 
