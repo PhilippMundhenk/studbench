@@ -79,21 +79,42 @@ test('Save video records one turn as a WebM file and leaves the view as it was',
   const blank = await page.context().newPage();
   const clip = await blank.evaluate(async (b64) => {
     const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const video = Object.assign(document.createElement('video'), { muted: true, src: URL.createObjectURL(new Blob([data], { type: 'video/webm' })) });
+    const video = Object.assign(document.createElement('video'), { muted: true, preload: 'auto', src: URL.createObjectURL(new Blob([data], { type: 'video/webm' })) });
+    video.style.cssText = 'position:fixed;left:0;top:0;width:64px;height:36px';
+    document.body.append(video); // a video that is not in the page gets no frames presented
     await new Promise((done, fail) => { video.onloadedmetadata = done; video.onerror = () => fail(new Error('the clip does not decode')); });
+    const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+    // the picture at time t: seek, wait until the browser has presented that frame (requestVideoFrameCallback),
+    // and draw it; a blank (all one colour) draw means the frame has not arrived yet, so ask again
     const frameAt = async (t) => {
+      const presented = new Promise((done) => video.requestVideoFrameCallback(() => done()));
+      const seeked = new Promise((done) => { video.onseeked = done; });
       video.currentTime = t;
-      await new Promise((done) => { video.onseeked = done; });
+      await seeked;
+      await Promise.race([presented, sleep(2000)]);
       const c = Object.assign(document.createElement('canvas'), { width: 64, height: 36 });
       const g = c.getContext('2d');
-      g.drawImage(video, 0, 0, 64, 36);
-      return [...g.getImageData(0, 0, 64, 36).data];
+      let pixels = [];
+      for (let tries = 0; tries < 40; tries += 1) {
+        g.drawImage(video, 0, 0, 64, 36);
+        pixels = [...g.getImageData(0, 0, 64, 36).data];
+        if (pixels.some((v, i) => v !== pixels[i % 4])) break; // more than one colour: a real picture
+        await sleep(100);
+      }
+      return pixels;
     };
-    const a = await frameAt(0.2);
-    const b = await frameAt(1.8);
+    // several moments of the turn: at least two of them must differ (the view turned)
+    const frames = [];
+    for (const t of [0.2, 1.0, 1.8, 2.6, 3.4]) frames.push(await frameAt(t));
     let diff = 0;
-    for (let i = 0; i < a.length; i += 1) diff += Math.abs(a[i] - b[i]);
-    return { duration: video.duration, diff: diff / a.length };
+    for (const a of frames) {
+      for (const b of frames) {
+        let d = 0;
+        for (let i = 0; i < a.length; i += 1) d += Math.abs(a[i] - b[i]);
+        diff = Math.max(diff, d / a.length);
+      }
+    }
+    return { duration: video.duration, diff };
   }, bytes.toString('base64'));
   await blank.close();
   expect(clip.duration).toBeGreaterThan(3.5);
