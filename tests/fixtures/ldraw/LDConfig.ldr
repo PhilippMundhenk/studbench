@@ -1,0 +1,13 @@
+0 LDraw.org Configuration File (test fixture: a few colours)
+0 Name: LDConfig.ldr
+0 Author: Studbench test fixture
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+
+0 !COLOUR Black                CODE   0   VALUE #1B2A34   EDGE #808080
+0 !COLOUR Blue                 CODE   1   VALUE #1E5AA8   EDGE #333333
+0 !COLOUR Red                  CODE   4   VALUE #B40000   EDGE #333333
+0 !COLOUR Yellow               CODE  14   VALUE #FAC80A   EDGE #333333
+0 !COLOUR White                CODE  15   VALUE #F4F4F4   EDGE #333333
+0 !COLOUR Light_Bluish_Gray    CODE  71   VALUE #A0A5A9   EDGE #333333
+0 !COLOUR Main_Colour          CODE  16   VALUE #FFFF80   EDGE #333333
+0 !COLOUR Edge_Colour          CODE  24   VALUE #7F7F7F   EDGE #333333

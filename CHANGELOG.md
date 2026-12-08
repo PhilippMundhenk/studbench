@@ -24,3 +24,7 @@ All notable changes to this project are documented here. The format follows
 - 3D scene with a 32 x 32 stud baseplate (instanced studs, light and dark colours), camera keys
   (arrows turn, Shift+arrows move, + and - zoom, Home resets), a Reset view button, and the LDraw
   coordinate module (#7)
+- The LDraw parts library, two ways: a button makes the container download, check and unpack
+  it into `/data/ldraw` with progress (two CGI shell scripts, ADR 0002; also
+  `STUDBENCH_LDRAW_AUTO_DOWNLOAD`), or the user opens `complete.zip`, kept in the browser;
+  LDrawLoader reads parts from either; CC BY 4.0 attribution in the footer (#8)

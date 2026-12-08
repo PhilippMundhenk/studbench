@@ -1,0 +1,24 @@
+#!/bin/sh
+# POST api/ldraw-download: starts the parts library download (ldraw-download.sh) in the background.
+# Takes no input; the source URL is fixed by the container's settings. The custom header keeps
+# other web pages from starting it (a cross-site form cannot set it).
+PATH=/usr/local/bin:/usr/bin:/bin
+[ -f /tmp/studbench/ldraw.env ] && . /tmp/studbench/ldraw.env
+work=${STUDBENCH_DATA:-/data}/.ldraw-download
+
+reply() {
+  printf 'Status: %s\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n\r\n{"%s":"%s"}\n' "$1" "$2" "$3"
+  exit 0
+}
+
+[ "${REQUEST_METHOD:-}" = POST ] || reply "405 Method Not Allowed" error "Use POST."
+[ "${HTTP_X_STUDBENCH:-}" = download ] || reply "403 Forbidden" error "The request is missing the X-Studbench header."
+[ "${STUDBENCH_LDRAW_DOWNLOAD:-on}" != off ] \
+  || reply "403 Forbidden" error "The download is turned off on this server. Open complete.zip instead."
+[ ! -d "$work/lock" ] || reply "409 Conflict" state running
+mkdir -p "$work" || reply "500 Internal Server Error" error "The data folder is not writable. Check that it belongs to uid 1000."
+# detach completely, so the CGI answers at once
+setsid studbench-ldraw-download </dev/null >/dev/null 2>&1 &
+# wait until it holds the lock, so the next status poll sees it running
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -d "$work/lock" ] && break; sleep 0.1; done
+reply "202 Accepted" state running

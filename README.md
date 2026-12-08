@@ -49,15 +49,22 @@ LDraw files (`.ldr`, `.mpd`); Studstash's parts exports (planned).
 
 3. Open `http://<your server>:8080/`.
 
-The container runs as uid 1000, so the `data` folder must belong to that user. Until the parts
-library download is built in, Studbench shows an empty scene.
+The container runs as uid 1000, so the `data` folder must belong to that user.
 
 ### The LDraw parts library
 
 Studbench draws parts from the [LDraw parts library](https://library.ldraw.org/) (about 140 MB as
-`complete.zip`, CC BY 4.0). It is never part of the image: you download it once, when you start
-using Studbench, into `data/ldraw/`. How exactly (a button in the app, or opening the zip you
-downloaded) is being built in [#8](https://github.com/PhilippMundhenk/studbench/issues/8).
+`complete.zip`, CC BY 4.0). It is never part of the image: you get it once, when you first open Studbench, in one of two ways:
+
+- **Download to the server**: the button on the first-run panel makes the container download
+  `complete.zip`, check it and unpack it into `data/ldraw/`, with progress. Every browser then uses
+  it. Updating works the same way (menu, *Get the parts library…*). Set
+  `STUDBENCH_LDRAW_AUTO_DOWNLOAD=true` to download it at the first start instead.
+- **Open complete.zip**: if the server has no internet, download
+  [complete.zip](https://library.ldraw.org/library/updates/complete.zip) yourself and open it in
+  Studbench. It is kept in that browser only.
+
+You can also unpack `complete.zip` into `data/` yourself (it contains the `ldraw/` folder).
 
 ## Settings
 
@@ -67,6 +74,9 @@ Every setting has a default; set them in `data/config.json` or as environment va
 | --- | --- | --- | --- |
 | `STUDBENCH_STUDSTASH_URL` | `studstashUrl` | empty | address of your Studstash, shown as a link in the bar |
 | `STUDBENCH_LDRAW_LIBRARY_URL` | `ldrawLibraryUrl` | `ldraw/` | where the browser loads the parts library from |
+| `STUDBENCH_LDRAW_AUTO_DOWNLOAD` | | `false` | `true`: download the parts library at the first start |
+| `STUDBENCH_LDRAW_DOWNLOAD` | | `on` | `off`: the app's download button is refused (open `complete.zip` instead) |
+| `STUDBENCH_LDRAW_SOURCE` | | library.ldraw.org's `complete.zip` | where the container downloads the parts library from (a mirror) |
 | `PORT` | | `8080` | port inside the container |
 
 Image tags: `:latest` (newest release), `:X.Y` / `:X.Y.Z` to pin a version, `:edge` (main branch).

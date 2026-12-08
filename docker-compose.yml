@@ -14,5 +14,9 @@ services:
       # STUDBENCH_STUDSTASH_URL: "http://studstash.local/"
       # where the browser loads the parts library from (default: ldraw/ in the data folder)
       # STUDBENCH_LDRAW_LIBRARY_URL: "ldraw/"
+      # download the parts library at the first start (otherwise: the button in the app)
+      # STUDBENCH_LDRAW_AUTO_DOWNLOAD: "true"
+      # refuse the app's download button
+      # STUDBENCH_LDRAW_DOWNLOAD: "off"
       # port inside the container
       # PORT: "8080"
