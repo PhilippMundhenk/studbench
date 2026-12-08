@@ -49,14 +49,14 @@ test('steps come from the build order, are shown one by one, can be changed and 
   await expect(page.locator('#step-prev')).toBeDisabled();
   await axe(page);
 
-  await page.getByRole('button', { name: 'Next step' }).click();
+  await page.getByRole('button', { name: 'Next step', exact: true }).click();
   await expect(label).toHaveText('Step 2 of 3');
   expect(await visible(page)).toBe(3);
 
   await page.getByRole('button', { name: 'Merge with the next step' }).click();
   await expect(label).toHaveText('Step 2 of 2');
   expect(await stepNumbers(page)).toEqual([1, 1, 2, 2]);
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(label).toHaveText('Step 2 of 3');
   expect(await stepNumbers(page)).toEqual([1, 1, 2, 3]);
 
@@ -68,7 +68,7 @@ test('steps come from the build order, are shown one by one, can be changed and 
   expect(await stepNumbers(page)).toEqual([1, 1, 2, 3]);
 
   // split off a selected part of the first step
-  await page.getByRole('button', { name: 'Previous step' }).click();
+  await page.getByRole('button', { name: 'Previous step', exact: true }).click();
   await expect(page.locator('#step-split')).toBeDisabled();
   await run(page, () => { window.studbench.editor.select(2); window.studbench.instructions.render(); });
   await page.getByRole('button', { name: 'Split off the selected parts' }).click();
