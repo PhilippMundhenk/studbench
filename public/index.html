@@ -62,7 +62,12 @@
     <button id="undo" class="button" type="button" title="Undo the last change (Ctrl+Z)" disabled>Undo</button>
     <button id="redo" class="button" type="button" title="Redo (Ctrl+Shift+Z or Ctrl+Y)" disabled>Redo</button>
     <button id="rotate-part" class="button" type="button" title="Turn the selected part by 90° (R)">Turn</button>
-    <button id="delete-part" class="button" type="button" title="Delete the selected part (Delete)">Delete</button>
+    <button id="delete-part" class="button" type="button" title="Delete the selected parts (Delete)">Delete</button>
+    <button id="mirror-part" class="button" type="button" title="Mirror the selected parts left to right (M)">Mirror</button>
+    <button id="copy-part" class="button" type="button" title="Copy the selected parts (Ctrl+C)">Copy</button>
+    <button id="paste-part" class="button" type="button" title="Paste the copied parts next to the originals (Ctrl+V)">Paste</button>
+    <button id="group-part" class="button" type="button" title="Make the selected parts one group, saved as a submodel in .mpd files (Ctrl+G)">Group</button>
+    <button id="ungroup-part" class="button" type="button" title="Take the selected parts out of their group (Ctrl+Shift+G)">Ungroup</button>
     <span class="toolbar-gap"></span>
     <button id="add-part" class="button button-primary" type="button" title="Place the chosen part again: click a stud, or arrows and Enter">Add part</button>
   </section>
@@ -95,7 +100,7 @@
     <p class="edit-status"><span id="edit-status" role="status" aria-live="polite"></span>
       <span id="ghost-status" aria-live="polite"></span></p>
     <p id="hint" class="hint">Drag or arrow keys turn the view, right-drag or Shift+arrows move it,
-      scroll or + and − zoom, Home resets.</p>
+      scroll or + and − zoom, Home resets. Shift+click or Shift+drag selects several parts.</p>
     <button id="reset-view" class="view-button" type="button" title="Reset view (Home)">Reset view</button>
     <section id="library-panel" class="panel-card" aria-labelledby="library-title" hidden>
       <h2 id="library-title">No parts library yet</h2>

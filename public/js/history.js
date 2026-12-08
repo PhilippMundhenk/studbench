@@ -1,7 +1,7 @@
 // Undo and redo on the model's change events (model.js reports every change with the part before
 // and after). No DOM and no three.js: the stack is tested in node. A new change empties the redo
 // stack; the history is bounded; "New" and loading a file empty it (the parts a file adds right
-// after the clear are not steps).
+// after the clear are not steps). Changes made in one model.batch() are one step.
 import { isTyping } from './keys.js';
 import { colourName, partName } from './palette.js';
 
@@ -19,11 +19,13 @@ export function historyAction(event) {
 const label = (p) => `${partName(p.part)}, ${colourName(p.colour)}`;
 
 function describe(step) {
+  if (step.type === 'batch') return step.label || `${step.steps.length} changes`;
   if (step.type === 'add') return `placing ${label(step.after)}`;
   if (step.type === 'remove') return `deleting ${label(step.before)}`;
   const { before, after } = step;
   if (before.colour !== after.colour) return `the colour of ${label(after)}`;
   if (before.rotation !== after.rotation) return `turning ${label(after)}`;
+  if ((before.group ?? null) !== (after.group ?? null)) return `the group of ${label(after)}`;
   return `moving ${label(after)}`;
 }
 
@@ -35,7 +37,7 @@ export function createHistory(model, { limit = HISTORY_LIMIT } = {}) {
   const listeners = new Set();
   const changed = () => { for (const fn of listeners) fn(); };
 
-  model.subscribe(({ type, part, before }) => {
+  model.subscribe(({ type, part, before, batch }) => {
     if (applying) return;
     if (type === 'clear') {
       undos = [];
@@ -46,23 +48,38 @@ export function createHistory(model, { limit = HISTORY_LIMIT } = {}) {
       return;
     }
     if (loading) return;
-    undos.push({ type, before: before ?? null, after: type === 'remove' ? null : part });
-    if (undos.length > limit) undos.shift();
+    const step = { type, before: before ?? null, after: type === 'remove' ? null : part };
+    const last = undos[undos.length - 1];
+    if (batch && last?.type === 'batch' && last.id === batch.id) {
+      last.steps.push(step);
+    } else {
+      undos.push(batch ? { type: 'batch', id: batch.id, label: batch.label, steps: [step] } : step);
+      if (undos.length > limit) undos.shift();
+    }
     redos = [];
     changed();
   });
 
+  function applyOne(step, reverse) {
+    const { type, before, after } = step;
+    if (type === 'add') {
+      if (reverse) model.remove(after.id); else model.add(after);
+    } else if (type === 'remove') {
+      if (reverse) model.add(before); else model.remove(before.id);
+    } else {
+      const target = reverse ? before : after;
+      model.update(target.id, { part: target.part, colour: target.colour, position: target.position, rotation: target.rotation, group: target.group ?? null });
+    }
+  }
+
   function apply(step, reverse) {
     applying = true;
     try {
-      const { type, before, after } = step;
-      if (type === 'add') {
-        if (reverse) model.remove(after.id); else model.add(after);
-      } else if (type === 'remove') {
-        if (reverse) model.add(before); else model.remove(before.id);
+      if (step.type === 'batch') {
+        const steps = reverse ? [...step.steps].reverse() : step.steps;
+        for (const s of steps) applyOne(s, reverse);
       } else {
-        const target = reverse ? before : after;
-        model.update(target.id, { part: target.part, colour: target.colour, position: target.position, rotation: target.rotation });
+        applyOne(step, reverse);
       }
     } finally {
       applying = false;

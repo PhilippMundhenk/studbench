@@ -104,3 +104,42 @@ test('rotations are quarter turns with LDraw matrices', () => {
   const turn = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
   assert.deepEqual(turn(rotationMatrix(1), [1, 0, 0]), [0, 0, -1]);
 });
+
+test('groups: a part may belong to a named group; names are checked, listed and found free (#38)', () => {
+  const model = new Model();
+  const a = model.add({ part: '3001', colour: 4, position: { x: 0, y: -24, z: 0 }, group: ' Tower ' });
+  assert.equal(a.group, 'Tower');
+  const b = model.add({ part: '3001', colour: 4, position: { x: 40, y: -24, z: 0 } });
+  assert.equal('group' in b, false);
+  assert.throws(() => model.add({ part: '3001', colour: 4, position: { x: 0, y: 0, z: 0 }, group: '  ' }), /group name/);
+  assert.throws(() => model.add({ part: '3001', colour: 4, position: { x: 0, y: 0, z: 0 }, group: 3 }), /group name/);
+  assert.deepEqual(model.groups, ['Tower']);
+  assert.deepEqual(model.groupIds('Tower'), [a.id]);
+  assert.deepEqual(model.groupIds(null), []);
+  assert.equal(model.freeGroupName(), 'Group 1');
+  assert.equal(model.freeGroupName('Tower'), 'Tower 2');
+  assert.equal(model.freeGroupName('Wall'), 'Wall');
+  model.update(b.id, { group: 'Group 1' });
+  assert.equal(model.freeGroupName(), 'Group 2');
+  assert.equal('group' in model.update(b.id, { group: null }), false);
+  assert.equal(model.update(a.id, { colour: 1 }).group, 'Tower'); // other changes keep the group
+});
+
+test('batch: changes made together carry one batch id and label; nested batches join', () => {
+  const model = new Model();
+  const seen = [];
+  model.subscribe((c) => seen.push(c.batch));
+  model.add({ part: '3001', colour: 4, position: { x: 0, y: -24, z: 0 } });
+  const result = model.batch(() => {
+    model.add({ part: '3001', colour: 4, position: { x: 40, y: -24, z: 0 } });
+    model.batch(() => model.remove(1), 'inner');
+    return 'done';
+  }, 'pasting 2 parts');
+  assert.equal(result, 'done');
+  assert.equal(seen[0], undefined);
+  assert.deepEqual(seen[1], { id: 1, label: 'pasting 2 parts' });
+  assert.deepEqual(seen[2], seen[1]);
+  assert.throws(() => model.batch(() => { throw new Error('x'); }), /x/);
+  model.add({ part: '3001', colour: 4, position: { x: 80, y: -24, z: 0 } });
+  assert.equal(seen[3], undefined); // a failed batch does not leak into the next change
+});

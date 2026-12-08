@@ -56,8 +56,9 @@ parts. It came out of Studstash's proposal
   *Reset view* and opening a model frame the model's bounding sphere from the home direction
   (`framing.js`, a margin of 20 %, the narrower field of view on phones); an empty model shows the plate.
 - **Editing.** `model.js` holds the model as a flat list of placed parts (`id`, `part`, `colour`,
-  `position` in LDU on LDraw axes, `rotation` in quarter turns) and reports every change
-  (`add`, `update`, `remove`, `clear`, with the part before and after), which the scene, the parts
+  `position` in LDU on LDraw axes, `rotation` in quarter turns, optional `group` name) and reports every change
+  (`add`, `update`, `remove`, `clear`, with the part before and after; changes made in one
+  `model.batch()` carry the same batch id, so pasting or moving several parts is one undo step), which the scene, the parts
   list, saving (#11) and undo follow (`history.js` keeps the last 200 steps as before/after copies and
   applies them in reverse). `snap.js` is the rule set: a part's size comes from its
   bounding box (studs along X and Z, body height), centres snap to the 20 LDU stud grid (on a stud
@@ -70,7 +71,10 @@ parts. It came out of Studstash's proposal
   rotation matrix per part, and reads files of other editors tolerantly (any line ending, BOM, META lines,
   `0 FILE` blocks whose sub-models are flattened). What cannot be placed (sub-parts, turns other than
   quarter turns around the vertical axis, direct colours, parts missing from the parts library) is listed
-  after opening, never dropped silently. `files.js` does New, Open (picker and drag and drop), Save and the
+  after opening, never dropped silently. Groups are submodels: an `.mpd` writes each group as a `0 FILE`
+  with its parts at their place in the model, referenced once from the main file without a move or
+  turn; reading makes every submodel the main file refers to a group (nested ones belong to the outer
+  group, one used twice becomes two groups). The browser keeps a model with groups as `.mpd` text. `files.js` does New, Open (picker and drag and drop), Save and the
   autosave. The current model and the list "Models in this browser" are LDraw text in the browser's
   `localStorage` (`model-store.js`), not in the container's data folder: ADR 0002 limits the server to
   two scripts with fixed input, and a writable endpoint without a login would let anyone on the network

@@ -30,6 +30,8 @@ export function initFiles(app, ui, storage = localStorage) {
     ui.status.dataset.state = kind;
   };
   const meta = () => ({ name: ui.name.value.trim(), author: ui.author.value.trim() });
+  // what is kept in the browser: an .mpd when the model has groups, so they come back (#38)
+  const keptText = () => (model.groups.length ? writeMpd : writeLdr)(model.parts, meta());
 
   // ---- autosave of the current model ----
   // data-autosave on <html> is "pending" from a change until it is written, then "saved" (tests wait for it)
@@ -37,7 +39,7 @@ export function initFiles(app, ui, storage = localStorage) {
   function saveCurrent() {
     clearTimeout(timer);
     if (!restored) return;
-    const err = writeCurrent(storage, ui.name.value.trim(), writeLdr(model.parts, meta()));
+    const err = writeCurrent(storage, ui.name.value.trim(), keptText());
     if (err) say(err, 'error');
     mark('saved');
   }
@@ -134,7 +136,10 @@ export function initFiles(app, ui, storage = localStorage) {
     say(`Saved ${fileName}.`);
   }
 
-  ui.saveLdr.addEventListener('click', () => download(writeLdr(model.parts, meta()), ldrFileName(ui.name.value)));
+  ui.saveLdr.addEventListener('click', () => {
+    download(writeLdr(model.parts, meta()), ldrFileName(ui.name.value));
+    if (model.groups.length) say(`Saved ${ldrFileName(ui.name.value)}. An .ldr file has no groups: save as .mpd to keep them.`);
+  });
   ui.saveMpd.addEventListener('click', () => download(writeMpd(model.parts, meta()), ldrFileName(ui.name.value, 'mpd')));
   ui.openFile.addEventListener('click', () => ui.file.click());
   ui.file.addEventListener('change', (event) => {
@@ -155,7 +160,7 @@ export function initFiles(app, ui, storage = localStorage) {
   ui.keep.addEventListener('click', () => {
     const name = ui.name.value.trim() || 'Untitled model';
     ui.name.value = name;
-    const err = saveModel(storage, name, writeLdr(model.parts, meta()));
+    const err = saveModel(storage, name, keptText());
     say(err || `Kept ${name} in this browser.`, err ? 'error' : 'info');
     showList(name);
   });

@@ -113,3 +113,23 @@ test('the keys: Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y, not in form fields', () => {
   assert.equal(historyAction(key('a')), null);
   assert.equal(historyAction(key('z', { target: { tagName: 'INPUT' } })), null);
 });
+
+test('a batch is one step: undo and redo take all of its changes back and forth (#38)', () => {
+  const { model, history } = setup();
+  model.add(brick(0));
+  model.batch(() => {
+    model.add(brick(100));
+    model.update(1, { group: 'Wall', position: { x: 20 } });
+    model.remove(2);
+    model.add(brick(200, { group: 'Wall' }));
+  }, 'pasting 2 parts');
+  assert.equal(history.size, 2);
+  assert.equal(history.undo(), 'pasting 2 parts');
+  assert.deepEqual(model.parts.map((p) => [p.id, p.position.x, p.group ?? null]), [[1, 0, null]]);
+  assert.equal(history.redo(), 'pasting 2 parts');
+  assert.deepEqual(model.parts.map((p) => [p.id, p.position.x, p.group ?? null]), [[1, 20, 'Wall'], [3, 200, 'Wall']]);
+  model.batch(() => model.update(1, { group: null }));
+  assert.equal(history.undo(), '1 changes');
+  model.update(1, { group: null });
+  assert.equal(history.undo(), 'the group of Brick 2 x 4, Red');
+});

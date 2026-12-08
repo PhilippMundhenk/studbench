@@ -8,6 +8,10 @@
 // first file of an .mpd is the model and the sub-models it refers to are flattened into it.
 // What cannot be placed (parts that are not plain parts, turns that are not a quarter turn around
 // the vertical axis, direct colours) is returned in `skipped` with a reason, never dropped silently.
+// Groups (#38) are LDraw submodels: an .mpd writes each group as its own `0 FILE` with the parts at
+// their place in the model, referenced once from the main file without a move or turn; reading
+// gives every part below a submodel the main file refers to that submodel's name as `group`
+// (a submodel used twice becomes two groups, "Wheel" and "Wheel 2"). An .ldr has no groups.
 import { rotationMatrix } from './model.js';
 
 const MAX_DEPTH = 16;
@@ -56,10 +60,35 @@ export function writeLdr(parts, { name = '', author = '' } = {}) {
   return `${body(parts, { name, author }, ldrFileName(name)).join('\n')}\n`;
 }
 
-/** An .mpd file: the model as the first (main) file of a multi-part document. */
+/** The submodel file names of groups: unique, never the main file's name. */
+export function groupFileNames(groups, mainFile) {
+  const taken = new Set([mainFile.toLowerCase()]);
+  const names = new Map();
+  for (const group of groups) {
+    const base = ldrFileName(group).replace(/\.ldr$/, '');
+    let file = `${base}.ldr`;
+    for (let n = 2; taken.has(file.toLowerCase()); n += 1) file = `${base}-${n}.ldr`;
+    taken.add(file.toLowerCase());
+    names.set(group, file);
+  }
+  return names;
+}
+
+/** An .mpd file: the model as the first (main) file of a multi-part document, its groups as submodels. */
 export function writeMpd(parts, { name = '', author = '' } = {}) {
   const fileName = ldrFileName(name);
-  return `${['0 FILE ' + fileName, ...body(parts, { name, author }, fileName), '0 NOFILE'].join('\n')}\n`;
+  const groups = [...new Set(parts.map((p) => p.group).filter(Boolean))];
+  const files = groupFileNames(groups, fileName);
+  const loose = parts.filter((p) => !p.group);
+  const lines = ['0 FILE ' + fileName, ...body(loose, { name, author }, fileName)];
+  for (const group of groups) lines.push(`1 16 0 0 0 ${IDENTITY.join(' ')} ${files.get(group)}`);
+  lines.push('0 NOFILE');
+  for (const group of groups) {
+    const file = files.get(group);
+    lines.push(`0 FILE ${file}`, `0 ${oneLine(group, 'Group')}`, `0 Name: ${file}`, `0 Author: ${oneLine(author, 'Unknown')}`, '',
+      ...partLines(parts.filter((p) => p.group === group)), '0 NOFILE');
+  }
+  return `${lines.join('\n')}\n`;
 }
 
 // ---- reading ----
@@ -143,7 +172,15 @@ export function parseLdraw(text) {
   const main = files[0];
   const info = header(main);
 
-  function walk(file, matrix, offset, inherited, depth, trail) {
+  const groupCount = new Map();
+  function groupName(sub) {
+    const base = oneLine(header(sub).title || sub.name.replace(/\.(ldr|mpd|dat)$/i, ''), 'Group');
+    const n = (groupCount.get(base) ?? 0) + 1;
+    groupCount.set(base, n);
+    return n === 1 ? base : `${base} ${n}`;
+  }
+
+  function walk(file, matrix, offset, inherited, depth, trail, group) {
     for (const { text: line, number } of file.lines) {
       if (!/^1\s/.test(line)) continue;
       const f = line.split(/\s+/);
@@ -163,7 +200,7 @@ export function parseLdraw(text) {
         if (depth >= MAX_DEPTH || trail.has(sub)) {
           skipped.push({ line: number, part: name, reason: 'the sub-model contains itself' });
         } else {
-          walk(sub, world, at, effective, depth + 1, new Set([...trail, sub]));
+          walk(sub, world, at, effective, depth + 1, new Set([...trail, sub]), group ?? groupName(sub));
         }
         continue;
       }
@@ -177,11 +214,12 @@ export function parseLdraw(text) {
         colour: effective,
         position: { x: round(at[0]), y: round(at[1]), z: round(at[2]) },
         rotation: turnsOf(world),
+        ...(group ? { group } : {}),
       });
     }
   }
 
-  walk(main, IDENTITY, [0, 0, 0], 16, 0, new Set([main]));
+  walk(main, IDENTITY, [0, 0, 0], 16, 0, new Set([main]), null);
   return {
     name: info.title || info.name.replace(/\.(ldr|mpd|dat)$/i, '') || main.name.replace(/\.(ldr|mpd|dat)$/i, ''),
     author: info.author,

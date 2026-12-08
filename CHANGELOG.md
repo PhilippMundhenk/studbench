@@ -14,6 +14,10 @@ All notable changes to this project are documented here. The format follows
 - Only what we have: with a Studstash export imported, the palette can be limited to the parts you own, each card says how many are left in the chosen colour, placing stops at zero, and a part with none left in the chosen colour takes the nearest colour you own. Used vs. owned proposes colour substitutes for missing parts and applies them in undoable steps; what has no substitute stays on the exportable missing list (#39)
 - The camera frames the model when a model is opened and on Reset view (`Home`); an empty model
   keeps the view of the whole baseplate (#63)
+- Groups and submodels, several parts at once: `Shift`+click and `Shift`+drag (box) select several
+  parts, a click on a grouped part selects its group; move, turn, mirror (`M`), delete, copy and paste
+  (`Ctrl+C`, `Ctrl+V`, next to the originals) act on the selection as one undo step; *Group* /
+  *Ungroup* (`Ctrl+G`, `Ctrl+Shift+G`) are saved as LDraw submodels in `.mpd` files and read back (#38)
 - Touch controls: a finger places a part (it shows above the finger and is put down when the finger
   lifts), drags a part, pinch zooms, two fingers orbit; on touch screens the build buttons are big
   (at least 52 px) and sit at the bottom of the screen (#15)

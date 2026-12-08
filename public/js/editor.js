@@ -1,11 +1,15 @@
 // The editor: places, selects, moves, turns and deletes parts in the 3D view. Input is Pointer
 // Events (mouse, pen and touch alike, #15) and keys; the rules (snapping, collisions) are in
 // snap.js, the parts themselves in model.js. The scene follows the model through its changes.
+// Selection (#38): a click selects a part (and the rest of its group), Shift+click adds or takes
+// away, Shift+drag on the plate selects with a box. Moving, turning, mirroring, deleting, copying,
+// pasting and grouping act on the whole selection as one undo step (model.batch).
 import { ldrawToThree, threeToLdraw } from './coords.js';
 import { isTyping } from './keys.js';
 import { Model } from './model.js';
 import { colourName, partName } from './palette.js';
-import { moveBy, partBox, placement, sizeFromBox } from './snap.js';
+import { insideBaseplate, moveBy, overlaps, partBox, placement, sizeFromBox } from './snap.js';
+import { STUD } from './coords.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const GHOST_OK = 0x2e7d32;
@@ -28,7 +32,8 @@ export function createEditor(view, getLibrary, ui) {
   view.scene.add(selectionBox);
 
   // mode: idle | placing (a new part follows the pointer) | dragging (a part is moved)
-  const state = { mode: 'idle', selected: null, ghost: null, spec: null, rotation: 0, target: null, result: null, moved: false, ghostLoad: null, touchId: null };
+  // selected: the part clicked last (the one a drag moves); selection: every selected id
+  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, target: null, result: null, moved: false, ghostLoad: null, touchId: null };
 
   function say(text, kind = 'info') {
     ui.status.textContent = text;
@@ -108,7 +113,11 @@ export function createEditor(view, getLibrary, ui) {
       for (const id of type === 'remove' ? [part.id] : [...objects.keys()]) {
         view.model.remove(objects.get(id));
         objects.delete(id);
-        if (state.selected === id) select(null);
+        if (state.selection.has(id)) {
+          state.selection.delete(id);
+          if (state.selected === id) state.selected = state.selection.size ? [...state.selection][0] : null;
+          syncButtons();
+        }
       }
     }
     updateList();
@@ -119,7 +128,35 @@ export function createEditor(view, getLibrary, ui) {
   // ---- geometry helpers ----
   const sizeOf = (part) => sizes.get(part);
   const boxOf = (p) => partBox(sizeOf(p.part), p.position, p.rotation);
-  const othersThan = (id) => model.parts.filter((p) => p.id !== id && sizes.has(p.part)).map(boxOf);
+  /** Boxes of the parts that are not `id` (one id, or a Set of ids). */
+  const othersThan = (id) => {
+    const skip = id instanceof Set ? id : new Set([id]);
+    return model.parts.filter((p) => !skip.has(p.id) && sizes.has(p.part)).map(boxOf);
+  };
+  const selectedParts = () => [...state.selection].map((id) => model.get(id)).filter(Boolean);
+  const many = (n) => `${n} part${n === 1 ? '' : 's'}`;
+
+  /** Why parts may not stand where they are given ('' when they may); `skip` are ids to ignore. */
+  function problemOf(parts, skip) {
+    const others = othersThan(skip);
+    const boxes = parts.map(boxOf);
+    if (!boxes.every(insideBaseplate)) return 'outside the baseplate';
+    if (boxes.some((b, i) => others.some((o) => overlaps(b, o)) || boxes.some((c, j) => j !== i && overlaps(b, c)))) return 'it overlaps another part';
+    return '';
+  }
+
+  /** Changes the selected parts to `moved` (same order) as one step, if they fit there. */
+  function applySelection(moved, what) {
+    const reason = problemOf(moved, state.selection);
+    if (reason) {
+      say(`Cannot ${what} them: ${reason}.`, 'error');
+      return false;
+    }
+    model.batch(() => {
+      for (const p of moved) model.update(p.id, { position: p.position, rotation: p.rotation });
+    }, `${what === 'move' ? 'moving' : what === 'turn' ? 'turning' : 'mirroring'} ${many(moved.length)}`);
+    return true;
+  }
 
   /** The part and point under a pointer: { x, z, surface, id } in LDraw units, or null. */
   function pick(clientX, clientY, ignore = null) {
@@ -164,7 +201,7 @@ export function createEditor(view, getLibrary, ui) {
     state.target = target;
     const { spec, ghost } = state;
     if (!ghost || !target) return;
-    const others = othersThan(state.mode === 'dragging' ? state.selected : null);
+    const others = othersThan(state.mode === 'dragging' ? state.selection : null);
     const result = placement(target, sizeOf(spec.part), state.rotation, others);
     state.result = result;
     place(ghost, { position: result.position, rotation: state.rotation });
@@ -188,18 +225,59 @@ export function createEditor(view, getLibrary, ui) {
 
   // ---- selection ----
   function showSelection() {
-    const object = objects.get(state.selected);
-    selectionBox.visible = !!object;
-    if (object) selectionBox.box.setFromObject(object);
+    const shown = [...state.selection].map((id) => objects.get(id)).filter((o) => o?.visible);
+    selectionBox.visible = shown.length > 0;
+    selectionBox.box.makeEmpty();
+    for (const object of shown) selectionBox.box.expandByObject(object);
+  }
+
+  function syncButtons() {
+    const none = state.selection.size === 0;
+    for (const name of ['rotate', 'remove', 'copy', 'mirror', 'group']) if (ui[name]) ui[name].disabled = none;
+    if (ui.ungroup) ui.ungroup.disabled = !selectedParts().some((p) => p.group);
+    if (ui.paste) ui.paste.disabled = state.clipboard.length === 0;
+  }
+
+  function describeSelection() {
+    const parts = selectedParts();
+    if (!parts.length) return;
+    const groups = [...new Set(parts.map((p) => p.group).filter(Boolean))];
+    const what = parts.length === 1 ? label(parts[0]) : many(parts.length);
+    say(`Selected: ${what}${groups.length ? ` (group ${groups.join(', ')})` : ''}`);
+  }
+
+  /** The ids a click on a part selects: the part, or its whole group. */
+  function withGroup(id) {
+    const group = model.get(id)?.group;
+    return group ? model.groupIds(group) : [id];
+  }
+
+  /** Selects exactly `ids` (the part clicked last first); [] or null selects nothing. */
+  function selectIds(ids, primary = ids?.[0] ?? null) {
+    state.selection = new Set(ids ?? []);
+    state.selected = state.selection.size ? primary : null;
+    syncButtons();
+    showSelection();
+    describeSelection();
+    view.render();
   }
 
   function select(id) {
-    state.selected = id;
-    ui.rotate.disabled = id === null;
-    ui.remove.disabled = id === null;
-    showSelection();
-    if (id !== null) say(`Selected: ${label(model.get(id))}`);
-    view.render();
+    selectIds(id === null ? [] : withGroup(id), id);
+  }
+
+  /** Shift+click: adds the part (and its group) to the selection, or takes it away. */
+  function toggle(id) {
+    const ids = withGroup(id);
+    const next = new Set(state.selection);
+    const remove = ids.every((i) => next.has(i));
+    for (const i of ids) if (remove) next.delete(i); else next.add(i);
+    selectIds([...next], remove ? [...next][0] : id);
+    if (!next.size) say('');
+  }
+
+  function selectAll() {
+    selectIds(model.parts.map((p) => p.id));
   }
 
   // ---- actions (buttons, keys and pointer use the same) ----
@@ -241,6 +319,14 @@ export function createEditor(view, getLibrary, ui) {
       showGhost(state.target);
       return;
     }
+    if (state.selection.size > 1) {
+      // around the selection's centre, on a whole stud so every part stays on the grid
+      const parts = selectedParts();
+      const c = centreOf(parts, STUD);
+      const turned = parts.map((q) => ({ ...q, rotation: q.rotation + 1, position: { x: c.x + (q.position.z - c.z), y: q.position.y, z: c.z - (q.position.x - c.x) } }));
+      if (applySelection(turned, 'turn')) say(`Turned ${many(parts.length)}.`);
+      return;
+    }
     const p = model.get(state.selected);
     if (!p || !sizeOf(p.part)) return; // still loading
     const turned = placement({ x: p.position.x, z: p.position.z, surface: p.position.y + sizeOf(p.part).h }, sizeOf(p.part), p.rotation + 1, othersThan(p.id));
@@ -252,17 +338,88 @@ export function createEditor(view, getLibrary, ui) {
     say(`Turned ${label(p)}.`);
   }
 
+  /** The middle of the parts' positions, rounded to `step` LDU. */
+  function centreOf(parts, step) {
+    const xs = parts.map((p) => p.position.x);
+    const zs = parts.map((p) => p.position.z);
+    const mid = (v) => Math.round((Math.min(...v) + Math.max(...v)) / 2 / step) * step + 0;
+    return { x: mid(xs), z: mid(zs) };
+  }
+
   function remove() {
-    const p = model.get(state.selected);
-    if (!p) return;
-    model.remove(p.id);
-    say(`Removed ${label(p)}.`);
+    const parts = selectedParts();
+    if (!parts.length) return;
+    model.batch(() => { for (const p of parts) model.remove(p.id); }, `deleting ${parts.length === 1 ? label(parts[0]) : many(parts.length)}`);
+    say(`Removed ${parts.length === 1 ? label(parts[0]) : many(parts.length)}.`);
+  }
+
+  /** Mirrors the selection left to right (along X) around its middle; left and right versions of a part are not swapped. */
+  function mirror() {
+    const parts = selectedParts();
+    if (!parts.length) return;
+    const c = centreOf(parts, STUD / 2);
+    const mirrored = parts.map((q) => ({ ...q, rotation: 4 - q.rotation, position: { ...q.position, x: 2 * c.x - q.position.x } }));
+    if (applySelection(mirrored, 'mirror')) say(`Mirrored ${parts.length === 1 ? label(parts[0]) : many(parts.length)}.`);
+  }
+
+  function copySelection() {
+    const parts = selectedParts();
+    if (!parts.length) return;
+    state.clipboard = parts;
+    syncButtons();
+    say(`Copied ${many(parts.length)}. Paste puts them next to the originals.`);
+  }
+
+  /** Pastes the copied parts at the nearest free place (whole studs to the side, same height) and selects them. */
+  function paste() {
+    const parts = state.clipboard.filter((p) => sizes.has(p.part));
+    if (!parts.length) return;
+    const offsets = [];
+    for (let dx = -31; dx <= 31; dx += 1) for (let dz = -31; dz <= 31; dz += 1) if (dx || dz) offsets.push([dx, dz]);
+    offsets.sort((a, b) => Math.abs(a[0]) + Math.abs(a[1]) - Math.abs(b[0]) - Math.abs(b[1]) || b[0] - a[0] || b[1] - a[1]);
+    const none = new Set();
+    for (const [dx, dz] of offsets) {
+      const moved = parts.map((p) => ({ ...p, position: { ...p.position, x: p.position.x + dx * STUD, z: p.position.z + dz * STUD } }));
+      if (problemOf(moved, none)) continue;
+      const names = new Map();
+      const added = model.batch(() => moved.map((p) => {
+        if (p.group && !names.has(p.group)) names.set(p.group, model.freeGroupName(p.group));
+        return model.add({ part: p.part, colour: p.colour, position: p.position, rotation: p.rotation, group: p.group ? names.get(p.group) : null });
+      }), `pasting ${many(moved.length)}`);
+      selectIds(added.map((p) => p.id));
+      say(`Pasted ${many(added.length)}.`);
+      return;
+    }
+    say(`There is no free place for the ${many(parts.length)} on the baseplate.`, 'error');
+  }
+
+  /** Makes the selection one group (an LDraw submodel in .mpd files). */
+  function group() {
+    const parts = selectedParts();
+    if (!parts.length) return;
+    const name = model.freeGroupName();
+    model.batch(() => { for (const p of parts) model.update(p.id, { group: name }); }, `grouping ${many(parts.length)}`);
+    syncButtons();
+    say(`Grouped ${many(parts.length)} as ${name}. Save as .mpd to keep groups.`);
+  }
+
+  function ungroup() {
+    const parts = selectedParts().filter((p) => p.group);
+    if (!parts.length) return;
+    model.batch(() => { for (const p of parts) model.update(p.id, { group: null }); }, `ungrouping ${many(parts.length)}`);
+    syncButtons();
+    say(`Ungrouped ${many(parts.length)}.`);
   }
 
   function nudge(dx, dz) {
     if (state.mode === 'placing') {
       const t = state.target;
       showGhost({ ...t, x: t.x + dx * 20, z: t.z + dz * 20 });
+      return;
+    }
+    if (state.selection.size > 1) {
+      const moved = selectedParts().map((q) => ({ ...q, position: { ...q.position, x: q.position.x + dx * STUD, z: q.position.z + dz * STUD } }));
+      applySelection(moved, 'move');
       return;
     }
     const p = model.get(state.selected);
@@ -277,7 +434,15 @@ export function createEditor(view, getLibrary, ui) {
 
   /** Editor keys; returns true when the key was used (else the camera may take it). */
   function handleKey(event) {
-    if (event.ctrlKey || event.altKey || event.metaKey || isTyping(event.target)) return false;
+    if (event.altKey || isTyping(event.target)) return false;
+    if (event.ctrlKey || event.metaKey) {
+      if (state.mode !== 'idle') return false;
+      const key = event.key.toLowerCase();
+      const action = { a: selectAll, c: copySelection, v: paste, g: event.shiftKey ? ungroup : group }[key];
+      if (!action || (event.shiftKey && key !== 'g')) return false;
+      action();
+      return true;
+    }
     const active = state.mode === 'placing' || state.selected !== null;
     if (event.key === 'Escape' && active) {
       if (state.mode === 'placing') endGhost();
@@ -297,6 +462,10 @@ export function createEditor(view, getLibrary, ui) {
     }
     if (event.key === 'Enter' && state.mode === 'placing') {
       commitPlacing();
+      return true;
+    }
+    if ((event.key === 'm' || event.key === 'M') && state.mode === 'idle') {
+      mirror();
       return true;
     }
     if ((event.key === 'Delete' || event.key === 'Backspace') && state.mode !== 'placing') {
@@ -346,13 +515,25 @@ export function createEditor(view, getLibrary, ui) {
       return;
     }
     const hit = pick(event.clientX, event.clientY);
+    if (event.shiftKey) {
+      // Shift+click on a part adds it to the selection; Shift+drag elsewhere selects with a box
+      controls.enabled = false;
+      if (hit?.id != null) {
+        toggle(hit.id);
+      } else {
+        state.box = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+        drawBox(event);
+        canvas.setPointerCapture?.(event.pointerId);
+      }
+      return;
+    }
     if (hit?.id == null) {
       select(null);
       return;
     }
     // a press on a part selects it and starts a move; the camera stays still
     controls.enabled = false;
-    select(hit.id);
+    if (state.selection.has(hit.id)) selectIds([...state.selection], hit.id); else select(hit.id);
     const p = model.get(hit.id);
     state.mode = 'dragging';
     state.spec = p;
@@ -363,7 +544,44 @@ export function createEditor(view, getLibrary, ui) {
     canvas.setPointerCapture?.(event.pointerId);
   }
 
+  // ---- box selection ----
+  const boxElement = document.createElement('div');
+  boxElement.className = 'select-box';
+  boxElement.hidden = true;
+  canvas.parentElement.append(boxElement);
+
+  function boxRect(event) {
+    const { x, y } = state.box;
+    return { left: Math.min(x, event.clientX), top: Math.min(y, event.clientY), right: Math.max(x, event.clientX), bottom: Math.max(y, event.clientY) };
+  }
+
+  function drawBox(event) {
+    const r = boxRect(event);
+    const area = canvas.parentElement.getBoundingClientRect();
+    Object.assign(boxElement.style, { left: `${r.left - area.left}px`, top: `${r.top - area.top}px`, width: `${r.right - r.left}px`, height: `${r.bottom - r.top}px` });
+    boxElement.hidden = false;
+  }
+
+  /** Adds the parts whose middle is inside the box to the selection. */
+  function endBox(event) {
+    const r = boxRect(event);
+    state.box = null;
+    boxElement.hidden = true;
+    const inside = model.parts.filter((p) => {
+      const h = sizes.get(p.part)?.h ?? 0;
+      const s = screenPoint({ x: p.position.x, y: p.position.y + h / 2, z: p.position.z });
+      return s.x >= r.left && s.x <= r.right && s.y >= r.top && s.y <= r.bottom;
+    }).map((p) => p.id);
+    const ids = new Set([...state.selection, ...inside]);
+    selectIds([...ids], state.selected ?? inside[0]);
+    if (!ids.size) say('No parts in the box.');
+  }
+
   async function onPointerMove(event) {
+    if (state.box) {
+      drawBox(event);
+      return;
+    }
     if (state.mode === 'placing') {
       if (event.pointerType === 'touch' && state.touchId !== event.pointerId) return;
       const target = pick(event.clientX, event.clientY - lift(event));
@@ -387,6 +605,11 @@ export function createEditor(view, getLibrary, ui) {
 
   function onPointerUp(event) {
     fingers.delete(event.pointerId);
+    if (state.box && state.box.pointerId === event.pointerId) {
+      endBox(event);
+      controls.enabled = true;
+      return;
+    }
     if (state.touchId === event.pointerId) {
       state.touchId = null;
       if (event.type === 'pointerup' && state.result) commitPlacing();
@@ -399,8 +622,17 @@ export function createEditor(view, getLibrary, ui) {
       objects.get(id).visible = true;
       endGhost();
       if (state.moved && result) {
-        if (result.valid) model.update(id, { position: result.position });
-        else say(`Cannot move it there: ${result.reason}.`, 'error');
+        if (!result.valid) {
+          say(`Cannot move it there: ${result.reason}.`, 'error');
+        } else if (state.selection.size > 1) {
+          // the other selected parts follow the dragged one by the same distance
+          const from = model.get(id).position;
+          const d = { x: result.position.x - from.x, y: result.position.y - from.y, z: result.position.z - from.z };
+          const moved = selectedParts().map((q) => ({ ...q, position: { x: q.position.x + d.x, y: q.position.y + d.y, z: q.position.z + d.z } }));
+          if (applySelection(moved, 'move')) say(`Moved ${many(moved.length)}.`);
+        } else {
+          model.update(id, { position: result.position });
+        }
       }
       showSelection();
     }
@@ -415,8 +647,10 @@ export function createEditor(view, getLibrary, ui) {
   ui.add.addEventListener('click', () => startPlacing());
   ui.rotate.addEventListener('click', () => rotate());
   ui.remove.addEventListener('click', () => remove());
+  const buttons = { copy: copySelection, paste, mirror, group, ungroup };
+  for (const [name, fn] of Object.entries(buttons)) ui[name]?.addEventListener('click', () => fn());
   select(null);
   updateList();
 
-  return { model, state, objects, sizes, drawn, handleKey, screenPoint, select, startPlacing, endGhost };
+  return { model, state, objects, sizes, drawn, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost };
 }

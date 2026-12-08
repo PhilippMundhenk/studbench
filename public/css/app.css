@@ -276,6 +276,14 @@ input[type="search"] {
 
 .workspace canvas.placing { cursor: crosshair; }
 
+/* Shift+drag: the box that selects the parts inside it (#38) */
+.select-box {
+  position: absolute;
+  border: 2px dashed var(--primary);
+  background: rgb(42 111 219 / 12%);
+  pointer-events: none;
+}
+
 .parts-list {
   position: absolute;
   top: 12px;
@@ -456,6 +464,7 @@ input[type="text"] {
     padding: 8px;
     border-top: 1px solid var(--line);
     box-shadow: 0 -2px 8px rgb(0 0 0 / 15%);
+    overflow-x: auto; /* more build buttons than fit a phone's width scroll sideways */
   }
   .toolbar[aria-label="Build"] .button { min-width: 52px; padding: 0 8px; }
   .part-tile { min-height: 124px; }
