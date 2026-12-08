@@ -1,7 +1,7 @@
 // The baseplate per model (#96): size, colour, none, saved in the file; parts off the plate are flagged, never deleted.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, action } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -29,7 +29,7 @@ test('size, colour and no baseplate change the view and the rules; parts off the
   await run(page, () => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 200, y: -24, z: 0 } }));
   await expect.poll(() => run(page, () => window.studbench.editor.objects.size)).toBe(1);
 
-  await page.getByRole('button', { name: 'Baseplate…' }).click();
+  await action(page, 'Baseplate…');
   const panel = page.locator('#baseplate-panel');
   await expect(panel).toBeVisible();
   await expect(page.locator('#baseplate-now')).toHaveText('This model: 32 x 32 studs, Light Bluish Grey.');
@@ -56,7 +56,7 @@ test('size, colour and no baseplate change the view and the rules; parts off the
   await expect(page.locator('#baseplate-status')).toContainText('Nothing was deleted');
 
   // saved in the file and read back
-  const [ldr] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save .ldr' }).click()]);
+  const [ldr] = await Promise.all([page.waitForEvent('download'), action(page, 'Save .ldr')]);
   const text = readFileSync(await ldr.path(), 'utf8');
   expect(text).toContain('0 !STUDBENCH BASEPLATE NONE 24 16 2');
   await page.getByRole('button', { name: 'Show the baseplate' }).click();
@@ -66,7 +66,7 @@ test('size, colour and no baseplate change the view and the rules; parts off the
 
   // a new model gets the default plate
   page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'New' }).click();
+  await action(page, 'New');
   expect((await plate(page)).value).toEqual({ width: 32, depth: 32, colour: 71, none: false });
   await page.locator('#baseplate-close').click();
   await expect(panel).toBeHidden();
@@ -78,7 +78,7 @@ test('a real LDraw baseplate is placed as a part, or refused in words when the l
   // 3857 is not in the fixture library
   await page.route('**/ldraw/parts/3811.dat', (route) => route.fulfill({ status: 200, contentType: 'text/plain',
     body: '0 Baseplate 32 x 32\n0 Name: 3811.dat\n4 16 -320 0 -320 320 0 -320 320 0 320 -320 0 320\n4 16 -320 4 -320 -320 4 320 320 4 320 320 4 -320\n' }));
-  await page.getByRole('button', { name: 'Baseplate…' }).click();
+  await action(page, 'Baseplate…');
   await page.getByRole('button', { name: /Place Baseplate 16 x 32/ }).click();
   await expect(page.locator('#baseplate-status')).toHaveText('Baseplate 16 x 32 is not in your parts library.');
   expect(await run(page, () => window.studbench.editor.model.size)).toBe(0);
@@ -103,7 +103,7 @@ test('in kids mode only the sizes, the starter colours and No baseplate are offe
   await page.getByLabel('Kids mode').check();
   await expect(page.locator('html')).toHaveAttribute('data-kids', 'true');
   await page.locator('summary[aria-label="Menu"]').click();
-  await page.getByRole('button', { name: 'Baseplate…' }).click();
+  await action(page, 'Baseplate…');
   // the six starter colours, and the plate's own colour (Light Bluish Grey) so it stays chosen
   await expect(page.locator('#baseplate-colours .swatch:not([hidden])')).toHaveCount(7);
 });
@@ -113,7 +113,7 @@ test.describe('on a phone, by touch', () => {
 
   test('sizes and colours are big enough and work with a tap', async ({ page }) => {
     await start(page);
-    await page.getByRole('button', { name: 'Baseplate…' }).tap();
+    await action(page, 'Baseplate…');
     const swatch = page.getByRole('button', { name: 'Blue', exact: true });
     const box = await swatch.boundingBox();
     expect(box.width).toBeGreaterThanOrEqual(48);

@@ -122,6 +122,7 @@ try {
 
       // the baseplate (#96): a green 48 x 48 plate, the panel open
       await page.keyboard.press('Escape');
+      await page.click('#tools-menu-button');
       await page.click('#baseplate-open');
       await page.click('#baseplate-sizes button[data-width="48"]');
       await page.click('#baseplate-colours button[data-colour="2"]');
