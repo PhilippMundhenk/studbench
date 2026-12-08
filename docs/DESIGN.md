@@ -54,6 +54,23 @@ Only through files; neither app calls the other.
 Part numbers differ between LDraw, Rebrickable and BrickLink; a mapping table (from Rebrickable's
 `ldraw` external IDs) is needed for both directions.
 
+### Model parts (interface of the parts-list modules)
+
+The editor's model module (#10) hands the parts-list modules plain data, so they need no DOM or scene:
+
+```js
+// ModelPart: one entry per part and colour (duplicates are summed by the receiver)
+{ part: '3001', color: 4, count: 12 }   // part number (Rebrickable/BrickLink), Rebrickable colour id
+```
+
+- `public/js/owned-parts.js` (#13): `parseOwnedParts(text)` reads Studstash's Rebrickable CSV or BrickLink
+  XML export; `ownedByPart(rows)` gives a `Map` part -> owned count (palette filter, `isOwned`);
+  `usedVsOwned(owned, used)` takes `{part, count}` entries and returns `{part, used, owned, missing}`.
+- `public/js/moc-export.js` (#14): `mocPartsCsv(parts)` writes `Part,Color,Quantity` (what Studstash's MOC
+  import reads), `mocFileName(name)` the download name.
+- The model module maps LDraw part ids and LDraw colour codes to these numbers (see the mapping table
+  above) before calling; until that table exists, the ids pass through unchanged.
+
 ## Decisions
 
 See [adr/](adr/README.md).

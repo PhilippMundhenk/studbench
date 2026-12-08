@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - Owned-parts reader for Studstash parts exports (Rebrickable CSV, BrickLink XML) with used vs. owned (#13)
+- MOC parts list export as Rebrickable CSV for Studstash (#14)
 - Repository layout, ESLint, gitleaks, dependabot and the first CI job (#1)
 - Static app shell with an empty 3D scene (three.js r187 vendored), light and dark theme,
   `config.json` with defaults, unit and browser tests with 95 % line coverage per file (#2)
