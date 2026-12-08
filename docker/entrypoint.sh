@@ -40,7 +40,7 @@ if [ -n "$pin" ]; then
     echo "STUDBENCH_KIDS_PIN_SALT='$salt'"
     echo "STUDBENCH_KIDS_PIN_HASH='$(printf '%s' "$salt$pin" | sha256sum | cut -d' ' -f1)'"
   } > "$run/kids.env"
-  pinstate=set
+  pinstate="set"
 else
   : > "$run/kids.env"
   pinstate=

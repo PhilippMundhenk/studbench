@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Shared by the CGI scripts (sourced, never run): the grown-ups' PIN for kids mode (#83, ADR 0005).
 # The PIN itself is never stored or logged: the entrypoint writes only a salted SHA-256 into
 # /tmp/studbench/kids.env (mode 600), and this file compares hashes.
