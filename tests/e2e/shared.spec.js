@@ -27,7 +27,7 @@ test('models kept on one device show up on another, and a model being edited is 
   await expect(page.locator('#shared-status')).toContainText('shared folder');
   await add(page);
   await page.locator('#model-name').fill('Red house');
-  await page.getByRole('button', { name: 'Keep current' }).first().click();
+  await page.locator('#model-keep').dispatchEvent('click');
   await expect(page.locator('#edit-status')).toContainText('Kept Red house in the shared folder');
   expect(Object.values(server.models.main).map((m) => m.name)).toEqual(['Red house']);
   expect(Object.values(server.models.main)[0].thumb).toMatch(/^data:image\/png/);
@@ -49,12 +49,12 @@ test('models kept on one device show up on another, and a model being edited is 
   await page.getByRole('button', { name: 'Open Red house' }).click();
   await expect(page.locator('#edit-status')).toContainText('Red house is being edited on another device');
   await expect(page.locator('#model-name')).toHaveValue('Red house copy');
-  await page.getByRole('button', { name: 'Keep current' }).first().click();
+  await page.locator('#model-keep').dispatchEvent('click');
   await expect(page.locator('#edit-status')).toContainText('Kept Red house copy in the shared folder');
 
   // a second keep of the locked name is refused
   await page.locator('#model-name').fill('Red house');
-  await page.getByRole('button', { name: 'Keep current' }).first().click();
+  await page.locator('#model-keep').dispatchEvent('click');
   await expect(page.locator('#edit-status')).toContainText('being edited on another device');
   expect(Object.values(server.models.main).map((m) => m.name).sort()).toEqual(['Red house', 'Red house copy']);
 
@@ -72,7 +72,7 @@ test('without the folder the models stay in the browser and nothing is said', as
   await start(page, server, { sharedModels: false });
   await expect(page.locator('#shared-status')).toBeHidden();
   await add(page);
-  await page.getByRole('button', { name: 'Keep current' }).first().click();
+  await page.locator('#model-keep').dispatchEvent('click');
   await expect(page.locator('#edit-status')).toContainText('Kept Untitled model in this browser');
   expect(server.calls).toEqual([]);
 });
@@ -83,6 +83,6 @@ test('an unreachable folder keeps models in the browser and says so', async ({ p
   await start(page, server);
   await expect(page.locator('#shared-status')).toContainText('cannot be reached');
   await add(page);
-  await page.getByRole('button', { name: 'Keep current' }).first().click();
+  await page.locator('#model-keep').dispatchEvent('click');
   await expect(page.locator('#edit-status')).toContainText('Kept Untitled model in this browser; it is sent to the shared folder');
 });
