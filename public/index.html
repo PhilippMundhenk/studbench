@@ -36,6 +36,8 @@
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
+        <label class="check"><input id="nicer-look" type="checkbox" checked> Soft shadows and light</label>
+        <p class="menu-text muted">Looks nicer; switch it off if the view feels slow. Very large models lose the shadows by themselves.</p>
         <p class="menu-label">Profile</p>
         <select id="profile-select" aria-label="Profile"></select>
         <label class="check"><input id="kids-mode" type="checkbox"> Kids mode</label>
@@ -74,6 +76,7 @@
     <button id="gallery-open" class="button" type="button" aria-controls="gallery-panel" title="Open, rename, copy or delete the models kept in this browser">Gallery</button>
     <button id="save-ldr" class="button" type="button" title="Save the model as an LDraw .ldr file">Save .ldr</button>
     <button id="save-mpd" class="button adult-only" type="button" title="Save the model as an LDraw .mpd file">Save .mpd</button>
+    <button id="turntable-open" class="button" type="button" aria-controls="turntable-panel" title="Spin the view around the model, or save one turn as a short video">Turntable…</button>
     <button id="picture-open" class="button adult-only" type="button" aria-controls="picture-panel" title="Save the view as a PNG picture">Save as PNG…</button>
     <button id="owned-open" class="button adult-only" type="button" aria-controls="owned-panel" title="Compare the parts this model uses with the parts you own, from a Studstash export">Used vs. owned</button>
     <button id="stability-open" class="button" type="button" aria-controls="stability-panel" title="Find parts that float and joints held by a single stud">Check stability</button>
@@ -171,6 +174,24 @@
         <button id="picture-close" class="button" type="button">Close</button>
       </div>
       <p id="picture-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="turntable-panel" class="panel-card" aria-labelledby="turntable-title" hidden>
+      <h2 id="turntable-title">Turntable</h2>
+      <p>The view turns once around the model. Spin it to look, or save one turn as a short video to share.</p>
+      <div class="actions">
+        <button id="turntable-spin" class="button" type="button" aria-pressed="false">Spin the view</button>
+      </div>
+      <fieldset class="choice">
+        <legend>Length of the video</legend>
+        <label><input type="radio" name="turntable-length" value="4" checked> 4 seconds</label>
+        <label><input type="radio" name="turntable-length" value="8"> 8 seconds (slower)</label>
+      </fieldset>
+      <progress id="turntable-progress" max="1" value="0" aria-label="Recording" hidden></progress>
+      <div class="actions">
+        <button id="turntable-save" class="button button-primary" type="button">Save video</button>
+        <button id="turntable-close" class="button" type="button">Close</button>
+      </div>
+      <p id="turntable-status" class="status" role="status" aria-live="polite"></p>
     </section>
     <section id="owned-panel" class="panel-card panel-wide" aria-labelledby="owned-title" hidden>
       <h2 id="owned-title">Used vs. owned</h2>
