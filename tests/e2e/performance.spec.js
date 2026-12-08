@@ -145,7 +145,7 @@ test('without IndexedDB for the cache, the library still works from memory', asy
     const { cache: c } = window.studbench.library.source;
     return { stored: c.stored, size: c.size, version: c.version.length };
   });
-  expect(cache).toEqual({ stored: false, size: expect.any(Number), version: 24 });
+  expect(cache).toEqual({ stored: false, size: expect.any(Number), version: 28 });
   expect(cache.size).toBeGreaterThan(1);
   await run(page, () => window.studbench.library.source.cache.flush()); // nothing to write
 });
