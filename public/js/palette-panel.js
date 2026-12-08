@@ -102,7 +102,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
       tile.dataset.preview = 'ready';
       markMissing(tile, '');
     } catch (err) {
-      if (key !== `${colour()} ${tile.dataset.part}`) return;
+      if (key !== `${colour()} ${tile.dataset.part}` || !tile.isConnected) return; // another list is shown by now
       img.dataset.error = err.message;
       img.hidden = true; // the part is not in this library: the name and number still work
       tile.dataset.preview = 'missing';
