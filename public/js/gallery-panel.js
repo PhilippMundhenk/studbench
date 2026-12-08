@@ -29,11 +29,17 @@ export function initGallery(app, ui, storage) {
     }
   }
 
+  // each action with its icon (#100); kids mode shows only the icons and the pictures
+  const ICONS = { Open: 'folder-open', Rename: 'pencil', Copy: 'copy', Delete: 'trash-2' };
   function button(label, name, action) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'button';
-    b.textContent = label;
+    b.className = 'button tool';
+    b.dataset.kid = ICONS[label];
+    b.innerHTML = '<span class="icon" aria-hidden="true"></span><span class="label"></span>';
+    b.querySelector('.icon').dataset.icon = ICONS[label];
+    b.querySelector('.label').textContent = label;
+    b.title = `${label} ${name}`;
     b.setAttribute('aria-label', `${label} ${name}`);
     b.addEventListener('click', action);
     return b;

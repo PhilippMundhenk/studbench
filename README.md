@@ -187,4 +187,6 @@ More in [docs/screenshots.md](docs/screenshots.md).
 * [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md)
 
 Questions and problems: [GitHub issues](https://github.com/PhilippMundhenk/studbench/issues).
-Licence: [MIT](LICENSE). three.js and jsPDF are MIT, the LDraw parts library CC BY 4.0.
+Licence: [MIT](LICENSE). three.js and jsPDF are MIT, the Lucide icons ISC (some MIT), the LDraw
+parts library CC BY 4.0. In the app, the footer and the About panel (ⓘ) show the disclaimer and the
+parts library's licence.

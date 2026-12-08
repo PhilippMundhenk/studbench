@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready } from './fixtures.js';
+import { test, expect, ready, action } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { parseOwnedParts } from '../../public/js/owned-parts.js';
 
@@ -21,7 +21,7 @@ const add = (page, list) => page.evaluate((items) => {
   for (const [part, colour, x] of items) window.studbench.editor.model.add({ part, colour, position: { x, y: -24, z: 0 } });
 }, list);
 const status = (page) => page.locator('#edit-status');
-const exportButton = (page) => page.getByRole('button', { name: 'Export parts list for Studstash' });
+const exportButton = (page) => ({ click: () => action(page, 'Export parts list for Studstash') });
 
 test('the parts list is exported as a CSV that reads back with the same counts', async ({ page }) => {
   await start(page);

@@ -244,12 +244,22 @@ input[type="search"] {
   pointer-events: none;
 }
 
-.view-button {
+.view-tools {
   position: absolute;
   top: 12px;
   right: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.view-button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 10px;
   background: var(--card);
   color: var(--fg);
   border: 1px solid var(--line);
@@ -288,7 +298,7 @@ input[type="search"] {
   position: absolute;
   top: 12px;
   left: 12px;
-  max-width: calc(100% - 160px);
+  max-width: calc(100% - 84px);
   max-height: calc(100% - 120px);
   overflow: auto;
   padding: 4px 12px;
@@ -345,7 +355,7 @@ input[type="search"] {
 
 /* Stability check (#40): the problems as a list; each entry selects its part */
 /* at the side, below Reset view, so the framed parts stay in sight */
-.panel-side { inset: 68px 12px auto auto; max-width: min(420px, calc(100% - 24px)); max-height: calc(100% - 80px); margin: 0; }
+.panel-side { inset: 12px 72px auto auto; max-width: min(420px, calc(100% - 84px)); max-height: calc(100% - 80px); margin: 0; }
 .stability-list { margin: 8px 0; padding-left: 20px; }
 .stability-list li { margin: 4px 0; }
 .link-button {
@@ -422,6 +432,9 @@ input[type="search"] {
 .notice strong { display: block; }
 
 .footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   padding: 8px 16px;
   background: var(--card);
   color: var(--muted);
@@ -499,14 +512,11 @@ input[type="text"] {
 }
 
 /* Profiles and kids mode (#37) */
-.badge { padding: 4px 10px; border-radius: 12px; background: var(--bar-fg); color: var(--bar-bg); font-size: 14px; font-weight: 600; }
 .menu-block { display: grid; gap: 4px; }
-.badge[hidden], .menu-block[hidden] { display: none; }
 html[data-kids="true"] .adult-only { display: none; }
 html[data-kids="true"] .button,
 html[data-kids="true"] select,
 html[data-kids="true"] .view-button { min-height: 56px; font-size: 18px; }
-html[data-kids="true"] .toolbar .button { min-width: 72px; }
 html[data-kids="true"] .part-pic,
 html[data-kids="true"] .part-pic img { width: 80px; height: 80px; }
 html[data-kids="true"] .part-name { font-size: 17px; }
@@ -536,3 +546,238 @@ html[data-kids="true"] #pin-panel label[for="pin-input"] {
 }
 html[data-kids="true"] #pin-panel::before { content: "🔒"; display: block; font-size: 48px; text-align: center; }
 html[data-kids="true"] #pin-input { font-size: 32px; text-align: center; letter-spacing: 0.3em; }
+
+/* Icons (#100): Lucide SVGs (public/vendor/lucide, ISC) as masks, so they take the text colour of
+   their button, or the action's own colour in kids mode */
+[hidden] { display: none !important; }
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+.icon[data-icon="file-plus"] { --icon: url("../vendor/lucide/file-plus.svg"); }
+.icon[data-icon="folder-open"] { --icon: url("../vendor/lucide/folder-open.svg"); }
+.icon[data-icon="images"] { --icon: url("../vendor/lucide/images.svg"); }
+.icon[data-icon="save"] { --icon: url("../vendor/lucide/save.svg"); }
+.icon[data-icon="file-code"] { --icon: url("../vendor/lucide/file-code.svg"); }
+.icon[data-icon="rotate-3d"] { --icon: url("../vendor/lucide/rotate-3d.svg"); }
+.icon[data-icon="image"] { --icon: url("../vendor/lucide/image.svg"); }
+.icon[data-icon="list-checks"] { --icon: url("../vendor/lucide/list-checks.svg"); }
+.icon[data-icon="shield-check"] { --icon: url("../vendor/lucide/shield-check.svg"); }
+.icon[data-icon="book-open"] { --icon: url("../vendor/lucide/book-open.svg"); }
+.icon[data-icon="share-2"] { --icon: url("../vendor/lucide/share-2.svg"); }
+.icon[data-icon="pencil"] { --icon: url("../vendor/lucide/pencil.svg"); }
+.icon[data-icon="undo-2"] { --icon: url("../vendor/lucide/undo-2.svg"); }
+.icon[data-icon="redo-2"] { --icon: url("../vendor/lucide/redo-2.svg"); }
+.icon[data-icon="rotate-cw"] { --icon: url("../vendor/lucide/rotate-cw.svg"); }
+.icon[data-icon="trash-2"] { --icon: url("../vendor/lucide/trash-2.svg"); }
+.icon[data-icon="flip-horizontal-2"] { --icon: url("../vendor/lucide/flip-horizontal-2.svg"); }
+.icon[data-icon="copy"] { --icon: url("../vendor/lucide/copy.svg"); }
+.icon[data-icon="clipboard-paste"] { --icon: url("../vendor/lucide/clipboard-paste.svg"); }
+.icon[data-icon="group"] { --icon: url("../vendor/lucide/group.svg"); }
+.icon[data-icon="ungroup"] { --icon: url("../vendor/lucide/ungroup.svg"); }
+.icon[data-icon="plus"] { --icon: url("../vendor/lucide/plus.svg"); }
+.icon[data-icon="maximize"] { --icon: url("../vendor/lucide/maximize.svg"); }
+.icon[data-icon="minimize"] { --icon: url("../vendor/lucide/minimize.svg"); }
+.icon[data-icon="chevron-up"] { --icon: url("../vendor/lucide/chevron-up.svg"); }
+.icon[data-icon="chevron-down"] { --icon: url("../vendor/lucide/chevron-down.svg"); }
+.icon[data-icon="panel-left-close"] { --icon: url("../vendor/lucide/panel-left-close.svg"); }
+.icon[data-icon="panel-left-open"] { --icon: url("../vendor/lucide/panel-left-open.svg"); }
+.icon[data-icon="info"] { --icon: url("../vendor/lucide/info.svg"); }
+.icon[data-icon="x"] { --icon: url("../vendor/lucide/x.svg"); }
+.icon[data-icon="check"] { --icon: url("../vendor/lucide/check.svg"); }
+.icon[data-icon="menu"] { --icon: url("../vendor/lucide/menu.svg"); }
+.icon[data-icon="folder"] { --icon: url("../vendor/lucide/folder.svg"); }
+.icon[data-icon="wrench"] { --icon: url("../vendor/lucide/wrench.svg"); }
+.icon[data-icon="locate-fixed"] { --icon: url("../vendor/lucide/locate-fixed.svg"); }
+.icon[data-icon="users"] { --icon: url("../vendor/lucide/users.svg"); }
+.icon[data-icon="cat"] { --icon: url("../vendor/lucide/cat.svg"); }
+.icon[data-icon="dog"] { --icon: url("../vendor/lucide/dog.svg"); }
+.icon[data-icon="bird"] { --icon: url("../vendor/lucide/bird.svg"); }
+.icon[data-icon="fish"] { --icon: url("../vendor/lucide/fish.svg"); }
+.icon[data-icon="rabbit"] { --icon: url("../vendor/lucide/rabbit.svg"); }
+.icon[data-icon="squirrel"] { --icon: url("../vendor/lucide/squirrel.svg"); }
+.icon[data-icon="turtle"] { --icon: url("../vendor/lucide/turtle.svg"); }
+.icon[data-icon="snail"] { --icon: url("../vendor/lucide/snail.svg"); }
+.icon[data-icon="panda"] { --icon: url("../vendor/lucide/panda.svg"); }
+.icon[data-icon="rocket"] { --icon: url("../vendor/lucide/rocket.svg"); }
+.tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.tool-sr, .tool-menu-button .caret { flex: none; }
+.bar-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--bar-fg);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.menu summary .icon, .bar-button .icon { width: 24px; height: 24px; }
+.menu-panel > #menu-about { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Compact toolbar (#92): one row on wide screens, the file and tool actions in two menus, the build
+   actions as icons (with their words on very wide screens), and a button that hides it all */
+.toolbars { display: flex; flex-wrap: wrap; align-items: end; background: var(--card); border-bottom: 1px solid var(--line); }
+.toolbars .toolbar { border-bottom: 0; }
+#build-bar { flex: 1 1 auto; }
+.tool-menu { position: relative; }
+.tool-menu-list {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 12;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 260px;
+  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}
+.tool-menu[data-open="true"] .tool-menu-list { display: flex; }
+.tool-menu-list .button { justify-content: flex-start; width: 100%; border-color: transparent; background: none; text-align: left; }
+.tool-menu-list .button:hover { background: var(--field); }
+#build-bar .tool { min-width: 44px; padding: 0 10px; }
+@media (max-width: 1499px) {
+  #build-bar .tool:not(.button-primary) .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.bar-toggle { margin-left: auto; }
+.palette-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.palette-head .bar-toggle { margin: 0; min-width: 44px; padding: 0 10px; }
+.footer-text { flex: 1; }
+.footer .bar-toggle { flex: none; min-width: 44px; padding: 0 10px; }
+
+/* the profile in the bar (#104): its picture, and its name outside kids mode; a tap shows them all */
+.profile-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 2px 14px 2px 2px;
+  background: var(--bar-fg);
+  color: var(--bar-bg);
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.avatar { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; color: #FFFFFF; background: var(--av, #455A64); }
+.avatar .icon { width: 24px; height: 24px; }
+.avatar[data-colour="1"] { --av: #C62828; }
+.avatar[data-colour="2"] { --av: #2E7D32; }
+.avatar[data-colour="3"] { --av: #1D5BC4; }
+.avatar[data-colour="4"] { --av: #6A1B9A; }
+.avatar[data-colour="5"] { --av: #B45309; }
+.avatar[data-colour="6"] { --av: #00796B; }
+.avatar[data-colour="7"] { --av: #AD1457; }
+.avatar-grid { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+.avatar-choice {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 6px;
+  background: var(--field);
+  color: var(--fg);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.avatar-choice[aria-pressed="true"] { border-color: var(--primary); font-weight: 600; }
+.avatar-choice .avatar { width: 72px; height: 72px; }
+.avatar-choice .avatar .icon { width: 40px; height: 40px; }
+
+/* Full-screen building (#92): only the view, the view buttons and the build buttons over it */
+html[data-fullscreen="true"] .bar,
+html[data-fullscreen="true"] #file-bar,
+html[data-fullscreen="true"] .footer,
+html[data-fullscreen="true"] .banner { display: none !important; }
+html[data-fullscreen="true"] body { padding-bottom: 0; }
+html[data-fullscreen="true"] .toolbars {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  z-index: 8;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  background: none;
+  border: 0;
+}
+html[data-fullscreen="true"] #build-bar {
+  position: static;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+}
+html[data-fullscreen="true"] .hint { display: none; }
+html[data-toolbar="false"] body { padding-bottom: 0; }
+
+/* Kids mode (#100): the actions of both menus as big, colourful icons right in the bar; the words
+   stay as tooltip and accessible name */
+html[data-kids="true"] .tool-menu-button { display: none; }
+html[data-kids="true"] .tool-menu-list { display: flex; position: static; flex-direction: row; flex-wrap: wrap; gap: 8px; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+html[data-kids="true"] .tool .label,
+html[data-kids="true"] .profile-name,
+html[data-kids="true"] .avatar-choice .label,
+html[data-kids="true"] .model-name .field-label,
+html[data-kids="true"] .gallery-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-kids="true"] .tool,
+html[data-kids="true"] .tool-menu-list .button,
+html[data-kids="true"] #build-bar .tool {
+  width: auto;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0 8px;
+  background: var(--kid, #455A64);
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 14px;
+}
+html[data-kids="true"] .tool .icon { width: 34px; height: 34px; }
+html[data-kids="true"] .profile-badge { padding: 2px; }
+html[data-kids="true"] .profile-badge .avatar { width: 52px; height: 52px; }
+html[data-kids="true"] .profile-badge .avatar .icon { width: 32px; height: 32px; }
+html[data-kids="true"] .view-button { min-width: 56px; }
+html[data-kids="true"] .view-button .icon { width: 28px; height: 28px; }
+html[data-kids="true"] .gallery-actions .tool { flex: 1 1 56px; min-height: 56px; }
+html[data-kids="true"] .avatar-choice { min-height: 104px; }
+[data-kid="file-plus"], [data-kid="plus"] { --kid: #2E7D32; }
+[data-kid="images"], [data-kid="flip-horizontal-2"] { --kid: #6A1B9A; }
+[data-kid="save"], [data-kid="copy"], [data-kid="clipboard-paste"] { --kid: #1D5BC4; }
+[data-kid="rotate-3d"], [data-kid="rotate-cw"] { --kid: #00796B; }
+[data-kid="shield-check"], [data-kid="group"], [data-kid="ungroup"], [data-kid="folder-open"] { --kid: #B45309; }
+[data-kid="book-open"] { --kid: #AD1457; }
+[data-kid="trash-2"] { --kid: #C62828; }
+.tool, .tool-menu-button { white-space: nowrap; }
+.tool-menu-button { display: inline-flex; align-items: center; gap: 6px; }
+.view-button .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 700px) {
+  #file-bar { flex-wrap: nowrap; align-items: center; }
+  #file-bar .model-name { flex: 1; min-width: 0; }
+  #file-bar .model-name input { width: 100%; }
+  #file-bar .model-name .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tool-menu-button { padding: 0 10px; }
+  #file-bar { position: relative; }
+  html[data-kids="true"] #file-bar { flex-wrap: wrap; }
+  html[data-kids="true"] #file-bar .model-name { flex-basis: 100%; }
+  .tool-menu { position: static; }
+  .tool-menu-list { top: 100%; left: 12px; right: 12px; min-width: 0; }
+  html[data-fullscreen="true"] .workspace { height: 100vh; height: 100dvh; }
+}
+/* kids mode: the actions of both lists in one flowing row */
+html[data-kids="true"] .tool-menu,
+html[data-kids="true"] .tool-menu-list { display: contents; }

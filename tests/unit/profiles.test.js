@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAIN, addProfile, forgetProfileModels, nameProblem, profileStorage, readProfiles, removeProfile, setKids, writeProfiles } from '../../public/js/profiles.js';
+import { ANIMALS, MAIN, addProfile, avatarOf, forgetProfileModels, nameProblem, profileStorage, readProfiles, removeProfile, setKids, writeProfiles } from '../../public/js/profiles.js';
 
 const memory = (data = {}) => ({
   data,
@@ -10,7 +10,7 @@ const memory = (data = {}) => ({
 });
 
 test('without data there is one main profile; damaged data is ignored', () => {
-  assert.deepEqual(readProfiles(memory()), { active: MAIN, list: [{ id: MAIN, name: 'Grown-ups', kids: false }] });
+  assert.deepEqual(readProfiles(memory()), { active: MAIN, list: [{ id: MAIN, name: 'Family', kids: false }] });
   assert.equal(readProfiles(memory({ 'studbench.profiles': '{oops' })).active, MAIN);
   const odd = readProfiles(memory({ 'studbench.profiles': JSON.stringify({ active: 'gone', list: [{ id: 'p1', name: 'x'.repeat(50), kids: 'yes' }, { id: 'bad id', name: 'y' }, null, { id: 5 }] }) }));
   assert.equal(odd.active, MAIN);
@@ -56,4 +56,18 @@ test('each profile has its own current model and list, everything else is shared
   assert.equal(raw.data['studbench.current'], 'main model');
   forgetProfileModels(raw, 'p1');
   assert.deepEqual(Object.keys(raw.data).sort(), ['studbench.author', 'studbench.current']);
+});
+
+test('the first profile has a neutral name: the old "Grown-ups" becomes "Family" (#104)', () => {
+  const old = memory({ 'studbench.profiles': JSON.stringify({ active: 'main', list: [{ id: 'main', name: 'Grown-ups', kids: false }, { id: 'p1', name: 'Grown-ups', kids: true }] }) });
+  assert.deepEqual(readProfiles(old).list.map((p) => p.name), ['Family', 'Grown-ups']);
+});
+
+test('every profile has a picture: the family for the first, then an animal and a colour each (#104)', () => {
+  assert.deepEqual(avatarOf({ id: MAIN }), { icon: 'users', colour: 0 });
+  assert.deepEqual(avatarOf({ id: 'p1' }), { icon: ANIMALS[0], colour: 1 });
+  assert.deepEqual(avatarOf({ id: 'p2' }), { icon: ANIMALS[1], colour: 2 });
+  assert.equal(avatarOf({ id: `p${ANIMALS.length + 1}` }).icon, ANIMALS[0]);
+  assert.equal(avatarOf({ id: 'p8' }).colour, 0);
+  assert.deepEqual(avatarOf({ id: 'odd' }), { icon: ANIMALS[0], colour: 1 });
 });

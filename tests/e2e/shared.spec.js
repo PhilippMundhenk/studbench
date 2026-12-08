@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready } from './fixtures.js';
+import { test, expect, ready, action } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { createFakeServer, routeFake } from '../helpers/fake-shared.js';
 
@@ -37,7 +37,7 @@ test('models kept on one device show up on another, and a model being edited is 
   const second = await other.newPage();
   second.on('dialog', (d) => d.accept());
   await start(second, server);
-  await second.locator('#gallery-open').click();
+  await action(second, 'Gallery');
   await expect(second.locator('#gallery-list .gallery-name')).toHaveText(['Red house']);
   await second.getByRole('button', { name: 'Open Red house' }).click();
   await expect(second.locator('#edit-status')).toContainText('Red house is being edited on another device');
@@ -48,7 +48,7 @@ test('models kept on one device show up on another, and a model being edited is 
 
   // the first device starts something new, which lets go; the second may now take the model
   await page.locator('#file-new').dispatchEvent('click');
-  await page.locator('#gallery-open').click();
+  await action(page, 'Gallery');
   await page.getByRole('button', { name: 'Refresh' }).click();
   await expect(page.locator('#gallery-list .gallery-name')).toHaveText(['Red house', 'Red house copy']);
   await page.getByRole('button', { name: 'Open Red house', exact: true }).click();
@@ -91,7 +91,7 @@ test('Refresh in the gallery says when the folder cannot be reached', async ({ p
   const server = createFakeServer();
   server.down = true;
   await start(page, server);
-  await page.locator('#gallery-open').click();
+  await action(page, 'Gallery');
   await page.getByRole('button', { name: 'Refresh' }).click();
   await expect(page.locator('#gallery-status')).toContainText('cannot be reached');
 });

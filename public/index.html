@@ -26,10 +26,12 @@
     <nav class="bar-nav" aria-label="Links">
       <a id="studstash-link" href="#" hidden>Studstash</a>
     </nav>
-    <span id="profile-badge" class="badge" hidden></span>
+    <button id="profile-badge" class="profile-badge" type="button" aria-controls="profiles-panel"><span class="avatar"><span class="icon" data-icon="users" aria-hidden="true"></span></span><span class="profile-name"></span></button>
+    <button id="about-open" class="bar-button" type="button" aria-controls="about-panel" aria-label="About" title="About Studbench: the disclaimer and the parts licence" hidden><span class="icon" data-icon="info" aria-hidden="true"></span></button>
     <details class="menu">
-      <summary aria-label="Menu">☰</summary>
+      <summary aria-label="Menu" title="Menu"><span class="icon" data-icon="menu" aria-hidden="true"></span></summary>
       <div class="menu-panel">
+        <button id="menu-about" class="button" type="button" aria-controls="about-panel"><span class="icon" data-icon="info" aria-hidden="true"></span> About Studbench</button>
         <label for="theme">Theme</label>
         <select id="theme">
           <option value="system">System</option>
@@ -66,39 +68,55 @@
       </div>
     </details>
   </header>
+  <div id="toolbars" class="toolbars">
   <section class="toolbar" aria-label="File" id="file-bar">
-    <label class="field">Model name
+    <label class="field model-name"><span class="field-label">Model name</span>
       <input id="model-name" type="text" maxlength="80" autocomplete="off" placeholder="Untitled model">
     </label>
-    <button id="file-new" class="button" type="button" title="Start a new, empty model">New</button>
-    <button id="file-open" class="button adult-only" type="button" title="Open an .ldr or .mpd file (or drop it on the view)">Open…</button>
-    <input id="file-input" type="file" accept=".ldr,.mpd,.dat,.io,.lxf,.lxfml,.zip,text/plain" hidden>
-    <button id="gallery-open" class="button" type="button" aria-controls="gallery-panel" title="Open, rename, copy or delete the models kept in this browser">Gallery</button>
-    <button id="save-ldr" class="button" type="button" title="Save the model as an LDraw .ldr file">Save .ldr</button>
-    <button id="save-mpd" class="button adult-only" type="button" title="Save the model as an LDraw .mpd file">Save .mpd</button>
-    <button id="turntable-open" class="button" type="button" aria-controls="turntable-panel" title="Spin the view around the model, or save one turn as a short video">Spin and video…</button>
-    <button id="picture-open" class="button adult-only" type="button" aria-controls="picture-panel" title="Save the view as a PNG picture">Save as PNG…</button>
-    <button id="owned-open" class="button adult-only" type="button" aria-controls="owned-panel" title="Compare the parts this model uses with the parts you own, from a Studstash export">Used vs. owned</button>
-    <button id="stability-open" class="button" type="button" aria-controls="stability-panel" title="Find parts that float and joints held by a single stud">Check stability</button>
-    <button id="steps-open" class="button" type="button" aria-controls="steps-panel" title="Building instructions: the model step by step, the parts of each step, and a PDF">Instructions</button>
-    <button id="export-parts" class="button adult-only" type="button" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC">Export parts list for Studstash</button>
+      <div class="tool-menu" id="file-menu">
+        <button id="file-menu-button" class="button tool-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-list" title="File menu"><span class="icon" data-icon="folder" aria-hidden="true"></span><span>File</span><span class="icon caret" data-icon="chevron-down" aria-hidden="true"></span></button>
+        <div id="file-menu-list" class="tool-menu-list" role="group" aria-label="File">
+          <button id="file-new" class="button tool" type="button" data-kid="file-plus" aria-label="New" title="Start a new, empty model"><span class="icon" data-icon="file-plus" aria-hidden="true"></span><span class="label">New</span></button>
+          <button id="file-open" class="button tool adult-only" type="button" data-kid="folder-open" aria-label="Open…" title="Open an .ldr or .mpd file (or drop it on the view)"><span class="icon" data-icon="folder-open" aria-hidden="true"></span><span class="label">Open…</span></button>
+          <input id="file-input" type="file" accept=".ldr,.mpd,.dat,.io,.lxf,.lxfml,.zip,text/plain" hidden>
+          <button id="gallery-open" class="button tool" type="button" data-kid="images" aria-label="Gallery" title="Open, rename, copy or delete the models kept in this browser" aria-controls="gallery-panel"><span class="icon" data-icon="images" aria-hidden="true"></span><span class="label">Gallery</span></button>
+          <button id="save-ldr" class="button tool" type="button" data-kid="save" aria-label="Save .ldr" title="Save the model as an LDraw .ldr file"><span class="icon" data-icon="save" aria-hidden="true"></span><span class="label">Save .ldr</span></button>
+          <button id="save-mpd" class="button tool adult-only" type="button" data-kid="file-code" aria-label="Save .mpd" title="Save the model as an LDraw .mpd file"><span class="icon" data-icon="file-code" aria-hidden="true"></span><span class="label">Save .mpd</span></button>
+          <button id="picture-open" class="button tool adult-only" type="button" data-kid="image" aria-label="Save as PNG…" title="Save the view as a PNG picture" aria-controls="picture-panel"><span class="icon" data-icon="image" aria-hidden="true"></span><span class="label">Save as PNG…</span></button>
+          <button id="export-parts" class="button tool adult-only" type="button" data-kid="share-2" aria-label="Export parts list for Studstash" title="Download the model's parts as a Rebrickable CSV that Studstash imports as a MOC"><span class="icon" data-icon="share-2" aria-hidden="true"></span><span class="label">Export parts list for Studstash</span></button>
+        </div>
+      </div>
+      <div class="tool-menu" id="tools-menu">
+        <button id="tools-menu-button" class="button tool-menu-button" type="button" aria-expanded="false" aria-controls="tools-menu-list" title="Tools menu"><span class="icon" data-icon="wrench" aria-hidden="true"></span><span>Tools</span><span class="icon caret" data-icon="chevron-down" aria-hidden="true"></span></button>
+        <div id="tools-menu-list" class="tool-menu-list" role="group" aria-label="Tools">
+          <button id="steps-open" class="button tool" type="button" data-kid="book-open" aria-label="Instructions" title="Building instructions: the model step by step, the parts of each step, and a PDF" aria-controls="steps-panel"><span class="icon" data-icon="book-open" aria-hidden="true"></span><span class="label">Instructions</span></button>
+          <button id="stability-open" class="button tool" type="button" data-kid="shield-check" aria-label="Check stability" title="Find parts that float and joints held by a single stud" aria-controls="stability-panel"><span class="icon" data-icon="shield-check" aria-hidden="true"></span><span class="label">Check stability</span></button>
+          <button id="turntable-open" class="button tool" type="button" data-kid="rotate-3d" aria-label="Spin and video…" title="Spin the view around the model, or save one turn as a short video" aria-controls="turntable-panel"><span class="icon" data-icon="rotate-3d" aria-hidden="true"></span><span class="label">Spin and video…</span></button>
+          <button id="owned-open" class="button tool adult-only" type="button" data-kid="list-checks" aria-label="Used vs. owned" title="Compare the parts this model uses with the parts you own, from a Studstash export" aria-controls="owned-panel"><span class="icon" data-icon="list-checks" aria-hidden="true"></span><span class="label">Used vs. owned</span></button>
+        </div>
+      </div>
   </section>
-  <section class="toolbar" aria-label="Build">
-    <button id="undo" class="button" type="button" aria-keyshortcuts="Control+Z" title="Undo the last change (Ctrl+Z)" disabled>Undo</button>
-    <button id="redo" class="button" type="button" aria-keyshortcuts="Control+Shift+Z Control+Y" title="Redo (Ctrl+Shift+Z or Ctrl+Y)" disabled>Redo</button>
-    <button id="rotate-part" class="button" type="button" aria-keyshortcuts="R" title="Turn the selected part by 90° (R)">Turn</button>
-    <button id="delete-part" class="button" type="button" aria-keyshortcuts="Delete" title="Delete the selected parts (Delete)">Delete</button>
-    <button id="mirror-part" class="button" type="button" title="Mirror the selected parts left to right (M)">Mirror</button>
-    <button id="copy-part" class="button" type="button" title="Copy the selected parts (Ctrl+C)">Copy</button>
-    <button id="paste-part" class="button" type="button" title="Paste the copied parts next to the originals (Ctrl+V)">Paste</button>
-    <button id="group-part" class="button" type="button" title="Make the selected parts one group, saved as a submodel in .mpd files (Ctrl+G)">Group</button>
-    <button id="ungroup-part" class="button" type="button" title="Take the selected parts out of their group (Ctrl+Shift+G)">Ungroup</button>
+  <section class="toolbar" aria-label="Build" id="build-bar">
+    <button id="undo" class="button tool" type="button" data-kid="undo-2" aria-label="Undo" title="Undo the last change (Ctrl+Z)" aria-keyshortcuts="Control+Z" disabled><span class="icon" data-icon="undo-2" aria-hidden="true"></span><span class="label">Undo</span></button>
+    <button id="redo" class="button tool" type="button" data-kid="redo-2" aria-label="Redo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)" aria-keyshortcuts="Control+Shift+Z Control+Y" disabled><span class="icon" data-icon="redo-2" aria-hidden="true"></span><span class="label">Redo</span></button>
+    <button id="rotate-part" class="button tool" type="button" data-kid="rotate-cw" aria-label="Turn" title="Turn the selected part by 90° (R)" aria-keyshortcuts="R"><span class="icon" data-icon="rotate-cw" aria-hidden="true"></span><span class="label">Turn</span></button>
+    <button id="delete-part" class="button tool" type="button" data-kid="trash-2" aria-label="Delete" title="Delete the selected parts (Delete)" aria-keyshortcuts="Delete"><span class="icon" data-icon="trash-2" aria-hidden="true"></span><span class="label">Delete</span></button>
+    <button id="mirror-part" class="button tool" type="button" data-kid="flip-horizontal-2" aria-label="Mirror" title="Mirror the selected parts left to right (M)" aria-keyshortcuts="M"><span class="icon" data-icon="flip-horizontal-2" aria-hidden="true"></span><span class="label">Mirror</span></button>
+    <button id="copy-part" class="button tool" type="button" data-kid="copy" aria-label="Copy" title="Copy the selected parts (Ctrl+C)" aria-keyshortcuts="Control+C"><span class="icon" data-icon="copy" aria-hidden="true"></span><span class="label">Copy</span></button>
+    <button id="paste-part" class="button tool" type="button" data-kid="clipboard-paste" aria-label="Paste" title="Paste the copied parts next to the originals (Ctrl+V)" aria-keyshortcuts="Control+V"><span class="icon" data-icon="clipboard-paste" aria-hidden="true"></span><span class="label">Paste</span></button>
+    <button id="group-part" class="button tool" type="button" data-kid="group" aria-label="Group" title="Make the selected parts one group, saved as a submodel in .mpd files (Ctrl+G)" aria-keyshortcuts="Control+G"><span class="icon" data-icon="group" aria-hidden="true"></span><span class="label">Group</span></button>
+    <button id="ungroup-part" class="button tool" type="button" data-kid="ungroup" aria-label="Ungroup" title="Take the selected parts out of their group (Ctrl+Shift+G)" aria-keyshortcuts="Control+Shift+G"><span class="icon" data-icon="ungroup" aria-hidden="true"></span><span class="label">Ungroup</span></button>
     <span class="toolbar-gap"></span>
-    <button id="add-part" class="button button-primary" type="button" title="Place the chosen part again: click a stud, or arrows and Enter">Add part</button>
+    <button id="add-part" class="button tool button-primary" type="button" data-kid="plus" aria-label="Add part" title="Place the chosen part again: click a stud, or arrows and Enter"><span class="icon" data-icon="plus" aria-hidden="true"></span><span class="label">Add part</span></button>
+    <button id="toolbar-hide" class="button tool bar-toggle" type="button" aria-controls="toolbars" aria-label="Hide the toolbar" title="Hide the toolbar for a bigger building area; the arrow at the top of the view brings it back"><span class="icon" data-icon="chevron-up" aria-hidden="true"></span></button>
   </section>
+  </div>
   <div class="work">
   <aside id="palette" class="palette" aria-label="Parts">
-    <h2 class="palette-title">Parts</h2>
+    <div class="palette-head">
+      <h2 class="palette-title">Parts</h2>
+      <button id="palette-hide" class="button tool bar-toggle" type="button" aria-controls="palette" aria-label="Hide the parts" title="Hide the parts for a bigger building area; the parts button on the view brings them back"><span class="icon" data-icon="panel-left-close" aria-hidden="true"></span></button>
+    </div>
     <div class="palette-controls">
       <label class="field adult-only">Search
         <input id="part-search" type="search" placeholder="Name or number, e.g. brick 2x4" autocomplete="off" spellcheck="false">
@@ -126,7 +144,12 @@
       <span id="ghost-status" aria-live="polite"></span></p>
     <p id="hint" class="hint">Drag or arrow keys turn the view, right-drag or Shift+arrows move it,
       scroll or + and − zoom, Home resets. Shift+click or Shift+drag selects several parts.</p>
-    <button id="reset-view" class="view-button" type="button" aria-keyshortcuts="Home" title="Reset view (Home)">Reset view</button>
+    <div class="view-tools">
+      <button id="toolbar-show" class="view-button" type="button" aria-controls="toolbars" aria-label="Show the toolbar" title="Show the toolbar" hidden><span class="icon" data-icon="chevron-down" aria-hidden="true"></span></button>
+      <button id="palette-show" class="view-button" type="button" aria-controls="palette" aria-label="Show the parts" title="Show the parts" hidden><span class="icon" data-icon="panel-left-open" aria-hidden="true"></span></button>
+      <button id="fullscreen" class="view-button" type="button" aria-pressed="false" aria-keyshortcuts="F" aria-label="Full screen" title="Full screen building (F)"><span class="icon" data-icon="maximize" aria-hidden="true"></span></button>
+      <button id="reset-view" class="view-button" type="button" aria-keyshortcuts="Home" aria-label="Reset view" title="Reset view (Home)"><span class="icon" data-icon="locate-fixed" aria-hidden="true"></span><span class="label">Reset view</span></button>
+    </div>
     <section id="library-panel" class="panel-card" aria-labelledby="library-title" hidden>
       <h2 id="library-title">No parts library yet</h2>
       <p>Studbench draws every part from the <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw
@@ -271,6 +294,26 @@
       <ul id="file-report-list"></ul>
       <button id="file-report-close" class="button" type="button">Close</button>
     </section>
+    <section id="about-panel" class="panel-card" aria-labelledby="about-title" hidden>
+      <h2 id="about-title">About Studbench</h2>
+      <p>Studbench is an independent open-source project. It has no relation to the LEGO Group or
+      LDraw.org and is neither endorsed nor supported by them. LEGO is a trademark of the LEGO Group.</p>
+      <p>Parts: <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a>
+      by the LDraw.org contributors, licensed under
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+      <p>Icons: <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a> (ISC licence).</p>
+      <div class="actions">
+        <button id="footer-show" class="button" type="button" aria-controls="footer">Show this at the bottom again</button>
+        <button id="about-close" class="button" type="button">Close</button>
+      </div>
+    </section>
+    <section id="profiles-panel" class="panel-card" aria-labelledby="profiles-title" hidden>
+      <h2 id="profiles-title">Who is building?</h2>
+      <ul id="profiles-grid" class="avatar-grid"></ul>
+      <div class="actions">
+        <button id="profiles-close" class="button tool" type="button" aria-label="Close" title="Close"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label">Close</span></button>
+      </div>
+    </section>
     <div id="no-webgl" class="notice notice-bad" role="alert" hidden>
       <strong>This browser cannot show 3D.</strong>
       Turn on hardware acceleration or WebGL in the browser settings, or open Studbench in a current
@@ -278,12 +321,15 @@
     </div>
   </main>
   </div>
-  <footer class="footer">
+  <footer id="footer" class="footer">
+    <div class="footer-text">
     <p>Studbench is an independent open-source project. It has no relation to the LEGO Group or
       LDraw.org and is neither endorsed nor supported by them. LEGO is a trademark of the LEGO Group.</p>
     <p>Parts: <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a>
       by the LDraw.org contributors, licensed under
       <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+    </div>
+    <button id="footer-hide" class="button tool bar-toggle" type="button" aria-controls="footer" aria-label="Hide this note" title="Hide this note; the ⓘ button at the top shows it again"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
   </footer>
 </body>
 </html>

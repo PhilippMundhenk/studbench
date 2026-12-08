@@ -23,6 +23,8 @@ import { readProfiles, writeProfiles } from './profiles.js';
 import { initGallery } from './gallery-panel.js';
 import { initPwa } from './pwa.js';
 import { initA11y } from './a11y.js';
+import { initMenus } from './menus.js';
+import { initLayout } from './layout.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -146,6 +148,9 @@ if (hasWebGL()) {
     remove: $('profile-remove'),
     status: $('profile-status'),
     badge: $('profile-badge'),
+    panel: $('profiles-panel'),
+    grid: $('profiles-grid'),
+    close: $('profiles-close'),
   });
   initTurntable(app, {
     open: $('turntable-open'),
@@ -273,6 +278,28 @@ if (hasWebGL()) {
   document.getElementById('hint').hidden = true;
   document.getElementById('reset-view').hidden = true;
   for (const button of document.querySelectorAll('.toolbar button')) button.disabled = true;
+}
+app.menus = initMenus();
+{
+  const $ = (id) => document.getElementById(id);
+  app.layout = initLayout(app, {
+    toolbars: $('toolbars'),
+    toolbarHide: $('toolbar-hide'),
+    toolbarShow: $('toolbar-show'),
+    palette: $('palette'),
+    paletteHide: $('palette-hide'),
+    paletteShow: $('palette-show'),
+    footer: $('footer'),
+    footerHide: $('footer-hide'),
+    footerShow: $('footer-show'),
+    about: $('about-panel'),
+    aboutOpen: $('about-open'),
+    aboutClose: $('about-close'),
+    menuAbout: $('menu-about'),
+    menuButton: document.querySelector('.menu summary'),
+    fullscreen: $('fullscreen'),
+    scene: $('scene'),
+  });
 }
 app.pwa = initPwa(app, { banner: document.getElementById('update-banner'), reload: document.getElementById('update-reload'), offline: document.getElementById('offline-note') });
 initA11y();

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, action } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -18,7 +18,7 @@ async function start(page) {
   await expect.poll(() => page.evaluate(() => window.studbench.editor.objects.size)).toBe(1);
 }
 
-const open = (page) => page.getByRole('button', { name: 'Save as PNG…' }).click();
+const open = (page) => action(page, 'Save as PNG…');
 const status = (page) => page.locator('#picture-status');
 const canvasSize = (page) => page.evaluate(() => {
   const c = window.studbench.view.renderer.domElement;

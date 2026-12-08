@@ -131,6 +131,17 @@ parts. It came out of Studstash's proposal
   parts that were drawn are kept the same way. `/api/`, `/config.json` and `/health` are never cached. A new
   worker waits until the page's *Reload* button says so (`pwa.js`).
 
+- **Page layout (#92, #100, #104).** `menus.js` turns the *File* and *Tools* lists into disclosure
+  menus (in kids mode the CSS lays their items out in the bar instead) and passes the focus a panel
+  gives back to an action in a closed menu on to the menu's button. `layout.js` hides and shows the
+  toolbar, the palette and the footer (the `hidden` attribute plus `data-toolbar`, `data-palette`,
+  `data-footer` on `<html>`, kept per profile under `studbench.layout`), opens the About panel and
+  switches full screen: `data-fullscreen` hides the bars by CSS, and the Fullscreen API is asked as an
+  extra where it exists, so the mode needs no secure context. Icons are Lucide SVGs used as CSS masks
+  (`.icon[data-icon]`): no inline SVG, no script, the CSP stays `img-src 'self'`, and a button's
+  colour is the icon's colour. Profile pictures (`avatarOf` in `profiles.js`) come from the profile's
+  id, so nothing new is stored or synced.
+
 ## Data exchange with Studstash
 
 Only through files; neither app calls the other.
