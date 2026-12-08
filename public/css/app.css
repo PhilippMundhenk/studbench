@@ -203,7 +203,10 @@ input[type="search"] {
   cursor: pointer;
 }
 
-.part-tile img { width: 56px; height: 56px; }
+.part-pic { display: block; width: 56px; height: 56px; border-radius: 6px; background: var(--line); }
+.part-pic img { display: block; width: 56px; height: 56px; }
+.part-pic img[hidden] { display: none; }
+.part-tile[data-preview="drawing"] .part-pic { opacity: 0.6; }
 .part-tile:hover { border-color: var(--primary); }
 .part-tile[aria-pressed="true"] { border: 2px solid var(--primary); font-weight: 600; }
 .part-name { font-size: 14px; }

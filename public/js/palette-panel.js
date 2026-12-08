@@ -31,14 +31,21 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   async function fill(tile) {
     const img = tile.querySelector('img');
     const key = `${colour()} ${tile.dataset.part}`;
-    if (!app.library || img.dataset.key === key) return;
+    if (!app.library) { tile.dataset.preview = 'none'; return; }
+    if (img.dataset.key === key) return;
+    tile.dataset.preview = 'drawing'; // a neutral placeholder shows until the picture is there
     try {
-      img.src = await previewer.preview(tile.dataset.part, colour());
+      const url = await previewer.preview(tile.dataset.part, colour());
+      if (key !== `${colour()} ${tile.dataset.part}`) return; // the colour changed meanwhile: a newer fill follows
+      img.src = url;
       img.dataset.key = key;
       img.hidden = false;
+      tile.dataset.preview = 'ready';
     } catch (err) {
+      if (key !== `${colour()} ${tile.dataset.part}`) return;
       img.dataset.error = err.message;
       img.hidden = true; // the part is not in this library: the name and number still work
+      tile.dataset.preview = 'missing';
     }
   }
 
@@ -53,19 +60,23 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     button.type = 'button';
     button.className = 'part-tile';
     button.dataset.part = p.part;
+    button.dataset.preview = 'drawing';
     button.setAttribute('aria-pressed', String(p.part === selection.part));
     const img = document.createElement('img');
     img.alt = '';
     img.width = 56;
     img.height = 56;
     img.hidden = true;
+    const pic = document.createElement('span');
+    pic.className = 'part-pic';
+    pic.append(img);
     const name = document.createElement('span');
     name.className = 'part-name';
     name.textContent = p.name;
     const number = document.createElement('span');
     number.className = 'part-number';
     number.textContent = p.part.replace('.dat', '');
-    button.append(img, name, number);
+    button.append(pic, name, number);
     button.addEventListener('click', () => pick(p.part));
     li.append(button);
     return li;
