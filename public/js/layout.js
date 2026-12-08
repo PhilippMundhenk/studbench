@@ -90,7 +90,7 @@ export function initLayout(app, ui, { storage = localStorage, doc = document } =
     openAbout(ui.menuButton);
   });
   ui.aboutClose.addEventListener('click', closeAbout);
-  // the menu drawer covers its own button: it closes with its ✕, Escape, or a click outside
+  // the menu drawer: it closes with its ✕, Escape or its ☰ button
   const menu = ui.menuButton.closest('details');
   const closeMenu = () => {
     menu.open = false;
@@ -100,15 +100,13 @@ export function initLayout(app, ui, { storage = localStorage, doc = document } =
   doc.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && menu.open) closeMenu();
   });
-  doc.addEventListener('pointerdown', (event) => {
-    if (menu.open && !menu.contains(event.target)) menu.open = false;
-  });
 
   // full screen
   const api = typeof root.requestFullscreen === 'function' && doc.fullscreenEnabled !== false;
   const full = () => root.dataset.fullscreen === 'true';
   function setFull(on) {
     root.dataset.fullscreen = String(on);
+    ui.bar.inert = on; // hidden, but its heading still names the page
     ui.fullscreen.setAttribute('aria-pressed', String(on));
     const label = on ? 'Leave full screen' : 'Full screen';
     ui.fullscreen.setAttribute('aria-label', label);

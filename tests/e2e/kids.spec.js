@@ -31,7 +31,7 @@ test('a profile for a child turns on kids mode: starter palette, big buttons, no
   await expect(page.locator('#profile-badge')).toHaveAttribute('aria-label', 'Profile: Family. Switch profile');
   await addProfile(page, 'Mia');
   await expect(html(page)).toHaveAttribute('data-kids', 'true');
-  await expect(page.locator('#profile-badge')).toHaveAttribute('aria-label', 'Profile: Mia, kids mode. Switch profile');
+  await expect(page.locator('#profile-badge')).toHaveAttribute('aria-label', 'Profile: Mia (child). Switch profile');
   expect(await page.locator('#profile-badge .profile-name').evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1); // kids mode: the picture only
   await expect(page.locator('#profile-status')).toContainText('Added the profile Mia');
   await menu(page).click();

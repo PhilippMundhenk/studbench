@@ -33,7 +33,7 @@ export function createProfiles(rawStorage) {
         ui.remove.disabled = state.active === MAIN;
         paint(ui.badge.querySelector('.avatar'), p);
         ui.badge.querySelector('.profile-name').textContent = p.name;
-        const label = `Profile: ${p.name}${p.kids ? ', kids mode' : ''}. Switch profile`;
+        const label = `Profile: ${p.name}${p.kids ? ' (child)' : ''}. Switch profile`;
         ui.badge.setAttribute('aria-label', label);
         ui.badge.title = label;
         if (!ui.panel.hidden) grid();
