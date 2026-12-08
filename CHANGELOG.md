@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - Palette cards show a neutral placeholder while the picture is drawn (and when a part has none), cards carry `data-preview`, and the screenshot script waits until none is still drawing (#62)
 
 ### Added
+- Model gallery: the models kept in this browser as cards with a thumbnail of the view (made when a model is kept); open (after a question), rename, copy and delete (with a question). Thumbnails belong to the profile and go with the model (#43)
 - Kids mode and local profiles: a profile per child (no accounts) keeps its own current model and kept models in this browser; kids mode shows a starter palette (8 parts, 6 colours), snaps a part to the nearest place that fits, uses big buttons, hides the advanced tools and asks before deleting a part, removing a profile or replacing the model with a file (#37)
 - Stability check: *Check stability* lists floating parts and joints held by a single stud in plain
   words, frames them in the view (red, amber), selects a part from the list and follows changes (#40)

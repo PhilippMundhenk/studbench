@@ -70,6 +70,10 @@ to do next.
   file, export and owned-parts tools, and asks before anything is deleted. It is not a lock: a grown-up
   turns it off in the menu.
 
+- The gallery (#43, button *Gallery* in the file bar) lists the kept models as cards: picture, name, and
+  the buttons Open, Rename, Copy, Delete, each named with the model (screen readers hear "Delete House").
+  Opening and deleting ask first; a model without a picture shows "No picture yet".
+
 ## 5. Accessibility
 
 - axe clean in light and dark, desktop and phone (Playwright `axe()` helper).

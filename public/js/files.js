@@ -158,13 +158,18 @@ export function initFiles(app, ui, storage = localStorage) {
   });
   ui.reportClose.addEventListener('click', () => { ui.report.hidden = true; });
 
-  ui.keep.addEventListener('click', () => {
+  /** Keeps the current model in this browser, with a thumbnail of the view (#43). */
+  async function keepCurrent() {
     const name = ui.name.value.trim() || 'Untitled model';
     ui.name.value = name;
     const err = saveModel(storage, name, keptText());
     say(err || `Kept ${name} in this browser.`, err ? 'error' : 'info');
+    if (!err) await app.gallery?.thumb(name);
     showList(name);
-  });
+    app.gallery?.render();
+    return !err;
+  }
+  ui.keep.addEventListener('click', () => { keepCurrent(); });
   ui.open.addEventListener('click', () => {
     const name = ui.list.value;
     const ldr = name && loadModel(storage, name);
@@ -218,5 +223,5 @@ export function initFiles(app, ui, storage = localStorage) {
     await restore();
   }
 
-  return { openText, restore, reload, saveCurrent, download, report, say };
+  return { openText, restore, reload, keepCurrent, showList, saveCurrent, download, report, say };
 }

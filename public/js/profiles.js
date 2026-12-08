@@ -5,7 +5,7 @@
 const KEY = 'studbench.profiles';
 export const MAIN = 'main';
 export const MAX_NAME = 30;
-const OWN_KEYS = ['studbench.current', 'studbench.models'];
+const OWN_KEYS = ['studbench.current', 'studbench.models', 'studbench.thumbs'];
 
 const fresh = () => ({ active: MAIN, list: [{ id: MAIN, name: 'Grown-ups', kids: false }] });
 
