@@ -1,10 +1,10 @@
 // A stand-in for the container's api/models script (docker/api/models), in memory, for the unit
 // and browser tests. The real script is exercised by tools/container-smoke.sh.
-export function createFakeServer({ profiles = null, models = {}, now = () => 1000, timeout = 120 } = {}) {
+export function createFakeServer({ pin = '', profiles = null, models = {}, now = () => 1000, timeout = 120 } = {}) {
   const server = { profiles, models, locks: {}, calls: [], down: false, requests: 0 };
   // models: { profile: { stem: { name, ldr, thumb, rev } } }
   const reply = (status, data) => ({ status, ok: status >= 200 && status < 300, data });
-  server.handle = (method, url, body) => {
+  server.handle = (method, url, body, headers = {}) => {
     const u = new URL(url, 'http://x/');
     const op = u.searchParams.get('op');
     const profile = u.searchParams.get('profile');
@@ -16,7 +16,14 @@ export function createFakeServer({ profiles = null, models = {}, now = () => 100
     const busy = (owner) => lock && lock.owner !== owner && now() - lock.time <= timeout;
     const locked = () => reply(409, { error: 'locked', message: 'This model is being edited on another device.', label: lock.label, since: lock.time });
     if (op === 'profiles') {
-      if (method === 'POST') { server.profiles = body.profiles; return reply(200, { ok: true }); }
+      if (method === 'POST') {
+        const old = server.profiles ?? [];
+        const grownUp = old.some((o) => !body.profiles.some((n) => n.id === o.id))
+          || body.profiles.some((n) => { const b = old.find((o) => o.id === n.id); return b ? b.kids && !n.kids : !n.kids; });
+        if (pin && server.profiles && grownUp && headers['x-studbench-pin'] !== pin) return reply(403, { error: 'pin', message: 'That change needs the grown-ups\' PIN.' });
+        server.profiles = body.profiles;
+        return reply(200, { ok: true });
+      }
       return reply(200, { profiles: server.profiles });
     }
     if (op === 'list') {
@@ -47,7 +54,7 @@ export function createFakeServer({ profiles = null, models = {}, now = () => 100
     return reply(400, { error: 'op' });
   };
   server.fetch = async (url, init = {}) => {
-    const r = server.handle(init.method ?? 'GET', url, init.body ? JSON.parse(init.body) : undefined);
+    const r = server.handle(init.method ?? 'GET', url, init.body ? JSON.parse(init.body) : undefined, Object.fromEntries(Object.entries(init.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v])));
     return { status: r.status, ok: r.ok, json: async () => r.data };
   };
   return server;
@@ -58,7 +65,7 @@ export async function routeFake(page, server) {
   await page.route('**/api/models**', (route) => {
     const req = route.request();
     try {
-      const r = server.handle(req.method(), req.url(), req.postData() ? JSON.parse(req.postData()) : undefined);
+      const r = server.handle(req.method(), req.url(), req.postData() ? JSON.parse(req.postData()) : undefined, req.headers());
       return route.fulfill({ status: r.status, contentType: 'application/json', body: JSON.stringify(r.data) });
     } catch {
       return route.abort();

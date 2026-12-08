@@ -17,6 +17,7 @@ import { initInstructions } from './instructions-panel.js';
 import { createPalette } from './palette-panel.js';
 import { createHistory, historyAction } from './history.js';
 import { createProfiles } from './profiles-panel.js';
+import { createPin, initPinPanel, pinRequired } from './pin.js';
 import { createShared } from './shared.js';
 import { readProfiles, writeProfiles } from './profiles.js';
 import { initGallery } from './gallery-panel.js';
@@ -69,7 +70,12 @@ if (hasWebGL()) {
   document.getElementById('reset-view').addEventListener('click', () => app.view.resetView());
   const $ = (id) => document.getElementById(id);
   const picked = { get value() { return app.palette.part; } };
+  app.pin = createPin({
+    required: () => pinRequired(config),
+    ask: initPinPanel({ panel: $('pin-panel'), input: $('pin-input'), ok: $('pin-ok'), cancel: $('pin-cancel'), status: $('pin-status') }),
+  });
   app.shared = createShared({
+    pinHeader: () => app.pin.header,
     raw: localStorage,
     session: sessionStorage,
     onStatus: (text) => { $('shared-status').textContent = text; $('shared-status').hidden = text === ''; $('gallery-refresh').hidden = app.shared.state === 'off'; },

@@ -1,5 +1,6 @@
 {
   "ldrawLibraryUrl": "ldraw/",
   "studstashUrl": "",
-  "sharedModels": true
+  "sharedModels": true,
+  "kids": { "pin": "" }
 }

@@ -69,7 +69,7 @@ export function rekeyProfiles(storage, idMap) {
   for (const m of moves) if (m.value !== null) storage.setItem(m.to, m.value);
 }
 
-export function createShared({ fetchFn = globalThis.fetch.bind(globalThis), raw, session, label = '', onStatus = () => {}, onNotice = () => {}, setTimer = setInterval, clearTimer = clearInterval } = {}) {
+export function createShared({ pinHeader = () => '', fetchFn = globalThis.fetch.bind(globalThis), raw, session, label = '', onStatus = () => {}, onNotice = () => {}, setTimer = setInterval, clearTimer = clearInterval } = {}) {
   let state = 'off'; // off: no shared folder here; on; offline: configured but not reachable
   let timeout = 120;
   const owner = (() => {
@@ -98,7 +98,7 @@ export function createShared({ fetchFn = globalThis.fetch.bind(globalThis), raw,
     const post = body !== undefined;
     const res = await fetchFn(`api/models?${q}`, {
       method: post ? 'POST' : 'GET',
-      headers: post ? { 'X-Studbench': 'models', 'Content-Type': 'application/json' } : {},
+      headers: post ? { 'X-Studbench': 'models', 'Content-Type': 'application/json', ...(pinHeader() ? { 'X-Studbench-Pin': pinHeader() } : {}) } : {},
       body: post ? JSON.stringify(body) : undefined,
       cache: 'no-store',
       keepalive,
@@ -159,7 +159,8 @@ export function createShared({ fetchFn = globalThis.fetch.bind(globalThis), raw,
   async function pushProfiles(list) {
     try {
       const res = await call('profiles', { body: { profiles: list.map(({ id, name, kids }) => ({ id, name, kids })) } });
-      if (!res.ok) onNotice('The profiles could not be saved in the shared folder.');
+      if (res.status === 403 && res.data?.error === 'pin') onNotice("The change to the profiles was not saved in the shared folder: it needs the grown-ups' PIN.");
+      else if (!res.ok) onNotice('The profiles could not be saved in the shared folder.');
     } catch {
       setState('offline');
     }

@@ -14,6 +14,7 @@
 # changes to one profile are serialised by a mutex directory.
 PATH=/usr/local/bin:/usr/bin:/bin
 [ -f /tmp/studbench/models.env ] && . /tmp/studbench/models.env
+. "${STUDBENCH_PIN_LIB:-/usr/libexec/studbench/pin-lib.sh}"
 root=${STUDBENCH_DATA:-/data}/models
 timeout=${STUDBENCH_LOCK_TIMEOUT:-120}
 max_body=2000000
@@ -102,6 +103,21 @@ profiles_put() {
     || fail "400 Bad Request" profiles "The profile list is not valid."
   mkdir -p "$root" || fail "500 Internal Server Error" folder "The data folder is not writable. Check that it belongs to uid 1000."
   mutex "$root"
+  # with a PIN set, grown-up changes to the profile list need it (#83): removing a profile, turning
+  # kids mode off for one, or adding one that is not a kids profile. Adding kids profiles and renaming are free.
+  if pin_set && [ -f "$root/profiles.json" ] && jq -e --slurpfile old "$root/profiles.json" '
+      ($old[0].profiles // []) as $o
+      | (.profiles) as $n
+      | ($o | any(. as $p | ($n | map(.id) | index($p.id)) == null))
+        or ($n | any(. as $p | ([$o[] | select(.id == $p.id)][0]) as $before
+            | if $before == null then $p.kids == false else ($before.kids == true and $p.kids == false) end))' "$tmp/body" >/dev/null 2>&1; then
+    pin_delay
+    if ! pin_ok "${HTTP_X_STUDBENCH_PIN:-}"; then
+      pin_failed
+      fail "403 Forbidden" pin "That change needs the grown-ups' PIN."
+    fi
+    pin_succeeded
+  fi
   jq -c '{profiles: [.profiles[] | {id, name, kids}]}' "$tmp/body" > "$root/.profiles.tmp" && mv "$root/.profiles.tmp" "$root/profiles.json"
   reply "200 OK" '{"ok":true}'
 }

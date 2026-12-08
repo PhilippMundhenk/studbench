@@ -193,6 +193,17 @@
       </div>
       <p id="turntable-status" class="status" role="status" aria-live="polite"></p>
     </section>
+    <section id="pin-panel" class="panel-card" aria-labelledby="pin-title" hidden>
+      <h2 id="pin-title">Grown-ups only</h2>
+      <p>Type the PIN to go on.</p>
+      <label for="pin-input">PIN</label>
+      <input id="pin-input" type="password" autocomplete="off" inputmode="numeric" maxlength="100">
+      <div class="actions">
+        <button id="pin-ok" class="button button-primary" type="button">OK</button>
+        <button id="pin-cancel" class="button" type="button">Cancel</button>
+      </div>
+      <p id="pin-status" class="status" role="status" aria-live="polite"></p>
+    </section>
     <section id="owned-panel" class="panel-card panel-wide" aria-labelledby="owned-title" hidden>
       <h2 id="owned-title">Used vs. owned</h2>
       <p id="owned-intro">Import the parts list Studstash exports for your house (Rebrickable CSV or BrickLink XML).
