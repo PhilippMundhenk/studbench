@@ -60,6 +60,7 @@ try {
     await page.waitForFunction((n) => window.studbench.editor.objects.size === n, DEMO_MODEL.length);
     // every card has its picture (or is known to have none): no placeholder is left
     await page.waitForFunction(() => document.querySelectorAll('.part-tile').length > 0 && !document.querySelector('.part-tile[data-preview="drawing"]'));
+    await page.evaluate(() => { window.studbench.view.resetView(); window.studbench.view.render(); }); // framed on the model (#63)
     await page.waitForFunction(() => document.querySelectorAll('.part-tile img:not([hidden])').length >= 4);
     await page.screenshot({ path: resolve(out, `build-${shot.name}.png`), fullPage: !!shot.mobile }); // the phone page scrolls
     await context.close();

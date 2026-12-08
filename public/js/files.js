@@ -105,6 +105,9 @@ export function initFiles(app, ui, storage = localStorage) {
     ui.name.value = parsed.name || fallbackName;
     if (parsed.author && !ui.author.value) ui.author.value = parsed.author;
     saveCurrent();
+    await editor.drawn();
+    app.view.resetView(); // the camera shows the model it opened (#63)
+    app.view.render();
     const total = parsed.parts.length + parsed.skipped.length;
     say(model.size === 0 && total === 0
       ? `${ui.name.value || 'The file'} has no parts.`

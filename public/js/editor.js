@@ -64,10 +64,16 @@ export function createEditor(view, getLibrary, ui) {
     ui.count.textContent = String(model.size);
   }
 
+  const pending = new Set(); // parts still loading for the scene
+  /** Resolves when every added part is drawn (or failed to load). */
+  const drawn = () => Promise.allSettled([...pending]);
+
   model.subscribe(async (change) => {
     const { type, part } = change;
     if (type === 'add') {
-      const object = await load(part.part, part.colour);
+      const loading = load(part.part, part.colour);
+      pending.add(loading);
+      const object = await loading.finally(() => pending.delete(loading));
       const now = model.get(part.id); // it may have moved or gone while the part loaded
       if (!now || objects.has(part.id)) return;
       object.userData.partId = part.id;
@@ -404,5 +410,5 @@ export function createEditor(view, getLibrary, ui) {
   select(null);
   updateList();
 
-  return { model, state, objects, sizes, handleKey, screenPoint, select, startPlacing, endGhost };
+  return { model, state, objects, sizes, drawn, handleKey, screenPoint, select, startPlacing, endGhost };
 }
