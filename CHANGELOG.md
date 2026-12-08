@@ -12,3 +12,5 @@ All notable changes to this project are documented here. The format follows
   `config.json` with defaults, unit and browser tests with 95 % line coverage per file (#2)
 - Docker image (Alpine + lighttpd, uid 1000, healthcheck, `config.json` from `STUDBENCH_*`
   variables), container smoke test, release workflow for GHCR with semver tags (#3)
+- Studbench's icon (an isometric brick on a plate), favicon, touch and manifest icons, social
+  preview, and the branding guide (#4)

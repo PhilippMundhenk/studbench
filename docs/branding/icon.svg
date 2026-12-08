@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Studbench</title>
+<rect width="64" height="64" rx="14" fill="#2A6FDB"/>
+<path fill="#C9DAF6" d="M7.75 38.5 L32 52.5 L32 56 L7.75 42 Z"/>
+<path fill="#A9C2EE" d="M32 52.5 L56.25 38.5 L56.25 42 L32 56 Z"/>
+<path fill="#FFFFFF" d="M32 24.5 L56.25 38.5 L32 52.5 L7.75 38.5 Z"/>
+<path fill="#C9DAF6" d="M29.3 28 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#FFFFFF" cx="32" cy="25.8" rx="2.7" ry="1.56"/>
+<path fill="#C9DAF6" d="M23.24 31.5 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#FFFFFF" cx="25.94" cy="29.3" rx="2.7" ry="1.56"/>
+<path fill="#C9DAF6" d="M35.36 31.5 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#FFFFFF" cx="38.06" cy="29.3" rx="2.7" ry="1.56"/>
+<path fill="#C9DAF6" d="M17.18 35 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#FFFFFF" cx="19.88" cy="32.8" rx="2.7" ry="1.56"/>
+<path fill="#C9DAF6" d="M41.42 35 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#FFFFFF" cx="44.12" cy="32.8" rx="2.7" ry="1.56"/>
+<path fill="#C62828" d="M19.88 25.5 L32 32.5 L32 45.5 L19.88 38.5 Z"/>
+<path fill="#A31F1F" d="M32 32.5 L44.12 25.5 L44.12 38.5 L32 45.5 Z"/>
+<path fill="#E53935" d="M32 18.5 L44.12 25.5 L32 32.5 L19.88 25.5 Z"/>
+<path fill="#B71C1C" d="M29.3 22 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#EF5350" cx="32" cy="19.8" rx="2.7" ry="1.56"/>
+<path fill="#B71C1C" d="M23.24 25.5 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#EF5350" cx="25.94" cy="23.3" rx="2.7" ry="1.56"/>
+<path fill="#B71C1C" d="M35.36 25.5 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#EF5350" cx="38.06" cy="23.3" rx="2.7" ry="1.56"/>
+<path fill="#B71C1C" d="M29.3 29 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#EF5350" cx="32" cy="26.8" rx="2.7" ry="1.56"/>
+<path fill="#C9DAF6" d="M11.11 38.5 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#FFFFFF" cx="13.81" cy="36.3" rx="2.7" ry="1.56"/>
+<path fill="#C9DAF6" d="M47.49 38.5 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#FFFFFF" cx="50.19" cy="36.3" rx="2.7" ry="1.56"/>
+<path fill="#C9DAF6" d="M17.18 42 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#FFFFFF" cx="19.88" cy="39.8" rx="2.7" ry="1.56"/>
+<path fill="#C9DAF6" d="M41.42 42 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#FFFFFF" cx="44.12" cy="39.8" rx="2.7" ry="1.56"/>
+<path fill="#C9DAF6" d="M23.24 45.5 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#FFFFFF" cx="25.94" cy="43.3" rx="2.7" ry="1.56"/>
+<path fill="#C9DAF6" d="M35.36 45.5 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#FFFFFF" cx="38.06" cy="43.3" rx="2.7" ry="1.56"/>
+<path fill="#C9DAF6" d="M29.3 49 v-2.2 a2.7 1.56 0 0 1 5.4 0 v2.2 a2.7 1.56 0 0 1 -5.4 0 Z"/><ellipse fill="#FFFFFF" cx="32" cy="46.8" rx="2.7" ry="1.56"/>
+</svg>
