@@ -3,7 +3,7 @@
 //   node tests/helpers/studstash-sim.js --port 8124
 // GET  /parts-export.php?format=json[&tag=]  the owned parts as JSON
 // POST /parts-api.php?action=moc_import      a multipart MOC import, needs the token
-// POST /__setup {origins, token, parts, tagParts, mode}  configures it ("old" = an older Studstash, "error" = HTTP 500)
+// POST /__setup {origins, token, parts, tagParts, mode}  configures it ("error" = HTTP 500 with CORS headers); a refusal has no CORS headers, as in Studstash, so a browser sees no answer
 // GET  /__imports                             what was imported: [{name, source, fileName, csv, token}]
 import { createServer } from 'node:http';
 
@@ -51,11 +51,10 @@ const server = createServer((req, res) => {
       return json(res, 200, { ok: true });
     }
     if (url.pathname === '/__imports') return json(res, 200, state.imports);
-    if (state.mode === 'error') return json(res, 500, { ok: false, error: 'boom' });
+    if (state.mode === 'error') return json(res, 500, { ok: false, error: 'boom' }, cors(origin, 'GET') ?? {});
     const isExport = url.pathname === '/parts-export.php';
     const isImport = url.pathname === '/parts-api.php' && url.searchParams.get('action') === 'moc_import';
     if (!isExport && !isImport) return json(res, 404, { ok: false, error: 'No such page' });
-    if (state.mode === 'old' && isImport) return json(res, 404, { ok: false, error: 'Unknown action' });
     const headers = cors(origin, isExport ? 'GET' : 'POST');
     if (req.method === 'OPTIONS') {
       if (!headers) return denied(res);

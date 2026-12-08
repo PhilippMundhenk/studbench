@@ -80,7 +80,9 @@ test('the token and the tag are remembered in this browser', async ({ page }) =>
 test('failures are explained in plain words and the file import still works', async ({ page }) => {
   await setup(page, { origins: [] });
   await openPanel(page);
-  await expect(status(page)).toHaveText(`Studstash does not allow this address yet. In Studstash open Settings and add ${PAGE} to "Addresses that may use Studstash".`);
+  // the refusal has no CORS headers, so the browser sees no answer: the message names the setting
+  await expect(status(page)).toContainText(`Studstash did not answer at ${SIM}/`);
+  await expect(status(page)).toContainText(`add ${PAGE} to "Addresses that may use Studstash"`);
   await expect(status(page)).toHaveAttribute('data-state', 'error');
   await page.request.post(`${SIM}/__setup`, { data: { origins: [PAGE], parts: [] } });
   await page.getByRole('button', { name: 'Load from Studstash' }).click();
@@ -113,7 +115,7 @@ test('the model is sent as a MOC with the token', async ({ page }) => {
   expect(sent.csv).toBe('Part,Color,Quantity\n3001,4,3\n3020,1,1\n3023,71,2\n');
 });
 
-test('sending without the right token, to an old Studstash or with an empty model says why', async ({ page }) => {
+test('sending without the right token or with an empty model says why', async ({ page }) => {
   await setup(page);
   const send = page.getByRole('button', { name: 'Send to Studstash' });
   await send.click();
@@ -125,9 +127,6 @@ test('sending without the right token, to an old Studstash or with an empty mode
   await page.getByRole('button', { name: 'Close' }).first().click();
   await send.click();
   await expect(page.locator('#edit-status')).toContainText('did not accept the integration token');
-  await page.request.post(`${SIM}/__setup`, { data: { origins: [PAGE], mode: 'old' } });
-  await send.click();
-  await expect(page.locator('#edit-status')).toContainText('does not offer the Studbench connection');
   expect(await imports(page)).toEqual([]);
   await page.evaluate(() => { for (const p of [...window.studbench.editor.model.parts]) window.studbench.editor.model.remove(p.id); });
   await send.click();

@@ -39,7 +39,7 @@ test('the owned parts are read from the JSON export, with the tag in the address
 
 test('every way the read can fail has a message in plain words', async () => {
   const cases = [
-    [down, 'unreachable', /did not answer at http:\/\/192\.168\.1\.20:8080\//],
+    [down, 'unreachable', /did not answer at http:\/\/192\.168\.1\.20:8080\/.*add http:\/\/192\.168\.1\.30:8123 to "Addresses that may use Studstash"/],
     [answer(403, { kind: 'origin_denied' }), 'origin_denied', /add http:\/\/192\.168\.1\.30:8123 to "Addresses that may use Studstash"/],
     [answer(403, { kind: 'simple_mode' }), 'simple_mode', /simple mode/],
     [answer(404, null, true), 'old_version', /does not offer the Studbench connection/],
@@ -56,6 +56,7 @@ test('every way the read can fail has a message in plain words', async () => {
       return true;
     });
   }
+  await assert.rejects(fetchOwnedRows(BASE, { fetchFn: down }), /add the address of Studbench to/);
   await assert.rejects(fetchOwnedRows(BASE, { tag: 'kids', fetchFn: answer(200, { ok: true, parts: [] }) }), /no parts for the tag "kids"/);
   await assert.rejects(fetchOwnedRows(BASE, { fetchFn: answer(403, { kind: 'origin_denied' }) }), /add the address of Studbench to/);
 });

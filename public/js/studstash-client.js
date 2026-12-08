@@ -63,7 +63,9 @@ function refusal(res, data, { base, origin, hadToken }) {
   return new StudstashError('error', `Studstash answered with an error${why}. Try again in a moment; the details are in the log of Studstash.`);
 }
 
-const unreachable = (base) => new StudstashError('unreachable', `Studstash did not answer at ${base}. Check that it is running and that the address is right. A page on http cannot reach a Studstash on https and the other way round only with the right address.`);
+// A browser hides the reason when Studstash refuses an address (the refusal has no CORS headers by design), so
+// "no answer" also names the setting that is usually missing.
+const unreachable = (base, origin) => new StudstashError('unreachable', `Studstash did not answer at ${base}. Check that it is running and that the address is right. If it is running, open Settings in Studstash and add ${origin || 'the address of Studbench'} to "Addresses that may use Studstash". A page on https cannot reach a Studstash on http.`);
 
 /**
  * The parts in the house, one row per part and colour (Rebrickable numbers).
@@ -74,7 +76,7 @@ export async function fetchOwnedRows(base, { tag = '', fetchFn = globalThis.fetc
   try {
     res = await fetchFn(exportUrl(base, tag), { headers: { Accept: 'application/json' }, cache: 'no-store' });
   } catch {
-    throw unreachable(base);
+    throw unreachable(base, origin);
   }
   const data = await body(res);
   if (!res.ok) throw refusal(res, data, { base, origin, hadToken: false });
@@ -102,7 +104,7 @@ export async function sendMoc(base, { csv, fileName, name, token = '', fetchFn =
   try {
     res = await fetchFn(importUrl(base), { method: 'POST', headers, body: form });
   } catch {
-    throw unreachable(base);
+    throw unreachable(base, origin);
   }
   const data = await body(res);
   if (res.status === 400 && typeof data?.error === 'string') throw new StudstashError('invalid', `Studstash refused the parts list: ${data.error}`);
