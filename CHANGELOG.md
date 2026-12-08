@@ -14,3 +14,5 @@ All notable changes to this project are documented here. The format follows
   variables), container smoke test, release workflow for GHCR with semver tags (#3)
 - Studbench's icon (an isometric brick on a plate), favicon, touch and manifest icons, social
   preview, and the branding guide (#4)
+- User README with the independence disclaimer, SECURITY, CONTRIBUTING, CLAUDE.md,
+  docs/DESIGN.md, docs/UX.md, docs/DEVELOPMENT.md and ADR 0001 (#5)
