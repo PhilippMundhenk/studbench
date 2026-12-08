@@ -90,6 +90,19 @@ export function initLayout(app, ui, { storage = localStorage, doc = document } =
     openAbout(ui.menuButton);
   });
   ui.aboutClose.addEventListener('click', closeAbout);
+  // the menu drawer covers its own button: it closes with its ✕, Escape, or a click outside
+  const menu = ui.menuButton.closest('details');
+  const closeMenu = () => {
+    menu.open = false;
+    ui.menuButton.focus();
+  };
+  ui.menuClose.addEventListener('click', closeMenu);
+  doc.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.open) closeMenu();
+  });
+  doc.addEventListener('pointerdown', (event) => {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
+  });
 
   // full screen
   const api = typeof root.requestFullscreen === 'function' && doc.fullscreenEnabled !== false;

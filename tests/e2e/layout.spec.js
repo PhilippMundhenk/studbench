@@ -246,3 +246,35 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet
     });
   });
 }
+
+for (const [name, viewport, touch] of [['desktop', { width: 1280, height: 800 }, false], ['tablet', { width: 820, height: 1180 }, true], ['phone', { width: 390, height: 844 }, true]]) {
+  test.describe(`the menu on a ${name}`, () => {
+    test.use({ viewport, hasTouch: touch, isMobile: touch && viewport.width < 800 });
+
+    test('is a drawer of the full height that is never cut off, also on a scrolled page', async ({ page }) => {
+      await ready(page);
+      await page.addStyleTag({ content: 'body { min-height: 3000px; }' }); // a page that scrolls on every screen
+      await page.evaluate(() => window.scrollTo(0, 600));
+      await page.locator('.menu summary').evaluate((s) => s.click()); // its button scrolled away with the page
+      const panel = page.locator('.menu-panel');
+      await expect(panel).toBeVisible();
+      await expect(page.locator('#menu-close')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#menu-about')).toBeInViewport({ ratio: 1 });
+      const box = await panel.boundingBox();
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+      expect(await panel.evaluate((p) => getComputedStyle(p).overflowY)).toBe('auto');
+      // the drawer scrolls by itself to its last entry
+      await page.locator('#library-change').scrollIntoViewIfNeeded();
+      await expect(page.locator('#library-change')).toBeInViewport();
+      await page.locator('#menu-close')[touch ? 'tap' : 'click']();
+      await expect(panel).toBeHidden();
+      await page.locator('.menu summary').evaluate((s) => s.click());
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await page.locator('.menu summary').evaluate((s) => s.click());
+      await page.mouse.click(10, viewport.height / 2); // outside the drawer
+      await expect(panel).toBeHidden();
+    });
+  });
+}

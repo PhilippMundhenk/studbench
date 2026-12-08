@@ -30,7 +30,8 @@
     <button id="about-open" class="bar-button" type="button" aria-controls="about-panel" aria-label="About" title="About Studbench: the disclaimer and the parts licence" hidden><span class="icon" data-icon="info" aria-hidden="true"></span></button>
     <details class="menu">
       <summary aria-label="Menu" title="Menu"><span class="icon" data-icon="menu" aria-hidden="true"></span></summary>
-      <div class="menu-panel">
+      <div class="menu-panel" role="group" aria-label="Menu">
+        <button id="menu-close" class="button tool menu-close" type="button" aria-label="Close the menu" title="Close the menu"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
         <button id="menu-about" class="button" type="button" aria-controls="about-panel"><span class="icon" data-icon="info" aria-hidden="true"></span> About Studbench</button>
         <label for="theme">Theme</label>
         <select id="theme">

@@ -297,6 +297,7 @@ app.menus = initMenus();
     aboutClose: $('about-close'),
     menuAbout: $('menu-about'),
     menuButton: document.querySelector('.menu summary'),
+    menuClose: $('menu-close'),
     fullscreen: $('fullscreen'),
     scene: $('scene'),
   });

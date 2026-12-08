@@ -123,14 +123,25 @@ a { color: var(--link); }
 
 .menu summary::-webkit-details-marker { display: none; }
 
+/* the menu is a drawer of the full viewport height with its own scrolling, never cut off, also when
+   the page is scrolled (#92) */
 .menu-panel {
-  position: absolute;
+  position: fixed;
+  top: 0;
   right: 0;
-  z-index: 10;
+  bottom: 0;
+  z-index: 30;
   display: grid;
+  align-content: start;
   gap: 4px;
-  min-width: 200px;
+  width: min(360px, 100vw);
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
   background: var(--card);
   color: var(--fg);
   border: 1px solid var(--line);
@@ -621,6 +632,9 @@ html[data-kids="true"] #pin-input { font-size: 32px; text-align: center; letter-
 }
 .menu summary .icon, .bar-button .icon { width: 24px; height: 24px; }
 .menu-panel > #menu-about { display: inline-flex; align-items: center; gap: 8px; }
+.menu-panel > .menu-close { justify-self: start; min-width: 44px; padding: 0 10px; }
+/* the ☰ button stays above the open drawer (at the top of the page), so it also closes it */
+.menu[open] summary { position: relative; z-index: 31; background: var(--card); color: var(--fg); }
 
 /* Compact toolbar (#92): one row on wide screens, the file and tool actions in two menus, the build
    actions as icons (with their words on very wide screens), and a button that hides it all */
