@@ -185,10 +185,8 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet
       await page.locator('#colour-swatches .swatch[data-colour="14"]').tap();
       await expect(page.locator('#colour-select')).toHaveValue('14');
       await group(page, 'bricks').tap();
-      await sub(page, '1xn').tap();
-      // the list scrolls with a finger: more cards are drawn
-      await page.locator('.palette-scroll').evaluate((el) => { el.scrollTop = el.scrollHeight; });
-      const tile = parts(page).first();
+      await sub(page, '2xn').tap();
+      const tile = page.locator('.part-tile[data-part="3001.dat"]'); // a part the fixture library has
       const box = await tile.boundingBox();
       expect(box.width).toBeGreaterThanOrEqual(56);
       expect(box.height).toBeGreaterThanOrEqual(56);

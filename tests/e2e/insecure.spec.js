@@ -44,6 +44,14 @@ test('over plain http on a LAN name the server library loads and a part can be p
 });
 
 test('over plain http the part names come in the interface language and kids mode shows its picture groups (#98)', async ({ page }) => {
+  await page.route('**/ldraw/**', (route) => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/ldraw\//, ''));
+    try {
+      return route.fulfill({ status: 200, contentType: 'text/plain', body: readFileSync(join(FIXTURE_LIBRARY, path)) });
+    } catch {
+      return route.fulfill({ status: 404, body: 'Not found' });
+    }
+  });
   await page.addInitScript(() => {
     localStorage.setItem('studbench.language', JSON.stringify({ p1: 'de' }));
     localStorage.setItem('studbench.profiles', JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] }));
@@ -51,6 +59,7 @@ test('over plain http the part names come in the interface language and kids mod
   await ready(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await expect(page.locator('html')).toHaveAttribute('data-kids', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
   await page.locator('.group-tile[data-group="bricks"]').click();
   await expect(page.locator('.part-tile[data-part="3001.dat"]')).toHaveAttribute('aria-pressed', /true|false/);
   await expect(page.locator('.part-tile[data-part="3001.dat"] .part-name')).toHaveText('Stein 2 x 4');
