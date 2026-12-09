@@ -9,6 +9,7 @@ checked against. A new source is added here, with its terms quoted and dated, be
 | Rebrickable Downloads (`colors.csv.gz`) | colour ids for the id map | downloaded by hand for `tools/update-id-map.mjs`, at most once a day |
 | Rebrickable API | LDraw / Rebrickable part numbers that differ, for the needed parts only | `tools/update-id-map.mjs` with the user's own key, see [ID-MAPPING.md](ID-MAPPING.md) |
 | BrickLink | nothing is fetched | only BrickLink XML files the user exports or imports |
+| Wiktionary (en.wiktionary.org) | checking the meaning of part-name words for the translation tables (#98) | read by hand; nothing copied, see [TRANSLATIONS.md](TRANSLATIONS.md) |
 
 ## Rebrickable
 
@@ -23,6 +24,16 @@ Read 2026-12-08.
   no automated bulk image downloads except the LDraw-rendered parts images archive (§5.2); no automation other
   than the API and the Downloads page (§5.3); no content for AI/ML training (§5.4). Studbench uses none of
   these. Credit: "data sourced from Rebrickable".
+
+## Wiktionary
+
+Read 2026-12-09 (Wiktionary:Copyrights): text is dual-licensed under "the Creative Commons
+Attribution-ShareAlike 4.0 International License" and the GNU FDL; reusers must "attribute the work in the
+manner specified by the author or licensor" and license their material "under the same, similar, or
+compatible license". Studbench's word tables (`public/i18n/parts/`) are own translations of single common
+words; the Wiktionary entries for *brick*, *hinge*, *axle* and *gear* were only consulted to check meanings,
+no text was taken, so no attribution is owed. Any entry copied in the future must be credited here under
+CC BY-SA 4.0. The Hindi and Chinese words are machine-assisted and marked as such (TRANSLATIONS.md).
 
 ## BrickLink
 

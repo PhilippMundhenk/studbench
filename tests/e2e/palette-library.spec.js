@@ -35,8 +35,9 @@ test('the palette lists every part of the library, searches and filters it, and 
   await expect(count(page)).toHaveText('150 parts'); // aliases and moved parts are left out
   await expect(page.locator('#part-source')).toBeHidden();
   await expect(tiles(page)).toHaveCount(60); // the first page
-  const categories = await page.locator('#part-category option').allTextContents();
-  expect(categories).toEqual(['All categories', 'Brick', 'Plate', 'Technic', 'Tile']);
+  await expect(page.locator('#part-category option').first()).toHaveText('All categories');
+  const categories = await page.locator('#part-category optgroup[data-kind="ldraw"] option').allTextContents();
+  expect(categories).toEqual(['Brick', 'Plate', 'Technic', 'Tile']);
 
   // scrolling to the end of the list draws the next pages
   await page.locator('.palette-scroll').evaluate((el) => { el.scrollTop = el.scrollHeight; });

@@ -232,6 +232,8 @@ input[type="search"] {
 .part-tile[aria-pressed="true"] { border: 2px solid var(--primary); font-weight: 600; }
 .part-name { font-size: 14px; }
 .part-number { color: var(--muted); font-size: 12px; }
+.part-en { color: var(--muted); font-size: 11px; line-height: 1.2; } /* the English name under a translated one (#98) */
+.part-en[hidden] { display: none; }
 .part-left { font-size: 12px; font-weight: 600; }
 .part-left[hidden] { display: none; }
 .check { display: flex; gap: 8px; align-items: center; min-height: 44px; font-size: 15px; }
@@ -548,12 +550,52 @@ input[type="text"] {
 /* Profiles and kids mode (#37) */
 .menu-block { display: grid; gap: 4px; }
 html[data-kids="true"] .adult-only { display: none; }
+/* kids mode's picture palette (#98): group tiles, icon breadcrumbs, magnifier and colour swatches; no words */
+.kids-only { display: none; }
+html[data-kids="true"] .kids-only { display: flex; }
+html[data-kids="true"] .palette[data-finding] .kids-search { display: grid; }
+html[data-kids="true"] .kids-search > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-kids="true"] .kids-search input { min-height: 56px; font-size: 20px; }
+.kids-crumbs { flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.kids-crumb { min-width: 56px; min-height: 56px; display: inline-grid; place-items: center; padding: 0 10px; }
+.kids-crumb[hidden] { display: none; }
+.kids-crumb .icon { width: 28px; height: 28px; }
+.kids-crumb-icon { font-size: 28px; line-height: 1; }
+.kids-crumb[aria-pressed="true"] { outline: 3px solid var(--primary); outline-offset: 1px; }
+.kids-find { margin-left: auto; }
+.kids-swatches { flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; grid-column: 1 / -1; }
+/* kids mode: the notes and the count above the cards are for screen readers only (no words on screen) */
+html[data-kids="true"] #part-failed,
+html[data-kids="true"] #part-source,
+html[data-kids="true"] #part-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.group-tile {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 120px;
+  padding: 8px;
+  background: var(--field);
+  color: var(--fg);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.group-tile:hover, .group-tile:focus-visible { border-color: var(--primary); }
+.group-pic { position: relative; display: grid; place-items: center; width: 88px; height: 88px; }
+.group-pic img { display: block; width: 88px; height: 88px; }
+.group-pic img[hidden] { display: none; }
+.group-icon { font-size: 52px; line-height: 1; }
+.group-pic img:not([hidden]) + .group-icon { position: absolute; right: -6px; bottom: -6px; font-size: 26px; }
+html[data-kids="true"] .part-name,
+html[data-kids="true"] .part-number { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-kids="true"] .part-en { display: none; }
+html[data-kids="true"] .part-tile { position: relative; min-height: 96px; }
 html[data-kids="true"] .button,
 html[data-kids="true"] select,
 html[data-kids="true"] .view-button { min-height: 56px; font-size: 18px; }
 html[data-kids="true"] .part-pic,
 html[data-kids="true"] .part-pic img { width: 80px; height: 80px; }
-html[data-kids="true"] .part-name { font-size: 17px; }
 html[data-kids="true"] .part-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 html[data-kids="true"] .hint { display: none; }
 
@@ -640,6 +682,8 @@ html[data-kids="true"] #pin-input { font-size: 32px; text-align: center; letter-
 .icon[data-icon="snail"] { --icon: url("../vendor/lucide/snail.svg"); }
 .icon[data-icon="panda"] { --icon: url("../vendor/lucide/panda.svg"); }
 .icon[data-icon="rocket"] { --icon: url("../vendor/lucide/rocket.svg"); }
+.icon[data-icon="house"] { --icon: url("../vendor/lucide/house.svg"); }
+.icon[data-icon="search"] { --icon: url("../vendor/lucide/search.svg"); }
 .tool[hidden] { display: none; }
 .tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .tool-sr, .tool-menu-button .caret { flex: none; }

@@ -2,6 +2,7 @@
 // Technic parts and hinges (connection snapping, #45) and the common LDraw colours, by name.
 
 import { t } from './i18n.js';
+import { colourWord, localise, queryWords } from './part-names.js';
 
 export const PARTS = Object.freeze([
   { part: '3005.dat', category: 'Bricks', name: 'Brick 1 x 1' },
@@ -67,10 +68,14 @@ export function partName(part) {
   return PARTS.find((p) => p.part === part)?.name ?? libraryNames.get(part) ?? part.replace(/\.dat$/, '');
 }
 
-/** "Red" for a known colour, else "Colour 123". */
+/** "Red" (in the interface language, #98) for a known colour, else "Colour 123". */
 export function colourName(code) {
-  return COLOURS.find((c) => c.code === code)?.name ?? t('palette.colour_n', { code });
+  const name = COLOURS.find((c) => c.code === code)?.name;
+  return name ? colourWord(name) : t('palette.colour_n', { code });
 }
+
+/** The name of a part in the interface language where the word table covers it (#98), else English. */
+export const localName = (part) => localise(partName(part)).text;
 
 // the words of a part, worked out once per entry (a library has some 20,000)
 const tokenCache = new WeakMap();
@@ -85,16 +90,17 @@ function tokensOf(p) {
 
 /**
  * The parts that match a search: every word of the query must begin a word of the part's name, number or
- * category (any order, any case), so "2x4 brick" and "brick 4" both work. `category` narrows the
+ * category (any order, any case), so "2x4 brick" and "brick 4" both work. A word of the interface language
+ * stands for the English words it translates (#98): "Steine 2x4", "brique 2 x 4". `category` narrows the
  * result to one category; `recent` (part files, newest first) comes first when the query is empty.
  */
 export function searchParts(query = '', { category = '', recent = [], parts = PARTS } = {}) {
-  const words = query.toLowerCase().replace(/(\d)\s*x\s*(\d)/g, '$1 x $2').split(/\s+/).filter(Boolean);
+  const words = queryWords(query);
   const found = parts.filter((p) => {
     if (category && p.category !== category) return false;
     if (!words.length) return true;
     const tokens = tokensOf(p);
-    return words.every((w) => tokens.some((t) => t.startsWith(w)));
+    return words.every((any) => any.some((w) => tokens.some((t) => t.startsWith(w))));
   });
   if (words.length) return found;
   const rank = (p) => { const i = recent.indexOf(p.part); return i < 0 ? recent.length : i; };

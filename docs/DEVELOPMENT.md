@@ -82,6 +82,11 @@ links than in English, and on a key the page or a module uses that English does 
 `page.<words>` for the page, `<module>.<name>` for modules, `_one`/`_other` for plurals. Hindi and
 Chinese texts were written with machine help and want a review by a native speaker.
 
+Part and colour names (#98) have their own word tables, `public/i18n/parts/<language>.json`, used by
+`js/part-names.js` for the palette's names and the search; `check-i18n.mjs` checks them too, and
+`node tools/part-names-report.mjs` reports how many part names they translate fully (CI job summary).
+How they work and where the words come from: [TRANSLATIONS.md](TRANSLATIONS.md).
+
 ## Updating three.js
 
 Keep the version equal to Studstash's 3D view.

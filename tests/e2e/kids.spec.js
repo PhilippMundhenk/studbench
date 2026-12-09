@@ -35,6 +35,10 @@ test('a profile for a child turns on kids mode: starter palette, big buttons, no
   expect(await page.locator('#profile-badge .profile-name').evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1); // kids mode: the picture only
   await expect(page.locator('#profile-status')).toContainText('Added the profile Mia');
   await menu(page).click();
+  // the picture groups first (#98); Favourites hold the starter set
+  await expect(page.locator('.group-tile[data-group="favourites"]')).toBeVisible();
+  await expect(page.locator('.part-tile')).toHaveCount(0);
+  await page.locator('.group-tile[data-group="favourites"]').click();
   await expect(page.locator('.part-tile')).toHaveCount(8);
   await expect(page.locator('.part-tile[data-part="3034.dat"]')).toHaveCount(0);
   await expect(page.locator('#colour-select option')).toHaveCount(6);
@@ -101,6 +105,7 @@ test('kids mode snaps a part to the nearest place that fits, and asks before del
   await expect(page.locator('#profile-status')).toHaveText('Kids mode is on.');
   await menu(page).click();
   await add(page, '3001.dat');
+  await page.locator('.group-tile[data-group="favourites"]').click();
   await page.locator('.part-tile[data-part="3001.dat"]').click();
   await expect.poll(() => page.evaluate(() => window.studbench.editor.state.ghost !== null)).toBe(true);
   // half on the first brick: a grown-up's editor shows red here, kids mode finds a place beside it

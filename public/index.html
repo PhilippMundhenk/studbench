@@ -131,17 +131,23 @@
       <button id="palette-hide" class="button tool bar-toggle" type="button" aria-controls="palette" aria-label="Hide the parts" title="Hide the parts for a bigger building area; the parts button on the view brings them back" data-i18n-attr="aria-label:page.hide_the_parts title:page.hide_the_parts_for_a"><span class="icon" data-icon="panel-left-close" aria-hidden="true"></span></button>
     </div>
     <div class="palette-controls">
-      <label class="field adult-only"><span data-i18n="page.search">Search</span>
+      <label class="field adult-only kids-search"><span data-i18n="page.search">Search</span>
         <input id="part-search" type="search" placeholder="Name or number, e.g. brick 2x4" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:page.name_or_number_e_g">
       </label>
       <label class="field adult-only"><span data-i18n="page.category">Category</span>
         <select id="part-category"></select>
       </label>
-      <label class="field"><span data-i18n="page.colour">Colour</span>
+      <label class="field adult-only"><span data-i18n="page.colour">Colour</span>
         <select id="colour-select"></select>
       </label>
+      <div id="colour-swatches" class="kids-swatches kids-only" role="group" aria-label="Paint" data-i18n-attr="aria-label:page.paint"></div>
       <label class="check adult-only"><input id="part-strict" type="checkbox" disabled> <span data-i18n="page.only_what_we_have">Only what we have</span></label>
     </div>
+    <nav id="kids-crumbs" class="kids-crumbs kids-only" aria-label="Part groups" data-i18n-attr="aria-label:page.part_groups">
+      <button id="kids-home" class="button kids-crumb" type="button" aria-label="All groups" title="All groups" data-i18n-attr="aria-label:page.all_groups title:page.all_groups"><span class="icon" data-icon="house" aria-hidden="true"></span></button>
+      <button id="kids-group" class="button kids-crumb" type="button" hidden><span class="kids-crumb-icon" aria-hidden="true"></span></button>
+      <button id="kids-find" class="button kids-crumb kids-find" type="button" aria-pressed="false" aria-label="Find a part" title="Find a part" data-i18n-attr="aria-label:page.find_a_part title:page.find_a_part"><span class="icon" data-icon="search" aria-hidden="true"></span></button>
+    </nav>
     <p id="strict-note" class="muted" role="status" aria-live="polite"></p>
     <div id="part-pictures" class="part-pictures" role="note">
       <p data-i18n="page.part_pictures_need_library">Part pictures and the full list of parts need the LDraw parts library (about 140 MB, once): download it to the server or open complete.zip.</p>

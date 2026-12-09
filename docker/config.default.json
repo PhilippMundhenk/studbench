@@ -5,5 +5,6 @@
   "sharedModels": true,
   "kids": { "pin": "" },
   "baseplate": "32x32",
-  "baseplateColour": 71
+  "baseplateColour": 71,
+  "kidsAllParts": false
 }

@@ -143,10 +143,17 @@ try {
     await page.reload();
     await page.waitForSelector('html[data-library="server"]');
     await page.evaluate((parts) => parts.forEach((p) => window.studbench.editor.model.add(p)), DEMO_MODEL);
-    await page.waitForFunction(() => document.querySelectorAll('.part-tile img:not([hidden])').length >= 4);
+    // the picture groups (#98): every tile has its picture or keeps its emoji
+    await page.waitForFunction(() => document.querySelectorAll('.group-tile').length > 0 && document.querySelectorAll('.group-tile[data-preview]').length === document.querySelectorAll('.group-tile').length);
     await page.evaluate(() => { window.studbench.view.resetView(); window.studbench.view.render(); });
     await page.screenshot({ path: resolve(out, `kids-${shot.name}.png`) });
     console.log(`kids-${shot.name}.png`);
+    // inside a group: big pictures of the parts, the breadcrumbs and the colour swatches
+    await page.click('.group-tile[data-group="bricks"]');
+    await page.waitForFunction(() => document.querySelectorAll('.part-tile').length > 0 && !document.querySelector('.part-tile[data-preview="drawing"]'));
+    await page.screenshot({ path: resolve(out, `kids-bricks-${shot.name}.png`) });
+    console.log(`kids-bricks-${shot.name}.png`);
+    await page.click('#kids-home');
     await page.click('#profile-badge');
     await page.screenshot({ path: resolve(out, `profiles-${shot.name}.png`) });
     console.log(`profiles-${shot.name}.png`);

@@ -18,6 +18,9 @@ export const DEFAULTS = Object.freeze({
   baseplate: '32x32',
   // its LDraw colour code (71 Light Bluish Grey)
   baseplateColour: 71,
+  // kids mode's palette (#98) leaves out stickers, printed variants, very large plates and other systems;
+  // true offers every part of the library
+  kidsAllParts: false,
 });
 
 export const SERVICE = 'service';
