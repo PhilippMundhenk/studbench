@@ -2,6 +2,8 @@
 // kept models in this browser; the choice "kids mode" belongs to the profile. The first profile
 // ("main") keeps the keys the app always used, so models from before profiles are still there.
 // Pure apart from the storage object passed in.
+import { t } from './i18n.js';
+
 const KEY = 'studbench.profiles';
 export const MAIN = 'main';
 export const MAX_NAME = 30;
@@ -32,16 +34,16 @@ export function writeProfiles(storage, state) {
     storage.setItem(KEY, JSON.stringify(state));
     return '';
   } catch {
-    return 'This browser would not keep the profiles (its storage is full or switched off).';
+    return t('profiles.storage_refused');
   }
 }
 
 /** The error in a new profile's name, or ''. */
 export function nameProblem(state, name) {
   const n = name.trim();
-  if (n === '') return 'Type a name for the profile first.';
-  if (n.length > MAX_NAME) return `Use at most ${MAX_NAME} characters.`;
-  if (state.list.some((p) => p.name.toLowerCase() === n.toLowerCase())) return `There is a profile called ${n} already.`;
+  if (n === '') return t('profiles.name_empty');
+  if (n.length > MAX_NAME) return t('profiles.name_too_long', { max: MAX_NAME });
+  if (state.list.some((p) => p.name.toLowerCase() === n.toLowerCase())) return t('profiles.name_taken', { name: n });
   return '';
 }
 

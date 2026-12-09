@@ -5,6 +5,7 @@
 // merging and moving steps are undo steps like any other change. "Save as PDF" draws every step
 // and makes the booklet with instructions-pdf.js.
 import { colourName, partName } from './palette.js';
+import { t } from './i18n.js';
 import { ldrFileName } from './ldraw-io.js';
 import { hasSteps, mergeSteps, moveStep, splitStep, stepChanges, stepIds, stepInventory, stepsOf } from './steps.js';
 import { loadJsPdf, makeInstructionsPdf } from './instructions-pdf.js';
@@ -19,7 +20,7 @@ const blobUrl = (blob) => new Promise((done, fail) => {
 });
 
 /** The text of a parts list entry: "2 × Brick 2 x 4, Red". */
-export const itemText = (item) => `${item.count} × ${partName(item.part)}, ${colourName(item.colour)}`;
+export const itemText = (item) => t('instructions_panel.item', { count: item.count, part: partName(item.part), colour: colourName(item.colour) });
 
 export function initInstructions(app, ui) {
   const { THREE } = app.view;
@@ -71,7 +72,7 @@ export function initInstructions(app, ui) {
       app.view.scene.add(frame);
     }
     app.view.render();
-    ui.label.textContent = all.length ? `Step ${index + 1} of ${all.length}` : 'The model has no parts yet.';
+    ui.label.textContent = all.length ? t('instructions_panel.step_of', { n: index + 1, total: all.length }) : t('instructions_panel.no_parts');
     ui.prev.disabled = index === 0;
     ui.next.disabled = index >= all.length - 1;
     ui.merge.disabled = index >= all.length - 1;
@@ -109,14 +110,14 @@ export function initInstructions(app, ui) {
   ui.split.addEventListener('click', () => {
     const ids = current();
     const take = ids[index].filter((id) => editor.state.selection.has(id));
-    edit(splitStep(ids, index, take), 'splitting a step', index + 1, `The selected parts are step ${index + 2} now.`);
+    edit(splitStep(ids, index, take), t('instructions_panel.label_split'), index + 1, t('instructions_panel.split_done', { n: index + 2 }));
   });
-  ui.merge.addEventListener('click', () => edit(mergeSteps(current(), index), 'merging steps', index, `Steps ${index + 1} and ${index + 2} are one step now.`));
-  ui.earlier.addEventListener('click', () => edit(moveStep(current(), index, -1), 'moving a step', index - 1, `This is step ${index} now.`));
-  ui.later.addEventListener('click', () => edit(moveStep(current(), index, 1), 'moving a step', index + 1, `This is step ${index + 2} now.`));
+  ui.merge.addEventListener('click', () => edit(mergeSteps(current(), index), t('instructions_panel.label_merge'), index, t('instructions_panel.merge_done', { a: index + 1, b: index + 2 })));
+  ui.earlier.addEventListener('click', () => edit(moveStep(current(), index, -1), t('instructions_panel.label_move'), index - 1, t('instructions_panel.moved', { n: index })));
+  ui.later.addEventListener('click', () => edit(moveStep(current(), index, 1), t('instructions_panel.label_move'), index + 1, t('instructions_panel.moved', { n: index + 2 })));
   ui.auto.addEventListener('click', () => {
     const plain = model.parts.map((p) => ({ ...p, step: undefined }));
-    edit(stepIds(stepsOf(plain)), 'making steps', 0, 'The steps follow the build order again.');
+    edit(stepIds(stepsOf(plain)), t('instructions_panel.label_auto'), 0, t('instructions_panel.auto_done'));
   });
 
   // while the panel is open the view follows the model; a new part shows its step
@@ -138,10 +139,10 @@ export function initInstructions(app, ui) {
     ui.panel.hidden = false;
     await editor.drawn();
     const fresh = !hasSteps(model.parts);
-    apply(current(), 'making steps');
+    apply(current(), t('instructions_panel.label_auto'));
     index = 0;
     const all = render();
-    say(fresh && all.length ? `Made ${all.length} step${all.length === 1 ? '' : 's'} from the build order. They are saved with the model.` : '');
+    say(fresh && all.length ? t(all.length === 1 ? 'instructions_panel.made_one' : 'instructions_panel.made_other', { count: all.length }) : '');
     ui.close.focus();
   });
   function close() {
@@ -165,7 +166,7 @@ export function initInstructions(app, ui) {
     const ghost = editor.state.ghost;
     try {
       const all = steps();
-      say('Making the PDF…');
+      say(t('instructions_panel.making_pdf'));
       const JsPdf = await loadJsPdf();
       clearMarks();
       showUpTo(all, -1);
@@ -181,7 +182,7 @@ export function initInstructions(app, ui) {
       const cover = await shot();
       const pages = [];
       for (let i = 0; i < all.length; i += 1) {
-        say(`Making the PDF: step ${i + 1} of ${all.length}…`);
+        say(t('instructions_panel.making_pdf_step', { n: i + 1, total: all.length }));
         showUpTo(all, i);
         pages.push({ picture: await shot(), items: await withPictures(stepInventory(all[i])) });
       }
@@ -194,7 +195,7 @@ export function initInstructions(app, ui) {
       });
       const fileName = ldrFileName(ui.name.value, 'pdf');
       app.files.download(doc.output('blob'), fileName, 'application/pdf');
-      say(`Saved ${fileName}: ${all.length} step${all.length === 1 ? '' : 's'} on ${doc.getNumberOfPages()} pages.`);
+      say(t(all.length === 1 ? 'instructions_panel.saved_one' : 'instructions_panel.saved_other', { file: fileName, count: all.length, pages: doc.getNumberOfPages() }));
     } catch (err) {
       say(err.message, 'error');
     } finally {

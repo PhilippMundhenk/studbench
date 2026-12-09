@@ -2,6 +2,7 @@
 // the download button) or a complete.zip the user opened, kept in the browser. Parts are looked up
 // the way LDrawLoader does (parts/, p/, models/, then lower case) and parsed by LDrawLoader.
 import { readZipIndex, readText } from './zip.js';
+import { t } from './i18n.js';
 
 export const LIBRARY = Object.freeze({
   name: 'LDraw parts library',
@@ -28,7 +29,7 @@ export function serverSource(baseUrl, fetchFn = (...args) => globalThis.fetch(..
       const res = await fetchFn(base + path);
       if (res.ok) return res.text();
       if (res.status === 404) return null;
-      throw new LibraryError(`The parts library answered ${res.status} for ${path}. Reload the page; if it stays, check the server.`);
+      throw new LibraryError(t('library.answered', { status: res.status, path }));
     },
   };
 }
@@ -43,7 +44,7 @@ export async function zipSource(blob) {
   for (const [name, entry] of index) files.set(name.toLowerCase().replace(/^ldraw\//, ''), entry);
   const parts = [...files.keys()].filter((name) => /^parts\/[^/]+\.dat$/.test(name)).length;
   if (!files.has('ldconfig.ldr') || parts === 0) {
-    throw new LibraryError('This ZIP file is not the LDraw parts library. Open complete.zip from library.ldraw.org.');
+    throw new LibraryError(t('library.not_zip'));
   }
   return {
     kind: 'zip',
@@ -73,7 +74,7 @@ export async function resolvePart(source, fileName) {
     const text = await source.read(path);
     if (text !== null) return text;
   }
-  throw new LibraryError(`Part ${fileName} is not in the parts library. Get a newer parts library from the menu.`);
+  throw new LibraryError(t('library.part_missing', { file: fileName }));
 }
 
 /**
@@ -82,7 +83,7 @@ export async function resolvePart(source, fileName) {
  */
 export async function createPartLoader(source, three, { onFile = () => {} } = {}) {
   const config = await source.read('LDConfig.ldr');
-  if (config === null) throw new LibraryError('The parts library has no LDConfig.ldr. Get the parts library again from the menu.');
+  if (config === null) throw new LibraryError(t('library.no_config'));
   const loader = new three.LDrawLoader();
   loader.setConditionalLineMaterial(three.LDrawConditionalLineMaterial);
   const url = URL.createObjectURL(new Blob([config], { type: 'text/plain' }));

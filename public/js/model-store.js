@@ -2,6 +2,8 @@
 // nothing, the author's name, and a named list ("Models in this browser"). With the shared model
 // folder (#46, ADR 0004) shared.js copies what is kept here to the server and back, so this stays
 // the working copy and the offline fallback. Files on disk are the exchange format (.ldr / .mpd).
+import { t } from './i18n.js';
+
 const CURRENT = 'studbench.current';
 const LIST = 'studbench.models';
 const AUTHOR = 'studbench.author';
@@ -30,7 +32,7 @@ function write(storage, key, value) {
     storage.setItem(key, value);
     return '';
   } catch {
-    return 'This browser would not keep the model (its storage is full or switched off). Save it as a file.';
+    return t('model_store.storage_refused');
   }
 }
 
@@ -74,7 +76,7 @@ export function readThumbs(storage) {
 
 /** Keeps the thumbnail of a model; too large ones are not kept. Returns an error text or ''. */
 export function saveThumb(storage, name, dataUrl) {
-  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png') || dataUrl.length > MAX_THUMB) return 'The thumbnail is not kept (it is too large).';
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png') || dataUrl.length > MAX_THUMB) return t('model_store.thumb_too_large');
   const all = readJson(storage, THUMBS, {});
   all[name] = dataUrl;
   return write(storage, THUMBS, JSON.stringify(all));
@@ -92,10 +94,10 @@ export function freeName(names, base) {
 export function renameModel(storage, from, to) {
   const name = to.trim();
   const all = readJson(storage, LIST, {});
-  if (typeof all[from] !== 'string') return `${from} is not kept in this browser.`;
-  if (name === '') return 'Type a name first.';
+  if (typeof all[from] !== 'string') return t('model_store.not_kept', { name: from });
+  if (name === '') return t('model_store.type_name');
   if (name === from) return '';
-  if (name in all) return `There is a model called ${name} already.`;
+  if (name in all) return t('model_store.name_exists', { name });
   all[name] = all[from];
   delete all[from];
   const thumbs = readJson(storage, THUMBS, {});
@@ -110,7 +112,7 @@ export function renameModel(storage, from, to) {
 /** Copies a kept model (and its thumbnail) as "<name> copy"; returns { name, error }. */
 export function duplicateModel(storage, from) {
   const all = readJson(storage, LIST, {});
-  if (typeof all[from] !== 'string') return { name: '', error: `${from} is not kept in this browser.` };
+  if (typeof all[from] !== 'string') return { name: '', error: t('model_store.not_kept', { name: from }) };
   const name = freeName(Object.keys(all), `${from} copy`);
   all[name] = all[from];
   const thumbs = readJson(storage, THUMBS, {});

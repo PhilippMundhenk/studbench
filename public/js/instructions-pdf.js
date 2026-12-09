@@ -4,11 +4,11 @@
 // step with the step number, a box with the parts of the step and the model as it is after the
 // step, then the parts list of the whole model. A4 landscape, sizes in millimetres.
 
+import { t } from './i18n.js';
+
 export const PAGE = { width: 297, height: 210, margin: 12 };
 const CELL = { width: 24, height: 28, picture: 18 }; // a part in a step's parts box
 const LIST = { width: 34, height: 40, picture: 22 }; // a part in the parts list
-const FOOTER = 'Made with Studbench. Part shapes from the LDraw parts library (CC BY 4.0, ldraw.org). '
-  + 'Studbench is not related to the LEGO Group or LDraw.org.';
 
 /** Text the PDF's standard fonts can show (Latin-1); anything else becomes "?". */
 export const pdfText = (text) => String(text ?? '').replace(/[^\x20-\x7e\xa0-\xff]/g, '?');
@@ -34,7 +34,7 @@ export function loadJsPdf(doc = document) {
     script.addEventListener('load', () => done(globalThis.jspdf.jsPDF));
     script.addEventListener('error', () => {
       loading = null;
-      fail(new Error('The PDF maker could not be loaded. Reload the page and try again.'));
+      fail(new Error(t('instructions_pdf.load_failed')));
     });
     doc.head.append(script);
   });
@@ -54,7 +54,7 @@ export function makeInstructionsPdf(JsPdf, book) {
   const footer = () => {
     doc.setFontSize(7);
     doc.setTextColor(90);
-    doc.text(pdfText(FOOTER), margin, height - 6);
+    doc.text(pdfText(t('instructions_pdf.footer')), margin, height - 6);
     doc.text(String(page), width - margin, height - 6, { align: 'right' });
     doc.setTextColor(0);
   };
@@ -70,11 +70,13 @@ export function makeInstructionsPdf(JsPdf, book) {
 
   // cover
   doc.setFontSize(26);
-  doc.text(pdfText(book.title || 'Untitled model'), margin, margin + 12);
+  doc.text(pdfText(book.title || t('instructions_pdf.untitled')), margin, margin + 12);
   doc.setFontSize(12);
   const pieces = book.parts.reduce((sum, item) => sum + item.count, 0);
   const steps = book.steps.length;
-  doc.text(pdfText(`${book.author ? `by ${book.author} · ` : ''}${pieces} part${pieces === 1 ? '' : 's'} in ${steps} step${steps === 1 ? '' : 's'}`), margin, margin + 20);
+  const by = book.author ? t('instructions_pdf.by_author', { author: book.author }) : '';
+  const summary = `instructions_pdf.summary_${pieces === 1 ? 'one' : 'other'}_${steps === 1 ? 'one' : 'other'}`;
+  doc.text(pdfText(t(summary, { by, pieces, steps })), margin, margin + 20);
   if (book.cover) image(book.cover, { x: margin, y: margin + 26, w: width - 2 * margin, h: height - 2 * margin - 36 });
 
   // one page per step
@@ -83,7 +85,7 @@ export function makeInstructionsPdf(JsPdf, book) {
     doc.setFontSize(28);
     doc.text(`${i + 1}`, margin, margin + 10);
     doc.setFontSize(9);
-    doc.text(`Step ${i + 1} of ${steps}`, margin + 16, margin + 9);
+    doc.text(t('instructions_pdf.step_of', { n: i + 1, total: steps }), margin + 16, margin + 9);
     const perRow = Math.min(8, Math.max(1, step.items.length));
     const cells = grid(step.items.length, perRow, CELL);
     const box = { x: margin, y: margin + 15, w: perRow * CELL.width + 4, h: Math.ceil(step.items.length / perRow) * CELL.height + 4 };
@@ -107,7 +109,7 @@ export function makeInstructionsPdf(JsPdf, book) {
   do {
     newPage();
     doc.setFontSize(18);
-    doc.text(start ? 'Parts list (continued)' : 'Parts list', margin, margin + 8);
+    doc.text(start ? t('instructions_pdf.parts_list_continued') : t('instructions_pdf.parts_list'), margin, margin + 8);
     const items = book.parts.slice(start, start + perPage);
     const cells = grid(items.length, perRow, LIST);
     items.forEach((item, n) => {

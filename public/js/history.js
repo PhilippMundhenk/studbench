@@ -4,6 +4,7 @@
 // after the clear are not steps). Changes made in one model.batch() are one step.
 import { isTyping } from './keys.js';
 import { colourName, partName } from './palette.js';
+import { t } from './i18n.js';
 
 export const HISTORY_LIMIT = 200;
 
@@ -16,17 +17,17 @@ export function historyAction(event) {
   return null;
 }
 
-const label = (p) => `${partName(p.part)}, ${colourName(p.colour)}`;
+const label = (p) => t('history.part_label', { part: partName(p.part), colour: colourName(p.colour) });
 
 function describe(step) {
-  if (step.type === 'batch') return step.label || `${step.steps.length} changes`;
-  if (step.type === 'add') return `placing ${label(step.after)}`;
-  if (step.type === 'remove') return `deleting ${label(step.before)}`;
+  if (step.type === 'batch') return step.label || t('history.changes', { count: step.steps.length });
+  if (step.type === 'add') return t('history.placing', { what: label(step.after) });
+  if (step.type === 'remove') return t('history.deleting', { what: label(step.before) });
   const { before, after } = step;
-  if (before.colour !== after.colour) return `the colour of ${label(after)}`;
-  if (before.rotation !== after.rotation) return `turning ${label(after)}`;
-  if ((before.group ?? null) !== (after.group ?? null)) return `the group of ${label(after)}`;
-  return `moving ${label(after)}`;
+  if (before.colour !== after.colour) return t('history.colour_of', { what: label(after) });
+  if (before.rotation !== after.rotation) return t('history.turning', { what: label(after) });
+  if ((before.group ?? null) !== (after.group ?? null)) return t('history.group_of', { what: label(after) });
+  return t('history.moving', { what: label(after) });
 }
 
 export function createHistory(model, { limit = HISTORY_LIMIT } = {}) {

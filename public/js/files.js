@@ -3,6 +3,7 @@
 import { ldrFileName, parseLdraw, writeLdr, writeMpd } from './ldraw-io.js';
 import { decodeText, normaliseDialect, refusedFormat } from './studio-import.js';
 import { deleteModel, freeName, listModels, loadModel, readAuthor, readCurrent, saveModel, writeAuthor, writeCurrent } from './model-store.js';
+import { t } from './i18n.js';
 
 export const MAX_FILE_BYTES = 20 * 1000 * 1000;
 const SHOWN = 40;
@@ -16,7 +17,11 @@ export function problemLines(skipped) {
     g.count += 1;
     groups.set(k, g);
   }
-  return [...groups.values()].map((g) => `${g.part || 'a line'}${g.count > 1 ? ` (${g.count} times)` : g.line ? ` (line ${g.line})` : ''}: ${g.reason}`);
+  return [...groups.values()].map((g) => {
+    const part = g.part || t('files.a_line');
+    if (g.count > 1) return t('files.problem_times', { part, count: g.count, reason: g.reason });
+    return g.line ? t('files.problem_line', { part, line: g.line, reason: g.reason }) : t('files.problem', { part, reason: g.reason });
+  });
 }
 
 export function initFiles(app, ui, storage = localStorage) {
@@ -71,17 +76,17 @@ export function initFiles(app, ui, storage = localStorage) {
     ui.report.hidden = lines.length === 0;
     if (!lines.length) return;
     ui.reportTitle.textContent = title;
-    const shown = lines.slice(0, SHOWN).map((t) => Object.assign(document.createElement('li'), { textContent: t }));
-    if (lines.length > SHOWN) shown.push(Object.assign(document.createElement('li'), { textContent: `and ${lines.length - SHOWN} more` }));
+    const shown = lines.slice(0, SHOWN).map((text) => Object.assign(document.createElement('li'), { textContent: text }));
+    if (lines.length > SHOWN) shown.push(Object.assign(document.createElement('li'), { textContent: t('files.and_more', { count: lines.length - SHOWN }) }));
     ui.reportList.replaceChildren(...shown);
     ui.reportClose.focus();
   }
 
   /** Replaces the model by the LDraw text; parts the library does not have are reported. */
   async function openText(text, fallbackName, { imported = false } = {}) {
-    if (model.size > 0 && app.profiles?.kids && !(await app.ask({ title: 'Open this file?', text: 'The model you are building is replaced.', ok: 'Open', icon: 'folder-open', picture: await app.snapshot?.() }))) return false;
+    if (model.size > 0 && app.profiles?.kids && !(await app.ask({ title: t('files.open_replace_title'), text: t('files.open_replace_text'), ok: t('files.open_ok'), cancel: t('ask.cancel'), icon: 'folder-open', picture: await app.snapshot?.() }))) return false;
     if (!app.library) {
-      say('Get the parts library first (menu), then open the file again.', 'error');
+      say(t('files.library_first'), 'error');
       return false;
     }
     const dialect = imported ? normaliseDialect(text) : { text, source: '', notes: [] };
@@ -94,7 +99,7 @@ export function initFiles(app, ui, storage = localStorage) {
       if (!missing.has(k)) {
         missing.set(k, await app.library.loadPart(p.part, p.colour).then(() => '', (err) => err.message));
       }
-      if (missing.get(k)) problems.push({ line: 0, part: p.part, reason: `it is not in the parts library${dialect.source ? ` (${dialect.source} has some parts of its own that LDraw does not have)` : ''}` });
+      if (missing.get(k)) problems.push({ line: 0, part: p.part, reason: dialect.source ? t('files.not_in_library_source', { source: dialect.source }) : t('files.not_in_library') });
       else good.push(p);
     }
     const wasRestored = restored;
@@ -117,16 +122,16 @@ export function initFiles(app, ui, storage = localStorage) {
     app.view.render();
     const total = parsed.parts.length + parsed.skipped.length;
     say(model.size === 0 && total === 0
-      ? `${ui.name.value || 'The file'} has no parts.`
-      : `Opened ${ui.name.value}: ${model.size} parts${problems.length ? ', some left out' : ''}.`, problems.length ? 'error' : 'info');
-    report(problems.length ? `Left out when opening ${ui.name.value}` : `About ${ui.name.value}`, [...dialect.notes, ...problemLines(problems)]);
+      ? t('files.no_parts', { name: ui.name.value || t('files.the_file') })
+      : t(problems.length ? 'files.opened_some_left_out' : 'files.opened', { name: ui.name.value, count: model.size }), problems.length ? 'error' : 'info');
+    report(problems.length ? t('files.left_out_title', { name: ui.name.value }) : t('files.about_title', { name: ui.name.value }), [...dialect.notes, ...problemLines(problems)]);
     return true;
   }
 
   async function openFile(file) {
     app.shared?.unlock();
     if (file.size > MAX_FILE_BYTES) {
-      say(`${file.name} is larger than ${MAX_FILE_BYTES / 1e6} MB. Studbench opens .ldr and .mpd model files.`, 'error');
+      say(t('files.too_large', { name: file.name, mb: MAX_FILE_BYTES / 1e6 }), 'error');
       return;
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -145,12 +150,12 @@ export function initFiles(app, ui, storage = localStorage) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    say(`Saved ${fileName}.`);
+    say(t('files.saved', { name: fileName }));
   }
 
   ui.saveLdr.addEventListener('click', () => {
     download(writeLdr(model.parts, meta()), ldrFileName(ui.name.value));
-    if (model.groups.length) say(`Saved ${ldrFileName(ui.name.value)}. An .ldr file has no groups: save as .mpd to keep them.`);
+    if (model.groups.length) say(t('files.saved_ldr_no_groups', { name: ldrFileName(ui.name.value) }));
   });
   ui.saveMpd.addEventListener('click', () => download(writeMpd(model.parts, meta()), ldrFileName(ui.name.value, 'mpd')));
   ui.openFile.addEventListener('click', () => ui.file.click());
@@ -160,21 +165,20 @@ export function initFiles(app, ui, storage = localStorage) {
     if (file) openFile(file).catch((err) => say(err.message, 'error'));
   });
   ui.newModel.addEventListener('click', async () => {
-    if (model.size > 0 && !(await app.ask({ title: 'Start a new model?', text: `The ${model.size} parts of this one are lost unless you saved them as a file or kept them in this browser.`, ok: 'New model', icon: 'file-plus', picture: await app.snapshot?.(), danger: true }))) return;
+    if (model.size > 0 && !(await app.ask({ title: t('files.new_title'), text: t('files.new_text', { count: model.size }), ok: t('files.new_ok'), cancel: t('ask.cancel'), icon: 'file-plus', picture: await app.snapshot?.(), danger: true }))) return;
     model.clear();
     app.shared?.unlock();
     app.baseplate?.set(app.baseplate.defaults, { emit: false });
     ui.name.value = '';
     ui.report.hidden = true;
-    say('New model.');
+    say(t('files.new_model'));
     saveCurrent();
   });
   ui.reportClose.addEventListener('click', () => { ui.report.hidden = true; });
 
   const shared = () => app.shared?.state === 'on';
   const configured = () => (app.shared?.state ?? 'off') !== 'off';
-  const since = (t) => (t ? ` (since ${new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})` : '');
-  const busyText = (name, r) => `${name} is being edited on another device${since(r.since)}.`;
+  const since = (secs) => (secs ? t('files.since', { time: new Date(secs * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : '');
 
   /** Opens a kept model and marks it as being edited here; when another device has it, a copy opens. */
   async function openKept(name) {
@@ -183,25 +187,25 @@ export function initFiles(app, ui, storage = localStorage) {
     const r = shared() ? await app.shared.lock(app.profiles.active.id, name) : { refused: false };
     if (!(await openText(ldr, name))) return false;
     if (r.refused) ui.name.value = freeName(listModels(storage), `${name} copy`);
-    if (r.refused) say(`${busyText(name, r)} You are working on a copy; keep it under a new name.`, 'error');
+    if (r.refused) say(t('files.busy_copy', { name, since: since(r.since) }), 'error');
     return true;
   }
 
   /** Keeps the current model in this browser (and the shared folder), with a thumbnail of the view (#43). */
   async function keepCurrent() {
-    const name = ui.name.value.trim() || 'Untitled model';
+    const name = ui.name.value.trim() || t('files.untitled_model');
     ui.name.value = name;
     if (shared()) {
       const r = await app.shared.lock(app.profiles.active.id, name);
       if (r.refused) {
-        say(`${busyText(name, r)} Keep this one under another name.`, 'error');
+        say(t('files.busy_keep', { name, since: since(r.since) }), 'error');
         return false;
       }
     }
     const err = saveModel(storage, name, keptText());
     if (!err) await app.gallery?.thumb(name);
     const sent = !err && configured() ? await app.shared.flush() : true;
-    say(err || (configured() ? (sent ? `Kept ${name} in the shared folder.` : `Kept ${name} in this browser; it is sent to the shared folder when that is reachable.`) : `Kept ${name} in this browser.`), err ? 'error' : 'info');
+    say(err || (configured() ? (sent ? t('files.kept_shared', { name }) : t('files.kept_browser_pending', { name })) : t('files.kept_browser', { name })), err ? 'error' : 'info');
     showList(name);
     app.gallery?.render();
     return !err;
@@ -213,9 +217,9 @@ export function initFiles(app, ui, storage = localStorage) {
   });
   ui.remove.addEventListener('click', async () => {
     const name = ui.list.value;
-    if (!name || !(await app.ask({ title: `Remove ${name} from this browser?`, text: 'A file you saved from it stays.', ok: 'Remove', icon: 'trash-2', danger: true }))) return;
+    if (!name || !(await app.ask({ title: t('files.remove_title', { name }), text: t('files.file_stays'), ok: t('files.remove_ok'), cancel: t('ask.cancel'), icon: 'trash-2', danger: true }))) return;
     deleteModel(storage, name);
-    say(`Removed ${name} from this browser.`);
+    say(t('files.removed', { name }));
     showList();
   });
   showList();

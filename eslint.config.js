@@ -6,7 +6,7 @@ export default [
   js.configs.recommended,
   {
     files: ['**/*.js', '**/*.mjs'],
-    languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node } },
+    languageOptions: { ecmaVersion: 2025, sourceType: 'module', globals: { ...globals.node } },
     rules: {
       'no-unused-vars': ['error', { args: 'after-used', caughtErrors: 'none' }],
       'no-empty': ['error', { allowEmptyCatch: true }],

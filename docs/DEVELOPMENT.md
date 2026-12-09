@@ -23,7 +23,7 @@
 
 ## Checks
 
-    npm run lint                        # ESLint
+    npm run lint                        # ESLint and the interface texts (tools/check-i18n.mjs)
     npm run test:unit                   # node:test under c8
     npx playwright install chromium     # once
     npm run test:e2e                    # Playwright, headless Chromium with SwiftShader WebGL
@@ -68,6 +68,19 @@ Measured on 2026-12-08: 100 % lines in all four modules (`config.js`, `main.js`,
 - Dependabot: actions, npm, Docker, weekly.
 
 Logs of a failed job: `gh api --allow-escape-sequences repos/PhilippMundhenk/studbench/actions/jobs/<id>/logs`.
+
+## Interface texts
+
+Every text a user sees comes from `public/i18n/<language>/<area>.json` (areas: `core`, `build`,
+`files`, `palette`, `tools`; languages: en, de, es, fr, hi, zh). The page marks its texts with
+`data-i18n="key"`, `data-i18n-html="key"` (texts with links, keys ending in `_html`) and
+`data-i18n-attr="aria-label:key title:key"`; modules call `t('module.key', { name })` from
+`js/i18n.js`, only when the text is needed (never at module load). A new text goes into the English
+file of its area and into the five others in the same change: `node tools/check-i18n.mjs` (part of
+`npm run lint` and CI) fails on a missing, extra or duplicate key, other `{placeholders}` or other
+links than in English, and on a key the page or a module uses that English does not have. Keys:
+`page.<words>` for the page, `<module>.<name>` for modules, `_one`/`_other` for plurals. Hindi and
+Chinese texts were written with machine help and want a review by a native speaker.
 
 ## Updating three.js
 

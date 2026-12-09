@@ -4,6 +4,7 @@ import { CATEGORIES, COLOURS, PARTS, STARTER_COLOURS, STARTER_PARTS, colourName,
 import { leftColours, leftIn, limitToOwned, nearestColour } from './owned-limits.js';
 import { createPreviewer } from './preview.js';
 import { categoriesOf } from './part-index.js';
+import { t } from './i18n.js';
 
 const RECENT_KEY = 'studbench.recent';
 const RECENT_MAX = 8;
@@ -39,7 +40,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   function fillCategories() {
     const keep = els.category.value;
     const list = library() ? categoriesOf(library()) : CATEGORIES;
-    els.category.replaceChildren(new Option('All categories', ''), ...list.map((c) => new Option(c, c)));
+    els.category.replaceChildren(new Option(t('palette_panel.all_categories'), ''), ...list.map((c) => new Option(c, c)));
     els.category.value = list.includes(keep) ? keep : '';
   }
   fillCategories();
@@ -49,12 +50,12 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     if (kids()) text = '';
     else if (library()) text = '';
     else if (app.indexProgress && app.library && app.partIndex === undefined) {
-      text = `Listing the parts of the library: ${app.indexProgress.done.toLocaleString('en')} of ${app.indexProgress.total.toLocaleString('en')}…`;
+      text = t('palette_panel.listing', { done: app.indexProgress.done.toLocaleString('en'), total: app.indexProgress.total.toLocaleString('en') });
     } else if (app.library && app.partIndex === null) {
       text = app.indexError
-        ? `The library's list of parts could not be read (${app.indexError}); showing ${PARTS.length} common parts.`
-        : `The server has not listed its parts yet; it does at its next start. Showing ${PARTS.length} common parts.`;
-    } else if (!app.library) text = `${PARTS.length} common parts built in. With the parts library, all its parts are listed here.`;
+        ? t('palette_panel.index_failed', { error: app.indexError, count: PARTS.length })
+        : t('palette_panel.index_pending', { count: PARTS.length });
+    } else if (!app.library) text = t('palette_panel.built_in', { count: PARTS.length });
     els.source.textContent = text;
     els.source.hidden = !text;
   }
@@ -76,15 +77,15 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     els.failed.hidden = n === 0 || !app.library;
     if (!n) return;
     const [part, reason] = [...failed][0];
-    els.failed.textContent = `${n === 1 ? '1 picture' : `${n} pictures`} could not be drawn: ${partName(part)} (${part.replace('.dat', '')}): ${reason}${n > 1 ? ' (and others; each card says why)' : ''}`;
+    els.failed.textContent = t(n === 1 ? 'palette_panel.picture_failed_one' : 'palette_panel.picture_failed_other', { count: n, name: partName(part), number: part.replace('.dat', ''), reason });
   }
   function markMissing(tile, reason) {
     const why = tile.querySelector('.part-why');
     why.hidden = !reason;
     why.textContent = reason ? '!' : '';
     why.title = reason;
-    why.setAttribute('aria-label', reason ? `No picture: ${reason}` : '');
-    if (reason) tile.setAttribute('aria-description', `No picture: ${reason}`); else tile.removeAttribute('aria-description');
+    why.setAttribute('aria-label', reason ? t('palette_panel.no_picture', { reason }) : '');
+    if (reason) tile.setAttribute('aria-description', t('palette_panel.no_picture', { reason })); else tile.removeAttribute('aria-description');
   }
 
   async function fill(tile) {
@@ -122,7 +123,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
 
   function leftText(part) {
     const n = leftIn(owned(), inventory(), part, colour());
-    return n > 0 ? `${n} left` : `none left in ${colourName(colour())}`;
+    return n > 0 ? t('palette_panel.left', { n }) : t('palette_panel.none_left', { colour: colourName(colour()) });
   }
 
   function tile(p) {
@@ -197,7 +198,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     observer?.observe(more);
     sourceNote();
     const n = found.length;
-    els.count.textContent = `${n === 1 ? '1 part' : `${n.toLocaleString('en')} parts`}${strict() ? ' you own' : ''}`;
+    els.count.textContent = t(`palette_panel.count${strict() ? '_owned' : ''}_${n === 1 ? 'one' : 'other'}`, { n: n.toLocaleString('en') });
     els.empty.hidden = n > 0;
   }
 
@@ -205,7 +206,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   function allow(spec) {
     if (!strict()) return '';
     if (leftIn(owned(), inventory(), spec.part, spec.colour) > 0) return '';
-    return `You own no more ${partName(spec.part)} in ${colourName(spec.colour)}. Choose another colour or turn off "Only what we have".`;
+    return t('palette_panel.not_allowed', { part: partName(spec.part), colour: colourName(spec.colour) });
   }
 
   // the colour of a part that has none left: the nearest colour of it you own, said in words
@@ -215,7 +216,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     const options = leftColours(owned(), inventory(), part).map((c) => c.colour);
     const to = nearestColour(colour(), options);
     if (to === null || !COLOURS.some((c) => c.code === to)) return;
-    els.note.textContent = `No ${partName(part)} left in ${colourName(colour())}: using ${colourName(to)}, the nearest colour you own.`;
+    els.note.textContent = t('palette_panel.substituted', { part: partName(part), from: colourName(colour()), to: colourName(to) });
     els.colour.value = String(to);
     els.colour.dispatchEvent(new Event('change'));
   }

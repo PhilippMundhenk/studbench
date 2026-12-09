@@ -4,6 +4,7 @@
 // The bar shows who is building (#104): the profile's picture, plus its name outside kids mode; a tap
 // opens a grid of the profiles' pictures to switch.
 import { MAIN, addProfile, avatarOf, forgetProfileModels, nameProblem, profileStorage, readProfiles, removeProfile, setKids, writeProfiles } from './profiles.js';
+import { t } from './i18n.js';
 
 /** Call before initFiles: `.storage` is the profile-aware storage for the models. */
 export function createProfiles(rawStorage) {
@@ -33,7 +34,7 @@ export function createProfiles(rawStorage) {
         ui.remove.disabled = state.active === MAIN;
         paint(ui.badge.querySelector('.avatar'), p);
         ui.badge.querySelector('.profile-name').textContent = p.name;
-        const label = `Profile: ${p.name}${p.kids ? ' (child)' : ''}. Switch profile`;
+        const label = t('profiles_panel.label', { name: p.name, kids: p.kids ? t('profiles_panel.label_kids') : '' });
         ui.badge.setAttribute('aria-label', label);
         ui.badge.title = label;
         if (!ui.panel.hidden) grid();
@@ -92,42 +93,42 @@ export function createProfiles(rawStorage) {
       const grownUp = (reason) => app.pin.require(reason);
       ui.select.addEventListener('change', async () => {
         const target = state.list.find((p) => p.id === ui.select.value);
-        if (profiles.kids && !target.kids && !(await grownUp('This profile is for grown-ups. Type the PIN to go there.'))) {
+        if (profiles.kids && !target.kids && !(await grownUp(t('profiles_panel.grownups_switch')))) {
           ui.select.value = state.active;
-          say('Staying in kids mode.');
+          say(t('profiles_panel.staying_kids'));
           return;
         }
-        await change({ ...state, active: ui.select.value }, `Now building as ${target.name}.`);
+        await change({ ...state, active: ui.select.value }, t('profiles_panel.now_building', { name: target.name }));
       });
       ui.kids.addEventListener('change', async () => {
-        if (!ui.kids.checked && !(await grownUp('Type the PIN to leave kids mode.'))) {
+        if (!ui.kids.checked && !(await grownUp(t('profiles_panel.leave_kids_pin')))) {
           ui.kids.checked = true;
-          say('Kids mode stays on.');
+          say(t('profiles_panel.kids_stays_on'));
           return;
         }
         state = setKids(state, state.active, ui.kids.checked);
         save();
         show();
-        say(ui.kids.checked ? 'Kids mode is on.' : 'Kids mode is off.');
+        say(ui.kids.checked ? t('profiles_panel.kids_on') : t('profiles_panel.kids_off'));
       });
       ui.add.addEventListener('click', async () => {
-        if (profiles.kids && !(await grownUp('Adding a profile is for grown-ups. Type the PIN.'))) { say('No profile was added.'); return; }
+        if (profiles.kids && !(await grownUp(t('profiles_panel.add_pin')))) { say(t('profiles_panel.none_added')); return; }
         if (app.shared.state === 'on') state = await app.shared.reconcileProfiles(() => readProfiles(rawStorage), (s) => { writeProfiles(rawStorage, s); });
         const problem = nameProblem(state, ui.name.value);
         if (problem) { say(problem, 'error'); return; }
         const name = ui.name.value.trim();
         ui.name.value = '';
-        change(addProfile(state, name), `Added the profile ${name}, in kids mode. Its models are kept apart.`);
+        change(addProfile(state, name), t('profiles_panel.added', { name }));
       });
       ui.remove.addEventListener('click', async () => {
         const p = profiles.active;
-        if (p.id === MAIN || !(await grownUp(`Removing the profile ${p.name} is for grown-ups. Type the PIN.`)) || !(await app.ask({ title: `Remove the profile ${p.name}?`, text: 'Its models in this browser are deleted. Files you saved stay.', ok: 'Remove', icon: avatarOf(p).icon, danger: true }))) return;
+        if (p.id === MAIN || !(await grownUp(t('profiles_panel.remove_pin', { name: p.name }))) || !(await app.ask({ title: t('profiles_panel.remove_title', { name: p.name }), text: t('profiles_panel.remove_text'), ok: t('profiles_panel.remove_ok'), cancel: t('ask.cancel'), icon: avatarOf(p).icon, danger: true }))) return;
         app.files.saveCurrent();
         forgetProfileModels(rawStorage, p.id);
         state = removeProfile(state, p.id);
         save();
         show();
-        app.files.reload().then(() => say(`Removed the profile ${p.name}.`));
+        app.files.reload().then(() => say(t('profiles_panel.removed', { name: p.name })));
       });
       show();
     },

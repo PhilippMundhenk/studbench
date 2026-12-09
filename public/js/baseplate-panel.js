@@ -5,6 +5,7 @@
 import { COLOURS, STARTER_COLOURS, colourName } from './palette.js';
 import { DEFAULT, LDRAW_PLATES, PRESETS, describe, fromConfig, normalize, partsOutside } from './baseplate.js';
 import { partBox, setPlate } from './snap.js';
+import { t } from './i18n.js';
 
 const rgbOf = (code) => `#${(COLOURS.find((c) => c.code === code)?.rgb ?? 0xa0a5a9).toString(16).padStart(6, '0')}`;
 
@@ -25,7 +26,7 @@ export function initBaseplate(app, ui) {
     const sizes = editor.sizes;
     outside = partsOutside(editor.model.parts, (p) => (sizes.has(p.part) ? partBox(sizes.get(p.part), p.position, p.rotation) : null), value);
     ui.outside.textContent = outside.length
-      ? `${outside.length === 1 ? '1 part is' : `${outside.length} parts are`} not on the baseplate. Nothing was deleted; move ${outside.length === 1 ? 'it' : 'them'} or choose a larger plate.`
+      ? t(outside.length === 1 ? 'baseplate_panel.outside_one' : 'baseplate_panel.outside_other', { count: outside.length })
       : '';
     ui.outside.hidden = outside.length === 0;
     ui.select.hidden = outside.length === 0;
@@ -33,11 +34,11 @@ export function initBaseplate(app, ui) {
   }
 
   function syncUi() {
-    ui.now.textContent = `This model: ${describe(value)}${value.none ? '' : `, ${colourName(value.colour)}`}.`;
+    ui.now.textContent = t(value.none ? 'baseplate_panel.now_none' : 'baseplate_panel.now', { plate: describe(value), colour: colourName(value.colour) });
     ui.width.value = String(value.width);
     ui.depth.value = String(value.depth);
     ui.none.setAttribute('aria-pressed', String(value.none));
-    ui.none.textContent = value.none ? 'Show the baseplate' : 'No baseplate';
+    ui.none.textContent = t(value.none ? 'baseplate_panel.show' : 'page.no_baseplate');
     for (const b of ui.sizes.querySelectorAll('button')) {
       b.setAttribute('aria-pressed', String(!value.none && Number(b.dataset.width) === value.width && Number(b.dataset.depth) === value.depth));
     }
@@ -60,9 +61,9 @@ export function initBaseplate(app, ui) {
 
   // the buttons: sizes, colours
   ui.sizes.replaceChildren(...PRESETS.map(([w, d]) => {
-    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'button plate-size', textContent: `${w} × ${d} studs` });
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'button plate-size', textContent: t('baseplate_panel.size_button', { width: w, depth: d }) });
     Object.assign(b.dataset, { width: String(w), depth: String(d) });
-    b.addEventListener('click', () => { set({ width: w, depth: d, none: false }); say(`The baseplate is ${w} x ${d} studs.`); });
+    b.addEventListener('click', () => { set({ width: w, depth: d, none: false }); say(t('baseplate_panel.size_set', { width: w, depth: d })); });
     return b;
   }));
   ui.colours.replaceChildren(...COLOURS.map((c) => {
@@ -71,32 +72,32 @@ export function initBaseplate(app, ui) {
     b.style.backgroundColor = rgbOf(c.code);
     b.setAttribute('aria-label', c.name);
     b.title = c.name;
-    b.addEventListener('click', () => { set({ colour: c.code }); say(`The baseplate is ${c.name}.`); });
+    b.addEventListener('click', () => { set({ colour: c.code }); say(t('baseplate_panel.colour_set', { name: c.name })); });
     return b;
   }));
   const custom = () => {
     set({ width: ui.width.value, depth: ui.depth.value, none: false });
-    say(`The baseplate is ${value.width} x ${value.depth} studs.`);
+    say(t('baseplate_panel.size_set', { width: value.width, depth: value.depth }));
   };
   ui.width.addEventListener('change', custom);
   ui.depth.addEventListener('change', custom);
   ui.none.addEventListener('click', () => {
     set({ none: !value.none });
-    say(value.none ? 'No baseplate: the model stands on the ground. Nothing was deleted.' : `The baseplate is back: ${describe(value)}.`);
+    say(value.none ? t('baseplate_panel.none_set') : t('baseplate_panel.back', { plate: describe(value) }));
   });
   ui.parts.replaceChildren(...LDRAW_PLATES.map((p) => {
-    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'button', textContent: `Place ${p.name} (${p.part.replace('.dat', '')})` });
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'button', textContent: t('baseplate_panel.place', { name: p.name, part: p.part.replace('.dat', '') }) });
     b.addEventListener('click', async () => {
-      if (!app.library) { say('Get the parts library first (menu).', 'error'); return; }
+      if (!app.library) { say(t('baseplate_panel.need_library'), 'error'); return; }
       try {
         await app.library.loadPart(p.part, value.colour);
       } catch {
-        say(`${p.name} is not in your parts library.`, 'error');
+        say(t('baseplate_panel.not_in_library', { name: p.name }), 'error');
         return;
       }
       editor.model.add({ part: p.part, colour: value.colour, position: { x: 0, y: 0, z: 0 } });
       set({ none: true });
-      say(`Placed ${p.name} as a part; the generated plate is off. Delete the part like any other.`);
+      say(t('baseplate_panel.placed', { name: p.name }));
     });
     return b;
   }));

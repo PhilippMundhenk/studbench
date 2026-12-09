@@ -101,3 +101,12 @@ The build view on a tablet (820 × 1180, touch): the build buttons at the bottom
 | Light | Dark |
 | --- | --- |
 | ![Tablet build, light](screenshots/build-tablet-light.png) | ![Tablet build, dark](screenshots/build-tablet-dark.png) |
+
+## Languages (#99)
+
+The interface follows the browser's language; here German, on a desktop and a phone.
+
+| Desktop | Phone |
+| --- | --- |
+| ![Build view in German, desktop](screenshots/build-desktop-light-de.png) | ![Build view in German, phone](screenshots/build-phone-light-de.png) |
+| ![First start in German, desktop](screenshots/desktop-light-de.png) | ![First start in German, phone](screenshots/phone-light-de.png) |

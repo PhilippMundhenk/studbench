@@ -3,6 +3,7 @@
 // part. The check runs again after every change while the panel is open. The rules are stability.js.
 import { checkStability } from './stability.js';
 import { colourName, partName } from './palette.js';
+import { t } from './i18n.js';
 
 const FLOATS = 0xc62828;
 const WEAK = 0xe08a00;
@@ -13,15 +14,15 @@ export function stabilityLines(result, get) {
     const p = get(id);
     return `${partName(p.part)}, ${colourName(p.colour)}`;
   };
-  const lines = result.floating.map((id) => ({ id, kind: 'floats', text: `${label(id)} floats: no studs hold it to the baseplate or to the parts on it.` }));
+  const lines = result.floating.map((id) => ({ id, kind: 'floats', text: t('stability_panel.floats', { label: label(id) }) }));
   for (const { a, b, falls } of result.weak) {
-    const off = falls.length === 1 ? '1 part would come off' : `${falls.length} parts would come off`;
+    const off = falls.length === 1 ? t('stability_panel.off_one') : t('stability_panel.off_other', { count: falls.length });
     lines.push({
       id: b,
       kind: 'weak',
       text: a === 0
-        ? `${label(b)} stands on the baseplate on a single stud; ${off}.`
-        : `${label(b)} holds on to ${label(a)} by a single stud; ${off}.`,
+        ? t('stability_panel.on_baseplate', { label: label(b), off })
+        : t('stability_panel.holds_on', { label: label(b), other: label(a), off }),
     });
   }
   return lines;
@@ -64,9 +65,13 @@ export function initStability(app, ui) {
       li.append(button);
       return li;
     }));
-    if (model.size === 0) ui.summary.textContent = 'The model has no parts yet.';
-    else if (!lines.length) ui.summary.textContent = 'Everything is held by studs: no floating parts and no weak joints.';
-    else ui.summary.textContent = `${result.floating.length} floating part${result.floating.length === 1 ? '' : 's'}, ${result.weak.length} weak joint${result.weak.length === 1 ? '' : 's'}. Red frames float, amber frames hold by a single stud.`;
+    if (model.size === 0) ui.summary.textContent = t('stability_panel.no_parts');
+    else if (!lines.length) ui.summary.textContent = t('stability_panel.all_held');
+    else {
+      const f = result.floating.length === 1 ? 'one' : 'other';
+      const w = result.weak.length === 1 ? 'one' : 'other';
+      ui.summary.textContent = t(`stability_panel.summary_${f}_${w}`, { floating: result.floating.length, weak: result.weak.length });
+    }
     ui.summary.dataset.state = lines.length ? 'error' : 'ok';
     app.view.render();
     return result;

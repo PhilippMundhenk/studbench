@@ -4,6 +4,7 @@
 // words, not dropped silently.
 import { loadIdMap, mapLdrawToRebrickable } from './id-map.js';
 import { mocFileName, mocPartsCsv } from './moc-export.js';
+import { t } from './i18n.js';
 
 /**
  * The parts list of a model for Studstash.
@@ -40,18 +41,18 @@ export function initExports(app, ui) {
     try {
       const model = app.editor.model;
       if (model.size === 0) {
-        say('The model has no parts yet, so there is nothing to export.', 'error');
+        say(t('exports.no_parts'), 'error');
         return;
       }
       const result = buildPartsExport(await idMap(), model.inventory(), ui.name.value);
       if (result.pieces === 0) {
-        say('None of the parts could be written to a parts list.', 'error');
+        say(t('exports.none_written'), 'error');
       } else {
         download(result.csv, result.fileName, 'text/csv');
-        say(`Saved ${result.fileName}: ${result.pieces} pieces in ${result.kinds} part and colour lines. Import it in Studstash as a MOC.${result.messages.length ? ' Some parts were left out.' : ''}`,
+        say(t(result.messages.length ? 'exports.saved_some_left_out' : 'exports.saved', { name: result.fileName, pieces: result.pieces, kinds: result.kinds }),
           result.messages.length ? 'error' : 'info');
       }
-      report('Left out of the parts list', result.messages);
+      report(t('exports.left_out_title'), result.messages);
     } catch (err) {
       say(err.message, 'error');
     }

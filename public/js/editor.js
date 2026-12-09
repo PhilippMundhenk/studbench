@@ -15,6 +15,7 @@ import { createInstancer } from './instances.js';
 import { SpatialHash } from './spatial.js';
 import { connectionPlacement, connectorsOf, placedConnectors, subpartNames } from './connections.js';
 import { resolvePart } from './library.js';
+import { t } from './i18n.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const GHOST_OK = 0x2e7d32;
@@ -53,7 +54,7 @@ export function createEditor(view, getLibrary, ui) {
     ui.status.dataset.state = kind;
   }
 
-  const label = (p) => `${partName(p.part)}, ${colourName(p.colour)}`;
+  const label = (p) => t('editor.part_label', { part: partName(p.part), colour: colourName(p.colour) });
 
   /** Reads a part's connectors from its file and sub-parts (connections.js); none when they cannot be read. */
   async function readConnectors(library, part) {
@@ -92,14 +93,14 @@ export function createEditor(view, getLibrary, ui) {
     if (!found) return null;
     const box = partBox(sizeOf(part), found.position, found.rotation);
     let reason = '';
-    if (!insideBaseplate(box)) reason = 'outside the baseplate';
-    else if (othersThan(new Set([...skip, found.target]), box).some((other) => overlaps(box, other))) reason = 'it overlaps another part';
+    if (!insideBaseplate(box)) reason = t('snap.outside_baseplate');
+    else if (othersThan(new Set([...skip, found.target]), box).some((other) => overlaps(box, other))) reason = t('snap.overlaps');
     return { position: found.position, rotation: found.rotation, box, valid: !reason, reason, connected: found.target };
   }
 
   async function load(part, colour) {
     const library = getLibrary();
-    if (!library) throw new Error('There is no parts library yet. Get it from the menu first.');
+    if (!library) throw new Error(t('editor.no_library'));
     const group = await library.loadPart(part, colour);
     if (!connectors.has(part)) readConnectors(library, part);
     if (!sizes.has(part)) {
@@ -183,7 +184,7 @@ export function createEditor(view, getLibrary, ui) {
   function updateList() {
     const items = model.inventory().map((e) => {
       const li = document.createElement('li');
-      li.textContent = `${e.count} × ${partName(e.part)}, ${colourName(e.colour)}`;
+      li.textContent = t('editor.inventory_line', { count: e.count, part: partName(e.part), colour: colourName(e.colour) });
       return li;
     });
     ui.list.replaceChildren(...items);
@@ -257,14 +258,14 @@ export function createEditor(view, getLibrary, ui) {
     return { min: { x: x - r, y: 0, z: z - r }, max: { x: x + r, y: 0, z: z + r } };
   };
   const selectedParts = () => [...state.selection].map((id) => model.get(id)).filter(Boolean);
-  const many = (n) => `${n} part${n === 1 ? '' : 's'}`;
+  const many = (n) => t(n === 1 ? 'editor.part_one' : 'editor.part_other', { count: n });
 
   /** Why parts may not stand where they are given ('' when they may); `skip` are ids to ignore. */
   function problemOf(parts, skip) {
     const boxes = parts.map(boxOf);
     const others = boxes.flatMap((b) => othersThan(skip, b));
-    if (!boxes.every(insideBaseplate)) return 'outside the baseplate';
-    if (boxes.some((b, i) => others.some((o) => overlaps(b, o)) || boxes.some((c, j) => j !== i && overlaps(b, c)))) return 'it overlaps another part';
+    if (!boxes.every(insideBaseplate)) return t('snap.outside_baseplate');
+    if (boxes.some((b, i) => others.some((o) => overlaps(b, o)) || boxes.some((c, j) => j !== i && overlaps(b, c)))) return t('snap.overlaps');
     return '';
   }
 
@@ -272,12 +273,12 @@ export function createEditor(view, getLibrary, ui) {
   function applySelection(moved, what) {
     const reason = problemOf(moved, state.selection);
     if (reason) {
-      say(`Cannot ${what} them: ${reason}.`, 'error');
+      say(t(`editor.cannot_${what}_them`, { reason }), 'error');
       return false;
     }
     model.batch(() => {
       for (const p of moved) model.update(p.id, { position: p.position, rotation: p.rotation });
-    }, `${what === 'move' ? 'moving' : what === 'turn' ? 'turning' : 'mirroring'} ${many(moved.length)}`);
+    }, t(what === 'move' ? 'editor.batch_moving' : what === 'turn' ? 'editor.batch_turning' : 'editor.batch_mirroring', { parts: many(moved.length) }));
     return true;
   }
 
@@ -336,8 +337,8 @@ export function createEditor(view, getLibrary, ui) {
     place(ghost, { position: result.position, rotation: result.rotation ?? state.rotation });
     ghost.visible = true;
     ghostMaterial.color.setHex(result.valid ? GHOST_OK : GHOST_BAD);
-    const fits = result.connected ? 'connects here' : 'fits here';
-    ui.ghost.textContent = result.valid ? fits : `cannot go here: ${result.reason}`;
+    const fits = t(result.connected ? 'editor.connects_here' : 'editor.fits_here');
+    ui.ghost.textContent = result.valid ? fits : t('editor.cannot_go_here', { reason: result.reason });
     ui.ghost.dataset.state = result.valid ? 'ok' : 'error';
     view.render();
   }
@@ -373,7 +374,7 @@ export function createEditor(view, getLibrary, ui) {
     if (!parts.length) return;
     const groups = [...new Set(parts.map((p) => p.group).filter(Boolean))];
     const what = parts.length === 1 ? label(parts[0]) : many(parts.length);
-    say(`Selected: ${what}${groups.length ? ` (group ${groups.join(', ')})` : ''}`);
+    say(groups.length ? t('editor.selected_group', { what, groups: groups.join(', ') }) : t('editor.selected', { what }));
   }
 
   /** The ids a click on a part selects: the part, or its whole group. */
@@ -421,7 +422,7 @@ export function createEditor(view, getLibrary, ui) {
       state.mode = 'placing';
       canvas.classList.add('placing');
       setGhost(object);
-      say(`Placing ${label(spec)}: click a stud, or arrows and Enter. R turns it, Esc stops.`);
+      say(t('editor.placing', { what: label(spec) }));
       showGhost(state.target ?? { x: 0, z: 0, surface: 0 });
     } catch (err) {
       say(err.message, 'error');
@@ -435,11 +436,11 @@ export function createEditor(view, getLibrary, ui) {
       return;
     }
     if (!state.result?.valid) {
-      say(`This ${partName(state.spec.part)} cannot go here: ${state.result.reason}.`, 'error');
+      say(t('editor.this_cannot_go_here', { part: partName(state.spec.part), reason: state.result.reason }), 'error');
       return;
     }
     const added = model.add({ ...state.spec, position: state.result.position, rotation: state.result.rotation ?? state.rotation });
-    say(`Placed ${label(added)}.`);
+    say(t('editor.placed', { what: label(added) }));
     showGhost(state.target); // the next one would overlap: shows red until moved
   }
 
@@ -454,18 +455,18 @@ export function createEditor(view, getLibrary, ui) {
       const parts = selectedParts();
       const c = centreOf(parts, STUD);
       const turned = parts.map((q) => ({ ...q, rotation: q.rotation + 1, position: { x: c.x + (q.position.z - c.z), y: q.position.y, z: c.z - (q.position.x - c.x) } }));
-      if (applySelection(turned, 'turn')) say(`Turned ${many(parts.length)}.`);
+      if (applySelection(turned, 'turn')) say(t('editor.turned', { what: many(parts.length) }));
       return;
     }
     const p = model.get(state.selected);
     if (!p || !sizeOf(p.part)) return; // still loading
     const turned = placement({ x: p.position.x, z: p.position.z, surface: p.position.y + sizeOf(p.part).h }, sizeOf(p.part), p.rotation + 1, othersThan(p.id, around(p.position.x, p.position.z, sizeOf(p.part))));
     if (!turned.valid) {
-      say(`Cannot turn it: ${turned.reason}.`, 'error');
+      say(t('editor.cannot_turn_it', { reason: turned.reason }), 'error');
       return;
     }
     model.update(p.id, { position: turned.position, rotation: p.rotation + 1 });
-    say(`Turned ${label(p)}.`);
+    say(t('editor.turned', { what: label(p) }));
   }
 
   /** The middle of the parts' positions, rounded to `step` LDU. */
@@ -480,8 +481,8 @@ export function createEditor(view, getLibrary, ui) {
     const parts = selectedParts();
     if (!parts.length) return;
     ui.onDelete?.(parts); // no question: Undo brings them back (#109)
-    model.batch(() => { for (const p of parts) model.remove(p.id); }, `deleting ${parts.length === 1 ? label(parts[0]) : many(parts.length)}`);
-    say(`Removed ${parts.length === 1 ? label(parts[0]) : many(parts.length)}.`);
+    model.batch(() => { for (const p of parts) model.remove(p.id); }, t('editor.batch_deleting', { what: parts.length === 1 ? label(parts[0]) : many(parts.length) }));
+    say(t('editor.removed', { what: parts.length === 1 ? label(parts[0]) : many(parts.length) }));
   }
 
   /** Mirrors the selection left to right (along X) around its middle; left and right versions of a part are not swapped. */
@@ -490,7 +491,7 @@ export function createEditor(view, getLibrary, ui) {
     if (!parts.length) return;
     const c = centreOf(parts, STUD / 2);
     const mirrored = parts.map((q) => ({ ...q, rotation: 4 - q.rotation, position: { ...q.position, x: 2 * c.x - q.position.x } }));
-    if (applySelection(mirrored, 'mirror')) say(`Mirrored ${parts.length === 1 ? label(parts[0]) : many(parts.length)}.`);
+    if (applySelection(mirrored, 'mirror')) say(t('editor.mirrored', { what: parts.length === 1 ? label(parts[0]) : many(parts.length) }));
   }
 
   function copySelection() {
@@ -498,7 +499,7 @@ export function createEditor(view, getLibrary, ui) {
     if (!parts.length) return;
     state.clipboard = parts;
     syncButtons();
-    say(`Copied ${many(parts.length)}. Paste puts them next to the originals.`);
+    say(t('editor.copied', { parts: many(parts.length) }));
   }
 
   /** Pastes the copied parts at the nearest free place (whole studs to the side, same height) and selects them. */
@@ -516,12 +517,12 @@ export function createEditor(view, getLibrary, ui) {
       const added = model.batch(() => moved.map((p) => {
         if (p.group && !names.has(p.group)) names.set(p.group, model.freeGroupName(p.group));
         return model.add({ part: p.part, colour: p.colour, position: p.position, rotation: p.rotation, group: p.group ? names.get(p.group) : null });
-      }), `pasting ${many(moved.length)}`);
+      }), t('editor.batch_pasting', { parts: many(moved.length) }));
       selectIds(added.map((p) => p.id));
-      say(`Pasted ${many(added.length)}.`);
+      say(t('editor.pasted', { parts: many(added.length) }));
       return;
     }
-    say(`There is no free place for the ${many(parts.length)} on the baseplate.`, 'error');
+    say(t('editor.no_free_place', { parts: many(parts.length) }), 'error');
   }
 
   /** Makes the selection one group (an LDraw submodel in .mpd files). */
@@ -529,17 +530,17 @@ export function createEditor(view, getLibrary, ui) {
     const parts = selectedParts();
     if (!parts.length) return;
     const name = model.freeGroupName();
-    model.batch(() => { for (const p of parts) model.update(p.id, { group: name }); }, `grouping ${many(parts.length)}`);
+    model.batch(() => { for (const p of parts) model.update(p.id, { group: name }); }, t('editor.batch_grouping', { parts: many(parts.length) }));
     syncButtons();
-    say(`Grouped ${many(parts.length)} as ${name}. Save as .mpd to keep groups.`);
+    say(t('editor.grouped', { parts: many(parts.length), name }));
   }
 
   function ungroup() {
     const parts = selectedParts().filter((p) => p.group);
     if (!parts.length) return;
-    model.batch(() => { for (const p of parts) model.update(p.id, { group: null }); }, `ungrouping ${many(parts.length)}`);
+    model.batch(() => { for (const p of parts) model.update(p.id, { group: null }); }, t('editor.batch_ungrouping', { parts: many(parts.length) }));
     syncButtons();
-    say(`Ungrouped ${many(parts.length)}.`);
+    say(t('editor.ungrouped', { parts: many(parts.length) }));
   }
 
   function nudge(dx, dz) {
@@ -557,7 +558,7 @@ export function createEditor(view, getLibrary, ui) {
     if (!p || !sizeOf(p.part)) return; // still loading
     const moved = moveBy(p.position, dx, dz, sizeOf(p.part), p.rotation, othersThan(p.id, around(p.position.x + dx * STUD, p.position.z + dz * STUD, sizeOf(p.part))));
     if (!moved.valid) {
-      say(`Cannot move it: ${moved.reason}.`, 'error');
+      say(t('editor.cannot_move_it', { reason: moved.reason }), 'error');
       return;
     }
     model.update(p.id, { position: moved.position });
@@ -705,7 +706,7 @@ export function createEditor(view, getLibrary, ui) {
     }).map((p) => p.id);
     const ids = new Set([...state.selection, ...inside]);
     selectIds([...ids], state.selected ?? inside[0]);
-    if (!ids.size) say('No parts in the box.');
+    if (!ids.size) say(t('editor.no_parts_in_box'));
   }
 
   async function onPointerMove(event) {
@@ -754,13 +755,13 @@ export function createEditor(view, getLibrary, ui) {
       endGhost();
       if (state.moved && result) {
         if (!result.valid) {
-          say(`Cannot move it there: ${result.reason}.`, 'error');
+          say(t('editor.cannot_move_it_there', { reason: result.reason }), 'error');
         } else if (state.selection.size > 1) {
           // the other selected parts follow the dragged one by the same distance
           const from = model.get(id).position;
           const d = { x: result.position.x - from.x, y: result.position.y - from.y, z: result.position.z - from.z };
           const moved = selectedParts().map((q) => ({ ...q, position: { x: q.position.x + d.x, y: q.position.y + d.y, z: q.position.z + d.z } }));
-          if (applySelection(moved, 'move')) say(`Moved ${many(moved.length)}.`);
+          if (applySelection(moved, 'move')) say(t('editor.moved', { parts: many(moved.length) }));
         } else {
           model.update(id, { position: result.position, ...(result.rotation === undefined ? {} : { rotation: result.rotation }) });
         }

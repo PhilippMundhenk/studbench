@@ -20,6 +20,7 @@
 import { rotationMatrix } from './model.js';
 import { hasSteps, stepsOf } from './steps.js';
 import { metaLine, readMeta } from './baseplate.js';
+import { t } from './i18n.js';
 
 const MAX_DEPTH = 16;
 const EPS = 0.001;
@@ -209,7 +210,7 @@ export function parseLdraw(text) {
 
   const groupCount = new Map();
   function groupName(sub) {
-    const base = oneLine(header(sub).title || sub.name.replace(/\.(ldr|mpd|dat)$/i, ''), 'Group');
+    const base = oneLine(header(sub).title || sub.name.replace(/\.(ldr|mpd|dat)$/i, ''), t('ldraw_io.group'));
     const n = (groupCount.get(base) ?? 0) + 1;
     groupCount.set(base, n);
     return n === 1 ? base : `${base} ${n}`;
@@ -231,7 +232,7 @@ export function parseLdraw(text) {
       const f = line.split(/\s+/);
       const nums = f.slice(1, 14).map(Number);
       if (f.length < 15 || nums.some((n) => !Number.isFinite(n))) {
-        skipped.push({ line: number, part: f.slice(14).join(' '), reason: 'the line is not a valid part line' });
+        skipped.push({ line: number, part: f.slice(14).join(' '), reason: t('ldraw_io.bad_line') });
         continue;
       }
       const name = f.slice(14).join(' ');
@@ -243,7 +244,7 @@ export function parseLdraw(text) {
       const sub = byName.get(key(name));
       if (sub) {
         if (depth >= MAX_DEPTH || trail.has(sub)) {
-          skipped.push({ line: number, part: name, reason: 'the sub-model contains itself' });
+          skipped.push({ line: number, part: name, reason: t('ldraw_io.contains_itself') });
         } else {
           walk(sub, world, at, effective, depth + 1, new Set([...trail, sub]), group ?? groupName(sub));
         }
@@ -281,9 +282,9 @@ export function parseLdraw(text) {
 
 function problem(name, colour, matrix) {
   const n = key(name);
-  if (/\.(ldr|mpd)$/.test(n)) return 'it refers to a model file that is not in this file';
-  if (n.includes('/') || !/^[\w-]+(\.dat)?$/.test(n)) return 'it is a sub-part or primitive, not a part to place';
-  if (!Number.isInteger(colour) || colour < 0 || colour > 511) return 'it has a direct colour, which Studbench does not read yet';
-  if (turnsOf(matrix) < 0) return 'it is turned in a way Studbench cannot show yet (only 90 degree turns around the vertical axis)';
+  if (/\.(ldr|mpd)$/.test(n)) return t('ldraw_io.model_file');
+  if (n.includes('/') || !/^[\w-]+(\.dat)?$/.test(n)) return t('ldraw_io.sub_part');
+  if (!Number.isInteger(colour) || colour < 0 || colour > 511) return t('ldraw_io.direct_colour');
+  if (turnsOf(matrix) < 0) return t('ldraw_io.turned');
   return '';
 }

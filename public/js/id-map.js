@@ -2,8 +2,10 @@
 // The data file (public/data/id-map.json) is shipped and refreshed with tools/update-id-map.mjs; see
 // docs/ID-MAPPING.md for sources and licences.
 
-/** LDraw colour codes that are not real colours. */
-const SPECIAL_LDRAW = { 16: 'the colour of the part it sits in ("main colour")', 24: 'the edge colour' };
+import { t } from './i18n.js';
+
+/** LDraw colour codes that are not real colours (the text of each is a language key). */
+const SPECIAL_LDRAW = { 16: 'id_map.special_16', 24: 'id_map.special_24' };
 
 /**
  * @typedef {object} IdMapData
@@ -33,10 +35,10 @@ export function parseLdConfig(text) {
 /** Reads Rebrickable's colors.csv (id,name,...). @returns {{id: number, name: string}[]} */
 export function parseRebrickableColors(text) {
   const [head, ...lines] = String(text).split(/\r\n|\n|\r/).filter((l) => l.trim() !== '');
-  if (!/^id,name\b/i.test(head ?? '')) throw new Error('Not Rebrickable\'s colors.csv (columns id, name, ...)');
+  if (!/^id,name\b/i.test(head ?? '')) throw new Error(t('id_map.not_colors_csv'));
   return lines.map((l) => {
     const m = /^(-?\d+),("(?:[^"]|"")*"|[^,]*)/.exec(l);
-    if (!m) throw new Error(`Cannot read the colour line: ${l.slice(0, 40)}`);
+    if (!m) throw new Error(t('id_map.bad_colour_line', { line: l.slice(0, 40) }));
     return { id: Number(m[1]), name: m[2].replace(/^"|"$/g, '').replace(/""/g, '"') };
   }).filter((c) => c.id >= 0 && c.id !== 9999);
 }
@@ -156,11 +158,11 @@ export function createIdMap(data) {
 
 /** A plain-words sentence for an entry of `unknown` from the two mapping functions below. */
 export function describeUnknown(u) {
-  const n = u.count === 1 ? '1 piece' : `${u.count} pieces`;
-  if (u.reason === 'part') return `A line without a part number (${n}) cannot be mapped.`;
-  if (u.reason === 'main-colour') return `Part ${u.part}: ${n} still use LDraw colour ${u.colorCode}, which means ${SPECIAL_LDRAW[u.colorCode]}. Give them a real colour first.`;
-  if (u.reason === 'rebrickable-colour') return `Part ${u.part}: ${n} in Rebrickable colour "${u.colorCode}", which has no LDraw colour in the mapping table.`;
-  return `Part ${u.part}: ${n} in LDraw colour ${u.colorCode}, which has no Rebrickable colour in the mapping table.`;
+  const n = u.count === 1 ? t('id_map.piece_one') : t('id_map.piece_other', { count: u.count });
+  if (u.reason === 'part') return t('id_map.no_part_number', { pieces: n });
+  if (u.reason === 'main-colour') return t('id_map.main_colour', { part: u.part, pieces: n, code: u.colorCode, meaning: t(SPECIAL_LDRAW[u.colorCode]) });
+  if (u.reason === 'rebrickable-colour') return t('id_map.rebrickable_colour', { part: u.part, pieces: n, code: u.colorCode });
+  return t('id_map.ldraw_colour', { part: u.part, pieces: n, code: u.colorCode });
 }
 
 /**
@@ -209,6 +211,6 @@ export function mapRebrickableToLdraw(map, rows) {
  */
 export async function loadIdMap(fetchFn, url = 'data/id-map.json') {
   const res = await fetchFn(url);
-  if (!res.ok) throw new Error(`The id mapping table could not be loaded (${res.status})`);
+  if (!res.ok) throw new Error(t('id_map.load_failed', { status: res.status }));
   return createIdMap(await res.json());
 }

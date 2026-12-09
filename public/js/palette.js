@@ -1,6 +1,8 @@
 // The parts and colours offered for building: common bricks and plates (stud snapping), a few
 // Technic parts and hinges (connection snapping, #45) and the common LDraw colours, by name.
 
+import { t } from './i18n.js';
+
 export const PARTS = Object.freeze([
   { part: '3005.dat', category: 'Bricks', name: 'Brick 1 x 1' },
   { part: '3004.dat', category: 'Bricks', name: 'Brick 1 x 2' },
@@ -67,7 +69,7 @@ export function partName(part) {
 
 /** "Red" for a known colour, else "Colour 123". */
 export function colourName(code) {
-  return COLOURS.find((c) => c.code === code)?.name ?? `Colour ${code}`;
+  return COLOURS.find((c) => c.code === code)?.name ?? t('palette.colour_n', { code });
 }
 
 // the words of a part, worked out once per entry (a library has some 20,000)

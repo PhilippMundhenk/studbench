@@ -1,10 +1,11 @@
 // "Save as PNG" (#35): a small panel with the size (1x, 2x) and the background (plain,
 // transparent); the picture itself is made by the scene (scene.js capture).
 import { ldrFileName } from './ldraw-io.js';
+import { t } from './i18n.js';
 
 /** The pixel size text for a view of width x height at a scale. */
 export function sizeText(width, height, scale) {
-  return `The picture will be about ${Math.round(width * scale)} × ${Math.round(height * scale)} pixels.`;
+  return t('picture.size', { width: Math.round(width * scale), height: Math.round(height * scale) });
 }
 
 export function initPicture(app, ui) {
@@ -40,7 +41,7 @@ export function initPicture(app, ui) {
       });
       const fileName = ldrFileName(ui.name.value, 'png');
       app.files.download(blob, fileName, 'image/png');
-      say(`Saved ${fileName}, ${width} × ${height} pixels.${scale < wanted ? ' This is the largest size your graphics card allows.' : ''}`);
+      say(t(scale < wanted ? 'picture.saved_limited' : 'picture.saved', { name: fileName, width, height }));
     } catch (err) {
       say(err.message, 'error');
     } finally {

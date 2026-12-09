@@ -3,6 +3,8 @@
 // BrickLink XML (ITEM with ITEMTYPE P, ITEMID, COLOR, MINQTY or QTY). Part numbers are
 // those of the file (Rebrickable/BrickLink); mapping to LDraw ids is the caller's job.
 
+import { t } from './i18n.js';
+
 export const MAX_ROWS = 10000;
 
 /** BrickLink colour ids of the common colours, as Studstash exports them (name by id). */
@@ -41,12 +43,12 @@ function parseRebrickable(text) {
   const header = splitCsvLine(lines.shift() ?? '').map((h) => h.trim().toLowerCase());
   const at = (name) => header.indexOf(name);
   const [ip, ic, iq, is] = [at('part'), at('color'), at('quantity'), at('is spare')];
-  if (ip < 0 || ic < 0 || iq < 0) throw new Error('Not a Rebrickable CSV parts list (columns Part, Color, Quantity)');
+  if (ip < 0 || ic < 0 || iq < 0) throw new Error(t('owned_parts.not_rebrickable'));
   return lines.map((line, n) => {
     const f = splitCsvLine(line);
     const quantity = quantityOf(f[iq]);
     const part = (f[ip] ?? '').trim();
-    if (!part || quantity === null) throw new Error(`Line ${n + 2}: part or quantity is missing`);
+    if (!part || quantity === null) throw new Error(t('owned_parts.line_missing', { line: n + 2 }));
     const spare = is >= 0 && ['true', '1', 'yes'].includes((f[is] ?? '').trim().toLowerCase());
     return { part, color: (f[ic] ?? '').trim(), quantity, spare };
   });
@@ -57,7 +59,7 @@ function unescapeXml(s) {
 }
 
 function parseBricklink(text) {
-  if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error('XML with a DOCTYPE is not accepted');
+  if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error(t('owned_parts.doctype'));
   const rows = [];
   for (const m of text.matchAll(/<ITEM>([\s\S]*?)<\/ITEM>/gi)) {
     const tag = (name) => {
@@ -68,7 +70,7 @@ function parseBricklink(text) {
     const min = tag('MINQTY');
     const quantity = quantityOf(min !== '' ? min : tag('QTY'));
     const part = tag('ITEMID');
-    if (!part || quantity === null) throw new Error(`Item ${rows.length + 1}: part or quantity is missing`);
+    if (!part || quantity === null) throw new Error(t('owned_parts.item_missing', { item: rows.length + 1 }));
     const bl = tag('COLOR');
     // colour is the BrickLink colour name when known, '' when the file has none or an unknown id
     rows.push({ part, color: BRICKLINK_COLOR_NAMES[Number(bl)] ?? '', quantity, spare: false });
@@ -87,8 +89,8 @@ export function parseOwnedParts(text) {
   const raw = String(text ?? '');
   const clean = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
   const rows = clean.trimStart().startsWith('<') ? parseBricklink(clean) : parseRebrickable(clean);
-  if (rows.length === 0) throw new Error('No parts found in the file');
-  if (rows.length > MAX_ROWS) throw new Error(`Too many lines (at most ${MAX_ROWS})`);
+  if (rows.length === 0) throw new Error(t('owned_parts.no_parts'));
+  if (rows.length > MAX_ROWS) throw new Error(t('owned_parts.too_many', { max: MAX_ROWS }));
   return rows;
 }
 

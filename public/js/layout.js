@@ -5,6 +5,7 @@
 // so the mode works over plain http too. The footer's disclaimer and the LDraw licence stay one
 // click away in the About panel (the ⓘ button in the bar, or the menu).
 import { isTyping } from './keys.js';
+import { t } from './i18n.js';
 
 export const LAYOUT_KEY = 'studbench.layout';
 export const DEFAULT_LAYOUT = Object.freeze({ toolbar: true, palette: true, footer: true });
@@ -107,9 +108,9 @@ export function initLayout(app, ui, { storage = localStorage, doc = document } =
   function setFull(on) {
     root.dataset.fullscreen = String(on);
     ui.fullscreen.setAttribute('aria-pressed', String(on));
-    const label = on ? 'Leave full screen' : 'Full screen';
+    const label = on ? t('layout.leave_full') : t('layout.full');
     ui.fullscreen.setAttribute('aria-label', label);
-    ui.fullscreen.title = `${on ? 'Leave full screen' : 'Full screen building'} (F)`;
+    ui.fullscreen.title = on ? t('layout.full_title_leave') : t('layout.full_title');
     ui.fullscreen.querySelector('.icon').dataset.icon = on ? 'minimize' : 'maximize';
     if (api && on && !doc.fullscreenElement) root.requestFullscreen().catch(Boolean); // refused: the page hides its bars anyway
     if (api && !on && doc.fullscreenElement) doc.exitFullscreen().catch(Boolean); // refused: the page hides its bars anyway
