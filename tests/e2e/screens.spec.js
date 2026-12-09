@@ -60,9 +60,9 @@ for (const [where, viewport, touch] of SCREENS) {
 
     test('every screen keeps its controls free and fits the width', async ({ page }) => {
       await start(page);
+      await viewFirst(page, viewport); // before the guard, which scrolls the palette to reach every card
       await guard(page, 'build view');
       await expect(page.getByRole('button', { name: 'Add part' })).toBeVisible();
-      await viewFirst(page, viewport);
       // touch screens: the footer is the ⓘ button; a desktop shows it until it is hidden (#131)
       await expect(page.locator('#footer')).toBeVisible({ visible: !touch });
       await expect(page.locator('#about-open')).toBeVisible({ visible: touch });
@@ -100,8 +100,8 @@ for (const [where, viewport, touch] of SCREENS) {
 
     test('kids mode: every screen keeps its big icons free, with no words on the build screen', async ({ page }) => {
       await start(page, { kids: true });
+      await viewFirst(page, viewport); // before the guard, which scrolls the palette to reach every card
       await guard(page, 'kids build view');
-      await viewFirst(page, viewport);
       // the footer is the ⓘ button; the disclaimer and the parts licence are one tap away (#131)
       await expect(page.locator('#footer')).toBeHidden();
       await page.locator('#about-open').click();

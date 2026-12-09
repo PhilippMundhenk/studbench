@@ -1022,8 +1022,8 @@ html[data-compact="true"][data-kids="true"] .swatch { width: 56px; height: 56px;
 html[data-compact="true"][data-kids="true"] .kids-crumbs { margin: 0; }
 html[data-compact="true"][data-kids="true"] .part-grid { grid-template-columns: 1fr; }
 /* the ⓘ button for the footer: a touch target, and the kids' size in kids mode */
-@media (pointer: coarse) { .bar-button { width: 52px; height: 52px; } }
-html[data-kids="true"] .bar-button { width: 56px; height: 56px; }
+@media (pointer: coarse) { .bar-button { flex: none; width: 52px; height: 52px; } }
+html[data-kids="true"] .bar-button { flex: none; width: 56px; height: 56px; }
 @media (max-width: 700px) {
   /* a phone: the view takes most of the screen, the parts follow below it */
   .workspace { height: 62vh; }
