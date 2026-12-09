@@ -946,3 +946,9 @@ html[data-fullscreen="true"]:has(#palette:not([hidden])) .toolbars { left: calc(
   /* a phone: the view grows while a sheet is open, so the sheet has room */
   .workspace:has(> .panel-card:not([hidden])) { height: 85vh; height: 85dvh; }
 }
+@media (max-width: 700px) {
+  /* a phone: the build buttons flow in rows; *Add part* follows the others instead of taking a row */
+  .toolbar-gap { display: none; }
+  /* kids mode on a phone: six big icons in a row (56 px, the kids' minimum) */
+  html[data-kids="true"] .tool, html[data-kids="true"] .tool-menu-list .button, html[data-kids="true"] #build-bar .tool { min-width: 56px; min-height: 56px; }
+}
