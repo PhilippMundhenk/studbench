@@ -141,7 +141,7 @@ test('full-screen building works without the Fullscreen API (iPhone Safari, plai
   expect((await page.locator('header.bar').boundingBox()).width).toBeGreaterThan(100);
 });
 
-test('the bar shows the profile as picture and name; a tap on it shows all profiles to switch', async ({ page }) => {
+test('the bar shows the profile as a picture with its name as tooltip; a tap on it shows all profiles to switch', async ({ page }) => {
   await kidsProfile(page);
   await ready(page);
   const badge = page.locator('#profile-badge');
@@ -164,7 +164,9 @@ test('the bar shows the profile as picture and name; a tap on it shows all profi
   await expect(html(page)).toHaveAttribute('data-kids', 'false');
   await expect(badge).toHaveAttribute('aria-label', 'Profile: Family. Switch profile');
   await expect(badge.locator('.profile-name')).toHaveText('Family');
-  await expect(badge.locator('.profile-name')).toBeVisible();
+  // a picture with a tooltip, not a word that reads like a link (#101); the name is for screen readers
+  expect(await badge.locator('.profile-name').evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+  await expect(badge).toHaveAttribute('title', 'Profile: Family. Switch profile');
   await badge.click();
   await page.locator('.menu summary').click(); // the grid follows a change made elsewhere
   await page.locator('#profile-select').selectOption({ label: 'Mia' });

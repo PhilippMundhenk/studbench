@@ -3,6 +3,7 @@
   "page.a_new_version_of_studbench": "Une nouvelle version de Studbench est prête.",
   "page.reload": "Recharger",
   "page.you_are_offline_models_and": "Vous êtes hors ligne. Les modèles et les pièces déjà utilisés fonctionnent toujours.",
+  "page.http_no_offline": "En http simple, ce navigateur ne peut ni garder Studbench pour un usage hors ligne ni l’installer comme application. Tout le reste fonctionne ; ouvrez-le en https pour ces deux choses.",
   "page.links": "Liens",
   "page.studstash": "Studstash",
   "page.about": "À propos",

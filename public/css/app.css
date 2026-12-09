@@ -197,7 +197,6 @@ input[type="search"] {
 }
 
 .part-more { grid-column: 1 / -1; height: 1px; } /* asks for the next page of cards (#90) */
-.part-source { font-size: 13px; }
 .part-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
 
 .part-tile {
@@ -227,7 +226,11 @@ input[type="search"] {
 .part-pictures { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
 .part-pictures[hidden] { display: none; }
 .part-pictures p { margin: 0 0 6px; }
-.part-failed { font-size: 13px; }
+/* the count, missing pictures and where the list comes from in one short line (#101) */
+.palette-status { font-size: 13px; }
+.palette-status .part-failed, .palette-status .part-source { font-size: inherit; }
+.palette-status .part-failed::before, .palette-status .part-source::before { content: " · " / ""; }
+.palette-status .part-failed { color: var(--bad); }
 .part-tile:hover { border-color: var(--primary); }
 .part-tile[aria-pressed="true"] { border: 2px solid var(--primary); font-weight: 600; }
 .part-name { font-size: 14px; }
@@ -438,7 +441,8 @@ html[data-kids="true"] .plate-size, html[data-kids="true"] #baseplate-none { min
 .muted { color: var(--muted); font-size: 13px; }
 .status:empty { display: none; }
 .status[data-state="error"] { color: var(--bad); font-weight: 600; }
-.status[data-state="error"]::before { content: "Error: "; }
+/* a sign instead of an English word, so the message reads the same in every language (#101) */
+.status[data-state="error"]::before { content: "⚠ " / ""; }
 
 .menu-label {
   margin: 8px 0 0;
@@ -524,27 +528,22 @@ input[type="text"] {
   .part-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
 }
 
-/* Touch screens (phones, tablets): big targets, the build buttons stay in reach of the thumb at the
-   bottom of the screen, and the hint for mouse and keys goes away */
+/* Touch screens (phones, tablets): big targets, and the hint for mouse and keys goes away. The build
+   buttons wrap to a second row instead of scrolling out of sight, so *Add part* is always there (#101). */
 @media (pointer: coarse) {
-  body { padding-bottom: 76px; }
   .button, select, input[type="text"], input[type="search"], .view-button, .menu summary { min-height: 52px; }
   .toolbar .button { font-size: 16px; }
-  .toolbar[aria-label="Build"] {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 6;
-    flex-wrap: nowrap;
-    gap: 6px;
-    padding: 8px;
-    border-top: 1px solid var(--line);
-    box-shadow: 0 -2px 8px rgb(0 0 0 / 15%);
-    overflow-x: auto; /* more build buttons than fit a phone's width scroll sideways */
-  }
-  .toolbar[aria-label="Build"] .button { flex: none; min-width: 52px; padding: 0 8px; } /* scroll, never squeeze the words */
+  #build-bar { gap: 6px; padding: 8px; }
+  #build-bar .button { flex: none; min-width: 52px; padding: 0 8px; }
   .part-tile { min-height: 124px; }
   .hint { display: none; }
   .parts-list summary { min-height: 52px; }
+}
+/* tablets: the build buttons in reach of the thumb at the bottom of the screen, in the page's flow so
+   they never cover the palette or the footer (#101); the page does not scroll there */
+@media (pointer: coarse) and (min-width: 701px) {
+  html:not([data-fullscreen="true"]) .toolbars { display: contents; }
+  html:not([data-fullscreen="true"]) #build-bar { flex: none; order: 10; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgb(0 0 0 / 15%); }
 }
 
 /* Profiles and kids mode (#37) */
@@ -745,7 +744,7 @@ html[data-kids="true"] #pin-input { font-size: 32px; text-align: center; letter-
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  padding: 2px 14px 2px 2px;
+  padding: 2px;
   background: var(--bar-fg);
   color: var(--bar-bg);
   border: 0;
@@ -789,7 +788,6 @@ html[data-fullscreen="true"] .bar { position: absolute; width: 1px; height: 1px;
 html[data-fullscreen="true"] #file-bar,
 html[data-fullscreen="true"] .footer,
 html[data-fullscreen="true"] .banner { display: none !important; }
-html[data-fullscreen="true"] body { padding-bottom: 0; }
 html[data-fullscreen="true"] .toolbars {
   position: fixed;
   left: 50%;
@@ -802,21 +800,20 @@ html[data-fullscreen="true"] .toolbars {
 }
 html[data-fullscreen="true"] #build-bar {
   position: static;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  justify-content: center; /* a second row on narrow screens, never cut off (#101) */
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
 }
 html[data-fullscreen="true"] .hint { display: none; }
-html[data-toolbar="false"] body { padding-bottom: 0; }
 
 /* Kids mode (#100): the actions of both menus as big, colourful icons right in the bar; the words
    stay as tooltip and accessible name */
 html[data-kids="true"] .tool-menu-button { display: none; }
 html[data-kids="true"] .tool-menu-list { display: flex; position: static; flex-direction: row; flex-wrap: wrap; gap: 8px; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+/* the profile is a picture with a tooltip, not a word that reads like a link (#101) */
+.profile-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html[data-kids="true"] .tool .label,
-html[data-kids="true"] .profile-name,
 html[data-kids="true"] .avatar-choice .label,
 html[data-kids="true"] .model-name .field-label,
 html[data-kids="true"] .gallery-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -901,3 +898,58 @@ html[data-kids="true"] #ask-cancel { --kid: #C62828; }
 .pulse { animation: pulse 0.6s ease-in-out 3; }
 @keyframes pulse { 50% { transform: scale(1.18); box-shadow: 0 0 0 6px rgb(42 111 219 / 35%); } }
 @media (prefers-reduced-motion: reduce) { .puff, .pulse { animation: none; } }
+
+/* Final UI review (#101) */
+/* kids mode: no words on screen. The model's name and the list of its parts are words only; the name
+   stays in saved files, the parts are in the view. */
+html[data-kids="true"] #file-bar .model-name,
+html[data-kids="true"] #parts-list { display: none; }
+html[data-kids="true"] .palette-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-kids="true"] .palette-head { justify-content: flex-end; }
+/* the footer on phones and in kids mode: the disclaimer in one line (in full under About in the menu)
+   and the parts licence with its links below it, in small print */
+html[data-kids="true"] .footer { padding: 4px 8px 4px 12px; font-size: 12px; }
+html[data-kids="true"] .footer-text { min-width: 0; }
+html[data-kids="true"] .footer-text p:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html[data-kids="true"] .footer p + p { margin-top: 0; }
+html[data-kids="true"] .footer .bar-toggle { min-width: 56px; min-height: 56px; }
+@media (max-width: 700px) {
+  .footer { padding: 4px 8px 4px 12px; font-size: 12px; }
+  .footer-text { min-width: 0; }
+  .footer-text p:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .footer p + p { margin-top: 0; }
+  /* the view's buttons in a row at the top right, so the panels below them leave them free */
+  .view-tools { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; max-width: 128px; }
+  .parts-list { max-width: calc(100% - 152px); }
+  /* the panels are full-width sheets at the bottom of the view: the parts list and the view's
+     buttons stay free above them */
+  .panel-card, .panel-side { inset: auto 0 0; max-width: none; max-height: calc(100% - 80px); margin: 0; padding: 12px 16px; border-radius: 12px 12px 0 0; }
+}
+/* a short screen (a tablet in landscape): the whole palette scrolls, the cards keep room (#101) */
+.palette { overflow-y: auto; }
+.palette-scroll { min-height: 200px; }
+/* full screen: the floating build buttons stay over the view, never over the palette (#101) */
+html[data-fullscreen="true"] .toolbars { width: max-content; }
+html[data-fullscreen="true"]:has(#palette:not([hidden])) .toolbars { left: calc(50% + 150px); max-width: calc(100% - 324px); }
+@media (max-width: 700px) {
+  /* a phone: the view fills the screen with the buttons at its bottom; scrolled down, the buttons stop
+     above the palette instead of covering it */
+  html[data-fullscreen="true"] .work { display: contents; }
+  html[data-fullscreen="true"] .workspace { order: 1; }
+  html[data-fullscreen="true"] .toolbars,
+  html[data-fullscreen="true"]:has(#palette:not([hidden])) .toolbars { order: 2; position: sticky; left: auto; bottom: 0; width: auto; max-width: none; transform: none; padding: 8px; }
+  html[data-fullscreen="true"] .palette { order: 3; }
+}
+/* the note that the browser cannot show 3D comes first, above any panel (#101) */
+#no-webgl { z-index: 7; }
+@media (max-width: 700px) {
+  /* a phone: the view grows while a sheet is open, so the sheet has room */
+  .workspace:has(> .panel-card:not([hidden])) { height: 85vh; height: 85dvh; }
+}
+@media (max-width: 700px) {
+  /* a phone: the build buttons flow in rows; *Add part* follows the others instead of taking a row */
+  .toolbar-gap { display: none; }
+  .edit-status { top: 76px; } /* below the parts list's taller button on touch phones */
+  /* kids mode on a phone: six big icons in a row (56 px, the kids' minimum) */
+  html[data-kids="true"] .tool, html[data-kids="true"] .tool-menu-list .button, html[data-kids="true"] #build-bar .tool { min-width: 56px; min-height: 56px; }
+}

@@ -10,7 +10,8 @@ screen.
 
 Studstash pages are lists; Studbench is one work area. The order is fixed:
 
-- the brand bar (icon, name, links such as *Studstash*, the profile's picture and name, the menu);
+- the brand bar (icon, name, links such as *Studstash*, the profile's picture with its name as tooltip,
+  the menu);
 - the 3D view, as large as possible;
 - panels at the side on wide screens and as a bottom sheet on phones: the parts palette on the left,
   the selected part's properties on the right;
@@ -31,6 +32,21 @@ the disclaimer and the CC BY credit in one click. *Full screen* (button or `F`) 
 the view, its buttons and the palette; the build buttons float at the bottom of the view. It uses the
 browser's full screen where there is one and hides the bars by itself where there is not (iPhone
 Safari), so it also works over plain http.
+
+Layout by screen (#101); `tests/e2e/screens.spec.js` checks every screen on a 390 px phone, an
+820 px tablet in portrait, a 1180 px tablet in landscape and a 1280 px desktop, in normal and kids
+mode: no control is covered by another (an open panel, menu or dialog covers what is behind it on
+purpose) or cut off, and nothing is wider than the screen.
+
+- Desktop: the toolbar in one row above the view, the palette on the left, panels over the view.
+- Tablet (touch): the build buttons at the bottom of the screen, in reach of the thumb, in the page's
+  flow; they wrap to a second row instead of scrolling, so *Add part* is always visible.
+- Phone: the build buttons under the file bar, wrapping; the view, then the palette, then the footer
+  as the page scrolls. Nothing is fixed over the page. Panels are full-width sheets at the bottom of
+  the view, the view's buttons a row at its top right, so the parts list stays free. The footer is
+  the disclaimer in one line (in full under *About Studbench*) and the licence in small print.
+- The palette says in one short line how many parts it lists, how many have no picture (the ! on each
+  card says why) and, rarely, where the list comes from.
 
 ## 2. Words
 
@@ -103,8 +119,11 @@ to do next.
 - Kids mode uses as few words as possible (#100): the actions of both menus stand in the bar as big
   icons (64 px), each in its own colour with a white icon; words stay as tooltip and accessible name.
   The bar shows only the child's picture (an animal in a colour, #104); a tap on it opens a grid of
-  the profiles' pictures to switch. Outside kids mode the bar shows picture and name; the first
-  profile is called *Family*, never a mode.
+  the profiles' pictures to switch. Outside kids mode the bar shows the picture too, its name as
+  tooltip, so it does not read like a link (#101); the first profile is called *Family*, never a mode.
+- Kids mode shows no words on the build screen (#101): no model name, no list of the model's parts,
+  no palette heading or count; cards are pictures (names for screen readers), colours are swatches;
+  the footer is one line. Words that remain are tooltips and accessible names.
 
 - Instructions (#44, button *Instructions* in the file bar) is a side panel like the stability check:
   "Step 2 of 5" with *Previous step* and *Next step*, the step's parts with pictures and counts
@@ -121,7 +140,11 @@ to do next.
 
 ## 5. Accessibility
 
-- axe clean in light and dark, desktop and phone (Playwright `axe()` helper).
+- axe clean in light and dark, desktop, tablet and phone (Playwright `axe()` helper).
+- Messages never start with an English word added by the style sheet; an error status shows a ⚠ sign
+  and its colour, the words come from the language files (#101).
+- Over plain http the menu says in plain words that offline use and installing as an app need https
+  (#101); everything else works the same.
 - The 3D view has a text alternative: the model's parts are also listed as text (name, colour,
   count).
 - State is never shown by colour alone.
@@ -134,5 +157,6 @@ to do next.
 
 ## Checking a screen
 
-Before merging a UI change, check it against this list in light and dark, at 390 px and 1280 px,
+Before merging a UI change, check it against this list in light and dark, at 390 px, 820 px,
+1180 px and 1280 px,
 and update the screenshots (`npm run screenshots`, see [DEVELOPMENT.md](DEVELOPMENT.md)).

@@ -3,6 +3,7 @@
   "page.a_new_version_of_studbench": "A new version of Studbench is ready.",
   "page.reload": "Reload",
   "page.you_are_offline_models_and": "You are offline. Models and the parts you used before still work.",
+  "page.http_no_offline": "Over plain http this browser cannot keep Studbench for offline use or install it as an app. Everything else works; open it over https for those two.",
   "page.links": "Links",
   "page.studstash": "Studstash",
   "page.about": "About",

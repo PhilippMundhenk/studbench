@@ -15,7 +15,8 @@ the parts library's CC BY 4.0 attribution.
 | ![Desktop, light](screenshots/desktop-light.png) | ![Desktop, dark](screenshots/desktop-dark.png) |
 
 The build view: the parts palette with search, category, colour and pictures, and a small demo model
-(from hand-written demo parts, `tools/demo-library/`).
+(from hand-written demo parts, `tools/demo-library/`, with the palette's list of parts
+`studbench-parts.tsv` like a real server has it).
 
 | Light | Dark |
 | --- | --- |
@@ -48,6 +49,32 @@ The baseplate panel: a green 48 x 48 plate, size buttons and colour swatches.
 | --- | --- |
 | ![Baseplate, light](screenshots/baseplate-desktop-light.png) | ![Baseplate, dark](screenshots/baseplate-desktop-dark.png) |
 
+The gallery of the models kept in this browser, and *Used vs. owned* with a Studstash export of the
+house's parts (#101).
+
+| Light | Dark |
+| --- | --- |
+| ![Gallery, light](screenshots/gallery-desktop-light.png) | ![Gallery, dark](screenshots/gallery-desktop-dark.png) |
+| ![Used vs. owned, light](screenshots/owned-desktop-light.png) | ![Used vs. owned, dark](screenshots/owned-desktop-dark.png) |
+
+The first two pages of the building instructions' PDF (#44): the cover with the model's name, how many
+parts and steps it has and its picture, then the first step with its parts.
+
+| Page 1 | Page 2 |
+| --- | --- |
+| ![PDF page 1](screenshots/pdf-page-1.png) | ![PDF page 2](screenshots/pdf-page-2.png) |
+
+Notices and errors (#101): offline, the note in the menu over plain http (offline use and installing
+need https), the server that cannot download the library, and a browser without WebGL.
+
+| Offline | Plain http |
+| --- | --- |
+| ![Offline notice](screenshots/offline-desktop-light.png) | ![Menu over plain http](screenshots/http-menu-desktop-light.png) |
+
+| Library download failed | No WebGL |
+| --- | --- |
+| ![Library download error](screenshots/error-library-desktop-light.png) | ![No WebGL](screenshots/error-webgl-desktop-light.png) |
+
 ## Phone
 
 The same at 390 px width.
@@ -61,6 +88,29 @@ The build view on a phone: the palette sits below the 3D view.
 | Light | Dark |
 | --- | --- |
 | ![Phone build, light](screenshots/build-phone-light.png) | ![Phone build, dark](screenshots/build-phone-dark.png) |
+
+The gallery, *Used vs. owned*, the notices and the errors on a phone: panels are sheets at the bottom
+of the view (#101).
+
+| Gallery | Used vs. owned | Offline | Plain http |
+| --- | --- | --- | --- |
+| ![Gallery, phone](screenshots/gallery-phone-light.png) | ![Used vs. owned, phone](screenshots/owned-phone-light.png) | ![Offline, phone](screenshots/offline-phone-light.png) | ![Menu over plain http, phone](screenshots/http-menu-phone-light.png) |
+
+| Library download failed | No WebGL | Gallery, dark | Used vs. owned, dark |
+| --- | --- | --- | --- |
+| ![Library download error, phone](screenshots/error-library-phone-light.png) | ![No WebGL, phone](screenshots/error-webgl-phone-light.png) | ![Gallery, phone, dark](screenshots/gallery-phone-dark.png) | ![Used vs. owned, phone, dark](screenshots/owned-phone-dark.png) |
+
+## Tablet in landscape (1180 × 820, touch)
+
+| | Light | Dark |
+| --- | --- | --- |
+| First start | ![Tablet landscape, light](screenshots/tablet-landscape-light.png) | ![Tablet landscape, dark](screenshots/tablet-landscape-dark.png) |
+| Build view | ![Tablet landscape build, light](screenshots/build-tablet-landscape-light.png) | ![Tablet landscape build, dark](screenshots/build-tablet-landscape-dark.png) |
+| *File* menu | ![File menu, tablet landscape, light](screenshots/menu-tablet-landscape-light.png) | ![File menu, tablet landscape, dark](screenshots/menu-tablet-landscape-dark.png) |
+| Full screen | ![Full screen, tablet landscape, light](screenshots/fullscreen-tablet-landscape-light.png) | ![Full screen, tablet landscape, dark](screenshots/fullscreen-tablet-landscape-dark.png) |
+| Kids mode | ![Kids mode, tablet landscape, light](screenshots/kids-tablet-landscape-light.png) | ![Kids mode, tablet landscape, dark](screenshots/kids-tablet-landscape-dark.png) |
+| Kids mode, bricks | ![Kids bricks, tablet landscape, light](screenshots/kids-bricks-tablet-landscape-light.png) | ![Kids bricks, tablet landscape, dark](screenshots/kids-bricks-tablet-landscape-dark.png) |
+| Profiles | ![Profiles, tablet landscape, light](screenshots/profiles-tablet-landscape-light.png) | ![Profiles, tablet landscape, dark](screenshots/profiles-tablet-landscape-dark.png) |
 
 ## Compact toolbar, full screen, kids mode (#92, #100, #104)
 
@@ -106,7 +156,8 @@ Who is building: a tap on the picture in the bar shows the profiles' pictures.
 | Tablet | ![Profiles, tablet, light](screenshots/profiles-tablet-light.png) | ![Profiles, tablet, dark](screenshots/profiles-tablet-dark.png) |
 | Phone | ![Profiles, phone, light](screenshots/profiles-phone-light.png) | ![Profiles, phone, dark](screenshots/profiles-phone-dark.png) |
 
-The build view on a tablet (820 × 1180, touch): the build buttons at the bottom.
+The build view on a tablet (820 × 1180, touch): the build buttons at the bottom of the screen, in the
+page's flow (#101).
 
 | Light | Dark |
 | --- | --- |

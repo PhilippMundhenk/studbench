@@ -51,6 +51,7 @@
         </select>
         <label class="check"><input id="nicer-look" type="checkbox" checked> <span data-i18n="page.soft_shadows_and_light">Soft shadows and light</span></label>
         <p class="menu-text muted" data-i18n="page.looks_nicer_switch_it_off">Looks nicer; switch it off if the view feels slow. Very large models lose the shadows by themselves.</p>
+        <p id="http-note" class="menu-text muted" role="note" hidden data-i18n="page.http_no_offline">Over plain http this browser cannot keep Studbench for offline use or install it as an app. Everything else works; open it over https for those two.</p>
         <p class="menu-label" data-i18n="page.profile">Profile</p>
         <select id="profile-select" aria-label="Profile" data-i18n-attr="aria-label:page.profile"></select>
         <label class="check"><input id="kids-mode" type="checkbox"> <span data-i18n="page.kids_mode">Kids mode</span></label>
@@ -153,9 +154,7 @@
       <p data-i18n="page.part_pictures_need_library">Part pictures and the full list of parts need the LDraw parts library (about 140 MB, once): download it to the server or open complete.zip.</p>
       <button id="part-get-library" class="button" type="button" data-i18n="page.load_the_parts_library">Load the parts library…</button>
     </div>
-    <p id="part-failed" class="muted part-failed" role="status" hidden></p>
-    <p id="part-source" class="muted part-source" role="status" hidden></p>
-    <p id="part-count" class="muted" role="status" aria-live="polite"></p>
+    <p class="muted palette-status"><span id="part-count" role="status" aria-live="polite"></span><span id="part-failed" class="part-failed" role="status" hidden></span><span id="part-source" class="part-source" role="status" hidden></span></p>
     <p id="part-empty" class="muted" hidden data-i18n="page.no_part_matches_try_fewer">No part matches. Try fewer words or another category.</p>
     <div class="palette-scroll"><ul id="part-grid" class="part-grid" aria-label="Parts" data-i18n-attr="aria-label:page.parts"></ul></div>
   </aside>

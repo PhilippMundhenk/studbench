@@ -106,12 +106,14 @@ jobs:
   screenshots:
     name: Documentation screenshots (light and dark, desktop and phone)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
         with:
           browser: 'true'
+      - name: pdftoppm for the pictures of the PDF pages
+        run: command -v pdftoppm || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils)
       - run: npm run screenshots
       - name: Upload screenshots
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

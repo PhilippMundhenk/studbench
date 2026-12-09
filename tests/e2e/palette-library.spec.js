@@ -69,7 +69,7 @@ test('the palette lists every part of the library, searches and filters it, and 
 
 test('without an index on the server the built-in parts are shown and the palette says why', async ({ page }) => {
   await start(page, { index: false });
-  await expect(page.locator('#part-source')).toContainText('The server has not listed its parts yet');
+  await expect(page.locator('#part-source')).toHaveText(/^\d\d common parts until the server lists its library/);
   await expect(count(page)).toHaveText(/^\d\d parts$/);
 });
 

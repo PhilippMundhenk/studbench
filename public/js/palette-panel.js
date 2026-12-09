@@ -80,7 +80,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
       text = app.indexError
         ? t('palette_panel.index_failed', { error: app.indexError, count: PARTS.length })
         : t('palette_panel.index_pending', { count: PARTS.length });
-    } else if (!app.library) text = t('palette_panel.built_in', { count: PARTS.length });
+    } // without a library the note about the pictures says it (#91); one line of words is enough (#101)
     els.source.textContent = text;
     els.source.hidden = !text;
   }
@@ -119,7 +119,9 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     els.failed.hidden = n === 0 || !app.library;
     if (!n) return;
     const [part, reason] = [...failed][0];
-    els.failed.textContent = t(n === 1 ? 'palette_panel.picture_failed_one' : 'palette_panel.picture_failed_other', { count: n, name: partName(part), number: part.replace('.dat', ''), reason });
+    // a few words in the status line; the first reason in full as tooltip, every card has its own (#101)
+    els.failed.textContent = t(n === 1 ? 'palette_panel.pictures_missing_one' : 'palette_panel.pictures_missing_other', { count: n });
+    els.failed.title = t(n === 1 ? 'palette_panel.picture_failed_one' : 'palette_panel.picture_failed_other', { count: n, name: partName(part), number: part.replace('.dat', ''), reason });
   }
   function markMissing(tile, reason) {
     const why = tile.querySelector('.part-why');

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, ready } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
+import { start, guard, openMenu } from './guard.js';
 import { PORT } from '../../playwright.config.js';
 
 test.use({
@@ -28,6 +29,11 @@ test('over plain http on a LAN name the server library loads and a part can be p
     .toEqual({ secure: false, subtle: false, sw: false });
   await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
   await expect(page.locator('#library-state')).toHaveText('on the server');
+  // offline use and installing need https: the menu says so in plain words (#101)
+  await page.locator('.menu summary').click();
+  await expect(page.locator('#http-note')).toBeVisible();
+  await expect(page.locator('#http-note')).toContainText('open it over https');
+  await page.locator('.menu summary').click();
 
   await page.locator('.part-tile[data-part="3001.dat"]').click();
   await expect.poll(() => page.evaluate(() => {
@@ -65,4 +71,17 @@ test('over plain http the part names come in the interface language and kids mod
   await expect(page.locator('.part-tile[data-part="3001.dat"] .part-name')).toHaveText('Stein 2 x 4');
   await page.locator('#colour-swatches .swatch[data-colour="1"]').click();
   await expect(page.locator('#colour-swatches .swatch[data-colour="1"]')).toHaveAttribute('aria-label', 'Blau');
+});
+
+test.describe('the layout guard on a phone (#101)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('the phone screens keep their controls free over plain http, and the menu says what needs https', async ({ page }) => {
+    await start(page);
+    expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
+    await guard(page, 'build view over http');
+    await openMenu(page);
+    await expect(page.locator('#http-note')).toBeVisible();
+    await guard(page, 'menu over http');
+  });
 });
