@@ -129,9 +129,5 @@ export function initSheet(ui, { doc = document } = {}) {
   changes.observe(root, { attributes: true, attributeFilter: ['data-kids', 'data-fullscreen', 'data-toolbar'] });
   media.addEventListener('change', measure);
   set(state);
-  return {
-    get state() { return state; },
-    set,
-    measure,
-  };
+  return { set, measure };
 }
