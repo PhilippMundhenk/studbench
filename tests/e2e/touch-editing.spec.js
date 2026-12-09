@@ -123,11 +123,14 @@ async function barFree(page, what) {
   expect(problems, what).toEqual([]);
 }
 
-/** A point of the view far from the parts (bottom left), on the screen. */
+/** A point of the view far from the parts (bottom left, above the build buttons that float over the view in the compact page, #131), on the screen. */
 async function emptyPoint(page) {
   const view = await page.locator('#scene').boundingBox();
   const { height } = page.viewportSize();
-  return { x: view.x + 30, y: Math.min(view.y + view.height, height) - 30 };
+  const x = view.x + 30;
+  let y = Math.min(view.y + view.height, height) - 30;
+  while (y > view.y + 30 && !(await onView(page, { x, y }))) y -= 10;
+  return { x, y };
 }
 
 const SCREENS = [

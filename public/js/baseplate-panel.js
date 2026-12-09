@@ -38,7 +38,8 @@ export function initBaseplate(app, ui) {
     ui.width.value = String(value.width);
     ui.depth.value = String(value.depth);
     ui.none.setAttribute('aria-pressed', String(value.none));
-    ui.none.textContent = t(value.none ? 'baseplate_panel.show' : 'page.no_baseplate');
+    ui.none.querySelector('.label').textContent = t(value.none ? 'baseplate_panel.show' : 'page.no_baseplate');
+    ui.none.querySelector('.icon').dataset.icon = value.none ? 'grid-2x2' : 'ban';
     for (const b of ui.sizes.querySelectorAll('button')) {
       b.setAttribute('aria-pressed', String(!value.none && Number(b.dataset.width) === value.width && Number(b.dataset.depth) === value.depth));
     }
@@ -61,7 +62,12 @@ export function initBaseplate(app, ui) {
 
   // the buttons: sizes, colours
   ui.sizes.replaceChildren(...PRESETS.map(([w, d]) => {
-    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'button plate-size', textContent: t('baseplate_panel.size_button', { width: w, depth: d }) });
+    // the size in words, and in kids mode a plate drawn to scale instead (#131)
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'button plate-size', title: t('baseplate_panel.size_button', { width: w, depth: d }) });
+    const pic = Object.assign(document.createElement('span'), { className: 'plate-pic' });
+    Object.assign(pic.style, { width: `${w * 1.25}px`, height: `${d * 1.25}px` });
+    pic.setAttribute('aria-hidden', 'true');
+    b.append(pic, Object.assign(document.createElement('span'), { className: 'label', textContent: b.title }));
     Object.assign(b.dataset, { width: String(w), depth: String(d) });
     b.addEventListener('click', () => { set({ width: w, depth: d, none: false }); say(t('baseplate_panel.size_set', { width: w, depth: d })); });
     return b;

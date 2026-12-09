@@ -112,6 +112,33 @@ of the view (#101).
 | Kids mode, bricks | ![Kids bricks, tablet landscape, light](screenshots/kids-bricks-tablet-landscape-light.png) | ![Kids bricks, tablet landscape, dark](screenshots/kids-bricks-tablet-landscape-dark.png) |
 | Profiles | ![Profiles, tablet landscape, light](screenshots/profiles-tablet-landscape-light.png) | ![Profiles, tablet landscape, dark](screenshots/profiles-tablet-landscape-dark.png) |
 
+## Open foldable in landscape (889 × 560, touch)
+
+The compact page (#131): the bar and the file actions in one row, the build buttons over the view, the
+footer as the ⓘ button; in kids mode the colours are a rail beside the part cards.
+
+| | Light | Dark |
+| --- | --- | --- |
+| First start | ![First start, open foldable in landscape, light](screenshots/foldable-landscape-light.png) | ![First start, open foldable in landscape, dark](screenshots/foldable-landscape-dark.png) |
+| Build view | ![Build view, open foldable in landscape, light](screenshots/build-foldable-landscape-light.png) | ![Build view, open foldable in landscape, dark](screenshots/build-foldable-landscape-dark.png) |
+| *File* menu | ![*File* menu, open foldable in landscape, light](screenshots/menu-foldable-landscape-light.png) | ![*File* menu, open foldable in landscape, dark](screenshots/menu-foldable-landscape-dark.png) |
+| Full screen | ![Full screen, open foldable in landscape, light](screenshots/fullscreen-foldable-landscape-light.png) | ![Full screen, open foldable in landscape, dark](screenshots/fullscreen-foldable-landscape-dark.png) |
+| Kids mode | ![Kids mode, open foldable in landscape, light](screenshots/kids-foldable-landscape-light.png) | ![Kids mode, open foldable in landscape, dark](screenshots/kids-foldable-landscape-dark.png) |
+| Kids mode, bricks | ![Kids mode, bricks, open foldable in landscape, light](screenshots/kids-bricks-foldable-landscape-light.png) | ![Kids mode, bricks, open foldable in landscape, dark](screenshots/kids-bricks-foldable-landscape-dark.png) |
+| Profiles | ![Profiles, open foldable in landscape, light](screenshots/profiles-foldable-landscape-light.png) | ![Profiles, open foldable in landscape, dark](screenshots/profiles-foldable-landscape-dark.png) |
+
+## Open foldable, upright (884 × 904, touch)
+
+| | Light | Dark |
+| --- | --- | --- |
+| First start | ![First start, open foldable, upright, light](screenshots/foldable-light.png) | ![First start, open foldable, upright, dark](screenshots/foldable-dark.png) |
+| Build view | ![Build view, open foldable, upright, light](screenshots/build-foldable-light.png) | ![Build view, open foldable, upright, dark](screenshots/build-foldable-dark.png) |
+| *File* menu | ![*File* menu, open foldable, upright, light](screenshots/menu-foldable-light.png) | ![*File* menu, open foldable, upright, dark](screenshots/menu-foldable-dark.png) |
+| Full screen | ![Full screen, open foldable, upright, light](screenshots/fullscreen-foldable-light.png) | ![Full screen, open foldable, upright, dark](screenshots/fullscreen-foldable-dark.png) |
+| Kids mode | ![Kids mode, open foldable, upright, light](screenshots/kids-foldable-light.png) | ![Kids mode, open foldable, upright, dark](screenshots/kids-foldable-dark.png) |
+| Kids mode, bricks | ![Kids mode, bricks, open foldable, upright, light](screenshots/kids-bricks-foldable-light.png) | ![Kids mode, bricks, open foldable, upright, dark](screenshots/kids-bricks-foldable-dark.png) |
+| Profiles | ![Profiles, open foldable, upright, light](screenshots/profiles-foldable-light.png) | ![Profiles, open foldable, upright, dark](screenshots/profiles-foldable-dark.png) |
+
 ## Compact toolbar, full screen, kids mode (#92, #100, #104)
 
 The *File* menu open: the file actions with their icons; the build actions are icons with tooltips.

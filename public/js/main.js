@@ -404,6 +404,7 @@ initMenus();
     menuButton: document.querySelector('.menu summary'),
     menuClose: $('menu-close'),
     fullscreen: $('fullscreen'),
+    buildBar: $('build-bar'),
     scene: $('scene'),
   });
 }

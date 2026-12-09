@@ -2,6 +2,9 @@
 // normal and kids mode, every screen keeps each control free (nothing else on top of it, nothing cut
 // off) and nothing is wider than the screen. It also checks that no internal key or placeholder shows
 // as text and that axe is clean in light and dark; insecure.spec.js runs it over plain http.
+// Short and touch screens (#131): the 3D view covers at least 55 % of every screen, the first part
+// card shows without scrolling on everything wider than a phone, the footer is the ⓘ button on touch
+// screens and in kids mode, and kids mode's panels have icons, not buttons with words.
 import { test, expect, axe, action } from './fixtures.js';
 import { start, guard, openMenu, closeMenu } from './guard.js';
 
@@ -11,6 +14,13 @@ async function panel(page, actionName, id) {
   await expect(page.locator(`#${id}`)).toBeVisible();
   await page.waitForTimeout(100); // the panel's pictures and lists are filled
   await guard(page, actionName);
+  if (await page.locator('html[data-kids="true"]').count()) {
+    // kids mode: every button is an icon, a colour, a picture or a plate drawn to scale (#131)
+    const words = await page.locator(`#${id} button:visible`).evaluateAll((buttons) => buttons
+      .filter((b) => b.getBoundingClientRect().width > 2 && !b.matches('.tool, .swatch, .plate-size, .avatar-choice'))
+      .map((b) => b.id || b.textContent.trim()));
+    expect(words, `${actionName}: buttons with words in kids mode`).toEqual([]);
+  }
   await page.locator(`#${id.replace(/-panel$/, '')}-close`).click();
   await expect(page.locator(`#${id}`)).toBeHidden();
 }
@@ -23,21 +33,40 @@ async function axeBoth(page) {
   await page.emulateMedia({ colorScheme: 'light' });
 }
 
+/** The 3D view covers at least 55 % of the screen, and anything wider than a phone shows the first part card without scrolling (#131). */
+async function viewFirst(page, viewport) {
+  const share = await page.locator('#scene').evaluate((c) => {
+    const r = c.getBoundingClientRect();
+    const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
+    const h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+    return (w * h) / (innerWidth * innerHeight);
+  });
+  expect(share, 'the 3D view covers at least 55 % of the screen').toBeGreaterThanOrEqual(0.55);
+  if (viewport.width > 700) await expect(page.locator('#part-grid > li').first()).toBeInViewport({ ratio: 1 });
+}
+
 const SCREENS = [
   ['a phone', { width: 390, height: 844 }, true],
   ['a tablet', { width: 820, height: 1180 }, true],
   ['a tablet in landscape', { width: 1180, height: 820 }, true],
+  ['a phone in landscape', { width: 844, height: 390 }, true],
+  ['an open foldable in landscape', { width: 889, height: 560 }, true],
+  ['an open foldable', { width: 884, height: 904 }, true],
   ['a desktop', { width: 1280, height: 800 }, false],
 ];
 
 for (const [where, viewport, touch] of SCREENS) {
   test.describe(`on ${where}`, () => {
-    test.use({ viewport, hasTouch: touch, isMobile: touch && viewport.width < 800 });
+    test.use({ viewport, hasTouch: touch, isMobile: touch && (viewport.width < 800 || viewport.height < 500) });
 
     test('every screen keeps its controls free and fits the width', async ({ page }) => {
       await start(page);
+      await viewFirst(page, viewport); // before the guard, which scrolls the palette to reach every card
       await guard(page, 'build view');
       await expect(page.getByRole('button', { name: 'Add part' })).toBeVisible();
+      // touch screens: the footer is the ⓘ button; a desktop shows it until it is hidden (#131)
+      await expect(page.locator('#footer')).toBeVisible({ visible: !touch });
+      await expect(page.locator('#about-open')).toBeVisible({ visible: touch });
       await axeBoth(page);
       for (const menu of ['#file-menu-button', '#tools-menu-button']) {
         await page.locator(menu).click();
@@ -72,13 +101,20 @@ for (const [where, viewport, touch] of SCREENS) {
 
     test('kids mode: every screen keeps its big icons free, with no words on the build screen', async ({ page }) => {
       await start(page, { kids: true });
+      await viewFirst(page, viewport); // before the guard, which scrolls the palette to reach every card
       await guard(page, 'kids build view');
+      // the footer is the ⓘ button; the disclaimer and the parts licence are one tap away (#131)
+      await expect(page.locator('#footer')).toBeHidden();
+      await page.locator('#about-open').click();
+      await expect(page.locator('#about-panel')).toContainText('no relation to the LEGO Group');
+      await expect(page.locator('#about-panel').getByRole('link', { name: 'CC BY 4.0' })).toBeVisible();
+      await page.locator('#about-close').click();
       // the words that are left are names for screen readers and tooltips
       for (const hidden of ['#model-name', '#parts-list', '.palette-title', '#part-count']) {
         const box = await page.locator(hidden).boundingBox();
         expect(box === null || box.width <= 1, `${hidden} is not shown in kids mode`).toBe(true);
       }
-      for (const control of await page.locator('.toolbars .tool:visible, .kids-crumb:visible, .swatch:visible, .group-tile, .view-button:visible, #footer-hide').all()) {
+      for (const control of await page.locator('.toolbars .tool:visible, .kids-crumb:visible, .swatch:visible, .group-tile, .view-button:visible, #about-open').all()) {
         const box = await control.boundingBox();
         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(56);
       }

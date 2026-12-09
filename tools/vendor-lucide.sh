@@ -10,7 +10,8 @@ ICONS="file-plus folder-open images save file-code rotate-3d image list-checks s
 pencil undo-2 redo-2 rotate-cw trash-2 flip-horizontal-2 copy clipboard-paste group ungroup plus
 maximize minimize chevron-up chevron-down panel-left-close panel-left-open info x check menu folder wrench
 locate-fixed grid-2x2 users cat dog bird fish rabbit squirrel turtle snail panda rocket house search
-pointer palette square-plus"
+pointer palette square-plus
+chevron-left chevron-right file-down video play ban refresh-cw"
 root=$(dirname "$0")/..
 dest=$root/public/vendor/lucide
 work=$(mktemp -d)

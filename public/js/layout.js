@@ -4,13 +4,32 @@
 // browser has it and allows it; without it (iPhone Safari, a refusal) the page still hides its bars,
 // so the mode works over plain http too. The footer's disclaimer and the LDraw licence stay one
 // click away in the About panel (the ⓘ button in the bar, or the menu).
+// Short and touch screens (#131): the footer starts as the ⓘ button there and in kids mode, and on
+// tablets, foldables, short screens and in kids mode the page is compact: the bar and the file
+// actions share one row and the build buttons float over the view, so the view keeps most of the screen.
 import { isTyping } from './keys.js';
 import { t } from './i18n.js';
 
 export const LAYOUT_KEY = 'studbench.layout';
-export const DEFAULT_LAYOUT = Object.freeze({ toolbar: true, palette: true, footer: true });
+// footer null: not chosen yet, so it follows the screen and the mode (see showFooter)
+export const DEFAULT_LAYOUT = Object.freeze({ toolbar: true, palette: true, footer: null });
+// touch screens and short screens: the footer starts as the ⓘ button
+export const SMALL_QUERY = '(pointer: coarse), (max-height: 649px)';
+// tablets, foldables and short screens: the compact page
+export const COMPACT_QUERY = '(min-width: 701px) and (pointer: coarse), (min-width: 701px) and (max-height: 649px)';
+export const WIDE_QUERY = '(min-width: 701px)';
 
-/** The layout of a profile: { toolbar, palette, footer } (true = shown). */
+/** Whether the footer shows: the profile's choice, else not in kids mode or on a touch or short screen. */
+export function showFooter(choice, { kids, small }) {
+  return typeof choice === 'boolean' ? choice : !(kids || small);
+}
+
+/** Whether the page is compact: never in full screen; on tablets, foldables and short screens; in kids mode on all but phones. */
+export function isCompact({ full, compact, wide, kids }) {
+  return !full && (compact || (kids && wide));
+}
+
+/** The layout of a profile: { toolbar, palette, footer } (true = shown, footer null = automatic). */
 export function readLayout(storage, profile) {
   try {
     const saved = JSON.parse(storage.getItem(LAYOUT_KEY))?.[profile] ?? {};
@@ -40,18 +59,31 @@ export function initLayout(app, ui, { storage = localStorage, doc = document } =
   const root = doc.documentElement;
   const profile = () => app.profiles?.active?.id ?? 'main';
   let layout = readLayout(storage, profile());
+  const media = (query) => doc.defaultView.matchMedia(query);
+  const small = media(SMALL_QUERY);
+  const compact = media(COMPACT_QUERY);
+  const wide = media(WIDE_QUERY);
+  const full = () => root.dataset.fullscreen === 'true';
 
   function show() {
+    const kids = root.dataset.kids === 'true';
+    const footer = showFooter(layout.footer, { kids, small: small.matches });
+    root.dataset.compact = String(isCompact({ full: full(), compact: compact.matches, wide: wide.matches, kids }));
     root.dataset.toolbar = String(layout.toolbar);
     root.dataset.palette = String(layout.palette);
-    root.dataset.footer = String(layout.footer);
+    root.dataset.footer = String(footer);
     ui.toolbars.hidden = !layout.toolbar;
     ui.toolbarShow.hidden = layout.toolbar;
     ui.palette.hidden = !layout.palette;
     ui.paletteShow.hidden = layout.palette;
-    ui.footer.hidden = !layout.footer;
-    ui.aboutOpen.hidden = layout.footer;
-    ui.footerShow.hidden = layout.footer;
+    ui.footer.hidden = !footer;
+    ui.aboutOpen.hidden = footer;
+    ui.footerShow.hidden = footer;
+  }
+  for (const query of [small, compact, wide]) query.addEventListener('change', show);
+  // the panels over the view keep clear of the build buttons that float over it in the compact page
+  if (ui.buildBar && typeof doc.defaultView.ResizeObserver === 'function') {
+    new doc.defaultView.ResizeObserver(() => root.style.setProperty('--build-h', `${ui.buildBar.offsetHeight}px`)).observe(ui.buildBar);
   }
   function set(part, value, focus) {
     layout = { ...layout, [part]: value };
@@ -104,9 +136,9 @@ export function initLayout(app, ui, { storage = localStorage, doc = document } =
 
   // full screen
   const api = typeof root.requestFullscreen === 'function' && doc.fullscreenEnabled !== false;
-  const full = () => root.dataset.fullscreen === 'true';
   function setFull(on) {
     root.dataset.fullscreen = String(on);
+    show();
     ui.fullscreen.setAttribute('aria-pressed', String(on));
     const label = on ? t('layout.leave_full') : t('layout.full');
     ui.fullscreen.setAttribute('aria-label', label);
