@@ -1247,6 +1247,7 @@ html[data-kids="true"] .gallery-thumb:not(:has(img))::before {
   html:not([data-kids="true"]):not([data-sheet="half"]):not([data-sheet="full"]) .palette-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* kids' peek: the crumbs beside the handle, the colours in one row, the first row of tiles */
   html[data-kids="true"] .palette { --peek: 238px; }
+  html[data-kids="true"] .palette[data-finding] { --peek: 300px; } /* the search field too, and still a row of tiles */
   html[data-kids="true"] .palette > .palette-head { min-height: 56px; }
   html[data-kids="true"] .sheet-handle { min-height: 56px; }
   html[data-kids="true"] .palette-head .bar-toggle { min-width: 56px; min-height: 56px; padding: 0; }
@@ -1265,6 +1266,8 @@ html[data-kids="true"] .gallery-thumb:not(:has(img))::before {
   html[data-kids="true"] .bar-nav { flex: 1; }
   html[data-kids="true"] .brand { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   html[data-kids="true"] #file-bar { flex-wrap: nowrap; padding: 4px 0 4px 8px; }
+  /* a small phone: the brand is its icon, so the bar fits the width */
+  @media (max-width: 380px) { .brand { gap: 0; font-size: 0; } }
 
   /* the panels take the sheet's place at the bottom; the view above them keeps the model in sight */
   .workspace > .panel-card:not(#pin-panel) {
@@ -1280,6 +1283,7 @@ html[data-kids="true"] .gallery-thumb:not(:has(img))::before {
   }
   .work:has(> .workspace > .panel-card:not([hidden]):not(#pin-panel)) { padding-bottom: var(--sheet-h, 0px); }
   .work:has(> .workspace > .panel-card:not([hidden]):not(#pin-panel)) > .palette { display: none; }
-  /* and the build buttons wait until the panel closes, so they do not cover the model either */
-  body:has(> .work > .workspace > .panel-card:not([hidden]):not(#pin-panel)) #build-bar { display: none; }
+  /* and the build buttons wait until the panel closes, so they do not cover the model either (the
+     first start's parts library is about no model: they stay) */
+  body:has(> .work > .workspace > .panel-card:not([hidden]):not(#pin-panel):not(#library-panel)) #build-bar { display: none; }
 }

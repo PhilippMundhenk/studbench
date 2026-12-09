@@ -84,6 +84,7 @@ test.describe('on a phone', () => {
     expect(box.width).toBeGreaterThanOrEqual(48);
     await page.locator('.palette-scroll').evaluate((el) => { el.scrollTop = el.scrollHeight; });
     await expect(tiles(page)).toHaveCount(120);
+    await page.locator('#palette-handle').tap(); // the search shows from the sheet's half height up (#137)
     await page.getByLabel('Search').fill('technic pin');
     await tiles(page).first().tap();
     await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode), LOAD).toBe('placing');

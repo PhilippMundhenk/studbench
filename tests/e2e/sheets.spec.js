@@ -32,6 +32,7 @@ async function noScroll(page, what) {
     const out = [];
     for (const el of [document.documentElement, document.body]) {
       if (el.scrollHeight > el.clientHeight + 1) out.push(`${el.tagName} is ${el.scrollHeight} px tall on ${el.clientHeight}`);
+      if (el.scrollWidth > el.clientWidth + 1) out.push(`${el.tagName} is ${el.scrollWidth} px wide on ${el.clientWidth}`);
     }
     window.scrollTo(0, 10000);
     if (window.scrollY !== 0) out.push(`the page scrolled by ${window.scrollY} px`);
@@ -170,7 +171,7 @@ for (const [where, viewport] of SIZES) {
         const up = await handle(page).boundingBox();
         await touch.drag(up.x + up.width / 2, up.y + up.height / 2, viewport.height);
         await expect(html(page)).toHaveAttribute('data-sheet', 'peek');
-        await touch.tap(x, y);
+        await handle(page).tap(); // a tap without a move is no drag
         await expect(html(page)).toHaveAttribute('data-sheet', 'half');
         await sheetTo(page, 'peek');
 
