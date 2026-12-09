@@ -73,6 +73,8 @@
   "layout.full": "Full screen",
   "layout.full_title_leave": "Leave full screen (F)",
   "layout.full_title": "Full screen building (F)",
+  "sheet.bigger": "Show more of the parts",
+  "sheet.smaller": "Show less of the parts",
   "shared.on": "Models are kept in the shared folder on this server, so every device sees them.",
   "shared.offline": "The shared folder cannot be reached. Models stay in this browser and are sent when it is back.",
   "shared.profiles_pin": "The change to the profiles was not saved in the shared folder: it needs the grown-ups' PIN.",

@@ -59,6 +59,8 @@ test('the context bar goes above the selection, else below, else to the nearest 
   assert.ok(at.top + 60 <= 150 || at.top >= 250);
   // nowhere free (the selection fills the view): at the bottom
   assert.deepEqual(placeBar({ left: 0, top: 0, right: 400, bottom: 400 }, size, area), { left: 100, top: 332 });
+  // a small view whose bottom holds the build buttons (#137): over the selection, not over the buttons
+  assert.deepEqual(placeBar({ left: 0, top: 0, right: 400, bottom: 400 }, size, area, [{ left: 0, top: 300, right: 400, bottom: 400 }]), { left: 100, top: 168 });
   // a view smaller than the bar
   assert.deepEqual(placeBar({ left: 0, top: 0, right: 10, bottom: 10 }, size, { width: 100, height: 40 }), { left: 8, top: 8 });
 });

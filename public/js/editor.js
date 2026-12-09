@@ -1143,6 +1143,8 @@ export function createEditor(view, getLibrary, ui) {
   ], { label: t('touch.bar'), avoid: () => [area.querySelector('.parts-list'), area.querySelector('.view-tools'), done, document.getElementById('build-bar')] }); // the build buttons float over the view in the compact page (#131)
   const done = createDoneButton(area, { id: 'done-placing', icon: 'check', kidsIcon: 'pointer', kid: 'check', label: t('touch.done'), title: t('touch.done_title'), run: donePlacing });
   controls.addEventListener('change', () => { if (!bar.element.hidden) updateBar(); });
+  // the view grows or shrinks (the parts sheet on a phone, #137): the bar finds its place again
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (!bar.element.hidden) updateBar(); }).observe(canvas);
   syncMode();
   select(null);
   updateList();

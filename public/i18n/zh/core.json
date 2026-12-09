@@ -73,6 +73,8 @@
   "layout.full": "全屏",
   "layout.full_title_leave": "退出全屏 (F)",
   "layout.full_title": "全屏搭建 (F)",
+  "sheet.bigger": "显示更多零件",
+  "sheet.smaller": "显示更少零件",
   "shared.on": "模型保存在此服务器的共享文件夹中，所以每台设备都能看到。",
   "shared.offline": "连接不到共享文件夹。模型会留在此浏览器中，连上后再发送。",
   "shared.profiles_pin": "档案的更改没有保存到共享文件夹：需要大人的 PIN。",

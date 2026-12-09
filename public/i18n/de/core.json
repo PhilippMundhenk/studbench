@@ -73,6 +73,8 @@
   "layout.full": "Vollbild",
   "layout.full_title_leave": "Vollbild verlassen (F)",
   "layout.full_title": "Bauen im Vollbild (F)",
+  "sheet.bigger": "Mehr von den Teilen zeigen",
+  "sheet.smaller": "Weniger von den Teilen zeigen",
   "shared.on": "Modelle liegen im gemeinsamen Ordner auf diesem Server, so sehen alle Geräte sie.",
   "shared.offline": "Der gemeinsame Ordner ist nicht erreichbar. Modelle bleiben in diesem Browser und werden gesendet, sobald er wieder da ist.",
   "shared.profiles_pin": "Die Änderung an den Profilen wurde nicht im gemeinsamen Ordner gespeichert: Dafür braucht es die PIN der Erwachsenen.",

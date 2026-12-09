@@ -83,14 +83,15 @@ The same at 390 px width.
 | --- | --- |
 | ![Phone, light](screenshots/phone-light.png) | ![Phone, dark](screenshots/phone-dark.png) |
 
-The build view on a phone: the palette sits below the 3D view.
+The build view on a phone held upright (#137): one screen without scrolling, the 3D view on top and
+the parts as a bottom sheet with a handle (peek, half, full); the build buttons float just above it.
 
 | Light | Dark |
 | --- | --- |
 | ![Phone build, light](screenshots/build-phone-light.png) | ![Phone build, dark](screenshots/build-phone-dark.png) |
 
 The gallery, *Used vs. owned*, the notices and the errors on a phone: panels are sheets at the bottom
-of the view (#101).
+of the screen that take the parts' place, and the view above them stays free (#101, #137).
 
 | Gallery | Used vs. owned | Offline | Plain http |
 | --- | --- | --- | --- |

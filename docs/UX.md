@@ -42,12 +42,16 @@ without scrolling. The footer is the ⓘ button in the bar on touch screens, sho
 profile can still choose to show the footer). In kids mode no button shows words, also in the panels:
 icons, colours, pictures and plates drawn to scale, the words as name and tooltip only.
 
-Layout by screen (#101, #131); `tests/e2e/screens.spec.js` checks every screen on a 390 px phone, an
+Layout by screen (#101, #131, #137); `tests/e2e/screens.spec.js` checks every screen on a 390 px and a 360 px phone, an
 820 px tablet in portrait, a 1180 px tablet in landscape, a phone held sideways (844 × 390), an open
 foldable (889 × 560 in landscape, 884 × 904 in portrait) and a 1280 px desktop, in normal and kids mode: no control is covered by
 another (an open panel, menu or dialog covers what is behind it on purpose) or cut off, nothing is
-wider than the screen, the 3D view covers at least 55 % of the screen, everything wider than a phone
-shows the first part card without scrolling, and kids mode's panels have no buttons with words.
+wider than the screen, the 3D view covers at least 55 % of the screen, the first part card shows
+without scrolling, and kids mode's panels have no buttons with words. On phones held upright (390 ×
+844 and 360 × 780) the page does not scroll, kids see the first colour without scrolling and every
+panel is a sheet at the bottom that leaves the view above it free; `tests/e2e/sheets.spec.js` drives
+the sheet by touch through its three heights and checks that *Done*, the context bar and the build
+buttons stay free in each.
 
 - Desktop: the toolbar in one row above the view, the palette on the left, panels over the view.
 - The compact page: tablets and foldables (touch, both ways round), short screens and kids mode on
@@ -60,10 +64,19 @@ shows the first part card without scrolling, and kids mode's panels have no butt
   fields name themselves by placeholder and accessible name, and lower part cards.
 - Full screen (wider than a phone): the build buttons are a row under the view, never over it, and
   the palette is a drawer over the left of the view that its buttons open and close.
-- Phone: the build buttons under the file bar, wrapping; the view, then the palette, then the footer
-  as the page scrolls. Nothing is fixed over the page. Panels are full-width sheets at the bottom of
-  the view, the view's buttons a row at its top right, so the parts list stays free. The footer is
-  the disclaimer in one line (in full under *About Studbench*) and the licence in small print.
+- Phone held upright (any window up to 700 px wide, #137): one screen, the page never scrolls. The
+  bar, the file bar (kids: the file actions and the bar share one row), the 3D view, and the parts as
+  a bottom sheet with a handle and three heights: *peek* (kids: the crumbs, the colours in one row
+  and the first row of tiles; grown-ups: the first row of parts, search and fields from *half* up),
+  *half* and *full* (the view keeps room for its buttons, the context bar and the build buttons). A
+  tap on the handle (or Enter) goes to the next height, a drag moves the sheet with the finger and it
+  snaps to the nearest height; choosing a part goes back to *peek*, so the view is big for placing.
+  The build buttons float over the bottom of the view just above the sheet, *Done* above them at the
+  left; the context bar is one row. Hiding the parts gives the view the whole height; full screen
+  keeps the sheet. Panels (instructions, gallery, stability, spin, used vs. owned, baseplate, PNG,
+  library, profiles, About) take the sheet's place at the bottom, at most half the screen high, and
+  the build buttons wait until they close, so the view above shows the model they are about. The
+  view's buttons are a row at its top right; the footer is the ⓘ button.
 - The palette says in one short line how many parts it lists, how many have no picture (the ! on each
   card says why) and, rarely, where the list comes from.
 

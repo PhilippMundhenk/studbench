@@ -73,6 +73,8 @@
   "layout.full": "Pantalla completa",
   "layout.full_title_leave": "Salir de pantalla completa (F)",
   "layout.full_title": "Construir en pantalla completa (F)",
+  "sheet.bigger": "Mostrar más de las piezas",
+  "sheet.smaller": "Mostrar menos de las piezas",
   "shared.on": "Los modelos se guardan en la carpeta compartida de este servidor, así que todos los dispositivos los ven.",
   "shared.offline": "No hay conexión con la carpeta compartida. Los modelos se quedan en este navegador y se envían cuando vuelva.",
   "shared.profiles_pin": "El cambio en los perfiles no se guardó en la carpeta compartida: hace falta el PIN de los mayores.",

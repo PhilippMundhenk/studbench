@@ -7,6 +7,8 @@
 // screens and in kids mode, and kids mode's panels have icons, not buttons with words.
 // Kids mode without words (#138): no visible text longer than 3 characters on the build screen and
 // the kids' panels, seven big actions with the build buttons in one row.
+// Phones held upright (#137): no page scroll, the kids' first colour and tile without scrolling, and
+// every panel a sheet at the bottom that leaves the view above it free.
 import { test, expect, axe, action, frames } from './fixtures.js';
 import { start, guard, noWords, openMenu, closeMenu } from './guard.js';
 
@@ -21,6 +23,7 @@ async function panel(page, actionName, id) {
   }, id);
   await frames(page, 2);
   await guard(page, actionName);
+  if (page.viewportSize().width <= 700) await asSheet(page, id);
   if (await page.locator('html[data-kids="true"]').count()) {
     await noWords(page, actionName);
     // kids mode: every button is an icon, a colour, a picture or a plate drawn to scale (#131)
@@ -41,8 +44,11 @@ async function axeBoth(page) {
   await page.emulateMedia({ colorScheme: 'light' });
 }
 
-/** The 3D view covers at least 55 % of the screen, and anything wider than a phone shows the first part card without scrolling (#131). */
-async function viewFirst(page, viewport) {
+/**
+ * The 3D view covers at least 55 % of the screen and the first part card shows without scrolling (#131).
+ * A phone held upright (#137): the page never scrolls, and kids see the first colour too.
+ */
+async function viewFirst(page, viewport, kids = false) {
   const share = await page.locator('#scene').evaluate((c) => {
     const r = c.getBoundingClientRect();
     const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
@@ -50,11 +56,28 @@ async function viewFirst(page, viewport) {
     return (w * h) / (innerWidth * innerHeight);
   });
   expect(share, 'the 3D view covers at least 55 % of the screen').toBeGreaterThanOrEqual(0.55);
-  if (viewport.width > 700) await expect(page.locator('#part-grid > li').first()).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#part-grid > li').first()).toBeInViewport({ ratio: 1 });
+  if (viewport.width > 700) return;
+  expect(await page.evaluate(() => [document.documentElement, document.body].every((el) => el.scrollHeight <= el.clientHeight + 1)), 'the page does not scroll').toBe(true);
+  if (kids) await expect(page.locator('#colour-swatches .swatch').first()).toBeInViewport({ ratio: 1 });
+}
+
+/** A phone held upright (#137): an open panel is a sheet at the bottom that leaves the view above it free. */
+async function asSheet(page, id) {
+  const box = await page.locator(`#${id}`).evaluate((p) => {
+    const r = p.getBoundingClientRect();
+    const view = document.getElementById('scene').getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, viewBottom: view.bottom, viewHeight: view.height, scrolls: document.documentElement.scrollHeight > innerHeight + 1 };
+  });
+  expect(Math.round(box.bottom), `${id} stands on the bottom of the screen`).toBe(page.viewportSize().height);
+  expect(box.viewBottom, `${id} does not cover the view`).toBeLessThanOrEqual(box.top + 1);
+  expect(box.viewHeight, `${id} leaves the model in sight`).toBeGreaterThanOrEqual(150);
+  expect(box.scrolls, `${id}: the page does not scroll`).toBe(false);
 }
 
 const SCREENS = [
   ['a phone', { width: 390, height: 844 }, true],
+  ['a small phone', { width: 360, height: 780 }, true],
   ['a tablet', { width: 820, height: 1180 }, true],
   ['a tablet in landscape', { width: 1180, height: 820 }, true],
   ['a phone in landscape', { width: 844, height: 390 }, true],
@@ -109,7 +132,7 @@ for (const [where, viewport, touch] of SCREENS) {
 
     test('kids mode: every screen keeps its big icons free, with no words on the build screen', async ({ page }) => {
       await start(page, { kids: true });
-      await viewFirst(page, viewport); // before the guard, which scrolls the palette to reach every card
+      await viewFirst(page, viewport, true); // before the guard, which scrolls the palette to reach every card
       await guard(page, 'kids build view');
       await noWords(page, 'kids build view');
       // about 6–8 big actions (#138): the grown-ups' tools are not in the kids' bars
