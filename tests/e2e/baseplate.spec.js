@@ -1,7 +1,7 @@
 // The baseplate per model (#96): size, colour, none, saved in the file; parts off the plate are flagged, never deleted.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action, answer } from './fixtures.js';
+import { test, expect, ready, axe, action, answer, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -14,7 +14,7 @@ async function start(page) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
 }
 
 const run = (page, fn, arg) => page.evaluate(fn, arg);
@@ -27,7 +27,7 @@ test('size, colour and no baseplate change the view and the rules; parts off the
   await start(page);
   expect(await plate(page)).toEqual({ studs: 1024, shown: true, colour: 'a0a5a9', value: { width: 32, depth: 32, colour: 71, none: false } });
   await run(page, () => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 200, y: -24, z: 0 } }));
-  await expect.poll(() => run(page, () => window.studbench.editor.objects.size)).toBe(1);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
 
   await action(page, 'Baseplate…');
   const panel = page.locator('#baseplate-panel');

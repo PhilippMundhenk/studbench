@@ -2,7 +2,7 @@
 // English name below, and a search in the interface language finds the English-named parts.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 const words = (lang) => JSON.parse(readFileSync(resolve(import.meta.dirname, `../../public/i18n/parts/${lang}.json`), 'utf8'));
@@ -23,7 +23,7 @@ async function start(page, lang, { index = true } = {}) {
   });
   await ready(page);
   await expect(page.locator('html')).toHaveAttribute('lang', lang);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
 }
 
 const tile = (page, part) => page.locator(`.part-tile[data-part="${part}"]`);
@@ -50,7 +50,7 @@ test('German: names in German with the English name below, colours in German, se
   }
   await search.fill('Stein 2x4');
   await tile(page, '3001.dat').click();
-  await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode)).toBe('placing');
+  await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode), LOAD).toBe('placing');
   for (const theme of ['light', 'dark']) {
     await page.locator('.menu summary').click();
     await page.locator('#theme').selectOption(theme);
@@ -100,7 +100,7 @@ test.describe('on a phone', () => {
     await expect(page.locator('.part-tile')).toHaveCount(1);
     await expect(tile(page, '3001.dat').locator('.part-name')).toHaveText('砖块 2 x 4');
     await tile(page, '3001.dat').tap();
-    await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode)).toBe('placing');
+    await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode), LOAD).toBe('placing');
     await axe(page);
   });
 });

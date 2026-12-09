@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action, answer } from './fixtures.js';
+import { test, expect, ready, axe, action, answer, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -13,13 +13,13 @@ async function start(page) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   await page.evaluate(() => {
     const { model } = window.studbench.editor;
     model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } });
     model.add({ part: '3003.dat', colour: 1, position: { x: 100, y: -24, z: 0 } });
   });
-  await expect.poll(() => page.evaluate(() => window.studbench.editor.objects.size)).toBe(2);
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
 }
 
 const cards = (page) => page.locator('#gallery-list li');

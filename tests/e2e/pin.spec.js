@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, answer } from './fixtures.js';
+import { test, expect, ready, axe, answer, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { createFakeServer, routeFake } from '../helpers/fake-shared.js';
 
@@ -25,7 +25,7 @@ async function start(page, { pin = true, shared = null } = {}) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   return tries;
 }
 const menu = (page) => page.locator('.menu summary');

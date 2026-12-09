@@ -1,12 +1,12 @@
 // The palette says why part pictures are missing (#91): no parts library yet, or a picture that cannot be drawn.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 test('without a parts library the palette says pictures need it, and its button opens the library panel', async ({ page }) => {
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'none');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'none', LOAD);
   const note = page.locator('#part-pictures');
   await expect(note).toBeVisible();
   await expect(note).toContainText('Part pictures and the full list of parts need the LDraw parts library');
@@ -29,7 +29,7 @@ test('a picture that cannot be drawn is marked on its card and the reason is sai
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   await expect(page.locator('#part-pictures')).toBeHidden();
   await expect(page.locator('#part-count')).toHaveText('3 parts');
   const missing = page.locator('.part-tile[data-part="x1.dat"]');

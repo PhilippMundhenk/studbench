@@ -1,7 +1,7 @@
 // Groups, submodels, copy, paste, mirror and selecting several parts (#38).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action } from './fixtures.js';
+import { test, expect, ready, axe, action, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -14,11 +14,10 @@ async function start(page) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
 }
 
 const run = (page, fn, arg) => page.evaluate(fn, arg);
-const drawn = (page) => run(page, () => window.studbench.editor.objects.size);
 const selection = (page) => run(page, () => [...window.studbench.editor.state.selection].sort());
 const get = (page, id) => run(page, (i) => window.studbench.editor.model.get(i), id);
 const at = (page, x, y, z) => run(page, (p) => window.studbench.editor.screenPoint(p), { x, y, z });
@@ -27,7 +26,7 @@ const button = (page, name) => page.getByRole('button', { name, exact: true });
 // 2 x 2 bricks in a row on the plate
 async function bricks(page, xs, extra = {}) {
   await run(page, ({ list, more }) => list.forEach((x) => window.studbench.editor.model.add({ part: '3003.dat', colour: 4, position: { x, y: -24, z: 0 }, ...more })), { list: xs, more: extra });
-  await expect.poll(() => drawn(page)).toBe(xs.length);
+  await expect.poll(() => drawn(page), LOAD).toBe(xs.length);
 }
 async function click(page, point, modifiers = []) {
   const p = await at(page, ...point);
@@ -104,9 +103,9 @@ test('Shift+click and Shift+drag select several parts; they move together, by ke
   await page.keyboard.press('Control+a');
   await page.keyboard.press('Delete');
   await expect(status(page)).toHaveText('Removed 3 parts.');
-  await expect.poll(() => drawn(page)).toBe(0);
+  await expect.poll(() => drawn(page), LOAD).toBe(0);
   await page.keyboard.press('Control+z');
-  await expect.poll(() => drawn(page)).toBe(3);
+  await expect.poll(() => drawn(page), LOAD).toBe(3);
   await axe(page);
 });
 
@@ -138,14 +137,14 @@ test('group, turn, copy, paste, mirror and ungroup, with undo; groups come back 
   await expect(button(page, 'Paste')).toBeEnabled();
   await page.keyboard.press('Control+v');
   await expect(status(page)).toHaveText('Pasted 2 parts.');
-  await expect.poll(() => drawn(page)).toBe(4);
+  await expect.poll(() => drawn(page), LOAD).toBe(4);
   expect(await selection(page)).toEqual([3, 4]);
   expect(await get(page, 3)).toMatchObject({ group: 'Group 1 2', position: { x: -100, y: -24, z: 40 } });
   await button(page, 'Paste').click();
-  await expect.poll(() => drawn(page)).toBe(6);
+  await expect.poll(() => drawn(page), LOAD).toBe(6);
   await page.keyboard.press('Control+z');
   await expect(status(page)).toHaveText('Undid pasting 2 parts.');
-  await expect.poll(() => drawn(page)).toBe(4);
+  await expect.poll(() => drawn(page), LOAD).toBe(4);
 
   // mirror: left and right swap around the middle
   await run(page, () => window.studbench.editor.selectIds([3, 4]));
@@ -175,10 +174,10 @@ test('group, turn, copy, paste, mirror and ungroup, with undo; groups come back 
   await expect(status(page)).toContainText('An .ldr file has no groups');
   const [mpd] = await Promise.all([page.waitForEvent('download'), action(page, 'Save .mpd')]);
   expect(readFileSync(await mpd.path(), 'utf8')).toContain('\n0 FILE Group-1.ldr\n0 Group 1\n');
-  await page.waitForTimeout(400); // the autosave waits 250 ms
+  await expect(page.locator('html')).toHaveAttribute('data-autosave', 'saved', LOAD); // the model is kept (#140)
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
-  await expect.poll(() => drawn(page)).toBe(4);
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
+  await expect.poll(() => drawn(page), LOAD).toBe(4);
   expect(await run(page, () => window.studbench.editor.model.groups)).toEqual(['Group 1', 'Group 2']);
   await axe(page);
 });

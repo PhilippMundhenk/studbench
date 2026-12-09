@@ -3,7 +3,7 @@
 // same groups as a filter next to the search. By mouse and by touch on phones and tablets.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
@@ -34,8 +34,8 @@ async function start(page, { kids = true, config = null } = {}) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
-  await expect.poll(() => page.evaluate(() => window.studbench.partIndex?.length ?? 0)).toBeGreaterThan(0);
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
+  await expect.poll(() => page.evaluate(() => window.studbench.partIndex?.length ?? 0), LOAD).toBeGreaterThan(0);
 }
 
 const groups = (page) => page.locator('.group-tile');
@@ -89,7 +89,7 @@ test('kids mode opens with picture groups; a group, a sub-group, the breadcrumbs
   await expect(parts(page)).toHaveCount(8);
   await expect(page.locator('#part-count')).toHaveText('8 parts');
   await page.locator('.part-tile[data-part="3001.dat"]').click();
-  await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode)).toBe('placing');
+  await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode), LOAD).toBe('placing');
   // a group without sub-groups shows its parts at once
   await page.locator('#kids-home').click();
   await group(page, 'technic').click();
@@ -125,7 +125,7 @@ test('kids mode: the magnifier opens the search, the swatches choose the colour'
   await page.locator('#part-search').fill('brick 2x4');
   await expect(parts(page)).toHaveCount(1); // the printed variant is left out
   await page.locator('#part-search').press('Enter');
-  await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode)).toBe('placing');
+  await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode), LOAD).toBe('placing');
   await page.locator('#kids-find').click();
   await expect(page.locator('#part-search')).toBeHidden();
   await expect(page.locator('#part-search')).toHaveValue('');
@@ -191,7 +191,7 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet
       expect(box.width).toBeGreaterThanOrEqual(56);
       expect(box.height).toBeGreaterThanOrEqual(56);
       await tile.tap();
-      await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode)).toBe('placing');
+      await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode), LOAD).toBe('placing');
       await page.locator('#kids-group').tap();
       await expect(sub(page, 'round')).toBeVisible();
       await page.locator('#kids-home').tap();

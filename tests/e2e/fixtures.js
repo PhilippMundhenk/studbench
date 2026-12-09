@@ -56,11 +56,37 @@ export const test = base.extend({
   },
 });
 
+/**
+ * How long a test waits for the app's own signals that the parts library is there, the parts are
+ * drawn or the cache is written (#140). A slow runner needs more than the default 5 s; the waits
+ * end as soon as the signal comes, so a fast run is not slower.
+ */
+export const LOAD = { timeout: 20000 };
+
 /** Opens the app and waits until main.js has finished starting. */
 export async function ready(page, path = '/') {
   await page.goto(path);
-  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', LOAD);
 }
+
+/** The number of parts in the scene once every part the model holds is drawn (the editor's drawn(), #140). */
+export const drawn = (page) => page.evaluate(async () => {
+  const { editor } = window.studbench;
+  await editor.drawn();
+  return editor.objects.size;
+});
+
+/**
+ * Waits for n frames of the page: for a check that something did NOT change (a stopped spin, a kept
+ * colour), counted in frames the page drew rather than in milliseconds (#140).
+ */
+export const frames = (page, n = 10) => page.evaluate((count) => new Promise((done) => {
+  const next = () => (count-- > 0 ? requestAnimationFrame(next) : done());
+  next();
+}), n);
+
+/** Waits until the parts cache has written every file it read to IndexedDB (#140). */
+export const cacheWritten = (page) => page.evaluate(() => window.studbench.library.source.cache.flush());
 
 /** Runs axe on the page and expects no violations. */
 export async function axe(page) {

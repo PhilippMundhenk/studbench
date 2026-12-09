@@ -2,7 +2,7 @@
 // uses nothing from the server except the page and the parts library.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action } from './fixtures.js';
+import { test, expect, ready, axe, action, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 const SERVICE = { mode: 'service', studstashUrl: 'http://studstash.example/', sharedModels: true, kids: { pin: '1234' } };
@@ -22,7 +22,7 @@ async function start(page, { config = SERVICE, library = true } = {}) {
     });
   }
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', library ? 'server' : 'none');
+  await expect(page.locator('html')).toHaveAttribute('data-library', library ? 'server' : 'none', LOAD);
   return apiCalls;
 }
 

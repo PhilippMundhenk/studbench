@@ -1,4 +1,4 @@
-import { test, expect, ready, action, answer } from './fixtures.js';
+import { test, expect, ready, action, answer, LOAD, frames } from './fixtures.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
@@ -43,7 +43,7 @@ test('the baseplate keeps the colour of the model in light and dark (#96)', asyn
   const color = () => page.evaluate(() => window.studbench.view.baseplate.material.color.getHexString());
   await expect.poll(color).toBe('a0a5a9'); // LDraw 71, Light Bluish Grey
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.waitForTimeout(100);
+  await frames(page); // the theme change is drawn
   expect(await color()).toBe('a0a5a9');
 });
 
@@ -99,7 +99,7 @@ test('opening a model and Reset view frame the model; an empty model shows the w
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   const home = await camera(page);
   const ldr = ['0 Small', '1 4 100 -24 100 1 0 0 0 1 0 0 0 1 3001.dat', '1 1 100 -48 100 1 0 0 0 1 0 0 0 1 3001.dat', ''].join('\n');
   await page.locator('#file-input').setInputFiles({ name: 'small.ldr', mimeType: 'text/plain', buffer: Buffer.from(ldr) });

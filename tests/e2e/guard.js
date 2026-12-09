@@ -1,7 +1,7 @@
 // The per-screen layout guard (#101), shared by screens.spec.js and insecure.spec.js.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, ready } from './fixtures.js';
+import { expect, ready, LOAD, drawn } from './fixtures.js';
 
 // the demo library of the screenshots (hand-made parts with the palette's list of parts)
 const LIBRARY = resolve(import.meta.dirname, '../../tools/demo-library');
@@ -21,10 +21,10 @@ export async function start(page, { library = true, kids = false } = {}) {
   });
   if (kids) await page.addInitScript((k) => { if (!localStorage.getItem('studbench.profiles')) localStorage.setItem('studbench.profiles', k); }, KIDS);
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', library ? 'server' : 'none');
+  await expect(page.locator('html')).toHaveAttribute('data-library', library ? 'server' : 'none', LOAD);
   if (!library) return;
   await page.evaluate((parts) => parts.forEach((p) => window.studbench.editor.model.add(p)), MODEL);
-  await expect.poll(() => page.evaluate(() => window.studbench.editor.objects.size)).toBe(MODEL.length);
+  await expect.poll(() => drawn(page), LOAD).toBe(MODEL.length);
   await page.waitForFunction(() => !document.querySelector('.part-tile[data-preview="drawing"]'));
 }
 

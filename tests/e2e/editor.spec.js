@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready } from './fixtures.js';
+import { test, expect, ready, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 // the fixture parts library at ldraw/ (3001, 3003, 3020, 3023 and a stud)
@@ -16,12 +16,11 @@ async function start(page, { library = true } = {}) {
     });
   }
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', library ? 'server' : 'none');
+  await expect(page.locator('html')).toHaveAttribute('data-library', library ? 'server' : 'none', LOAD);
 }
 
 const editor = (page, fn, arg) => page.evaluate(fn, arg);
 const parts = (page) => editor(page, () => window.studbench.editor.model.parts);
-const drawn = (page) => editor(page, () => window.studbench.editor.objects.size);
 const mode = (page) => editor(page, () => window.studbench.editor.state.mode);
 // the screen point of an LDraw point (x, y, z); y = 0 is the baseplate's top, -24 a brick's top
 const at = (page, x, y, z) => editor(page, (p) => window.studbench.editor.screenPoint(p), { x, y, z });
@@ -44,7 +43,7 @@ async function addPart(page) {
   await expect.poll(() => editor(page, () => {
     const { state } = window.studbench.editor;
     return state.mode === 'placing' && state.ghost ? state.spec.part : '';
-  })).toBe(part);
+  }), LOAD).toBe(part);
 }
 // picks a part in the palette, which starts placing it (waits until the ghost follows the pointer)
 async function choose(page, part) {
@@ -52,7 +51,7 @@ async function choose(page, part) {
   await expect.poll(() => editor(page, () => {
     const { state } = window.studbench.editor;
     return state.mode === 'placing' && state.ghost ? state.spec.part : '';
-  }), { message: `placing ${part}` }).toBe(part);
+  }), { ...LOAD, message: `placing ${part}` }).toBe(part);
 }
 const ghost = (page) => page.locator('#ghost-status');
 
@@ -65,7 +64,7 @@ test('a part is placed with a ghost that shows where it fits, stacks on studs an
   await expect(ghost(page)).toHaveText('fits here');
   expect(await editor(page, () => window.studbench.editor.state.ghost.visible)).toBe(true);
   await clickAt(page, 5, 0, 5);
-  await expect.poll(() => drawn(page)).toBe(1);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
   expect(await parts(page)).toEqual([{ id: 1, part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 }, rotation: 0 }]);
   await expect(status(page)).toHaveText('Placed Brick 2 x 4, Red.');
 
@@ -83,7 +82,7 @@ test('a part is placed with a ghost that shows where it fits, stacks on studs an
 
   // on top of the first brick
   await clickAt(page, 0, -24, 0);
-  await expect.poll(() => drawn(page)).toBe(2);
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
   expect((await parts(page))[1].position).toEqual({ x: 0, y: -48, z: 0 });
   await expect(page.locator('#parts-count')).toHaveText('2');
   await page.locator('#parts-list summary').click();
@@ -104,7 +103,7 @@ test('keys place, move, turn and delete parts; the camera keys work again when n
   await start(page);
   await addPart(page); // Brick 2 x 4, Red at the centre
   await page.keyboard.press('Enter');
-  await expect.poll(() => drawn(page)).toBe(1);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
 
   await choose(page, '3023.dat');
   await page.locator('#colour-select').selectOption({ label: 'Blue' });
@@ -114,7 +113,7 @@ test('keys place, move, turn and delete parts; the camera keys work again when n
   for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('r');
   await page.keyboard.press('Enter');
-  await expect.poll(() => drawn(page)).toBe(2);
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
   expect((await parts(page))[1]).toEqual({ id: 2, part: '3023.dat', colour: 1, position: { x: 10, y: -8, z: 60 }, rotation: 1 });
   await page.keyboard.press('Escape');
 
@@ -142,17 +141,17 @@ test('keys place, move, turn and delete parts; the camera keys work again when n
     model.add({ part: '3001.dat', colour: 14, position: { x: 0, y: -24, z: -40 } });
     select(1);
   });
-  await expect.poll(() => drawn(page)).toBe(3);
+  await expect.poll(() => drawn(page), LOAD).toBe(3);
   await page.keyboard.press('r');
   await expect(status(page)).toHaveText('Cannot turn it: it overlaps another part.');
 
   await page.keyboard.press('Delete');
-  await expect.poll(() => drawn(page)).toBe(2);
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
   await expect(status(page)).toHaveText('Removed Brick 2 x 4, Red.');
   await expect(page.getByRole('button', { name: 'Delete' })).toBeDisabled();
   await editor(page, () => window.studbench.editor.select(2));
   await page.getByRole('button', { name: 'Delete' }).click();
-  await expect.poll(() => drawn(page)).toBe(1);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
 
   // with nothing selected, the arrows turn the camera again
   await page.keyboard.press('Escape'); // nothing selected, nothing to stop
@@ -165,7 +164,7 @@ test('keys place, move, turn and delete parts; the camera keys work again when n
   await page.keyboard.press('Control+ArrowLeft'); // neither the editor's nor the camera's
   await page.keyboard.press('x'); // not an editor key
   await page.keyboard.press('Backspace');
-  await expect.poll(() => drawn(page)).toBe(0);
+  await expect.poll(() => drawn(page), LOAD).toBe(0);
 });
 
 test('dragging moves a part; a drop where it does not fit puts it back', async ({ page }) => {
@@ -178,7 +177,7 @@ test('dragging moves a part; a drop where it does not fit puts it back', async (
   await addPart(page);
   await clickAt(page, 100, 0, -95);
   await page.keyboard.press('Escape');
-  await expect.poll(() => drawn(page)).toBe(2);
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
   const plate = () => editor(page, () => window.studbench.editor.model.parts.find((p) => p.part === '3023.dat'));
   const start1 = (await plate()).position;
 
@@ -235,7 +234,7 @@ test('clearing the model removes every part from the view', async ({ page }) => 
     model.add({ part: '3001.dat', colour: 4, position: { x: 100, y: -24, z: 0 } });
     select(1);
   });
-  await expect.poll(() => drawn(page)).toBe(2);
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
   await editor(page, () => window.studbench.editor.model.clear());
   expect(await drawn(page)).toBe(0);
   expect(await editor(page, () => window.studbench.editor.state.selected)).toBeNull();

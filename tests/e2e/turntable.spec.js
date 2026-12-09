@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action } from './fixtures.js';
+import { test, expect, ready, axe, action, LOAD, drawn, frames } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -13,9 +13,9 @@ async function start(page) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   await page.evaluate(() => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } }));
-  await expect.poll(() => page.evaluate(() => window.studbench.editor.objects.size)).toBe(1);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
 }
 const quality = (page) => page.evaluate(() => window.studbench.view.quality);
 const camera = (page) => page.evaluate(() => window.studbench.view.camera.position.toArray());
@@ -51,7 +51,7 @@ test('Spin turns the view until it is stopped or the user touches it', async ({ 
   await page.getByRole('button', { name: 'Stop spinning' }).click();
   await expect(page.getByRole('button', { name: 'Spin the view' })).toHaveAttribute('aria-pressed', 'false');
   const stopped = await camera(page);
-  await page.waitForTimeout(300);
+  await frames(page); // a spin would have turned it by now
   expect(await camera(page)).toEqual(stopped);
   // touching the view stops it too
   await page.getByRole('button', { name: 'Spin the view' }).click();

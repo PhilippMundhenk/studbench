@@ -3,7 +3,7 @@
 // may connect to it because tools/serve.js adds its origin to the Content-Security-Policy.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action, menuItem } from './fixtures.js';
+import { test, expect, ready, axe, action, menuItem, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { PORT, STUDSTASH_PORT } from '../../playwright.config.js';
 
@@ -23,7 +23,7 @@ async function setup(page, sim = {}, config = { studstashUrl: `${SIM}/` }) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   await page.evaluate(() => {
     const { model } = window.studbench.editor;
     for (const [part, colour, x] of [['3001.dat', 4, 0], ['3001.dat', 4, 40], ['3001.dat', 4, 80], ['3023.dat', 71, 200], ['3023.dat', 71, 240], ['3020.dat', 1, 400]]) {

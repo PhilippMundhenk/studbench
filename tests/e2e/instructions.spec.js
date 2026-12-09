@@ -1,7 +1,7 @@
 // Building instructions: steps from the build order, the step view, editing steps, 0 STEP in files, PDF (#44).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action } from './fixtures.js';
+import { test, expect, ready, axe, action, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -14,7 +14,7 @@ async function start(page) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
 }
 
 const run = (page, fn, arg) => page.evaluate(fn, arg);
@@ -29,7 +29,7 @@ async function build(page) {
     model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -48, z: 0 } });
     model.add({ part: '3023.dat', colour: 1, position: { x: 0, y: -56, z: 0 } });
   });
-  await expect.poll(() => run(page, () => window.studbench.editor.objects.size)).toBe(4);
+  await expect.poll(() => drawn(page), LOAD).toBe(4);
 }
 
 test('steps come from the build order, are shown one by one, can be changed and undone', async ({ page }) => {
@@ -113,7 +113,7 @@ test('steps are saved as 0 STEP and read back; the PDF has a page per step', asy
     window.studbench.editor.model.clear();
     await window.studbench.files.openText(ldrText, 'Tower');
   }, text);
-  await expect.poll(() => run(page, () => window.studbench.editor.objects.size)).toBe(4);
+  await expect.poll(() => drawn(page), LOAD).toBe(4);
   expect(await stepNumbers(page)).toEqual([1, 1, 2, 3]);
 
   await action(page, 'Instructions');

@@ -1,7 +1,7 @@
 // Connection-aware snapping: a Technic pin goes into a hole, a Technic brick onto the pin (#45).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready } from './fixtures.js';
+import { test, expect, ready, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 // the fixture library has a Technic brick 1 x 2 with a hole (3700, built from peghole.dat) and a pin (3673)
@@ -15,7 +15,7 @@ async function start(page) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
 }
 
 const run = (page, fn, arg) => page.evaluate(fn, arg);
@@ -31,7 +31,7 @@ async function choose(page, part) {
   await expect.poll(() => run(page, () => {
     const { state } = window.studbench.editor;
     return state.mode === 'placing' && state.ghost ? state.spec.part : '';
-  })).toBe(part);
+  }), LOAD).toBe(part);
 }
 const ghost = (page) => page.locator('#ghost-status');
 
