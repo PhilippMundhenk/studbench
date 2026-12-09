@@ -13,7 +13,7 @@ export const SHEET_QUERY = '(max-width: 700px)';
 export const STATES = Object.freeze(['peek', 'half', 'full']);
 // a move of the finger shorter than this is a tap
 export const DRAG_SLOP = 8;
-const CLICK_AFTER_DRAG_MS = 400;
+const CLICK_AFTER_MS = 600;
 
 /** The next state for a tap on the handle: peek, half, full, then peek again. */
 export function nextState(state) {
@@ -67,7 +67,7 @@ export function initSheet(ui, { doc = document } = {}) {
 
   // drag the handle: the sheet follows the finger and snaps to the nearest state when it lets go
   let drag = null;
-  let draggedAt = -Infinity;
+  let handledAt = -Infinity; // a drag or a finger's tap, done before its click (if a click comes at all)
   ui.handle.addEventListener('pointerdown', (event) => {
     if (!media.matches || event.button > 0) return;
     drag = { id: event.pointerId, y: event.clientY, start: ui.palette.offsetHeight, heights: heights(), moved: false };
@@ -86,8 +86,15 @@ export function initSheet(ui, { doc = document } = {}) {
     if (!drag || event.pointerId !== drag.id) return;
     const { moved, heights: at } = drag;
     drag = null;
-    if (!moved) return;
-    if (event.pointerType !== 'touch') draggedAt = event.timeStamp; // a mouse's drag ends in a click, which is no tap
+    if (!moved) {
+      // a finger's tap: right away, as the browser sends no click after a drag that came just before it
+      if (event.type === 'pointerup' && event.pointerType === 'touch') {
+        handledAt = event.timeStamp;
+        set(nextState(state));
+      }
+      return;
+    }
+    handledAt = event.timeStamp; // a mouse's drag ends in a click, which is no tap
     const height = ui.palette.offsetHeight;
     ui.palette.style.height = '';
     set(snapState(height, at));
@@ -95,7 +102,7 @@ export function initSheet(ui, { doc = document } = {}) {
   ui.handle.addEventListener('pointerup', end);
   ui.handle.addEventListener('pointercancel', end);
   ui.handle.addEventListener('click', (event) => {
-    if (event.timeStamp - draggedAt < CLICK_AFTER_DRAG_MS) return;
+    if (event.timeStamp - handledAt < CLICK_AFTER_MS) return;
     set(nextState(state));
   });
 

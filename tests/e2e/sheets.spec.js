@@ -102,7 +102,7 @@ async function sheetPanel(page, id, kids) {
   expect(box.viewBottom, `${id} does not cover the view`).toBeLessThanOrEqual(box.top + 1);
   expect(box.viewBottom - box.viewTop, `${id} leaves the model in sight`).toBeGreaterThanOrEqual(150);
   await expect(page.locator('#palette')).toBeHidden();
-  await expect(page.locator('#build-bar')).toBeHidden();
+  await expect(page.locator('#build-bar')).toBeVisible({ visible: id === 'library-panel' }); // the library is about no model
   await noScroll(page, id);
   await guard(page, id);
   if (kids) await noWords(page, id);
