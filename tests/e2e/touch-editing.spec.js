@@ -180,7 +180,7 @@ for (const [where, viewport] of SCREENS) {
         await bigEnough(page, kids);
 
         // place three: one tap, one part, right where the finger is (#136)
-        for (const [i, [x, z]] of [[-60, 0], [60, 0], [0, 60]].entries()) {
+        for (const [i, [x, z]] of [[-60, 0], [60, 0], [0, -60]].entries()) { // the third in front, so nothing hides its spot
           await tapViewUntil(touch, await at(page, x, 0, z), () => size(page), i + 1);
           expect(await mode(page), 'still placing: the ghost waits for the next tap').toBe('placing');
           expect((await parts(page))[i]).toMatchObject({ x, y: -24, z });
@@ -245,7 +245,7 @@ for (const [where, viewport] of SCREENS) {
         const from = await at(page, foot.x, 0, foot.z);
         expect(await editor(page, (q) => window.studbench.editor.pickPart(q.x, q.y), from)).toBe(a);
         let spot = null;
-        for (const [x, z] of [[-100, 60], [-60, -60], [0, -60], [60, -60], [-100, -60]]) {
+        for (const [x, z] of [[-100, 60], [-60, 60], [-100, -60], [-120, 0]]) {
           const p = await at(page, x, 0, z);
           if (Math.hypot(p.x - from.x, p.y - from.y) >= 40 && await onView(page, p)) { spot = { x, z, p }; break; }
         }

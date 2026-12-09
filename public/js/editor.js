@@ -22,7 +22,7 @@ import { SpatialHash } from './spatial.js';
 import { connectionPlacement, connectorsOf, placedConnectors, subpartNames } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
-import { LONG_PRESS_MS, PICK_RADIUS, TWIST_START, isDoubleTap, liftOffset, nearestWithin, orbitBy, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
+import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, orbitBy, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -855,7 +855,9 @@ export function createEditor(view, getLibrary, ui) {
     if (!press.moved) {
       if (!travelled(press, point)) return true; // within the slop: still a tap, nothing moves
       press.moved = true;
-      press.last = point;
+      // the view turns from where the finger left the slop, so only the travel beyond it counts
+      const k = TAP_SLOP / Math.hypot(point.x - press.x, point.y - press.y);
+      press.last = { x: press.x + (point.x - press.x) * k, y: press.y + (point.y - press.y) * k };
       clearTimeout(press.timer);
       if (press.kind === 'part' && !press.long) {
         selectIds([...state.selection], press.id);
