@@ -164,11 +164,14 @@
       <p>Studbench draws every part from the <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw
         parts library</a> (CC BY 4.0, about 140 MB). Get it once, in one of two ways:</p>
       <div class="actions">
-        <button id="library-download" class="button button-primary" type="button">Download to the server</button>
+        <button id="library-download" data-only="home" class="button button-primary" type="button">Download to the server</button>
         <button id="library-open" class="button" type="button">Open complete.zip…</button>
         <input id="library-file" type="file" accept=".zip,application/zip" hidden>
       </div>
-      <p class="muted">The download puts the library into the Studbench container's data folder, for
+      <p data-only="service" class="muted">This Studbench keeps nothing for you on the server and does not download the library on its own. If the operator has not
+        put the library there, download
+        <a href="https://library.ldraw.org/library/updates/complete.zip">complete.zip</a> and open it here; it is kept in this browser only.</p>
+      <p data-only="home" class="muted">The download puts the library into the Studbench container's data folder, for
         every browser. Without internet on the server, download
         <a href="https://library.ldraw.org/library/updates/complete.zip">complete.zip</a> yourself and open
         it here; it is kept in this browser only.</p>
@@ -178,6 +181,7 @@
     </section>
     <section id="gallery-panel" class="panel-card panel-wide" aria-labelledby="gallery-title" hidden>
       <h2 id="gallery-title">Models in this browser</h2>
+      <p data-only="service" class="muted">Your models stay in this browser. Save them as files to keep them or to use them elsewhere.</p>
       <p id="gallery-empty">No model is kept yet. Build something and press "Keep current".</p>
       <ul id="gallery-list" class="gallery"></ul>
       <div class="actions">
@@ -343,13 +347,26 @@
       <button id="file-report-close" class="button" type="button">Close</button>
     </section>
     <section id="about-panel" class="panel-card" aria-labelledby="about-title" hidden>
-      <h2 id="about-title">About Studbench</h2>
+      <h2 id="about-title">About Studbench and privacy</h2>
       <p>Studbench is an independent open-source project. It has no relation to the LEGO Group or
       LDraw.org and is neither endorsed nor supported by them. LEGO is a trademark of the LEGO Group.</p>
       <p>Parts: <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a>
       by the LDraw.org contributors, licensed under
       <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
       <p>Icons: <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a> (ISC licence).</p>
+      <h3>Where things are stored</h3>
+        <ul data-only="service">
+          <li>Your models, profiles, kids mode and settings stay in this browser. Nothing is sent to or kept on the server.</li>
+          <li>Save a model as a file to keep it safely or to move it to another device. Clearing the browser's site data deletes what is kept here.</li>
+          <li>The parts library comes from the server's read-only copy, or from a complete.zip you open (kept in this browser).</li>
+        </ul>
+        <ul data-only="home">
+          <li>Models and profiles are kept in this browser and, when the server has a shared folder, in that folder for every device.</li>
+          <li>The parts library is in the server's data folder or kept in this browser.</li>
+        </ul>
+        <h3 data-only="service">Privacy</h3>
+        <p data-only="service">This service has no accounts, no cookies, no analytics and no uploads. The server only hands out the page and
+          the parts library; it does not log what you build, and the page does not contact any other site.</p>
       <div class="actions">
         <button id="footer-show" class="button" type="button" aria-controls="footer">Show this at the bottom again</button>
         <button id="about-close" class="button" type="button">Close</button>

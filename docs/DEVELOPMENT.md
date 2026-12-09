@@ -59,7 +59,8 @@ Measured on 2026-12-08: 100 % lines in all four modules (`config.js`, `main.js`,
 
 - `ci.yml` (pull requests, and called by `release.yml` on main and tags): lint (ESLint, shellcheck),
   browser tests in 6 shards and a gate job (unit tests, merged coverage, 95 % per file), screenshots,
-  container build + smoke test + compose check. The 5,000-part benchmark is `bench.yml`: on main,
+  container build + smoke test + compose check, the service image smoke test (`tools/service-smoke.sh`) and
+  `tests/ldraw-script.sh`. The 5,000-part benchmark is `bench.yml`: on main,
   nightly, by hand and on pull requests that touch rendering or model code.
 - `release.yml`: on main the image `:edge`; on `v*` tags `:X.Y.Z`, `:X.Y`, `:X`, `:latest` and a
   GitHub release with the CHANGELOG section. Platforms amd64, arm64, arm/v7.

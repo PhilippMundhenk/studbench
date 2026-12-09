@@ -182,6 +182,7 @@ Every setting has a default; set them in `data/config.json` or as environment va
 
 | Variable | `config.json` key | Default | Meaning |
 | --- | --- | --- | --- |
+| `STUDBENCH_MODE` | `mode` | `home` | `service`: a public, stateless deployment, see [docs/SERVICE.md](docs/SERVICE.md) (use the `-service` image) |
 | `STUDBENCH_STUDSTASH_URL` | `studstashUrl` | empty | address of your Studstash, shown as a link in the bar; also switches on the connection below |
 | `STUDBENCH_LDRAW_LIBRARY_URL` | `ldrawLibraryUrl` | `ldraw/` | where the browser loads the parts library from |
 | `STUDBENCH_KIDS_PIN` | `kids.pin` (only in `/data/config.json`; the page is told just "set") | empty | a PIN for leaving kids mode, removing profiles and similar grown-up actions, also enforced for the shared folder's profile list; secret: never logged or served |
@@ -195,7 +196,7 @@ Every setting has a default; set them in `data/config.json` or as environment va
 | `STUDBENCH_LDRAW_SOURCE` | | library.ldraw.org's `complete.zip` | where the container downloads the parts library from (a mirror) |
 | `PORT` | | `8080` | port inside the container |
 
-Image tags: `:latest` (newest release), `:X.Y` / `:X.Y.Z` to pin a version, `:edge` (main branch).
+Image tags: `:latest` (newest release), `:X.Y` / `:X.Y.Z` to pin a version, `:edge` (main branch); the same with the suffix `-service` for the [public service image](docs/SERVICE.md) (no CGI, nothing written, everything in the visitor's browser).
 
 ## Screenshots
 
@@ -210,6 +211,7 @@ More in [docs/screenshots.md](docs/screenshots.md).
 ## Documentation
 
 * [docs/DESIGN.md](docs/DESIGN.md): what Studbench is, how it works, and the open questions
+* [docs/SERVICE.md](docs/SERVICE.md): run Studbench as a public service (stateless, read-only)
 * [docs/UX.md](docs/UX.md): how the app behaves (shared rules with Studstash)
 * [docs/BRANDING.md](docs/BRANDING.md): names, colours, icon
 * [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): building, tests and coverage, CI, releases

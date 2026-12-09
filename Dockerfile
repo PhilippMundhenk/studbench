@@ -1,11 +1,42 @@
 # syntax=docker/dockerfile:1
-# Studbench: the static app behind lighttpd on Alpine, plus two CGI shell scripts for the parts
-# library download (ADR 0002). Nothing is compiled: the image is the same files on every platform. Runs as uid 1000; the LDraw parts library and config.json live in /data.
-FROM alpine:3.25
+# Studbench: the static app behind lighttpd on Alpine. Nothing is compiled: the image is the same
+# files on every platform. Runs as uid 1000.
+#   home (default, the last stage): plus two CGI shell scripts for the parts library download (ADR 0002),
+#     the shared model folder (ADR 0004) and the kids PIN (ADR 0005); config.json and the library live in /data
+#   service (--target service, published as the -service tag): the public stateless service (ADR 0006);
+#     no CGI, no write endpoint, nothing written at run time (works with --read-only), the library comes
+#     from a volume that studbench-ldraw filled outside the running service
+FROM alpine:3.25 AS base
 RUN apk add --no-cache lighttpd jq curl unzip \
  && mkdir -p /data /usr/share/studbench /usr/share/doc/studbench \
  && chown 1000:1000 /data
+COPY LICENSE public/vendor/three/LICENSE /usr/share/doc/studbench/
+COPY public/ /srv/studbench/
+# the version the start message reports; the release workflow sets it
+ARG VERSION=dev
+ENV STUDBENCH_VERSION=$VERSION \
+    PORT=8080
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/health" || exit 1
+USER 1000:1000
 
+FROM base AS service
+USER root
+# /data/ldraw is where the operator's library volume is mounted (read-only); the folder is owned by 1000
+# so that a new named volume starts with the right owner for the one-shot studbench-ldraw
+RUN mkdir -p /data/ldraw && chown 1000:1000 /data/ldraw
+COPY docker/lighttpd-service.conf /etc/lighttpd/studbench.conf
+COPY --chmod=755 docker/entrypoint-service.sh /usr/local/bin/studbench
+COPY --chmod=755 tools/studbench-ldraw.sh /usr/local/bin/studbench-ldraw
+COPY --chmod=755 docker/ldraw-index.sh /usr/local/bin/studbench-ldraw-index
+ENV STUDBENCH_MODE=service \
+    STUDBENCH_DATA=/data
+USER 1000:1000
+ENTRYPOINT ["/usr/local/bin/studbench"]
+
+FROM base AS home
+USER root
 COPY docker/lighttpd.conf /etc/lighttpd/studbench.conf
 COPY docker/config.default.json /usr/share/studbench/config.default.json
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/studbench
@@ -14,18 +45,7 @@ COPY --chmod=755 docker/ldraw-download.sh /usr/local/bin/studbench-ldraw-downloa
 COPY --chmod=755 docker/ldraw-index.sh /usr/local/bin/studbench-ldraw-index
 COPY --chmod=755 docker/api/ /usr/libexec/studbench/api/
 COPY docker/pin-lib.sh /usr/libexec/studbench/pin-lib.sh
-COPY LICENSE public/vendor/three/LICENSE /usr/share/doc/studbench/
-COPY public/ /srv/studbench/
-
-# the version the start message reports; the release workflow sets it
-ARG VERSION=dev
-ENV STUDBENCH_VERSION=$VERSION \
-    STUDBENCH_DATA=/data \
-    PORT=8080
-
+ENV STUDBENCH_DATA=/data
 VOLUME ["/data"]
-EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/health" || exit 1
 USER 1000:1000
 ENTRYPOINT ["/usr/local/bin/studbench"]
