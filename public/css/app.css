@@ -925,3 +925,18 @@ html[data-kids="true"] .footer .bar-toggle { min-width: 56px; min-height: 56px; 
      buttons stay free above them */
   .panel-card, .panel-side { inset: auto 0 0; max-width: none; max-height: calc(100% - 80px); margin: 0; padding: 12px 16px; border-radius: 12px 12px 0 0; }
 }
+/* a short screen (a tablet in landscape): the whole palette scrolls, the cards keep room (#101) */
+.palette { overflow-y: auto; }
+.palette-scroll { min-height: 200px; }
+/* full screen: the floating build buttons stay over the view, never over the palette (#101) */
+html[data-fullscreen="true"] .toolbars { width: max-content; }
+html[data-fullscreen="true"]:has(#palette:not([hidden])) .toolbars { left: calc(50% + 150px); max-width: calc(100% - 324px); }
+@media (max-width: 700px) {
+  /* a phone: the view fills the screen with the buttons at its bottom; scrolled down, the buttons stop
+     above the palette instead of covering it */
+  html[data-fullscreen="true"] .work { display: contents; }
+  html[data-fullscreen="true"] .workspace { order: 1; }
+  html[data-fullscreen="true"] .toolbars,
+  html[data-fullscreen="true"]:has(#palette:not([hidden])) .toolbars { order: 2; position: sticky; left: auto; bottom: 0; width: auto; max-width: none; transform: none; padding: 8px; }
+  html[data-fullscreen="true"] .palette { order: 3; }
+}
