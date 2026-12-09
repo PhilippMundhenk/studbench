@@ -65,12 +65,16 @@ test('a finger places a part: it shows above the finger, moves with it and is pu
   expect(await editor(page, () => window.studbench.editor.model.get(1).position)).toEqual({ x: 100, y: -8, z: 40 });
 });
 
-test('a finger moves a part by dragging it, and the Turn button turns it', async ({ page }) => {
+test('a finger moves a selected part by dragging it, and the Turn button turns it', async ({ page }) => {
   await start(page);
   await editor(page, () => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } }));
   await expect.poll(() => editor(page, () => window.studbench.editor.objects.size)).toBe(1);
   const touch = await fingers(page);
   const from = await at(page, 0, -24, 0);
+  // a tap selects it first (#132): only a selected part moves under a finger
+  await touch.down([[from.x, from.y]]);
+  await touch.up();
+  await expect.poll(() => editor(page, () => window.studbench.editor.state.selected)).toBe(1);
   await touch.down([[from.x, from.y]]);
   const to = await at(page, 100, 0, 0);
   await touch.move([[from.x + 5, from.y + 5]]);
@@ -79,9 +83,9 @@ test('a finger moves a part by dragging it, and the Turn button turns it', async
   await touch.up();
   await expect.poll(() => editor(page, () => window.studbench.editor.model.get(1).position.x)).toBe(100);
   // a tap right after the scripted fingers may be swallowed: tap again until the state shows it worked
-  await tapUntil(page.getByRole('button', { name: 'Turn' }), () => editor(page, () => window.studbench.editor.model.get(1).rotation), 1);
-  await tapUntil(page.getByRole('button', { name: 'Delete' }), () => size(page), 0);
-  await tapUntil(page.getByRole('button', { name: 'Undo' }), () => size(page), 1);
+  await tapUntil(page.locator('#rotate-part'), () => editor(page, () => window.studbench.editor.model.get(1).rotation), 1);
+  await tapUntil(page.locator('#delete-part'), () => size(page), 0);
+  await tapUntil(page.locator('#undo'), () => size(page), 1);
 });
 
 test('two fingers pinch to zoom and orbit; a second finger cancels a placing gesture', async ({ page }) => {
@@ -114,6 +118,10 @@ test('two fingers pinch to zoom and orbit; a second finger cancels a placing ges
   await expect.poll(() => editor(page, () => window.studbench.editor.objects.size)).toBe(1);
   const part = await at(page, 0, -24, 0);
   await touch.down([[part.x, part.y]]);
+  await touch.up();
+  await expect.poll(() => editor(page, () => window.studbench.editor.state.selected)).toBe(1);
+  await touch.down([[part.x, part.y]]);
+  await touch.move([[part.x + 30, part.y]]);
   await expect.poll(() => editor(page, () => window.studbench.editor.state.mode)).toBe('dragging');
   await touch.down([[part.x, part.y], [part.x + 80, part.y]]);
   await touch.up();

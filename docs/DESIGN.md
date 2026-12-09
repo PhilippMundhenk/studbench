@@ -88,6 +88,13 @@ parts. It came out of Studstash's proposal
   (baseplate or a part's top), and it may go there only inside the baseplate and without
   overlapping another part's box. `editor.js` turns Pointer Events and keys into these actions and
   shows a ghost, green where the part fits and red where not, with the reason as text.
+- **Touch editing** (#132). `touch.js` (pure) holds the touch rules in one place: the tap slop, the
+  long-press time, the hit tolerance (`nearestWithin`: the nearest part within 24 px when the ray
+  misses), what a press may do (`pressKind`: drag a selected part, draw a box, or turn the camera),
+  what a tap does (`tapAction`) and where the context bar goes (`placeBar`). `context-bar.js` is the
+  component for the floating bars inside the view (the context bar and the Done button while
+  placing); `editor.js` keeps the mode (`state.mode`, shown as `data-edit-mode` on the view) and
+  wires both; `haptics.js` gives the short vibration and its setting.
 - **Connections** ([ADR 0006](adr/0006-connections.md)). `connections.js` (pure) gives a part its
   connectors (pin, axle, round or axle hole, hinge; male or female; centre and axis per stud length):
   from the LDraw file and its sub-parts (the hole primitives `connhole.dat`, `beamhole.dat`,

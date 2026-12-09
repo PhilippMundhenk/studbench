@@ -84,4 +84,29 @@ test.describe('the layout guard on a phone (#101)', () => {
     await expect(page.locator('#http-note')).toBeVisible();
     await guard(page, 'menu over http');
   });
+
+  test('over plain http a finger places parts, ends with Done, selects by a tap and deletes from the context bar (#132)', async ({ page }) => {
+    await start(page);
+    expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
+    const cdp = await page.context().newCDPSession(page);
+    const tap = async ({ x, y }) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 0 }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const size = () => page.evaluate(() => window.studbench.editor.model.size);
+    const until = (fn, read, wanted) => expect(async () => { if ((await read()) !== wanted) await fn(); expect(await read()).toBe(wanted); }).toPass({ timeout: 15000 });
+    const before = await size();
+    await page.locator('.part-tile[data-part="3001.dat"]').first().tap();
+    await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode)).toBe('placing');
+    await page.evaluate(() => document.getElementById('workspace').scrollIntoView({ block: 'center' }));
+    const spot = await page.evaluate(() => window.studbench.editor.screenPoint({ x: 0, y: 0, z: 140 }));
+    await until(() => tap({ x: spot.x, y: spot.y + 56 }), size, before + 1);
+    await until(() => page.locator('#place-done').tap(), () => page.evaluate(() => window.studbench.editor.state.mode), 'idle');
+    const id = await page.evaluate(() => Math.max(...window.studbench.editor.model.parts.map((p) => p.id)));
+    const top = await page.evaluate((i) => window.studbench.editor.screenPoint(window.studbench.editor.model.get(i).position), id);
+    await until(() => tap(top), () => page.evaluate(() => window.studbench.editor.state.selected), id);
+    await expect(page.locator('#touch-bar')).toBeVisible();
+    await until(() => page.locator('#touch-bar [data-action="remove"]').tap(), size, before);
+    await until(() => page.locator('#touch-bar [data-action="undo"]').tap(), size, before + 1);
+  });
 });

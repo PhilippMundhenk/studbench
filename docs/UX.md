@@ -89,6 +89,24 @@ to do next.
 - Touch: targets at least 48 × 48 px (kids mode 56 px and more), nothing only on hover, one finger turns the view or drags a part,
   two fingers pinch to zoom and orbit; a placed part shows above the finger and is put down when the
   finger lifts; a second finger cancels a placing or dragging gesture (#15).
+- Touch editing (#132), the same for kids and grown-ups:
+  - The mode is always visible and always has a way out by touch. While placing, a big ✓ *Done*
+    button sits at the bottom right of the view (kids: a pointing hand); one tap places one part and
+    the ghost waits for the next tap until *Done*, a second tap on the palette's active tile, or `Esc`.
+  - A tap selects. A finger only moves a part after it travelled 10 px on a part that was already
+    selected; a drag that starts on an unselected part or on empty space turns the view. Nothing
+    moves by accident. A tap on empty space clears the selection, and does nothing with none.
+  - Hitting small parts: a tap that misses every part takes the nearest part within 24 px of the finger
+    (`public/js/touch.js`: the hit tolerance, the tap slop and the long-press time in one place).
+  - A context bar floats next to the selection, where the finger is: *Turn*, *Delete* (red bin),
+    *Copy* (a copy next to it), *Paint* (the chosen colour), *Select more*, *Done*. It never covers
+    the selection or the view's own buttons; kids mode shows icons only, 64 px. It appears for a
+    selection made by touch; the build bar keeps every action for mouse and keys.
+  - Several parts: *Select more* makes taps add and take away parts; a long press (half a second)
+    on a part adds it and turns *Select more* on; with it on, a finger on empty space draws a box.
+  - After a delete by touch an *Undo* button stays at the same place for a few seconds (it pulses).
+  - Feedback: the selection's outline is drawn over the parts, and a short vibration confirms a
+    selection, a placed part and a delete where the device can (Android); the menu switches it off.
 
 - "Only what we have" (#39) limits the palette to owned parts and says per card how many are left
   ("3 left", "none left in Red": text, not colour). A colour with none left is replaced by the nearest

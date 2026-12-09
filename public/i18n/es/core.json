@@ -93,5 +93,6 @@
   "page.home_store_models": "Los modelos y perfiles se guardan en este navegador y, si el servidor tiene una carpeta compartida, en esa carpeta para todos los dispositivos.",
   "page.home_store_library": "La biblioteca de piezas está en la carpeta de datos del servidor o guardada en este navegador.",
   "page.privacy": "Privacidad",
-  "page.service_privacy": "Este servicio no tiene cuentas, cookies, analíticas ni subidas. El servidor solo entrega la página y la biblioteca de piezas; no registra lo que construyes y la página no contacta con ningún otro sitio."
+  "page.service_privacy": "Este servicio no tiene cuentas, cookies, analíticas ni subidas. El servidor solo entrega la página y la biblioteca de piezas; no registra lo que construyes y la página no contacta con ningún otro sitio.",
+  "page.vibrate_on_touch": "Vibración corta al tocar"
 }

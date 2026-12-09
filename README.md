@@ -112,7 +112,7 @@ part under the pointer. Press `Esc` when you are done.
 | copy, paste next to the originals | *Copy*, *Paste* | `Ctrl+C`, `Ctrl+V` |
 | make them a group, undo a group | *Group*, *Ungroup* | `Ctrl+G`, `Ctrl+Shift+G` |
 | undo, redo the last change | *Undo*, *Redo* | `Ctrl+Z`, `Ctrl+Shift+Z` or `Ctrl+Y` |
-| stop placing, deselect | | `Esc` |
+| stop placing, deselect | *Done* (touch), the part's tile again | `Esc` |
 | turn, move, zoom the view | drag, right-drag, wheel | arrows, `Shift`+arrows, `+` `-`, `Home` (nothing selected) |
 
 A group is saved as an LDraw submodel when you save as `.mpd` (an `.ldr` file has no groups), and
@@ -158,10 +158,18 @@ The plate is saved with the model (`0 !STUDBENCH BASEPLATE` in the file); parts 
 smaller plate are counted and can be selected. The generated plate is never a part: not in the parts list,
 exports or instructions.
 
-On a touch screen, pick a part, then put a finger on the view: the part shows a little above the finger
-so you can see it, move the finger to aim, lift it to put the part down. Drag a part to move it,
-drag on empty space to turn the view, pinch to zoom, move two fingers together to orbit. A second
-finger cancels a placing or dragging gesture. The build buttons sit at the bottom of the screen.
+On a touch screen, pick a part, then tap the view: the part shows a little above the finger so you
+can see it (keep the finger down and move it to aim), and lifting the finger puts it down. Every tap
+places one more; tap the big ✓ *Done* button (kids mode: the hand) or the part's tile again when you
+have enough. Then a tap on a part selects it, and a bar next to it offers *Turn*, *Delete*, *Copy*,
+*Paint* (in the chosen colour), *Select more* and *Done*. Drag a selected part to move it; a drag
+anywhere else turns the view, so nothing moves by accident. Small parts are easy to hit: a tap just
+beside one still finds it. To select several, tap *Select more* and tap the parts (a tap on a selected
+one takes it away), or hold a finger on a part for half a second; with *Select more* on, a finger on
+empty space draws a box. After a delete an *Undo* button waits right there for a few seconds. Pinch to
+zoom, move two fingers together to orbit; a second finger cancels a placing or dragging gesture. Where
+the device can, a short vibration confirms a tap; the menu switches it off. The build buttons sit at
+the bottom of the screen.
 
 ## Connect to Studstash
 

@@ -4,6 +4,10 @@
 // Selection (#38): a click selects a part (and the rest of its group), Shift+click adds or takes
 // away, Shift+drag on the plate selects with a box. Moving, turning, mirroring, deleting, copying,
 // pasting and grouping act on the whole selection as one undo step (model.batch).
+// Touch (#132): placing ends with the Done button; in select mode a tap selects, a finger only moves
+// a part that was already selected, long-press or "Select more" select several, and a context bar
+// sits next to the selection. The gesture rules and the hit tolerance are in touch.js, the bars in
+// context-bar.js; mouse and keys work as before.
 import { ldrawToThree, threeToLdraw } from './coords.js';
 import { isTyping } from './keys.js';
 import { Model } from './model.js';
@@ -16,10 +20,13 @@ import { SpatialHash } from './spatial.js';
 import { connectionPlacement, connectorsOf, placedConnectors, subpartNames } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
+import { LONG_PRESS_MS, nearestWithin, pressKind, tapAction, travelled } from './touch.js';
+import { createContextBar, createDoneButton } from './context-bar.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const GHOST_OK = 0x2e7d32;
 const GHOST_BAD = 0xc62828;
+const UNDO_SHOWN_MS = 8000; // the floating Undo after a delete by touch
 
 /**
  * view: the scene from scene.js; getLibrary(): the current part loader or null; ui: the toolbar's
@@ -43,11 +50,17 @@ export function createEditor(view, getLibrary, ui) {
   const ghostMaterial = new THREE.MeshStandardMaterial({ color: GHOST_OK, transparent: true, opacity: 0.55, depthWrite: false });
   const selectionBox = new THREE.Box3Helper(new THREE.Box3(), 0x2a6fdb);
   selectionBox.visible = false;
+  // a clear outline (#132): drawn over the parts, never hidden behind them
+  selectionBox.material.depthTest = false;
+  selectionBox.renderOrder = 999;
   view.scene.add(selectionBox);
 
-  // mode: idle | placing (a new part follows the pointer) | dragging (a part is moved)
-  // selected: the part clicked last (the one a drag moves); selection: every selected id
-  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, target: null, result: null, moved: false, ghostLoad: null, touchId: null };
+  // mode: idle | placing (a new part follows the pointer) | dragging (a part is moved); the view's
+  // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
+  // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
+  // more", via is how the selection was made last ('touch' shows the context bar).
+  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, target: null, result: null, moved: false, ghostLoad: null, touchId: null, press: null, more: false, via: null, undoAt: null };
+  const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
     ui.status.textContent = text;
@@ -351,6 +364,7 @@ export function createEditor(view, getLibrary, ui) {
     ui.ghost.textContent = '';
     controls.enabled = true;
     canvas.classList.remove('placing');
+    syncMode();
     view.render();
   }
 
@@ -360,6 +374,7 @@ export function createEditor(view, getLibrary, ui) {
     selectionBox.visible = shown.length > 0;
     selectionBox.box.makeEmpty();
     for (const object of shown) selectionBox.box.expandByObject(object);
+    updateBar();
   }
 
   function syncButtons() {
@@ -420,7 +435,9 @@ export function createEditor(view, getLibrary, ui) {
       state.spec = spec;
       state.rotation = 0;
       state.mode = 'placing';
+      state.undoAt = null;
       canvas.classList.add('placing');
+      syncMode();
       setGhost(object);
       say(t('editor.placing', { what: label(spec) }));
       showGhost(state.target ?? { x: 0, z: 0, surface: 0 });
@@ -617,6 +634,11 @@ export function createEditor(view, getLibrary, ui) {
 
   function abortGesture() {
     state.touchId = null;
+    endPress();
+    if (state.box) {
+      state.box = null;
+      boxElement.hidden = true;
+    }
     if (state.mode === 'dragging') {
       show(state.selected, true);
       endGhost();
@@ -646,6 +668,11 @@ export function createEditor(view, getLibrary, ui) {
       }
       return;
     }
+    if (event.pointerType === 'touch') {
+      touchDown(event);
+      return;
+    }
+    state.via = 'pointer';
     const hit = pick(event.clientX, event.clientY);
     if (event.shiftKey) {
       // Shift+click on a part adds it to the selection; Shift+drag elsewhere selects with a box
@@ -666,14 +693,202 @@ export function createEditor(view, getLibrary, ui) {
     // a press on a part selects it and starts a move; the camera stays still
     controls.enabled = false;
     if (state.selection.has(hit.id)) selectIds([...state.selection], hit.id); else select(hit.id);
-    const p = model.get(hit.id);
+    startDrag(hit.id);
+    canvas.setPointerCapture?.(event.pointerId);
+  }
+
+  /** A move of the selection begins, with part `id` under the pointer. */
+  function startDrag(id) {
+    const p = model.get(id);
     state.mode = 'dragging';
     state.spec = p;
     state.rotation = p.rotation;
     state.moved = false;
     state.target = null;
     state.ghostLoad = load(p.part, p.colour);
-    canvas.setPointerCapture?.(event.pointerId);
+    syncMode();
+  }
+
+  // ---- touch in select mode (#132) ----
+  /** A box (THREE.Box3, world) on the screen, in client px, or null when it is behind the camera. */
+  function screenRect(box) {
+    if (box.isEmpty()) return null;
+    const rect = canvas.getBoundingClientRect();
+    const r = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+      const v = new THREE.Vector3(x, y, z).project(camera);
+      if (v.z > 1) return null;
+      const sx = rect.left + ((v.x + 1) / 2) * rect.width;
+      const sy = rect.top + ((1 - v.y) / 2) * rect.height;
+      r.left = Math.min(r.left, sx); r.right = Math.max(r.right, sx);
+      r.top = Math.min(r.top, sy); r.bottom = Math.max(r.bottom, sy);
+    }
+    return r;
+  }
+
+  /** The part under a finger: the one the ray hits, else the nearest within the tolerance (touch.js), else null. */
+  function pickPart(clientX, clientY) {
+    const hit = pick(clientX, clientY);
+    if (hit?.id != null) return hit.id;
+    const candidates = [...objects.values()].filter((o) => o.visible).map((o) => ({ id: o.userData.partId, rect: screenRect(new THREE.Box3().setFromObject(o)) })).filter((c) => c.rect);
+    return nearestWithin({ x: clientX, y: clientY }, candidates);
+  }
+
+  function touchDown(event) {
+    endPress();
+    const id = pickPart(event.clientX, event.clientY);
+    const kind = pressKind({ hit: id !== null, selected: id !== null && state.selection.has(id), more: state.more });
+    state.press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, id, kind, moved: false, long: false, timer: 0 };
+    // a selected part or a box: the finger belongs to the editor; anything else turns the camera
+    if (kind !== 'camera') {
+      controls.enabled = false;
+      canvas.setPointerCapture?.(event.pointerId);
+    }
+    if (id !== null) state.press.timer = setTimeout(longPress, LONG_PRESS_MS);
+  }
+
+  /** A finger held still on a part adds it to the selection and turns on "Select more". */
+  function longPress() {
+    const press = state.press;
+    press.long = true;
+    controls.enabled = false;
+    const ids = withGroup(press.id);
+    selectIds([...new Set([...state.selection, ...ids])], state.selected ?? press.id);
+    setMore(true, 'touch');
+    buzz();
+  }
+
+  /** Ends the finger's press; returns it when it was `event`'s, else null. */
+  function endPress(event) {
+    const press = state.press;
+    if (!press || (event && press.pointerId !== event.pointerId)) return null;
+    clearTimeout(press.timer);
+    state.press = null;
+    return press;
+  }
+
+  /** A finger moved: past the tap slop it drags a selected part or draws the box; true when the editor took it. */
+  function touchMove(event) {
+    const press = state.press;
+    if (!press || press.pointerId !== event.pointerId) return false;
+    if (!press.moved && travelled(press, { x: event.clientX, y: event.clientY })) {
+      press.moved = true;
+      clearTimeout(press.timer);
+      if (press.kind === 'part' && !press.long) {
+        selectIds([...state.selection], press.id);
+        startDrag(press.id);
+      } else if (press.kind === 'box') {
+        state.box = { x: press.x, y: press.y, pointerId: press.pointerId };
+      }
+    }
+    return state.mode !== 'dragging' && !state.box;
+  }
+
+  function tap(press) {
+    const any = state.selection.size > 0;
+    const action = tapAction({ hit: press.id !== null, selected: state.selection.has(press.id), more: state.more, any });
+    if (action === 'none') return;
+    state.via = 'touch';
+    if (action === 'clear') {
+      select(null);
+      say('');
+      return;
+    }
+    if (action === 'toggle') toggle(press.id);
+    else if (action === 'keep') selectIds([...state.selection], press.id);
+    else select(press.id);
+    buzz();
+  }
+
+  // ---- the floating bars (#132) ----
+  function setMore(on, via = state.via) {
+    state.more = on;
+    state.via = via;
+    bar.pressed('more', on);
+    updateBar();
+  }
+
+  /** Paints the selected parts in the chosen colour, as one step. */
+  function paint(colour = Number(ui.colour.value)) {
+    const parts = selectedParts().filter((p) => p.colour !== colour);
+    if (!parts.length) return;
+    const why = parts.map((p) => ui.allow?.({ part: p.part, colour })).find(Boolean);
+    if (why) {
+      say(why, 'error');
+      return;
+    }
+    const what = parts.length === 1 ? label(parts[0]) : many(parts.length);
+    model.batch(() => { for (const p of parts) model.update(p.id, { colour }); }, t('editor.batch_painting', { what }));
+    say(t('editor.painted', { what, colour: colourName(colour) }));
+  }
+
+  /** Puts a copy of the selection next to it and selects the copy. */
+  function duplicate() {
+    copySelection();
+    paste();
+  }
+
+  function deleteByTouch() {
+    state.undoAt = anchor();
+    remove();
+    buzz();
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { state.undoAt = null; updateBar(); }, UNDO_SHOWN_MS);
+    updateBar();
+    const undo = bar.buttons.get('undo'); // kids mode's pulsing Undo, now where the finger is
+    undo.classList.remove('pulse');
+    void undo.offsetWidth;
+    undo.classList.add('pulse');
+  }
+
+  /** Stops placing (the Done button, the palette's active tile, Escape). */
+  function donePlacing() {
+    if (state.mode !== 'placing') return;
+    endGhost();
+    select(null);
+    say('');
+  }
+
+  function doneSelecting() {
+    setMore(false);
+    select(null);
+    say('');
+  }
+
+  let undoTimer = 0;
+  /** The selection's box on the screen, in the view's coordinates, or null. */
+  function anchor() {
+    if (!selectionBox.visible) return null;
+    const area = canvas.parentElement.getBoundingClientRect();
+    const r = screenRect(selectionBox.box);
+    return r && { left: r.left - area.left, top: r.top - area.top, right: r.right - area.left, bottom: r.bottom - area.top };
+  }
+
+  function updateBar() {
+    if (state.selection.size && state.via === 'touch' && state.mode === 'idle') {
+      state.undoAt = null;
+      const at = anchor();
+      if (at) {
+        bar.show(['rotate', 'remove', 'copy', 'paint', 'more', 'done'], at);
+        return;
+      }
+    }
+    if (state.undoAt && !state.selection.size && state.mode === 'idle') {
+      bar.show(['undo'], state.undoAt);
+      return;
+    }
+    if (!state.selection.size && state.more) {
+      state.more = false;
+      bar.pressed('more', false);
+    }
+    bar.hide();
+  }
+
+  /** The mode shows on the view (data-edit-mode) and in the Done button. */
+  function syncMode() {
+    canvas.parentElement.dataset.editMode = state.mode;
+    done.hidden = state.mode !== 'placing';
+    if (state.mode !== 'idle') bar.hide();
   }
 
   // ---- box selection ----
@@ -710,6 +925,7 @@ export function createEditor(view, getLibrary, ui) {
   }
 
   async function onPointerMove(event) {
+    if (touchMove(event)) return;
     if (state.box) {
       drawBox(event);
       return;
@@ -737,6 +953,12 @@ export function createEditor(view, getLibrary, ui) {
 
   function onPointerUp(event) {
     fingers.delete(event.pointerId);
+    const press = endPress(event);
+    if (press && !press.moved && !press.long && event.type === 'pointerup') {
+      tap(press);
+      controls.enabled = true;
+      return;
+    }
     if (state.box && state.box.pointerId === event.pointerId) {
       endBox(event);
       controls.enabled = true;
@@ -744,7 +966,11 @@ export function createEditor(view, getLibrary, ui) {
     }
     if (state.touchId === event.pointerId) {
       state.touchId = null;
-      if (event.type === 'pointerup' && state.result) commitPlacing();
+      if (event.type === 'pointerup' && state.result) {
+        const before = model.size;
+        commitPlacing();
+        if (model.size > before) buzz();
+      }
       controls.enabled = true;
       return;
     }
@@ -781,8 +1007,22 @@ export function createEditor(view, getLibrary, ui) {
   ui.remove.addEventListener('click', () => remove());
   const buttons = { copy: copySelection, paste, mirror, group, ungroup };
   for (const [name, fn] of Object.entries(buttons)) ui[name]?.addEventListener('click', () => fn());
+
+  const kidsIcon = (icon) => ({ icon, kid: icon });
+  const bar = createContextBar(area, [
+    { id: 'rotate', ...kidsIcon('rotate-cw'), label: t('touch.turn'), title: t('touch.turn_title'), run: rotate },
+    { id: 'remove', ...kidsIcon('trash-2'), label: t('touch.delete'), title: t('touch.delete_title'), run: deleteByTouch },
+    { id: 'copy', ...kidsIcon('copy'), label: t('touch.copy'), title: t('touch.copy_title'), run: duplicate },
+    { id: 'paint', ...kidsIcon('palette'), label: t('touch.paint'), title: t('touch.paint_title'), run: () => paint() },
+    { id: 'more', ...kidsIcon('square-plus'), label: t('touch.more'), title: t('touch.more_title'), toggle: true, run: () => setMore(!state.more) },
+    { id: 'done', ...kidsIcon('check'), label: t('touch.done'), title: t('touch.done_select_title'), run: doneSelecting },
+    { id: 'undo', ...kidsIcon('undo-2'), label: t('touch.undo'), title: t('touch.undo_title'), run: () => { state.undoAt = null; updateBar(); ui.undo?.(); } },
+  ], { label: t('touch.bar'), avoid: () => [area.querySelector('.parts-list'), area.querySelector('.view-tools'), done] });
+  const done = createDoneButton(area, { id: 'done-placing', icon: 'check', kidsIcon: 'pointer', kid: 'check', label: t('touch.done'), title: t('touch.done_title'), run: donePlacing });
+  controls.addEventListener('change', () => { if (!bar.element.hidden) updateBar(); });
+  syncMode();
   select(null);
   updateList();
 
-  return { model, state, objects, sizes, connectors, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost };
+  return { model, state, objects, sizes, connectors, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost, donePlacing, paint, pickPart, bar };
 }

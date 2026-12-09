@@ -13,6 +13,7 @@ import { initStudstashLive } from './studstash-live.js';
 import { initPicture } from './picture.js';
 import { initTurntable } from './turntable.js';
 import { qualityFor, readNicer, writeNicer } from './lighting.js';
+import { readHaptics, tick, writeHaptics } from './haptics.js';
 import { initStability } from './stability-panel.js';
 import { initBaseplate } from './baseplate-panel.js';
 import { initInstructions } from './instructions-panel.js';
@@ -147,6 +148,9 @@ if (hasWebGL()) {
     count: $('parts-count'),
     allow: (spec) => app.palette?.allow(spec) ?? '',
     autoSnap: () => app.profiles.kids,
+    // touch (#132): a short buzz where the device can, and the floating Undo after a delete
+    haptic: () => tick(navigator, readHaptics(localStorage)),
+    undo: () => runHistory('undo'),
     // deleting needs no question, Undo brings it back (#109): the parts puff away and Undo pulses
     onDelete: (parts) => {
       for (const p of parts.slice(0, 12)) {
@@ -244,6 +248,9 @@ if (hasWebGL()) {
   });
   app.editor.model.subscribe(look);
   look();
+  const haptics = $('haptics');
+  haptics.checked = readHaptics(localStorage);
+  haptics.addEventListener('change', () => writeHaptics(localStorage, haptics.checked));
   initExports(app, { name: $('model-name'), exportList: $('export-parts') });
   initPicture(app, {
     open: $('picture-open'),
@@ -332,7 +339,12 @@ if (hasWebGL()) {
     home: $('kids-home'),
     group: $('kids-group'),
     find: $('kids-find'),
-  }, () => app.editor.startPlacing());
+  }, (part) => {
+    // a tap on the tile of the part being placed stops placing (#132)
+    const { state } = app.editor;
+    if (state.mode === 'placing' && state.spec?.part === part) app.editor.donePlacing();
+    else app.editor.startPlacing();
+  });
   // a new colour applies to the part being placed
   $('colour-select').addEventListener('change', () => {
     if (app.editor.state.mode === 'placing') app.editor.startPlacing();
