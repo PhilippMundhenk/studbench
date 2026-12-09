@@ -65,3 +65,39 @@ export async function openMenu(page) {
   await expect(page.locator('.menu-panel')).toBeVisible();
 }
 export const closeMenu = async (page) => { if (await page.locator('.menu-panel').isVisible()) await page.locator('.menu summary').click(); };
+
+/**
+ * Kids mode without words (#138): no visible text longer than 3 characters (a number, a ✓) on the
+ * screen, also no example text in a field. Words for screen readers (1 px wide), tooltips, names and
+ * the ⓘ's About panel and footer (the disclaimer and the licence) do not count; neither does the
+ * grown-ups' ☰ menu.
+ */
+export async function noWords(page, screen) {
+  const words = await page.evaluate(() => {
+    const out = [];
+    const tiny = (el) => {
+      for (let e = el; e && e !== document.body; e = e.parentElement) {
+        const r = e.getBoundingClientRect();
+        if (r.width <= 2 || r.height <= 2) return true;
+      }
+      return false;
+    };
+    const onScreen = (r) => r.width > 1 && r.height > 1 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent.trim();
+      const el = node.parentElement;
+      if ([...text].length <= 3 || el.closest('#about-panel, #footer, .menu-panel')) continue;
+      if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) || tiny(el)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      if ([...range.getClientRects()].some(onScreen)) out.push(`${el.id ? `#${el.id}` : el.tagName.toLowerCase()}: ${text.slice(0, 60)}`);
+    }
+    for (const field of document.querySelectorAll('input[placeholder]:placeholder-shown')) {
+      if (!field.checkVisibility() || !onScreen(field.getBoundingClientRect()) || [...field.placeholder].length <= 3) continue;
+      if (getComputedStyle(field, '::placeholder').color !== 'rgba(0, 0, 0, 0)') out.push(`#${field.id} placeholder: ${field.placeholder}`);
+    }
+    return out;
+  });
+  expect(words, `${screen}: no words on the kids' screen`).toEqual([]);
+}

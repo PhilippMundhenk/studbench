@@ -177,7 +177,7 @@ test('kids mode: the actions are big colourful icons in the bar, no menus to ope
   await kidsProfile(page);
   await ready(page);
   await expect(page.locator('#file-menu-button')).toBeHidden();
-  for (const name of ['New', 'Gallery', 'Save .ldr', 'Instructions', 'Check stability', 'Spin and video…', 'Undo', 'Delete', 'Add part']) {
+  for (const name of ['New', 'Gallery', 'Undo', 'Redo', 'Turn', 'Delete', 'Add part']) {
     const button = page.getByRole('button', { name, exact: true });
     await expect(button).toBeVisible();
     const box = await button.boundingBox();
@@ -185,9 +185,10 @@ test('kids mode: the actions are big colourful icons in the bar, no menus to ope
     expect(box.width).toBeGreaterThanOrEqual(56);
     expect(await button.locator('.label').evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
   }
-  const colours = await page.locator('#file-new, #gallery-open, #save-ldr, #delete-part').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+  const colours = await page.locator('#file-new, #gallery-open, #undo, #delete-part').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
   expect(new Set(colours).size).toBe(4);
-  await expect(menuItem(page, 'Save as PNG…')).toBeHidden(); // grown-up actions stay away
+  // grown-up actions stay away (#138): about 6–8 big actions are left
+  for (const name of ['Save as PNG…', 'Save .ldr', 'Instructions', 'Check stability', 'Spin and video…', 'Baseplate…']) await expect(menuItem(page, name)).toBeHidden();
   await page.getByRole('button', { name: 'Gallery', exact: true }).click();
   await page.locator('#gallery-close').click();
   await expect(page.locator('#gallery-open')).toBeFocused();

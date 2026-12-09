@@ -29,6 +29,7 @@ import { initA11y } from './a11y.js';
 import { initMenus } from './menus.js';
 import { initLayout } from './layout.js';
 import { createAsk } from './ask.js';
+import { initKidsFeedback } from './kids-feedback.js';
 import { applyMode } from './mode.js';
 import { pickLanguage, readLanguage, setLanguage, t, translatePage, writeLanguage } from './i18n.js';
 import { loadPartWords } from './part-names.js';
@@ -167,6 +168,14 @@ if (hasWebGL()) {
       void undo.offsetWidth; // restart the animation
       undo.classList.add('pulse');
     },
+  });
+  // kids mode without words (#138): the ✗ shakes, a placed part pops
+  initKidsFeedback({
+    statuses: [$('edit-status'), $('ghost-status'), $('gallery-status'), $('pin-status')],
+    area: $('workspace'),
+    model: app.editor.model,
+    placing: () => app.editor.state.mode === 'placing',
+    screenPoint: (position) => app.editor.screenPoint(position),
   });
   app.baseplate = initBaseplate(app, {
     open: $('baseplate-open'),

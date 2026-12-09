@@ -5,8 +5,10 @@
 // Short and touch screens (#131): the 3D view covers at least 55 % of every screen, the first part
 // card shows without scrolling on everything wider than a phone, the footer is the ⓘ button on touch
 // screens and in kids mode, and kids mode's panels have icons, not buttons with words.
+// Kids mode without words (#138): no visible text longer than 3 characters on the build screen and
+// the kids' panels, seven big actions with the build buttons in one row.
 import { test, expect, axe, action } from './fixtures.js';
-import { start, guard, openMenu, closeMenu } from './guard.js';
+import { start, guard, noWords, openMenu, closeMenu } from './guard.js';
 
 /** Opens a panel by its action, guards it and closes it again. */
 async function panel(page, actionName, id) {
@@ -15,6 +17,7 @@ async function panel(page, actionName, id) {
   await page.waitForTimeout(100); // the panel's pictures and lists are filled
   await guard(page, actionName);
   if (await page.locator('html[data-kids="true"]').count()) {
+    await noWords(page, actionName);
     // kids mode: every button is an icon, a colour, a picture or a plate drawn to scale (#131)
     const words = await page.locator(`#${id} button:visible`).evaluateAll((buttons) => buttons
       .filter((b) => b.getBoundingClientRect().width > 2 && !b.matches('.tool, .swatch, .plate-size, .avatar-choice'))
@@ -103,6 +106,13 @@ for (const [where, viewport, touch] of SCREENS) {
       await start(page, { kids: true });
       await viewFirst(page, viewport); // before the guard, which scrolls the palette to reach every card
       await guard(page, 'kids build view');
+      await noWords(page, 'kids build view');
+      // about 6–8 big actions (#138): the grown-ups' tools are not in the kids' bars
+      const actions = await page.locator('.toolbars .tool:visible').evaluateAll((tools) => tools.map((b) => b.id));
+      expect(actions).toEqual(['file-new', 'gallery-open', 'undo', 'redo', 'rotate-part', 'delete-part', 'add-part']);
+      // the build buttons in one row (one button high plus the bar's padding)
+      const row = await page.locator('#build-bar').evaluate((bar) => [bar.getBoundingClientRect().height, bar.querySelector('#undo').getBoundingClientRect().height]);
+      expect(row[0], 'the kids build bar is one row').toBeLessThan(row[1] * 2);
       // the footer is the ⓘ button; the disclaimer and the parts licence are one tap away (#131)
       await expect(page.locator('#footer')).toBeHidden();
       await page.locator('#about-open').click();
@@ -122,14 +132,18 @@ for (const [where, viewport, touch] of SCREENS) {
       await page.locator('.group-tile[data-group="bricks"]').click();
       await expect(page.locator('.part-tile').first()).toBeVisible();
       await guard(page, 'kids group of bricks');
+      await noWords(page, 'kids group of bricks');
       await page.locator('#kids-find').click();
       await guard(page, 'kids search');
+      await noWords(page, 'kids search');
+      await page.locator('#part-search').fill('zzzz'); // nothing found: a sign, not a sentence
+      await expect(page.locator('#part-empty')).toBeVisible();
+      await noWords(page, 'kids search without a match');
       await page.locator('#kids-home').click();
-      for (const [name, id] of [['Gallery', 'gallery-panel'], ['Instructions', 'steps-panel'], ['Baseplate…', 'baseplate-panel']]) {
-        await panel(page, name, id);
-      }
+      await panel(page, 'Gallery', 'gallery-panel');
       await page.locator('#profile-badge').click();
       await guard(page, 'kids profiles');
+      await noWords(page, 'kids profiles');
       await page.locator('#profiles-close').click();
     });
 

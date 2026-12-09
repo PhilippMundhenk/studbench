@@ -98,13 +98,16 @@ test('a real LDraw baseplate is placed as a part, or refused in words when the l
   await expect(page.locator('#baseplate-outside')).toHaveText('2 parts are not on the baseplate. Nothing was deleted; move them or choose a larger plate.');
 });
 
-test('in kids mode only the sizes, the starter colours and No baseplate are offered', async ({ page }) => {
+test('in kids mode the bar has no Baseplate button; the panel offers only the sizes, the starter colours and No baseplate', async ({ page }) => {
   await start(page);
   await page.locator('summary[aria-label="Menu"]').click();
   await page.getByLabel('Kids mode').check();
   await expect(page.locator('html')).toHaveAttribute('data-kids', 'true');
   await page.locator('summary[aria-label="Menu"]').click();
-  await action(page, 'Baseplate…');
+  // the kids' bar has no Baseplate button (#138); a grown-up's choice stays, the panel still fits kids
+  await expect(page.locator('#baseplate-open')).toBeHidden();
+  await page.locator('#baseplate-open').evaluate((b) => b.click());
+  await expect(page.locator('#baseplate-panel')).toBeVisible();
   // the six starter colours, and the plate's own colour (Light Bluish Grey) so it stays chosen
   await expect(page.locator('#baseplate-colours .swatch:not([hidden])')).toHaveCount(7);
 });
