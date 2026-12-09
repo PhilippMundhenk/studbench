@@ -88,7 +88,13 @@ name or number with all words in any order (`brick 2x4`, `4 x 2 brick`, `3001`),
 list, and the last used parts come first. Each part has a picture drawn from your parts library.
 With the parts library loaded, the palette lists all of its parts (some 20,000; aliases, physical colours
 and obsolete parts left out) with LDraw's categories, and draws more cards as you scroll; without it, a
-built-in list of common parts. Kids mode keeps its small starter set.
+built-in list of common parts. *Category* also offers picture groups (Bricks, Plates, Wheels and vehicles,
+Windows and doors, Figures …).
+Kids mode opens with big picture tiles of these groups instead of a list: a tap on a group shows its
+parts (large groups such as Bricks first split into 1 × n, 2 × n, round and special), the common parts
+first; a house icon goes back, a magnifier opens the search, and colour swatches choose the colour.
+It offers most of the library: stickers, printed variants, very large plates and parts of other systems
+are left out unless `kidsAllParts` is on. Everything works with taps on phones and tablets.
 Picking a part starts placing it; *Add part* places the chosen part again. A see-through copy follows the
 pointer: green where the part fits, red where it would overlap another part or hang over the
 baseplate's edge. Click to put it down; it snaps to the studs and stands on the baseplate or on the
@@ -181,7 +187,12 @@ Set `studstashUrl` (for example `http://192.168.1.20:8080/`) and Studbench talks
 Studbench speaks English, German (Deutsch), Spanish (Español), French (Français), Hindi (हिन्दी) and
 Chinese (中文), like Studstash. It follows the browser's language; *Language* in the menu sets
 another one for the current profile, so a child can build in their own language. Part and colour
-names are still English for now.
+names are shown in that language too, with the English name below: LDraw names parts in English only,
+so a word table translates their common words (brick, plate, tile, slope, round, window, door …) and
+leaves a word it does not know in English. The search understands those words, also with plural
+endings, without accents or umlauts, and Chinese without spaces (`Steine 2x4`, `brique 2 x 4`,
+`砖块2x4`); English always works. The Hindi and Chinese words are machine-assisted and wait for a
+native speaker's review; see [docs/TRANSLATIONS.md](docs/TRANSLATIONS.md).
 
 ## Settings
 
@@ -195,6 +206,7 @@ Every setting has a default; set them in `data/config.json` or as environment va
 | `STUDBENCH_KIDS_PIN` | `kids.pin` (only in `/data/config.json`; the page is told just "set") | empty | a PIN for leaving kids mode, removing profiles and similar grown-up actions, also enforced for the shared folder's profile list; secret: never logged or served |
 | `STUDBENCH_BASEPLATE` | `baseplate` | `32x32` | the baseplate of new models: width x depth in studs (even, 8 to 64), or `none`; each model keeps its own |
 | `STUDBENCH_BASEPLATE_COLOUR` | `baseplateColour` | `71` | its LDraw colour code (71 Light Bluish Grey, 2 Green, 1 Blue, 19 Tan) |
+| `STUDBENCH_KIDS_ALL_PARTS` | `kidsAllParts` | `false` | `true`: kids mode's picture palette offers every part; by default it leaves out stickers, printed variants, very large plates and parts of other systems (Duplo …) |
 | `STUDBENCH_SHARED_MODELS` | `sharedModels` | `on` | `off`: models and profiles stay in each browser; on: they are files in `/data/models`, shared by every device that opens this address |
 | `STUDBENCH_LOCK_TIMEOUT` | | `120` | seconds after which another device may take over a model that is "being edited" |
 | `STUDBENCH_MODELS_MAX_MB` | | `500` | size limit of `/data/models` |

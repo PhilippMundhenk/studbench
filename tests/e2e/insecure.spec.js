@@ -42,3 +42,18 @@ test('over plain http on a LAN name the server library loads and a part can be p
   await expect.poll(() => page.evaluate(() => window.studbench.editor.objects.size)).toBe(1);
   await expect(page.locator('#edit-status')).toContainText('Placed Brick 2 x 4');
 });
+
+test('over plain http the part names come in the interface language and kids mode shows its picture groups (#98)', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('studbench.language', JSON.stringify({ p1: 'de' }));
+    localStorage.setItem('studbench.profiles', JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] }));
+  });
+  await ready(page);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(page.locator('html')).toHaveAttribute('data-kids', 'true');
+  await page.locator('.group-tile[data-group="bricks"]').click();
+  await expect(page.locator('.part-tile[data-part="3001.dat"]')).toHaveAttribute('aria-pressed', /true|false/);
+  await expect(page.locator('.part-tile[data-part="3001.dat"] .part-name')).toHaveText('Stein 2 x 4');
+  await page.locator('#colour-swatches .swatch[data-colour="1"]').click();
+  await expect(page.locator('#colour-swatches .swatch[data-colour="1"]')).toHaveAttribute('aria-label', 'Blau');
+});

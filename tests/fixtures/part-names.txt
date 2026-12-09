@@ -1,0 +1,171 @@
+# Typical LDraw part descriptions (in the LDraw library's naming style) for the translation coverage report
+# (tools/part-names-report.mjs, #98). One per line; lines starting with # are left out.
+Brick  1 x  1
+Brick  1 x  2
+Brick  1 x  3
+Brick  1 x  4
+Brick  1 x  6
+Brick  1 x  8
+Brick  2 x  2
+Brick  2 x  3
+Brick  2 x  4
+Brick  2 x  6
+Brick  2 x  2 Corner
+Brick  1 x  1 Round with Hollow Stud
+Brick  2 x  2 Round
+Brick  1 x  2 with Studs on One Side
+Brick  1 x  1 with Studs on Two Sides
+Brick  1 x  4 with Groove
+Brick  1 x  2 x  2 with Inside Stud Holder
+Brick  2 x  2 x  3 Slope 75 Double Convex
+Brick  1 x  6 x  2 Arch
+Plate  1 x  1
+Plate  1 x  2
+Plate  1 x  3
+Plate  1 x  4
+Plate  1 x  6
+Plate  2 x  2
+Plate  2 x  3
+Plate  2 x  4
+Plate  2 x  6
+Plate  2 x  8
+Plate  4 x  4
+Plate  6 x 10
+Plate 16 x 16
+Plate  1 x  1 Round
+Plate  2 x  2 Round with Axle Hole
+Plate  1 x  2 with Handle on Side
+Plate  1 x  1 with Clip Vertical
+Plate  1 x  2 with Door Rail
+Plate  2 x  2 Corner
+Plate  4 x  4 Round Corner
+Plate  1 x  2 with 1 Stud
+Plate  2 x  2 with Wheel Holder
+Plate Round  1 x  1 with Hole
+Tile  1 x  1 with Groove
+Tile  1 x  2 with Groove
+Tile  1 x  4
+Tile  2 x  2 with Groove
+Tile  1 x  1 Round
+Tile  2 x  2 Round with Bottom Stud Holder
+Tile  1 x  1 Quarter Round
+Tile  2 x  2 Corner
+Slope 45  2 x  1
+Slope 45  2 x  2
+Slope 45  2 x  4
+Slope 33  3 x  1
+Slope 33  3 x  2
+Slope 65  2 x  1 x  2
+Slope 45  2 x  2 Double
+Slope 45  2 x  1 Inverted
+Slope 45  2 x  2 Inverted
+Slope Curved  2 x  1
+Slope Curved  4 x  1 Double
+Wedge Plate  4 x  2 Right
+Wedge Plate  4 x  2 Left
+Wedge  2 x  4 Triple
+Arch  1 x  4
+Arch  1 x  6
+Arch  1 x  4 x  2
+Window  1 x  2 x  2 Flat Front
+Window  1 x  2 x  3 Flat Front
+Window  1 x  4 x  3
+Glass for Window  1 x  4 x  3
+Door  1 x  3 x  1 Right
+Door  1 x  3 x  1 Left
+Door  1 x  4 x  6 Frame
+Door  1 x  4 x  6 with Four Panes and Stud Handle
+Fence  1 x  4 x  1
+Ladder 11 x  2
+Hinge Brick  1 x  2 Base
+Hinge Brick  1 x  2 Top
+Hinge Plate  1 x  2 Locking with 1 Finger on Side
+Bracket  1 x  2 -  1 x  2
+Bracket  1 x  2 -  2 x  2
+Cylinder  2 x  2 x  2 Half
+Cone  1 x  1
+Cone  2 x  2 x  2 with Hole
+Dish  2 x  2 Inverted
+Dish  4 x  4 Inverted
+Wheel 11mm D. x  6mm with Centre Groove
+Wheel  8mm D. x  6mm with Slot
+Tyre  8/ 50 x  6 Thin
+Tyre 14/ 54 x  4 Smooth Small Single
+Wheel Rim  8 x 12 with Groove
+Plate  2 x  2 with Wheel Holder Wide
+Minifig Head
+Minifig Torso
+Minifig Hips and Legs
+Minifig Hips
+Minifig Leg Right
+Minifig Leg Left
+Minifig Arm Right
+Minifig Arm Left
+Minifig Hand
+Minifig Hair Short Tousled
+Minifig Cap
+Minifig Helmet Classic with Thick Chin Strap
+Minifig Hat Wide Brim Flat
+Minifig Sword Cutlass
+Minifig Shield Triangular
+Minifig Tool Spanner/Screwdriver
+Minifig Steering Wheel
+Plant Flower Stem
+Plant Leaves  4 x  3
+Plant Tree Pine Large  4 x  4 x  6
+Animal Horse
+Animal Dog
+Animal Cat
+Rock Boulder
+Flag  2 x  2 Square
+Technic Brick  1 x  2 with Hole
+Technic Brick  1 x  4 with Holes
+Technic Brick  1 x  6 with Holes
+Technic Plate  2 x  4 with Holes
+Technic Pin
+Technic Pin with Friction Ridges Lengthwise
+Technic Pin Long with Friction Ridges Lengthwise
+Technic Axle  2
+Technic Axle  4
+Technic Axle  6
+Technic Axle Pin
+Technic Bush
+Technic Bush 1/2 Smooth
+Technic Gear  8 Tooth
+Technic Gear 24 Tooth
+Technic Beam  3
+Technic Beam  5
+Technic Beam  7
+Technic Connector
+Bar  1 x  4
+Antenna Whip  8H
+Panel  1 x  2 x  1
+Panel  1 x  4 x  3
+Container Box  2 x  2 x  2
+Barrel  2 x  2 x  1.833
+Turntable  2 x  2 Plate Base
+Lever Small Base
+Car Base  4 x  6
+Vehicle Mudguard  2 x  4 with Arch Round
+Windscreen  2 x  4 x  2
+Boat Hull Small
+Train Track Straight
+Roof Tile  2 x  2 x  1
+Baseplate 32 x 32
+Electric Light Brick  2 x  2
+Electric Battery Box
+Sticker  1 x  6 with Black Arrow
+Minifig Torso with Red Pattern
+Brick  1 x  2 with Black Pattern
+Minifig Torso Hoodie with Pocket
+Technic Liftarm Thick  1 x  9
+Wing  4 x  8 with Cutout
+Brick  1 x  1 x  3 with Clip Vertical
+Plate  1 x  2 with Towball Socket
+Bucket  1 x  1 x  1 Cylindrical
+Duplo Brick  2 x  4
+Slope Brick 31  1 x  1 x  2/3
+Electric Power Functions Motor M
+Minifig Accessory Telescope
+Minifig Headdress Hood
+Technic Steering Arm Small

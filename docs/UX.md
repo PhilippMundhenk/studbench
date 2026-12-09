@@ -78,10 +78,22 @@ to do next.
   ("3 left", "none left in Red": text, not colour). A colour with none left is replaced by the nearest
   colour you own, said in words; changing parts to substitutes is one undoable step per part.
 
-- Kids mode (#37) belongs to a profile (menu: Profile). It shows the starter palette, snaps a part to the
+- Kids mode (#37) belongs to a profile (menu: Profile). It shows the picture palette (#98), snaps a part to the
   nearest place that fits instead of showing red, makes buttons at least 56 px high, hides search and the
   file, export and owned-parts tools. Deleting a part asks nothing (Undo brings it back): the part puffs
   away and the Undo button pulses (#109). It is not a lock: a grown-up turns it off in the menu.
+- Kids mode's picture palette (#98): picture tiles of the part groups (Favourites = the starter set,
+  Bricks, Plates, Tiles, Slopes, Round parts, Wheels and vehicles, Windows and doors, Figures, Plants and
+  animals, Technic, Arches and hinges, More), each a part drawn in the chosen colour with an emoji
+  until (or when no) picture is there; large groups split into sub-groups (1 × n, 2 × n, round, special);
+  inside, the common parts first, then the rest with big pictures and endless scrolling. A house icon
+  goes back to all groups, the group's emoji back to its sub-groups, a magnifier opens the search;
+  colour swatches (64 px) replace the colour list. No words on screen: names are tooltips and
+  accessible names. Odd parts (stickers, printed variants, very large plates, other systems) are left
+  out unless `kidsAllParts` is set. Grown-ups find the same groups in *Category*.
+- Part and colour names follow the interface language (#98, [TRANSLATIONS.md](TRANSLATIONS.md)): the
+  translated short name on the card, the English name below it and as tooltip; a word without a
+  translation stays English. The search takes words of the language and English alike.
 - Questions (#109) are the app's own dialog, never the browser's `confirm()`, `alert()` or `prompt()`:
   a title, a sentence, sometimes a picture (the model's thumbnail) and two buttons, ✓ and ✗ (Escape
   is ✗); a text field where a name is asked. Only what cannot be undone asks: starting a new model,

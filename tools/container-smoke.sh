@@ -103,12 +103,13 @@ curl -fsS "$m?op=list&profile=main" | grep -q '"models":\[\]' || fail "index aft
 docker exec "$name" sh -c 'ls /data/models/main | grep -q tmp' && fail "temporary file left behind"
 [ "$(docker exec "$name" stat -c %u /data/models/main/index.json)" = 1000 ] || fail "models not owned by uid 1000"
 docker run -d --name "$name-off" -p 127.0.0.1::8080 -e STUDBENCH_SHARED_MODELS=off \
-  -e STUDBENCH_BASEPLATE=none -e STUDBENCH_BASEPLATE_COLOUR=2 "$image" >/dev/null
+  -e STUDBENCH_BASEPLATE=none -e STUDBENCH_BASEPLATE_COLOUR=2 -e STUDBENCH_KIDS_ALL_PARTS=true "$image" >/dev/null
 off=http://127.0.0.1:$(docker port "$name-off" 8080 | head -n 1 | sed 's/.*://')
 for _ in $(seq 1 50); do curl -fsS "$off/health" >/dev/null 2>&1 && break; sleep 0.2; done
 curl -fsS "$off/config.json" | grep -q '"sharedModels": *false' || fail "STUDBENCH_SHARED_MODELS=off in config.json"
 curl -fsS "$off/config.json" | grep -q '"baseplate": *"none"' || fail "STUDBENCH_BASEPLATE in config.json"
 curl -fsS "$off/config.json" | grep -q '"baseplateColour": *2' || fail "STUDBENCH_BASEPLATE_COLOUR in config.json"
+curl -fsS "$off/config.json" | grep -q '"kidsAllParts": *true' || fail "STUDBENCH_KIDS_ALL_PARTS in config.json"
 [ "$(code_of "$off/api/models?op=list&profile=main")" = 403 ] || fail "the folder is served although it is off"
 docker rm -f "$name-off" >/dev/null
 

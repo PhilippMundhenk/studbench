@@ -80,13 +80,23 @@ Full-screen building: only the view, its buttons, the palette and the floating b
 | Tablet | ![Full screen, tablet, light](screenshots/fullscreen-tablet-light.png) | ![Full screen, tablet, dark](screenshots/fullscreen-tablet-dark.png) |
 | Phone | ![Full screen, phone, light](screenshots/fullscreen-phone-light.png) | ![Full screen, phone, dark](screenshots/fullscreen-phone-dark.png) |
 
-Kids mode: every action as a big, colourful icon, the child's picture in the bar.
+Kids mode: every action as a big, colourful icon, the child's picture in the bar, and the parts as
+picture groups (#98).
 
 | | Light | Dark |
 | --- | --- | --- |
 | Desktop | ![Kids mode, desktop, light](screenshots/kids-desktop-light.png) | ![Kids mode, desktop, dark](screenshots/kids-desktop-dark.png) |
 | Tablet | ![Kids mode, tablet, light](screenshots/kids-tablet-light.png) | ![Kids mode, tablet, dark](screenshots/kids-tablet-dark.png) |
 | Phone | ![Kids mode, phone, light](screenshots/kids-phone-light.png) | ![Kids mode, phone, dark](screenshots/kids-phone-dark.png) |
+
+Inside a picture group of kids mode (#98): big pictures of the parts, the house icon to go back, the
+magnifier for the search and the colour swatches.
+
+| | Light | Dark |
+| --- | --- | --- |
+| Desktop | ![Kids mode bricks, desktop, light](screenshots/kids-bricks-desktop-light.png) | ![Kids mode bricks, desktop, dark](screenshots/kids-bricks-desktop-dark.png) |
+| Tablet | ![Kids mode bricks, tablet, light](screenshots/kids-bricks-tablet-light.png) | ![Kids mode bricks, tablet, dark](screenshots/kids-bricks-tablet-dark.png) |
+| Phone | ![Kids mode bricks, phone, light](screenshots/kids-bricks-phone-light.png) | ![Kids mode bricks, phone, dark](screenshots/kids-bricks-phone-dark.png) |
 
 Who is building: a tap on the picture in the bar shows the profiles' pictures.
 

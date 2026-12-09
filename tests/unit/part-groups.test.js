@@ -1,0 +1,78 @@
+// The picture groups of the kids palette (#98): which group a part goes to, what kids mode leaves out,
+// favourites first, sub-groups of large groups.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FAVOURITES, GROUPS, SPLIT_FROM, favouritesFirst, groupOf, groupParts, hiddenForKids, subgroupOf } from '../../public/js/part-groups.js';
+import { PARTS, STARTER_PARTS } from '../../public/js/palette.js';
+
+const e = (part, name, category = '') => ({ part, name, category: category || name.split(' ')[0] });
+
+test('a part goes to a group by its LDraw category, else by the first word of its name, else to More', () => {
+  assert.equal(groupOf(e('3001.dat', 'Brick 2 x 4')), 'bricks');
+  assert.equal(groupOf(e('3020.dat', 'Plate 2 x 4', 'Plates')), 'plates'); // the built-in categories
+  assert.equal(groupOf(e('3039.dat', 'Slope 45 2 x 2')), 'slopes');
+  assert.equal(groupOf(e('3700.dat', 'Technic Brick 1 x 2 with Hole', 'Technic')), 'technic');
+  assert.equal(groupOf(e('973.dat', 'Minifig Torso', 'Minifig')), 'figures');
+  assert.equal(groupOf(e('x1.dat', 'Cape Cloth', 'Minifig Cloth')), 'figures'); // a minifig category not listed
+  assert.equal(groupOf(e('60592.dat', 'Window 1 x 2 x 2 Flat Front')), 'windows');
+  assert.equal(groupOf(e('4624.dat', 'Wheel 8mm D. x 6mm')), 'wheels');
+  assert.equal(groupOf(e('3741.dat', 'Plant Flower Stem')), 'nature');
+  assert.equal(groupOf(e('3659.dat', 'Arch 1 x 4')), 'shapes');
+  assert.equal(groupOf(e('4589.dat', 'Cone 1 x 1')), 'round');
+  assert.equal(groupOf(e('x2.dat', 'Gizmo 1 x 1', '')), 'more');
+  assert.equal(groupOf({ part: 'x3.dat' }), 'more');
+});
+
+test('kids mode leaves out stickers, printed variants, very large plates and other systems', () => {
+  assert.equal(hiddenForKids(e('3001.dat', 'Brick 2 x 4')), false);
+  assert.equal(hiddenForKids(e('s1.dat', 'Sticker 1 x 6 with Arrow')), true);
+  assert.equal(hiddenForKids(e('973p01.dat', 'Minifig Torso with Red Pattern', 'Minifig')), true);
+  assert.equal(hiddenForKids(e('3001p11.dat', 'Brick 2 x 4 Printed', 'Brick')), true);
+  assert.equal(hiddenForKids(e('3811.dat', 'Baseplate 32 x 32')), true);
+  assert.equal(hiddenForKids(e('91405.dat', 'Plate 16 x 16')), true);
+  assert.equal(hiddenForKids(e('3958.dat', 'Plate 6 x 6')), false);
+  assert.equal(hiddenForKids(e('3437.dat', 'Duplo Brick 2 x 2')), true);
+  assert.equal(hiddenForKids(e('x.dat', 'Brick 1 x 1', 'Znap')), true);
+  assert.equal(hiddenForKids({ part: 'y.dat' }), false);
+});
+
+test('sub-groups: round, 1 x n, 2 x n, special', () => {
+  assert.equal(subgroupOf(e('3005.dat', 'Brick 1 x 1')), '1xn');
+  assert.equal(subgroupOf(e('3245.dat', 'Brick 1 x 2 x 2')), '1xn');
+  assert.equal(subgroupOf(e('3001.dat', 'Brick  2 x  4')), '2xn');
+  assert.equal(subgroupOf(e('3062.dat', 'Brick 1 x 1 Round')), 'round');
+  assert.equal(subgroupOf(e('3004.dat', 'Brick 1 x 2 with Groove')), 'special');
+});
+
+test('favourites come first, in their order, then the rest by name', () => {
+  const list = [e('9.dat', 'Brick 1 x 9'), e('3001.dat', 'Brick 2 x 4'), e('3005.dat', 'Brick 1 x 1'), e('8.dat', 'Brick 1 x 10')];
+  assert.deepEqual(favouritesFirst(list).map((p) => p.part), ['3005.dat', '3001.dat', '9.dat', '8.dat']);
+  assert.deepEqual(FAVOURITES.slice(0, STARTER_PARTS.length), [...STARTER_PARTS]);
+  assert.equal(new Set(FAVOURITES).size, FAVOURITES.length);
+});
+
+test('the built-in parts: Favourites are the starter set, every part is in a group, small groups are not split', () => {
+  const groups = groupParts(PARTS);
+  assert.deepEqual(groups.map((g) => g.id), ['favourites', 'bricks', 'plates', 'technic', 'shapes']);
+  assert.deepEqual(groups[0].parts.map((p) => p.part), [...STARTER_PARTS]);
+  assert.equal(groups.slice(1).reduce((n, g) => n + g.parts.length, 0), PARTS.length);
+  assert.ok(groups.every((g) => g.subgroups === null && g.icon && g.picture));
+  assert.equal(groups[1].picture, '3001.dat');
+  assert.equal(groups.find((g) => g.id === 'shapes').picture, '3937.dat'); // its own picture part is not in the list
+});
+
+test('a large group shows its sub-groups; one with a single kind of part does not', () => {
+  const bricks = [
+    ...Array.from({ length: 10 }, (_, i) => e(`a${i}.dat`, `Brick 1 x ${i + 1}`)),
+    ...Array.from({ length: 10 }, (_, i) => e(`b${i}.dat`, `Brick 2 x ${i + 1}`)),
+    ...Array.from({ length: 6 }, (_, i) => e(`c${i}.dat`, `Brick ${i + 1} x ${i + 1} Round`)),
+    e('d.dat', 'Brick 1 x 2 with Groove'),
+  ];
+  assert.ok(bricks.length > SPLIT_FROM);
+  const [group] = groupParts(bricks);
+  assert.equal(group.id, 'bricks');
+  assert.deepEqual(group.subgroups.map((s) => [s.id, s.parts.length]), [['round', 6], ['1xn', 10], ['2xn', 10], ['special', 1]]);
+  const plates = Array.from({ length: 30 }, (_, i) => e(`p${i}.dat`, `Plate 1 x ${i + 1}`));
+  assert.equal(groupParts(plates)[0].subgroups, null);
+  assert.equal(GROUPS.at(-1).id, 'more');
+});

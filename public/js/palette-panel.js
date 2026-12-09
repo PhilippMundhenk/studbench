@@ -1,6 +1,11 @@
 // The parts palette in the page: search, category, colour and a grid of parts with pictures.
 // Picking a part starts placing it (editor.js). The choice is app.palette.part / .colour.
-import { CATEGORIES, COLOURS, PARTS, STARTER_COLOURS, STARTER_PARTS, colourName, partName, searchParts } from './palette.js';
+// Kids mode (#98) opens with picture tiles of the part groups (part-groups.js), then sub-groups and parts,
+// with icon breadcrumbs, a magnifier for the search and colour swatches instead of the list of colours.
+// Part names are shown in the interface language where the word table covers it, the English name below.
+import { CATEGORIES, COLOURS, PARTS, STARTER_COLOURS, colourName, partName, searchParts } from './palette.js';
+import { GROUPS, groupOf, groupParts, hiddenForKids } from './part-groups.js';
+import { localise } from './part-names.js';
 import { leftColours, leftIn, limitToOwned, nearestColour } from './owned-limits.js';
 import { createPreviewer } from './preview.js';
 import { categoriesOf } from './part-index.js';
@@ -34,14 +39,34 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   const inventory = () => app.editor.model.inventory();
   const strict = () => wantStrict && owned() !== null;
 
-  const kids = () => app.profiles?.kids ?? false; // the starter palette (#37)
+  const kids = () => app.profiles?.kids ?? false; // kids mode (#37): the picture groups (#98)
   const library = () => (kids() ? null : app.partIndex ?? null);
-  const available = () => (kids() ? PARTS.filter((p) => STARTER_PARTS.includes(p.part)) : library() ?? PARTS);
+  // kids get most of the library too (#98), without what is odd for a child unless config.kidsAllParts
+  let kidsCache = { from: null, all: null, list: [], groups: [] };
+  function kidsData() {
+    const from = app.partIndex ?? PARTS;
+    const all = !!app.config?.kidsAllParts;
+    if (kidsCache.from !== from || kidsCache.all !== all) {
+      const list = all ? from : from.filter((e) => !hiddenForKids(e));
+      kidsCache = { from, all, list, groups: groupParts(list) };
+    }
+    return kidsCache;
+  }
+  const available = () => (kids() ? kidsData().list : library() ?? PARTS);
+  const GROUP = 'group:';
   function fillCategories() {
     const keep = els.category.value;
     const list = library() ? categoriesOf(library()) : CATEGORIES;
-    els.category.replaceChildren(new Option(t('palette_panel.all_categories'), ''), ...list.map((c) => new Option(c, c)));
-    els.category.value = list.includes(keep) ? keep : '';
+    const groups = document.createElement('optgroup');
+    groups.label = t('palette_panel.groups');
+    groups.dataset.kind = 'groups';
+    groups.append(...GROUPS.filter((g) => g.id !== 'favourites').map((g) => new Option(`${g.icon} ${t(`group.${g.id}`)}`, GROUP + g.id)));
+    const categories = document.createElement('optgroup');
+    categories.label = t('palette_panel.ldraw_categories');
+    categories.dataset.kind = 'ldraw';
+    categories.append(...list.map((c) => new Option(localise(c).text, c)));
+    els.category.replaceChildren(new Option(t('palette_panel.all_categories'), ''), groups, categories);
+    els.category.value = [...els.category.options].some((o) => o.value === keep) ? keep : '';
   }
   fillCategories();
   function sourceNote() {
@@ -61,8 +86,25 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   }
   function fillColours() {
     const keep = els.colour.value || '4';
-    els.colour.replaceChildren(...COLOURS.filter((c) => !kids() || STARTER_COLOURS.includes(c.code)).map((c) => new Option(c.name, String(c.code))));
+    const offered = COLOURS.filter((c) => !kids() || STARTER_COLOURS.includes(c.code));
+    els.colour.replaceChildren(...offered.map((c) => new Option(colourName(c.code), String(c.code))));
     els.colour.value = [...els.colour.options].some((o) => o.value === keep) ? keep : els.colour.options[0].value;
+    // kids mode: a swatch per colour, its name only as tooltip and accessible name
+    els.swatches?.replaceChildren(...offered.map((c) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'swatch', title: colourName(c.code) });
+      b.dataset.colour = String(c.code);
+      b.style.backgroundColor = `#${c.rgb.toString(16).padStart(6, '0')}`;
+      b.setAttribute('aria-label', colourName(c.code));
+      b.addEventListener('click', () => {
+        els.colour.value = String(c.code);
+        els.colour.dispatchEvent(new Event('change'));
+      });
+      return b;
+    }));
+    markSwatch();
+  }
+  function markSwatch() {
+    for (const b of els.swatches?.children ?? []) b.setAttribute('aria-pressed', String(b.dataset.colour === els.colour.value));
   }
   fillColours();
 
@@ -119,7 +161,34 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     for (const t of list) fill(t);
   }
 
-  const candidates = () => searchParts(els.search.value, { category: els.category.value, recent, parts: available() });
+  // where kids are in the groups: [] (all groups), [group] (its sub-groups or parts), [group, sub-group]
+  let path = [];
+  let finding = false; // kids mode: the search field is open (magnifier)
+  const groupById = (id) => kidsData().groups.find((g) => g.id === id) ?? null;
+  /** In kids mode: the groups or sub-groups to show as picture tiles, or null when parts are shown. */
+  function kidsTiles() {
+    if (!kids() || (finding && els.search.value.trim())) return null;
+    const group = groupById(path[0]);
+    if (!group) return kidsData().groups.map((g) => ({ ...g, level: 'group' }));
+    if (group.subgroups && !path[1]) return group.subgroups.map((s) => ({ ...s, picture: s.parts[0].part, level: 'sub' }));
+    return null;
+  }
+  function kidsParts() {
+    if (finding && els.search.value.trim()) return searchParts(els.search.value, { parts: available() });
+    const group = groupById(path[0]);
+    const sub = group?.subgroups?.find((s) => s.id === path[1]);
+    return (sub ?? group)?.parts ?? [];
+  }
+
+  function candidates() {
+    if (kids()) return kidsParts();
+    const category = els.category.value;
+    if (category.startsWith(GROUP)) {
+      const id = category.slice(GROUP.length);
+      return searchParts(els.search.value, { recent, parts: available().filter((p) => groupOf(p) === id) });
+    }
+    return searchParts(els.search.value, { category, recent, parts: available() });
+  }
 
   function leftText(part) {
     const n = leftIn(owned(), inventory(), part, colour());
@@ -148,7 +217,13 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     pic.append(img, why);
     const name = document.createElement('span');
     name.className = 'part-name';
-    name.textContent = p.name;
+    const local = localise(p.name).text; // in the interface language (#98); the English name stays below
+    name.textContent = local;
+    const english = document.createElement('span');
+    english.className = 'part-en';
+    english.hidden = local === p.name;
+    english.textContent = local === p.name ? '' : p.name;
+    if (local !== p.name) button.title = t('palette_panel.english_name', { name: p.name });
     const left = document.createElement('span');
     left.className = 'part-left';
     left.hidden = !strict();
@@ -156,7 +231,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     const number = document.createElement('span');
     number.className = 'part-number';
     number.textContent = p.part.replace('.dat', '');
-    button.append(pic, name, number, left);
+    button.append(pic, name, english, number, left);
     button.addEventListener('click', () => pick(p.part));
     li.append(button);
     return li;
@@ -184,9 +259,87 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     refreshPictures(fresh);
   }
 
+  // kids mode: picture tiles of the groups and sub-groups (#98); the picture is a part drawn in the
+  // chosen colour, the emoji shows until then (or when the library has no picture of it)
+  let groupTiles = [];
+  function groupTile(g) {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'group-tile';
+    button.dataset[g.level === 'group' ? 'group' : 'subgroup'] = g.id;
+    button.dataset.picture = g.picture;
+    const label = t(`${g.level === 'group' ? 'group' : 'subgroup'}.${g.id}`);
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    const pic = document.createElement('span');
+    pic.className = 'group-pic';
+    const img = document.createElement('img');
+    img.alt = '';
+    img.hidden = true;
+    const icon = document.createElement('span');
+    icon.className = 'group-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = g.icon;
+    pic.append(img, icon);
+    button.append(pic);
+    button.addEventListener('click', () => {
+      path = g.level === 'group' ? [g.id] : [path[0], g.id];
+      render();
+      els.grid.closest('.palette-scroll')?.scrollTo?.({ top: 0 });
+    });
+    li.append(button);
+    return li;
+  }
+  async function fillGroup(tile) {
+    if (!app.library) { tile.dataset.preview = 'none'; return; }
+    const img = tile.querySelector('img');
+    const key = `${colour()} ${tile.dataset.picture}`;
+    if (img.dataset.key === key) return;
+    try {
+      const url = await previewer.preview(tile.dataset.picture, colour());
+      if (key !== `${colour()} ${tile.dataset.picture}`) return;
+      img.src = url;
+      img.dataset.key = key;
+      img.hidden = false;
+      tile.dataset.preview = 'ready';
+    } catch {
+      tile.dataset.preview = 'missing'; // the emoji stays
+    }
+  }
+  function crumbs() {
+    if (!els.crumbs) return;
+    const group = kids() ? GROUPS.find((g) => g.id === path[0]) : null;
+    els.home.disabled = !path.length && !finding;
+    els.home.setAttribute('aria-pressed', String(!path.length && !finding));
+    els.group.hidden = !group || !path[1];
+    if (group) {
+      els.group.querySelector('.kids-crumb-icon').textContent = group.icon;
+      els.group.setAttribute('aria-label', t(`group.${group.id}`));
+      els.group.title = t(`group.${group.id}`);
+    }
+    els.find.setAttribute('aria-pressed', String(finding));
+    els.palette?.toggleAttribute('data-finding', kids() && finding);
+  }
+
   function render() {
     els.strict.checked = strict();
     els.strict.disabled = owned() === null;
+    crumbs();
+    const pictures = kidsTiles();
+    groupTiles = [];
+    if (pictures) {
+      found = [];
+      shown = 0;
+      tiles = [];
+      els.grid.replaceChildren(...pictures.map(groupTile));
+      groupTiles = [...els.grid.querySelectorAll('.group-tile')];
+      groupTiles.forEach(fillGroup);
+      els.count.textContent = '';
+      els.empty.hidden = true;
+      sourceNote();
+      return;
+    }
     found = candidates();
     if (strict()) found = limitToOwned(found, owned(), inventory());
     failed.clear(); // the summary speaks of the cards in this list only (#91)
@@ -230,23 +383,33 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     onPick(part);
   }
 
-  // another profile or kids mode switched: the starter parts and colours, no search or category
+  // another profile or kids mode switched: the groups from the start, the starter colours, no search
   document.addEventListener('studbench-kids', () => {
     if (kids()) {
       els.search.value = '';
       els.category.value = '';
-      if (!STARTER_PARTS.includes(selection.part)) selection.part = '3001.dat';
     }
+    path = [];
+    finding = false;
     fillColours();
     fillCategories();
     render();
+  });
+  // kids mode's breadcrumbs: all groups, the group of the sub-group shown, and the magnifier
+  els.home?.addEventListener('click', () => { path = []; finding = false; els.search.value = ''; render(); });
+  els.group?.addEventListener('click', () => { path = path.slice(0, 1); render(); });
+  els.find?.addEventListener('click', () => {
+    finding = !finding;
+    if (!finding) els.search.value = '';
+    render();
+    if (finding) els.search.focus();
   });
   els.search.addEventListener('input', render);
   els.search.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && tiles[0]) { event.preventDefault(); pick(tiles[0].dataset.part); }
   });
   els.category.addEventListener('change', render);
-  els.colour.addEventListener('change', () => { refreshPictures(); refreshCounts(); });
+  els.colour.addEventListener('change', () => { markSwatch(); refreshPictures(); groupTiles.forEach(fillGroup); refreshCounts(); });
   els.strict.addEventListener('change', () => {
     wantStrict = els.strict.checked;
     try { storage.setItem(STRICT_KEY, wantStrict ? '1' : '0'); } catch { /* private mode */ }
@@ -269,8 +432,9 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     previewer.reset();
     failed.clear();
     pictureNote();
-    for (const t of tiles) t.querySelector('img').dataset.key = '';
+    for (const t of [...tiles, ...groupTiles]) t.querySelector('img').dataset.key = '';
     refreshPictures();
+    groupTiles.forEach(fillGroup);
   });
   // the note's buttons open the parts library's ways in (#91)
   els.getLibrary?.addEventListener('click', () => document.getElementById('library-change').click());
@@ -280,5 +444,5 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   document.addEventListener('studbench-index-progress', sourceNote);
   render();
 
-  return { selection, showMore, get shown() { return shown; }, previewer, pick, render, allow, get part() { return selection.part; }, get colour() { return colour(); } };
+  return { get path() { return [...path]; }, selection, showMore, get shown() { return shown; }, previewer, pick, render, allow, get part() { return selection.part; }, get colour() { return colour(); } };
 }

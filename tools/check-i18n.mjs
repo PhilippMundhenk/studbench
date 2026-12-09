@@ -48,7 +48,28 @@ for (const area of AREAS) {
     for (const key of Object.keys(other)) if (!(key in en)) problems.push(`${lang}/${area}.json: "${key}" is not in English`);
   }
 }
-for (const lang of readdirSync(dir)) if (!LANGS.includes(lang)) problems.push(`public/i18n/${lang}: unknown language`);
+for (const lang of readdirSync(dir)) if (!LANGS.includes(lang) && lang !== 'parts') problems.push(`public/i18n/${lang}: unknown language`);
+
+// the word tables of part and colour names (#98): one per language but English, the same English words,
+// phrases and colours in every table, no empty translation, every colour of the palette
+const { COLOURS } = await import('../public/js/palette.js');
+const tables = {};
+for (const lang of LANGS.slice(1)) {
+  try { tables[lang] = JSON.parse(readFileSync(resolve(dir, 'parts', `${lang}.json`), 'utf8')); } catch (err) { problems.push(`parts/${lang}.json: ${err.message}`); }
+}
+const sections = ['words', 'phrases', 'colours'];
+const keysOf = (table, section) => Object.keys(table?.[section] ?? {}).sort().join('|');
+const textOf = (entry) => (typeof entry === 'string' ? entry : entry?.t);
+for (const [lang, table] of Object.entries(tables)) {
+  for (const section of sections) {
+    if (keysOf(table, section) !== keysOf(tables.de, section)) problems.push(`parts/${lang}.json: other ${section} than parts/de.json`);
+    for (const [key, entry] of Object.entries(table[section] ?? {})) {
+      if (typeof textOf(entry) !== 'string' || !textOf(entry).trim()) problems.push(`parts/${lang}.json: ${section} "${key}" is empty`);
+      if (section !== 'colours' && key !== key.toLowerCase()) problems.push(`parts/${lang}.json: ${section} "${key}" must be lower case`);
+    }
+  }
+  for (const c of COLOURS) if (!(c.name in (table.colours ?? {}))) problems.push(`parts/${lang}.json: colour "${c.name}" is missing`);
+}
 
 // the keys the page and the modules use
 const page = readFileSync(resolve(root, 'public/index.html'), 'utf8');
@@ -65,4 +86,4 @@ if (problems.length) {
   console.error(`Interface texts: ${problems.length} problem(s)\n${problems.slice(0, 200).join('\n')}`);
   process.exit(1);
 }
-console.log(`Interface texts: ${Object.keys(english).length} keys in ${LANGS.length} languages, all complete.`);
+console.log(`Interface texts: ${Object.keys(english).length} keys in ${LANGS.length} languages, all complete; part words: ${Object.keys(tables.de.words).length} words, ${Object.keys(tables.de.colours).length} colours.`);

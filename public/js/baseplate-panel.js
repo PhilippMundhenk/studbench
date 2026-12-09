@@ -70,9 +70,9 @@ export function initBaseplate(app, ui) {
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'swatch' });
     b.dataset.colour = String(c.code);
     b.style.backgroundColor = rgbOf(c.code);
-    b.setAttribute('aria-label', c.name);
-    b.title = c.name;
-    b.addEventListener('click', () => { set({ colour: c.code }); say(t('baseplate_panel.colour_set', { name: c.name })); });
+    b.setAttribute('aria-label', colourName(c.code));
+    b.title = colourName(c.code);
+    b.addEventListener('click', () => { set({ colour: c.code }); say(t('baseplate_panel.colour_set', { name: colourName(c.code) })); });
     return b;
   }));
   const custom = () => {

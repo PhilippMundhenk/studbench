@@ -9,7 +9,7 @@ version=${1:?usage: vendor-lucide.sh <npm version of lucide-static>}
 ICONS="file-plus folder-open images save file-code rotate-3d image list-checks shield-check book-open share-2
 pencil undo-2 redo-2 rotate-cw trash-2 flip-horizontal-2 copy clipboard-paste group ungroup plus
 maximize minimize chevron-up chevron-down panel-left-close panel-left-open info x check menu folder wrench
-locate-fixed grid-2x2 users cat dog bird fish rabbit squirrel turtle snail panda rocket"
+locate-fixed grid-2x2 users cat dog bird fish rabbit squirrel turtle snail panda rocket house search"
 root=$(dirname "$0")/..
 dest=$root/public/vendor/lucide
 work=$(mktemp -d)

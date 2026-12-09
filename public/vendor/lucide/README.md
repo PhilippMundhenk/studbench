@@ -4,7 +4,7 @@
 took over from [Feather](https://feathericons.com/) are MIT. Both texts are in `LICENSE`.
 
 Studbench uses them for every toolbar and menu action, the full-screen and collapse buttons, the
-About button and the profile pictures (#100, #104). The files are the original SVGs, unchanged;
+About button, the profile pictures and the kids palette's house and magnifier (#100, #104, #98). The files are the original SVGs, unchanged;
 `css/app.css` shows them as CSS masks (`.icon[data-icon="…"]`), so each button gives them its
 colour (one colour for grown-ups, a colour per action in kids mode). Nothing is loaded from a CDN.
 

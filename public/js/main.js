@@ -30,6 +30,7 @@ import { initLayout } from './layout.js';
 import { createAsk } from './ask.js';
 import { applyMode } from './mode.js';
 import { pickLanguage, readLanguage, setLanguage, t, translatePage, writeLanguage } from './i18n.js';
+import { loadPartWords } from './part-names.js';
 
 const app = { ready: false, config: null, warnings: [], view: null, library: null, editor: null, files: null };
 window.studbench = app;
@@ -60,6 +61,7 @@ const languageSelect = document.getElementById('language');
 const profileId = () => app.profiles?.active?.id ?? readProfiles(localStorage).active;
 const languageChoice = () => readLanguage(localStorage, profileId());
 app.language = await setLanguage(pickLanguage(languageChoice(), navigator.languages ?? [navigator.language]));
+await loadPartWords(app.language); // part and colour names in that language (#98)
 translatePage();
 languageSelect.value = languageChoice();
 languageSelect.addEventListener('change', () => {
@@ -324,6 +326,12 @@ if (hasWebGL()) {
     pictures: $('part-pictures'),
     failed: $('part-failed'),
     getLibrary: $('part-get-library'),
+    palette: $('palette'),
+    swatches: $('colour-swatches'),
+    crumbs: $('kids-crumbs'),
+    home: $('kids-home'),
+    group: $('kids-group'),
+    find: $('kids-find'),
   }, () => app.editor.startPlacing());
   // a new colour applies to the part being placed
   $('colour-select').addEventListener('change', () => {
