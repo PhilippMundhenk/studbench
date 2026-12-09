@@ -543,7 +543,7 @@ input[type="text"] {
    they never cover the palette or the footer (#101); the page does not scroll there */
 @media (pointer: coarse) and (min-width: 701px) {
   html:not([data-fullscreen="true"]) .toolbars { display: contents; }
-  html:not([data-fullscreen="true"]) #build-bar { order: 10; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgb(0 0 0 / 15%); }
+  html:not([data-fullscreen="true"]) #build-bar { flex: none; order: 10; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgb(0 0 0 / 15%); }
 }
 
 /* Profiles and kids mode (#37) */

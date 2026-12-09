@@ -121,14 +121,18 @@ test('two fingers pinch to zoom and orbit; a second finger cancels a placing ges
   expect(await editor(page, () => window.studbench.editor.model.get(1).position.x)).toBe(0);
 });
 
-test('on a touch screen the build buttons are big, sit at the bottom and the page is axe clean', async ({ page }) => {
+test('on a phone the build buttons are big, wrap above the view in the page (nothing covers the palette) and the page is axe clean', async ({ page }) => {
   await start(page);
-  for (const name of ['Undo', 'Redo', 'Turn', 'Delete', 'Add part']) {
-    const box = await page.getByRole('button', { name, exact: true }).boundingBox();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const view = await page.locator('#workspace').boundingBox();
+  for (const name of ['Undo', 'Redo', 'Turn', 'Delete', 'Group', 'Ungroup', 'Add part']) {
+    const button = page.getByRole('button', { name, exact: true });
+    const box = await button.boundingBox();
     expect(box.width, `${name} width`).toBeGreaterThanOrEqual(44);
     expect(box.height, `${name} height`).toBeGreaterThanOrEqual(44);
-    expect(box.y + box.height, `${name} is on screen`).toBeLessThanOrEqual(844);
-    expect(box.y, `${name} is at the bottom`).toBeGreaterThan(700);
+    expect(box.x + box.width, `${name} is not cut off (#101)`).toBeLessThanOrEqual(390);
+    expect(box.y + box.height, `${name} is above the view`).toBeLessThanOrEqual(view.y);
+    expect(await button.evaluate((b) => getComputedStyle(b.closest('#build-bar')).position), 'in the page, not fixed over it').toBe('static');
   }
   const tile = await page.locator('.part-tile').first().boundingBox();
   expect(tile.height).toBeGreaterThanOrEqual(100);

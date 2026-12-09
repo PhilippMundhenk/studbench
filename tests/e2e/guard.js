@@ -42,8 +42,9 @@ export async function guard(page, screen) {
       .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; }); // not the words for screen readers
     for (const el of controls) {
       el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      const r = el.getBoundingClientRect();
-      if (r.left < -1 || r.right > vw + 1) { out.push(`${name(el)} is cut off at the side (${Math.round(r.left)}..${Math.round(r.right)} of ${vw})`); continue; }
+      const box = el.getBoundingClientRect();
+      if (box.left < -1 || box.right > vw + 1) { out.push(`${name(el)} is cut off at the side (${Math.round(box.left)}..${Math.round(box.right)} of ${vw})`); continue; }
+      const r = el.getClientRects()[0] ?? box; // a link that wraps: its first line
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       if (!top || top === el || el.contains(top)) continue;
       if (top.closest(overlays) && !el.closest(overlays)) continue; // behind the open panel, on purpose
