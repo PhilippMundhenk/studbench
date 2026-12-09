@@ -874,7 +874,7 @@ export function createEditor(view, getLibrary, ui) {
       }
     }
     if (state.undoAt && !state.selection.size && state.mode === 'idle') {
-      bar.show(['undo'], state.undoAt);
+      bar.show(['undo'], state.undoAt, { over: true }); // where the parts were: that spot is free now
       return;
     }
     if (!state.selection.size && state.more) {

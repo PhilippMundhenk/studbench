@@ -58,6 +58,18 @@ export function tapAction({ hit, selected, more, any }) {
   return !more && any ? 'clear' : 'none';
 }
 
+/**
+ * A bar of `size` centred on `anchor`, kept inside `area`: the floating Undo goes right where the
+ * deleted parts were, a spot that is empty now, so it covers no other part.
+ */
+export function centreBar(anchor, size, area, margin = 8) {
+  const clamp = (v, max) => Math.min(Math.max(v, margin), Math.max(margin, max));
+  return {
+    left: clamp((anchor.left + anchor.right) / 2 - size.width / 2, area.width - size.width - margin),
+    top: clamp((anchor.top + anchor.bottom) / 2 - size.height / 2, area.height - size.height - margin),
+  };
+}
+
 const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 /**

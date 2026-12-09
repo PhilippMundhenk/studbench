@@ -38,6 +38,7 @@ async function fingers(page) {
   const cdp = await page.context().newCDPSession(page);
   const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
   return {
+    page,
     down: (p) => send('touchStart', p),
     move: (p) => send('touchMove', p),
     up: () => send('touchEnd', []),
@@ -73,8 +74,12 @@ async function tapUntil(button, read, wanted) {
   }).toPass({ timeout: 15000 });
 }
 
+/** True when a finger at `point` lands on the 3D view itself, not on a button over it. */
+const onView = (page, point) => page.evaluate((p) => document.elementFromPoint(p.x, p.y)?.id === 'scene', point);
+
 /** Taps a point of the view until `read` gives `wanted`. */
 async function tapViewUntil(touch, point, read, wanted) {
+  expect(await onView(touch.page, point), `nothing covers the view at ${Math.round(point.x)}, ${Math.round(point.y)}`).toBe(true);
   await expect(async () => {
     if (JSON.stringify(await read()) !== JSON.stringify(wanted)) await touch.tap(point.x, point.y);
     expect(await read()).toEqual(wanted);
@@ -162,6 +167,14 @@ for (const [where, viewport] of SCREENS) {
         expect(await size(page)).toBe(3);
         const [a, b, c] = (await parts(page)).map((p) => p.id);
 
+        // Reset view frames the model, so the parts are big enough to aim at on every screen
+        const distance = () => editor(page, () => window.studbench.view.camera.position.distanceTo(window.studbench.view.controls.target));
+        const far = await distance();
+        await expect(async () => {
+          if ((await distance()) === far) await page.locator('#reset-view').tap();
+          expect(await distance()).toBeLessThan(far);
+        }).toPass({ timeout: 15000 });
+
         // a tap on empty space with nothing selected does nothing harmful
         const empty = await emptyPoint(page);
         await touch.tap(empty.x, empty.y);
@@ -194,9 +207,9 @@ for (const [where, viewport] of SCREENS) {
 
         // move by drag: only a selected part moves under a finger
         const from = await partAt(page, a);
-        const to = await at(page, -100, 0, 120);
+        const to = await at(page, -100, 0, 60);
         await touch.drag(from, to, 10);
-        await expect.poll(async () => (await parts(page)).find((p) => p.id === a).z).toBe(120);
+        await expect.poll(async () => (await parts(page)).find((p) => p.id === a).z).toBe(60);
         await expect(bar(page)).toBeVisible();
 
         // copy: a copy next to it, selected
@@ -249,14 +262,19 @@ test.describe('touch details on a phone', () => {
     // with Select more on, a tap takes a part away again
     await tapViewUntil(touch, await partAt(page, 1), () => selection(page), [2]);
     // the box: from an empty corner across all three parts
-    const view = await page.locator('#scene').boundingBox();
-    const { height } = page.viewportSize();
-    const inView = (p) => ({ x: Math.min(Math.max(p.x, view.x + 4), view.x + view.width - 4), y: Math.min(Math.max(p.y, view.y + 4), view.y + view.height - 4, height - 4) });
-    const near = await at(page, -220, 0, 100); // front left, empty
-    const far = await at(page, 220, -40, -100); // back right, above the parts
-    const corner = inView({ x: Math.min(near.x, far.x), y: Math.max(near.y, far.y) });
-    const end = inView({ x: Math.max(near.x, far.x), y: Math.min(near.y, far.y) });
-    expect(await editor(page, (p) => window.studbench.editor.pickPart(p.x, p.y), corner), 'the box starts on empty space').toBe(null);
+    // the box: around the middles of the three parts, from a corner that is empty and not under the bar
+    const middles = await Promise.all([-100, 0, 100].map((x) => at(page, x, -12, 0)));
+    const xs = middles.map((m) => m.x);
+    const ys = middles.map((m) => m.y);
+    const rect = { left: Math.min(...xs) - 50, right: Math.max(...xs) + 50, top: Math.min(...ys) - 50, bottom: Math.max(...ys) + 50 };
+    const corners = [[rect.left, rect.bottom, rect.right, rect.top], [rect.right, rect.bottom, rect.left, rect.top], [rect.left, rect.top, rect.right, rect.bottom], [rect.right, rect.top, rect.left, rect.bottom]];
+    let corner = null;
+    let end = null;
+    for (const [x, y, ex, ey] of corners) {
+      const free = (await onView(page, { x, y })) && (await editor(page, (p) => window.studbench.editor.pickPart(p.x, p.y), { x, y })) === null;
+      if (free) { corner = { x, y }; end = { x: ex, y: ey }; break; }
+    }
+    expect(corner, 'an empty corner around the parts').not.toBe(null);
     await touch.down([[corner.x, corner.y]]);
     await touch.move([[corner.x + 20, corner.y - 20]]);
     await expect(page.locator('.select-box')).toBeVisible();
