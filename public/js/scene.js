@@ -2,7 +2,7 @@
 // (after a camera move, a resize or a theme change), not in a loop, so an idle page costs nothing.
 import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
-import { frameBox } from './framing.js';
+import { closeEnough, frameBox } from './framing.js';
 import { t } from './i18n.js';
 import { createEnvironment } from './lighting.js';
 import { recordTurn } from './turntable.js';
@@ -119,7 +119,9 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
   controls.maxDistance = 4000;
   controls.maxPolarAngle = Math.PI / 2 - 0.05; // never below the ground
   controls.maxTargetRadius = 1200; // panning cannot lose the baseplate
-  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE }; // pinch zooms, two fingers orbit
+  // fingers are the editor's (#136, touch.js): it turns, pans and zooms the view itself, so a finger
+  // that places or moves a part never also turns the camera
+  controls.touches = { ONE: null, TWO: null };
   controls.target.set(0, 0, 0);
   controls.update();
 
@@ -169,12 +171,19 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     draw();
   }
 
+  // until the user first touches the view, the camera keeps the model framed as the page settles (#136)
+  let settled = false;
+  const settle = () => { settled = true; };
+  canvas.addEventListener('pointerdown', settle);
+  canvas.addEventListener('wheel', settle, { passive: true });
+
   function resize() {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    if (!settled) resetView();
     draw();
   }
 
@@ -240,17 +249,42 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     render();
   }
 
-  /** The home view framed on the model (#63); with no parts, the whole baseplate. */
+  /** True on a touch screen: framing then keeps small parts big enough for a finger (#136). */
+  const touchScreen = () => navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches;
+
+  /**
+   * The home view framed on the model (#63); with no parts, the whole baseplate. On a touch screen it
+   * comes no further out than a stud of 32 px (#136), so it shows the model's middle, not the whole plate.
+   */
   function resetView() {
     const bounds = modelBounds();
-    // an empty model: the home view shows the usual 32 x 32 plate; another plate is framed
-    if (bounds.isEmpty() && !plate.state.none && (plate.state.width !== 32 || plate.state.depth !== 32)) bounds.setFromObject(plate.plate);
+    const touch = touchScreen();
+    // an empty model: the home view shows the usual 32 x 32 plate; another plate is framed (on a touch screen, any plate)
+    if (bounds.isEmpty() && !plate.state.none && (touch || plate.state.width !== 32 || plate.state.depth !== 32)) bounds.setFromObject(plate.plate);
+    else if (bounds.isEmpty() && touch) bounds.set(new THREE.Vector3(-80, 0, -80), new THREE.Vector3(80, 0, 80));
+    const close = touch ? closeEnough({ height: Math.max(1, canvas.clientHeight), fov: camera.fov }) : Infinity;
     const framed = frameBox(bounds, {
       fov: camera.fov, aspect: camera.aspect, direction: home,
-      minDistance: controls.minDistance, maxDistance: controls.maxDistance,
+      minDistance: controls.minDistance, maxDistance: Math.max(controls.minDistance, Math.min(controls.maxDistance, close)),
     });
     camera.position.copy(framed ? framed.position : home);
     controls.target.copy(framed ? framed.target : new THREE.Vector3(0, 0, 0));
+    controls.update();
+  }
+
+  /**
+   * A double-tap on a part (#136): the camera looks at `box` (three.js) from where it looks now, close
+   * enough that the part fills about a third of the view, and always at least 40 % closer than before.
+   */
+  function zoomTo(box) {
+    const direction = camera.position.clone().sub(controls.target);
+    const framed = frameBox(box, {
+      fov: camera.fov, aspect: camera.aspect, direction, margin: 1.5,
+      minDistance: controls.minDistance, maxDistance: Math.max(controls.minDistance, direction.length() * 0.6),
+    });
+    if (!framed) return;
+    camera.position.copy(framed.position);
+    controls.target.copy(framed.target);
     controls.update();
   }
 
@@ -306,6 +340,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
 
   /** Applies an action from keys.js: orbit, pan, zoom or reset. */
   function apply(action) {
+    settle();
     if (action.type === 'orbit') {
       controls.rotateLeft(action.left);
       controls.rotateUp(action.up);
@@ -334,6 +369,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     render,
     resize,
     resetView,
+    zoomTo,
     modelBounds,
     apply,
     capture,

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, nearestWithin, placeBar, pressKind, rectDistance, tapAction, travelled } from '../../public/js/touch.js';
+import { DOUBLE_TAP_MS, FINGER_LIFT, LIFT_EASE, LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, orbitBy, placeBar, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from '../../public/js/touch.js';
 
 test('a finger is still a tap within the slop, a drag beyond it', () => {
   assert.equal(TAP_SLOP, 10);
@@ -70,4 +70,64 @@ test('a bar can also keep clear of the parts around the selection', () => {
   const part = { left: 150, top: 100, right: 250, bottom: 190 }; // a part right above the deleted one
   const at = placeBar(deleted, size, area, [part]);
   assert.deepEqual(at, { left: 168, top: 252 });
+});
+
+test('a dragged ghost keeps the grab offset at first and rises above the finger little by little (#136)', () => {
+  assert.equal(FINGER_LIFT, 56);
+  const grab = { x: 4, y: 6 }; // the finger took the ghost just above its foot
+  assert.deepEqual(liftOffset(grab, 0), grab);
+  assert.deepEqual(liftOffset(grab, TAP_SLOP), grab); // no jump when the drag starts
+  const half = liftOffset(grab, TAP_SLOP + LIFT_EASE / 2);
+  assert.equal(half.x, 4);
+  assert.ok(Math.abs(half.y - (6 + (-56 - 6) / 2)) < 1e-9);
+  assert.deepEqual(liftOffset(grab, 500), { x: 4, y: -56 });
+  // a grab already higher than the lift stays as it is
+  assert.deepEqual(liftOffset({ x: 0, y: -80 }, 500), { x: 0, y: -80 });
+});
+
+test('one finger orbits like OrbitControls: a view-height drag is a full turn', () => {
+  const turn = orbitBy(300, -150, 300);
+  assert.ok(Math.abs(turn.left - 2 * Math.PI) < 1e-9);
+  assert.ok(Math.abs(turn.up + Math.PI) < 1e-9);
+});
+
+test('two fingers: moving together pans, spreading zooms, turning twists', () => {
+  const a = { x: 100, y: 100 };
+  const b = { x: 200, y: 100 };
+  const together = twoFingers([a, b], [{ x: 110, y: 120 }, { x: 210, y: 120 }]);
+  assert.deepEqual(together.pan, { x: 10, y: 20 });
+  assert.equal(together.scale, 1);
+  assert.equal(together.twist, 0);
+  const pinch = twoFingers([a, b], [{ x: 50, y: 100 }, { x: 250, y: 100 }]);
+  assert.deepEqual(pinch.pan, { x: 0, y: 0 });
+  assert.equal(pinch.scale, 2);
+  const twist = twoFingers([a, b], [{ x: 150, y: 50 }, { x: 150, y: 150 }]);
+  assert.ok(Math.abs(twist.twist - Math.PI / 2) < 1e-9);
+  assert.equal(Math.round(twist.scale * 100), 100);
+  // across ±180° the twist stays small
+  assert.ok(Math.abs(twoFingers([{ x: 0, y: 0 }, { x: -100, y: 1 }], [{ x: 0, y: 0 }, { x: -100, y: -1 }]).twist) < 0.1);
+  assert.ok(Math.abs(twoFingers([{ x: 0, y: 0 }, { x: -100, y: -1 }], [{ x: 0, y: 0 }, { x: -100, y: 1 }]).twist) < 0.1);
+  assert.equal(twoFingers([a, a], [a, b]).scale, 1); // fingers on one point: no zoom
+  assert.ok(TWIST_START > 0.1 && TWIST_START < 0.5);
+});
+
+test('a double-tap is two taps on the same part, close in time and place', () => {
+  const first = { id: 3, x: 100, y: 100, t: 1000 };
+  assert.equal(isDoubleTap(null, first), false);
+  assert.equal(isDoubleTap(first, { id: 3, x: 105, y: 98, t: 1000 + DOUBLE_TAP_MS }), true);
+  assert.equal(isDoubleTap(first, { id: 3, x: 105, y: 98, t: 1001 + DOUBLE_TAP_MS }), false);
+  assert.equal(isDoubleTap(first, { id: 4, x: 100, y: 100, t: 1100 }), false);
+  assert.equal(isDoubleTap(first, { id: 3, x: 100 + PICK_RADIUS + 1, y: 100, t: 1100 }), false);
+  assert.equal(isDoubleTap({ ...first, id: null }, { ...first, id: null, t: 1100 }), false);
+});
+
+test('a tap on a side face puts the part next to that face, on the same level', () => {
+  const foot = { w: 4, d: 2 };
+  // the front face (towards -Z) of a part standing on the plate
+  assert.deepEqual(sideTarget({ point: { x: 3, y: -10, z: -20 }, normal: { x: 0, y: 0, z: -1 }, bottom: 0 }, foot), { x: 3, z: -40, surface: 0 });
+  // the right face (+X) of a part standing on another one (bottom at -24)
+  assert.deepEqual(sideTarget({ point: { x: 40, y: -30, z: 5 }, normal: { x: 0.99, y: 0, z: 0.1 }, bottom: -24 }, foot), { x: 80, z: 5, surface: -24 });
+  assert.deepEqual(sideTarget({ point: { x: -40, y: -30, z: 5 }, normal: { x: -1, y: 0, z: 0 }, bottom: 0 }, { w: 1, d: 1 }), { x: -50, z: 5, surface: 0 });
+  // a top face: no side target (the part stacks)
+  assert.equal(sideTarget({ point: { x: 0, y: -24, z: 0 }, normal: { x: 0, y: -1, z: 0 }, bottom: 0 }, foot), null);
 });

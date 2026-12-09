@@ -49,20 +49,35 @@ async function startPlacing(page, part) {
   })).toBe(part);
 }
 
-test('a finger places a part: it shows above the finger, moves with it and is put down when the finger lifts', async ({ page }) => {
+test('a finger places a part where it taps; a drag that starts on the ghost moves it without a jump and lifting puts it down (#136)', async ({ page }) => {
   await start(page);
   await startPlacing(page, '3020.dat');
   const touch = await fingers(page);
+  // the ghost waits at the middle of the plate; a finger takes it at its foot
+  const result = () => editor(page, () => window.studbench.editor.state.result.position);
+  expect(await result()).toEqual({ x: 0, y: -8, z: 0 });
   const p = await at(page, 0, 0, 0);
-  await touch.down([[p.x, p.y + 56]]); // the part shows 56 px above the finger
-  await expect(ghost(page)).toHaveText('fits here');
-  const q = await at(page, 100, 0, 40);
-  await touch.move([[q.x, q.y + 56]]);
-  await expect.poll(() => editor(page, () => window.studbench.editor.state.result.position.x)).toBe(100);
+  await touch.down([[p.x, p.y]]);
+  await touch.move([[p.x + 12, p.y]]); // just past the slop: the ghost has not jumped
+  const moved = await result();
+  expect(Math.abs(moved.x) + Math.abs(moved.z)).toBeLessThanOrEqual(20);
   expect(await size(page)).toBe(0); // not yet
+  // further on it rises above the finger, so the finger does not hide it
+  const q = await at(page, 100, 0, 40);
+  for (let i = 1; i <= 6; i += 1) await touch.move([[p.x + 12 + ((q.x - p.x - 12) * i) / 6, p.y + ((q.y - p.y) * i) / 6]]);
+  await expect(ghost(page)).toHaveText('fits here');
+  const lifted = await result();
+  const shown = await at(page, lifted.x, 0, lifted.z);
+  expect(shown.y).toBeLessThan(q.y - 30);
   await touch.up();
   await expect.poll(() => size(page)).toBe(1);
-  expect(await editor(page, () => window.studbench.editor.model.get(1).position)).toEqual({ x: 100, y: -8, z: 40 });
+  expect(await editor(page, () => window.studbench.editor.model.get(1).position)).toEqual(lifted);
+  // a plain tap puts the next one right under the finger
+  const r = await at(page, -100, 0, 60);
+  await touch.down([[r.x, r.y]]);
+  await touch.up();
+  await expect.poll(() => size(page)).toBe(2);
+  expect(await editor(page, () => window.studbench.editor.model.get(2).position)).toEqual({ x: -100, y: -8, z: 60 });
 });
 
 test('a finger moves a selected part by dragging it, and the Turn button turns it', async ({ page }) => {
@@ -70,7 +85,8 @@ test('a finger moves a selected part by dragging it, and the Turn button turns i
   await editor(page, () => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } }));
   await expect.poll(() => editor(page, () => window.studbench.editor.objects.size)).toBe(1);
   const touch = await fingers(page);
-  const from = await at(page, 0, -24, 0);
+  // the finger takes the part at its foot: the part keeps that grab offset, so its foot follows the finger (#136)
+  const from = await at(page, 0, 0, 0);
   // a tap selects it first (#132): only a selected part moves under a finger
   await touch.down([[from.x, from.y]]);
   await touch.up();
@@ -88,27 +104,51 @@ test('a finger moves a selected part by dragging it, and the Turn button turns i
   await tapUntil(page.locator('#undo'), () => size(page), 1);
 });
 
-test('two fingers pinch to zoom and orbit; a second finger cancels a placing gesture', async ({ page }) => {
+const target = (page) => editor(page, () => window.studbench.view.controls.target.toArray());
+
+test('two fingers pinch to zoom, pan when they move together and turn the view with a twist; a second finger cancels a placing gesture', async ({ page }) => {
   await start(page);
   const touch = await fingers(page);
+  const view = await page.locator('#scene').boundingBox();
+  const y = view.y + view.height / 2;
   const before = await distance(page);
-  const y = 300;
   await touch.down([[150, y], [250, y]]);
   for (let i = 1; i <= 5; i += 1) await touch.move([[150 - i * 10, y], [250 + i * 10, y]]);
   await touch.up();
   await expect.poll(() => distance(page)).toBeLessThan(before);
 
+  // together: a pan; the view keeps its angle
   const turned = await azimuth(page);
+  const t0 = await target(page);
   await touch.down([[150, y], [250, y]]);
   for (let i = 1; i <= 5; i += 1) await touch.move([[150 + i * 15, y], [250 + i * 15, y]]);
   await touch.up();
+  await expect.poll(() => target(page)).not.toEqual(t0);
+  expect(await azimuth(page)).toBeCloseTo(turned, 3);
+
+  // a twist turns the view
+  await touch.down([[150, y], [250, y]]);
+  for (let i = 1; i <= 6; i += 1) {
+    const a = (i * Math.PI) / 12;
+    await touch.move([[200 - 50 * Math.cos(a), y - 50 * Math.sin(a)], [200 + 50 * Math.cos(a), y + 50 * Math.sin(a)]]);
+  }
+  await touch.up();
   await expect.poll(() => azimuth(page)).not.toBeCloseTo(turned, 2);
+
+  // one finger orbits too, from where it passed the slop on (no jump)
+  const once = await azimuth(page);
+  await touch.down([[200, y]]);
+  await touch.move([[208, y]]); // within the slop: nothing turns
+  expect(await azimuth(page)).toBe(once);
+  await touch.move([[260, y]]);
+  await touch.up();
+  await expect.poll(() => azimuth(page)).not.toBeCloseTo(once, 2);
 
   await startPlacing(page, '3020.dat');
   const p = await at(page, 0, 0, 0);
-  await touch.down([[p.x, p.y + 56]]);
-  await expect(ghost(page)).toHaveText('fits here');
-  await touch.down([[p.x, p.y + 56], [p.x + 80, p.y + 56]]); // the second finger
+  await touch.down([[p.x, p.y]]);
+  await touch.down([[p.x, p.y], [p.x + 80, p.y]]); // the second finger
+  await touch.move([[p.x - 20, p.y], [p.x + 100, p.y]]);
   await touch.up();
   expect(await size(page)).toBe(0);
 
