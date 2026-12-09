@@ -195,10 +195,10 @@ for (const [where, viewport] of SCREENS) {
         const [a, b, c] = (await parts(page)).map((p) => p.id);
 
         // Reset view frames the model (not the plate), and a stud stays big enough to aim at on every screen
-        const start = await target(page);
+        const framedAt = await target(page);
         await expect(async () => {
-          if (JSON.stringify(await target(page)) === JSON.stringify(start)) await page.locator('#reset-view').tap();
-          expect(await target(page)).not.toEqual(start);
+          if (JSON.stringify(await target(page)) === JSON.stringify(framedAt)) await page.locator('#reset-view').tap();
+          expect(await target(page)).not.toEqual(framedAt);
         }).toPass({ timeout: 15000 });
         for (const p of await parts(page)) expect(await platePx(page, p)).toBeGreaterThanOrEqual(32);
 
@@ -369,10 +369,12 @@ for (const [where, viewport] of SCREENS) {
 test.describe('touch details on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  // three 2 × 2 bricks in a row, small enough that the touch framing (#136) shows them all on a phone
+  const XS = [-60, 0, 60];
   async function three(page) {
-    await editor(page, () => {
-      for (const x of [-100, 0, 100]) window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x, y: -24, z: 0 } });
-    });
+    await editor(page, (xs) => {
+      for (const x of xs) window.studbench.editor.model.add({ part: '3003.dat', colour: 4, position: { x, y: -24, z: 0 } });
+    }, XS);
     await expect.poll(() => editor(page, () => window.studbench.editor.objects.size)).toBe(3);
     await showView(page);
   }
@@ -391,10 +393,10 @@ test.describe('touch details on a phone', () => {
     await tapViewUntil(touch, await partAt(page, 1), () => selection(page), [2]);
     // the box: from an empty corner across all three parts
     // the box: around the middles of the three parts, from a corner that is empty and not under the bar
-    const middles = await Promise.all([-100, 0, 100].map((x) => at(page, x, -12, 0)));
+    const middles = await Promise.all(XS.map((x) => at(page, x, -12, 0)));
     const xs = middles.map((m) => m.x);
     const ys = middles.map((m) => m.y);
-    const rect = { left: Math.min(...xs) - 50, right: Math.max(...xs) + 50, top: Math.min(...ys) - 50, bottom: Math.max(...ys) + 50 };
+    const rect = { left: Math.min(...xs) - 70, right: Math.max(...xs) + 70, top: Math.min(...ys) - 70, bottom: Math.max(...ys) + 70 };
     const corners = [[rect.left, rect.bottom, rect.right, rect.top], [rect.right, rect.bottom, rect.left, rect.top], [rect.left, rect.top, rect.right, rect.bottom], [rect.right, rect.top, rect.left, rect.bottom]];
     let corner = null;
     let end = null;

@@ -135,12 +135,20 @@ test('two fingers pinch to zoom, pan when they move together and turn the view w
   await touch.up();
   await expect.poll(() => azimuth(page)).not.toBeCloseTo(turned, 2);
 
-  // one finger orbits too, from where it passed the slop on (no jump)
+  // one finger orbits too, from where it passed the slop on (no jump); on a spot of the view nothing covers
   const once = await azimuth(page);
-  await touch.down([[200, y]]);
-  await touch.move([[208, y]]); // within the slop: nothing turns
+  const free = await page.evaluate(() => {
+    const r = document.getElementById('scene').getBoundingClientRect();
+    for (let y = r.bottom - 30; y > r.top; y -= 20) for (let x = r.left + 30; x < r.right - 90; x += 20) {
+      if (y < innerHeight && [0, 60].every((dx) => document.elementFromPoint(x + dx, y)?.id === 'scene')) return { x, y };
+    }
+    return null;
+  });
+  expect(free, 'a free spot on the view').not.toBe(null);
+  await touch.down([[free.x, free.y]]);
+  await touch.move([[free.x + 8, free.y]]); // within the slop: nothing turns
   expect(await azimuth(page)).toBe(once);
-  await touch.move([[260, y]]);
+  await touch.move([[free.x + 60, free.y]]);
   await touch.up();
   await expect.poll(() => azimuth(page)).not.toBeCloseTo(once, 2);
 
