@@ -186,6 +186,7 @@ for (const [where, viewport] of SIZES) {
         await page.locator('#fullscreen').tap();
         await expect(html(page)).toHaveAttribute('data-fullscreen', 'true');
         await expect(handle(page)).toBeInViewport({ ratio: 1 });
+        await page.locator('.palette-scroll').evaluate((el) => { el.scrollTop = 0; }); // the taps above scrolled the list
         await expect(page.locator('#part-grid > li').first()).toBeInViewport({ ratio: 1 });
         expect(await viewShare(page)).toBeGreaterThan(peekShare);
         await sheetTo(page, 'half');

@@ -67,7 +67,7 @@ export function initSheet(ui, { doc = document } = {}) {
 
   // drag the handle: the sheet follows the finger and snaps to the nearest state when it lets go
   let drag = null;
-  let handledAt = -Infinity; // a drag or a finger's tap, done before its click (if a click comes at all)
+  let skipClickUntil = -Infinity; // a mouse's drag ends in a click, which is no tap
   ui.handle.addEventListener('pointerdown', (event) => {
     if (!media.matches || event.button > 0) return;
     drag = { id: event.pointerId, y: event.clientY, start: ui.palette.offsetHeight, heights: heights(), moved: false };
@@ -87,22 +87,27 @@ export function initSheet(ui, { doc = document } = {}) {
     const { moved, heights: at } = drag;
     drag = null;
     if (!moved) {
-      // a finger's tap: right away, as the browser sends no click after a drag that came just before it
-      if (event.type === 'pointerup' && event.pointerType === 'touch') {
-        handledAt = event.timeStamp;
-        set(nextState(state));
-      }
+      // a finger's tap: right away (its click is cancelled below: the sheet moves before it, so it
+      // would land on a part under the finger, and after a drag the browser sends none)
+      if (event.type === 'pointerup' && event.pointerType === 'touch') set(nextState(state));
       return;
     }
-    handledAt = event.timeStamp; // a mouse's drag ends in a click, which is no tap
+    if (event.pointerType !== 'touch') skipClickUntil = event.timeStamp + CLICK_AFTER_MS;
     const height = ui.palette.offsetHeight;
     ui.palette.style.height = '';
     set(snapState(height, at));
   };
   ui.handle.addEventListener('pointerup', end);
   ui.handle.addEventListener('pointercancel', end);
+  ui.handle.addEventListener('touchend', (event) => { if (media.matches) event.preventDefault(); }, { passive: false });
+  // the one click after a mouse's drag (not one from the keyboard, detail 0) is no tap
+  const after = (event) => {
+    if (event.detail === 0 || event.timeStamp > skipClickUntil) return false;
+    skipClickUntil = -Infinity;
+    return true;
+  };
   ui.handle.addEventListener('click', (event) => {
-    if (event.timeStamp - handledAt < CLICK_AFTER_MS) return;
+    if (after(event)) return;
     set(nextState(state));
   });
 
@@ -112,10 +117,16 @@ export function initSheet(ui, { doc = document } = {}) {
   });
 
   // what is at the bottom changes: the parts are hidden or shown, a panel opens or closes, a state
+  // (a ResizeObserver reports before the next paint; the attributes that change it are followed at once,
+  // so nothing waits a frame on a wrong --sheet-h)
+  const watched = [ui.palette, ...ui.workspace.querySelectorAll(':scope > .panel-card')];
   if (typeof win.ResizeObserver === 'function') {
     const observer = new win.ResizeObserver(measure);
-    for (const el of [ui.palette, ...ui.workspace.querySelectorAll(':scope > .panel-card')]) observer.observe(el);
+    for (const el of watched) observer.observe(el);
   }
+  const changes = new win.MutationObserver(measure);
+  for (const el of watched) changes.observe(el, { attributes: true, attributeFilter: ['hidden', 'data-finding'] });
+  changes.observe(root, { attributes: true, attributeFilter: ['data-kids', 'data-fullscreen', 'data-toolbar'] });
   media.addEventListener('change', measure);
   set(state);
   return {

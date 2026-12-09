@@ -69,10 +69,11 @@ const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.b
 /**
  * Where a bar of `size` { width, height } goes next to `anchor` (the selection on screen), inside
  * `area` { width, height }, without covering any rect in `avoid` nor the selection (all in the area's coordinates):
- * above the selection, else below it, else the free place nearest to it, else at the bottom or the
- * place nearest to it that covers only the selection, never the view's own buttons if it can help it.
+ * above the selection, else below it, else the free place nearest to it, else at the bottom; with
+ * `overSelection` (a phone, #137) rather the place nearest to it that covers only the selection than
+ * one over the view's own buttons.
  */
-export function placeBar(anchor, size, area, avoid = [], gap = 12, margin = 8) {
+export function placeBar(anchor, size, area, avoid = [], gap = 12, margin = 8, { overSelection = false } = {}) {
   const maxLeft = Math.max(margin, area.width - size.width - margin);
   const maxTop = Math.max(margin, area.height - size.height - margin);
   const clamp = (v, max) => Math.min(Math.max(v, margin), max);
@@ -86,7 +87,8 @@ export function placeBar(anchor, size, area, avoid = [], gap = 12, margin = 8) {
     const rect = { left, top, right: left + size.width, bottom: top + size.height };
     if (![anchor, ...avoid].some((a) => intersects(rect, a))) return { left, top };
   }
-  // a small view (#137): rather over the selection than over the view's own buttons
+  if (!overSelection) return { left, top: maxTop };
+  // a phone's small view (#137): rather over the selection than over the view's own buttons
   const free = [maxTop, ...scan].find((top) => !avoid.some((a) => intersects({ left, top, right: left + size.width, bottom: top + size.height }, a)));
   return { left, top: free ?? maxTop };
 }

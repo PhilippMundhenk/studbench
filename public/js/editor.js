@@ -24,6 +24,7 @@ import { resolvePart } from './library.js';
 import { t } from './i18n.js';
 import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, orbitBy, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
+import { SHEET_QUERY } from './sheet.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const GHOST_OK = 0x2e7d32;
@@ -1140,7 +1141,8 @@ export function createEditor(view, getLibrary, ui) {
     { id: 'more', ...kidsIcon('square-plus'), label: t('touch.more'), title: t('touch.more_title'), toggle: true, run: () => setMore(!state.more) },
     { id: 'done', ...kidsIcon('check'), label: t('touch.done'), title: t('touch.done_select_title'), run: doneSelecting },
     { id: 'undo', ...kidsIcon('undo-2'), label: t('touch.undo'), title: t('touch.undo_title'), run: () => { state.undoAt = null; updateBar(); ui.undo?.(); } },
-  ], { label: t('touch.bar'), avoid: () => [area.querySelector('.parts-list'), area.querySelector('.view-tools'), done, document.getElementById('build-bar')] }); // the build buttons float over the view in the compact page (#131)
+  ], { label: t('touch.bar'), avoid: () => [area.querySelector('.parts-list'), area.querySelector('.view-tools'), done, document.getElementById('build-bar')],
+    overSelection: () => matchMedia(SHEET_QUERY).matches }); // the build buttons float over the view in the compact page (#131) and on a phone (#137)
   const done = createDoneButton(area, { id: 'done-placing', icon: 'check', kidsIcon: 'pointer', kid: 'check', label: t('touch.done'), title: t('touch.done_title'), run: donePlacing });
   controls.addEventListener('change', () => { if (!bar.element.hidden) updateBar(); });
   // the view grows or shrinks (the parts sheet on a phone, #137): the bar finds its place again

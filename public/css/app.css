@@ -1284,6 +1284,6 @@ html[data-kids="true"] .gallery-thumb:not(:has(img))::before {
   .work:has(> .workspace > .panel-card:not([hidden]):not(#pin-panel)) { padding-bottom: var(--sheet-h, 0px); }
   .work:has(> .workspace > .panel-card:not([hidden]):not(#pin-panel)) > .palette { display: none; }
   /* and the build buttons wait until the panel closes, so they do not cover the model either (the
-     first start's parts library is about no model: they stay) */
-  body:has(> .work > .workspace > .panel-card:not([hidden]):not(#pin-panel):not(#library-panel)) #build-bar { display: none; }
+     first start's parts library is about no model: they stay; the PIN question covers them) */
+  body:has(> .work > .workspace > .panel-card:not([hidden]):not(#library-panel)) #build-bar { display: none; }
 }
