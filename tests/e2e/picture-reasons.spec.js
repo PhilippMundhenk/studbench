@@ -33,11 +33,11 @@ test('a picture that cannot be drawn is marked on its card and the reason is sai
   await expect(page.locator('#part-pictures')).toBeHidden();
   await expect(page.locator('#part-count')).toHaveText('3 parts');
   const missing = page.locator('.part-tile[data-part="x1.dat"]');
-  await expect(missing).toHaveAttribute('data-preview', 'missing');
+  await expect(missing).toHaveAttribute('data-preview', 'missing', LOAD);
   await expect(missing.locator('.part-why')).toBeVisible();
   await expect(missing.locator('.part-why')).toHaveAttribute('title', /\S/);
   await expect(missing).toHaveAttribute('aria-description', /^No picture: /);
-  await expect(page.locator('.part-tile[data-part="3001.dat"]')).toHaveAttribute('data-preview', 'ready');
+  await expect(page.locator('.part-tile[data-part="3001.dat"]')).toHaveAttribute('data-preview', 'ready', LOAD);
   await expect(page.locator('.part-tile[data-part="3001.dat"] .part-why')).toBeHidden();
   const failed = page.locator('#part-failed');
   await expect(failed).toBeVisible();
