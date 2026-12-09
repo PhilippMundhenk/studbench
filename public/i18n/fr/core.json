@@ -93,5 +93,6 @@
   "page.home_store_models": "Les modèles et profils sont gardés dans ce navigateur et, si le serveur a un dossier partagé, dans ce dossier pour tous les appareils.",
   "page.home_store_library": "La bibliothèque de pièces est dans le dossier de données du serveur ou gardée dans ce navigateur.",
   "page.privacy": "Confidentialité",
-  "page.service_privacy": "Ce service n’a ni comptes, ni cookies, ni statistiques, ni envois de fichiers. Le serveur ne fournit que la page et la bibliothèque de pièces ; il n’enregistre pas ce que vous construisez, et la page ne contacte aucun autre site."
+  "page.service_privacy": "Ce service n’a ni comptes, ni cookies, ni statistiques, ni envois de fichiers. Le serveur ne fournit que la page et la bibliothèque de pièces ; il n’enregistre pas ce que vous construisez, et la page ne contacte aucun autre site.",
+  "page.vibrate_on_touch": "Courte vibration au toucher"
 }

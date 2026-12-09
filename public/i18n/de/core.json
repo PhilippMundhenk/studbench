@@ -93,5 +93,6 @@
   "page.home_store_models": "Modelle und Profile werden in diesem Browser gespeichert und, wenn der Server einen gemeinsamen Ordner hat, in diesem Ordner für jedes Gerät.",
   "page.home_store_library": "Die Teilebibliothek liegt im Datenordner des Servers oder in diesem Browser.",
   "page.privacy": "Datenschutz",
-  "page.service_privacy": "Dieser Dienst hat keine Konten, keine Cookies, keine Analyse und keine Uploads. Der Server liefert nur die Seite und die Teilebibliothek aus; er protokolliert nicht, was du baust, und die Seite kontaktiert keine andere Website."
+  "page.service_privacy": "Dieser Dienst hat keine Konten, keine Cookies, keine Analyse und keine Uploads. Der Server liefert nur die Seite und die Teilebibliothek aus; er protokolliert nicht, was du baust, und die Seite kontaktiert keine andere Website.",
+  "page.vibrate_on_touch": "Kurze Vibration bei Berührung"
 }

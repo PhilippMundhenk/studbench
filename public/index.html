@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/touch.css">
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -51,6 +52,7 @@
         </select>
         <label class="check"><input id="nicer-look" type="checkbox" checked> <span data-i18n="page.soft_shadows_and_light">Soft shadows and light</span></label>
         <p class="menu-text muted" data-i18n="page.looks_nicer_switch_it_off">Looks nicer; switch it off if the view feels slow. Very large models lose the shadows by themselves.</p>
+        <label class="check"><input id="haptics" type="checkbox" checked> <span data-i18n="page.vibrate_on_touch">Short vibration on touch</span></label>
         <p id="http-note" class="menu-text muted" role="note" hidden data-i18n="page.http_no_offline">Over plain http this browser cannot keep Studbench for offline use or install it as an app. Everything else works; open it over https for those two.</p>
         <p class="menu-label" data-i18n="page.profile">Profile</p>
         <select id="profile-select" aria-label="Profile" data-i18n-attr="aria-label:page.profile"></select>

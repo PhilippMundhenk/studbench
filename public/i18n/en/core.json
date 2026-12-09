@@ -93,5 +93,6 @@
   "page.home_store_models": "Models and profiles are kept in this browser and, when the server has a shared folder, in that folder for every device.",
   "page.home_store_library": "The parts library is in the server's data folder or kept in this browser.",
   "page.privacy": "Privacy",
-  "page.service_privacy": "This service has no accounts, no cookies, no analytics and no uploads. The server only hands out the page and the parts library; it does not log what you build, and the page does not contact any other site."
+  "page.service_privacy": "This service has no accounts, no cookies, no analytics and no uploads. The server only hands out the page and the parts library; it does not log what you build, and the page does not contact any other site.",
+  "page.vibrate_on_touch": "Short vibration on touch"
 }

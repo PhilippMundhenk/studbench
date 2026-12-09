@@ -1,0 +1,89 @@
+/* Touch editing (#132): the context bar next to the selection and the Done button while placing.
+   Both live inside the 3D view (#workspace), so they do not depend on the page layout around it.
+   Grown-ups: icon and a short word, at least 56 px. Kids: icons only, 64 px, a colour per action,
+   the bin red. */
+.touch-bar {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+}
+
+.touch-button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 4px 6px;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.touch-button .icon { width: 26px; height: 26px; }
+.touch-button[data-action="remove"] { color: var(--bad); }
+.touch-button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.touch-button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+.touch-done {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  flex-direction: row;
+  gap: 8px;
+  min-width: 96px;
+  min-height: 64px;
+  padding: 0 18px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+  border-radius: 14px;
+  font-size: 18px;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+}
+.touch-done .icon { width: 30px; height: 30px; }
+
+.touch-button .kids-icon { display: none; }
+html[data-kids="true"] .touch-button .kids-icon { display: inline-block; }
+html[data-kids="true"] .touch-button .adult-icon { display: none; }
+
+html[data-kids="true"] .touch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-kids="true"] .touch-button {
+  min-width: 64px;
+  min-height: 64px;
+  background: var(--kid, #455A64);
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 14px;
+}
+html[data-kids="true"] .touch-button .icon { width: 34px; height: 34px; }
+html[data-kids="true"] .touch-button[aria-pressed="true"] { outline: 4px solid var(--fg); outline-offset: 2px; }
+html[data-kids="true"] .touch-done { min-width: 80px; min-height: 80px; padding: 0; }
+html[data-kids="true"] .touch-done .icon { width: 44px; height: 44px; }
+
+.touch-button[data-kid="check"] { --kid: #2E7D32; }
+.touch-button[data-kid="palette"] { --kid: #AD1457; }
+.touch-button[data-kid="square-plus"] { --kid: #6A1B9A; }
+.touch-button[data-kid="undo-2"] { --kid: #1D5BC4; }
+
+.icon[data-icon="pointer"] { --icon: url("../vendor/lucide/pointer.svg"); }
+.icon[data-icon="palette"] { --icon: url("../vendor/lucide/palette.svg"); }
+.icon[data-icon="square-plus"] { --icon: url("../vendor/lucide/square-plus.svg"); }
