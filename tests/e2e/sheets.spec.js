@@ -3,7 +3,7 @@
 // to peek; hiding the parts enlarges the view; full screen still reaches them. Every panel is a sheet
 // at the bottom that does not cover the view above it. The context bar, Done and the build buttons
 // stay free in every state. Real touch events throughout.
-import { test, expect, action, frames } from './fixtures.js';
+import { test, expect, action, frames, LOAD } from './fixtures.js';
 import { start, guard, noWords, openMenu, closeMenu } from './guard.js';
 
 const html = (page) => page.locator('html');
@@ -91,7 +91,7 @@ async function sheetPanel(page, id, kids) {
   await page.waitForFunction((panelId) => {
     const el = document.getElementById(panelId);
     return !el.querySelector('[data-preview="drawing"]') && [...el.querySelectorAll('img')].every((img) => img.hidden || !img.src || img.complete);
-  }, id);
+  }, id, LOAD);
   await frames(page, 2);
   const box = await panel.evaluate((p) => {
     const r = p.getBoundingClientRect();
@@ -132,7 +132,7 @@ for (const [where, viewport] of SIZES) {
         // choosing a part: placing, with Done; in every state Done and the build buttons stay free
         if (kids) await page.locator('.group-tile[data-group="favourites"]').tap();
         await page.locator('.part-tile[data-part="3001.dat"]').first().tap();
-        await expect.poll(() => mode(page)).toBe('placing');
+        await expect.poll(() => mode(page), LOAD).toBe('placing'); // the ghost part is loaded
         await expect(page.locator('#place-done')).toBeVisible();
         for (const state of ['half', 'full', 'peek']) {
           await sheetTo(page, state);
@@ -144,7 +144,7 @@ for (const [where, viewport] of SIZES) {
         expect(await viewShare(page)).toBeLessThan(peekShare);
         await page.locator('.part-tile:not([data-part="3001.dat"])').first().tap(); // another part (the same one again would stop placing)
         await expect(html(page)).toHaveAttribute('data-sheet', 'peek');
-        await expect.poll(() => mode(page)).toBe('placing');
+        await expect.poll(() => mode(page), LOAD).toBe('placing'); // the ghost part is loaded
         await expect.poll(() => viewShare(page)).toBeCloseTo(peekShare, 2);
         await tapUntil(touch, await page.locator('#place-done').evaluate((b) => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }), () => mode(page), 'idle');
 
