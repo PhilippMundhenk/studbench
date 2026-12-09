@@ -1044,3 +1044,41 @@ html[data-kids="true"] #baseplate-now,
 html[data-kids="true"] .step-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html[data-kids="true"] #turntable-panel .choice { display: none; }
 html[data-compact="true"] #tools-menu .tool-menu-list { left: auto; right: 0; } /* never past the right edge */
+/* a phone held sideways and other very short screens (#131): a narrower palette whose fields have
+   their names as placeholder and accessible name only, and lower cards, so the view keeps its share
+   and the first cards show */
+@media (max-height: 500px) and (min-width: 701px) {
+  html[data-compact="true"]:not([data-kids="true"]):has(#palette:not([hidden])) { --pw: 240px; }
+  html[data-compact="true"]:not([data-kids="true"]) .palette { position: relative; width: 240px; }
+  html[data-compact="true"]:not([data-kids="true"]) .palette-head { position: absolute; top: 8px; right: 12px; }
+  html[data-compact="true"]:not([data-kids="true"]) .palette-controls .field:first-child { margin-right: 58px; }
+  html[data-compact="true"]:not([data-kids="true"]) .palette-title,
+  html[data-compact="true"]:not([data-kids="true"]) .palette .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html[data-compact="true"] .part-tile { min-height: 96px; }
+}
+/* full screen on anything wider than a phone (#131): the build buttons are a row under the view, not
+   over it, and the palette is a drawer over the left of the view that its buttons open and close */
+@media (min-width: 701px) {
+  html[data-fullscreen="true"] .toolbars,
+  html[data-fullscreen="true"]:has(#palette:not([hidden])) .toolbars {
+    position: static;
+    order: 1;
+    left: auto;
+    width: auto;
+    max-width: none;
+    transform: none;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+  }
+  html[data-fullscreen="true"] #build-bar { flex: 1; border: 0; border-radius: 0; box-shadow: none; }
+  html[data-fullscreen="true"] .palette {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: var(--build-h, 0px);
+    z-index: 9;
+    box-shadow: 4px 0 16px rgb(0 0 0 / 25%);
+  }
+  html[data-fullscreen="true"]:has(#palette:not([hidden])) .parts-list,
+  html[data-fullscreen="true"]:has(#palette:not([hidden])) .edit-status { left: 312px; }
+}

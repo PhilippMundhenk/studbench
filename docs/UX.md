@@ -43,8 +43,8 @@ profile can still choose to show the footer). In kids mode no button shows words
 icons, colours, pictures and plates drawn to scale, the words as name and tooltip only.
 
 Layout by screen (#101, #131); `tests/e2e/screens.spec.js` checks every screen on a 390 px phone, an
-820 px tablet in portrait, a 1180 px tablet in landscape, an open foldable (889 × 560 in landscape,
-884 × 904 in portrait) and a 1280 px desktop, in normal and kids mode: no control is covered by
+820 px tablet in portrait, a 1180 px tablet in landscape, a phone held sideways (844 × 390), an open
+foldable (889 × 560 in landscape, 884 × 904 in portrait) and a 1280 px desktop, in normal and kids mode: no control is covered by
 another (an open panel, menu or dialog covers what is behind it on purpose) or cut off, nothing is
 wider than the screen, the 3D view covers at least 55 % of the screen, everything wider than a phone
 shows the first part card without scrolling, and kids mode's panels have no buttons with words.
@@ -56,6 +56,10 @@ shows the first part card without scrolling, and kids mode's panels have no butt
   instead of scrolling, so *Add part* is always visible; panels over the view end above them. The
   palette's search fields are two to a row; in kids mode the colours are a rail beside the part
   cards, under the button that closes the palette, and the icons are 56 px.
+- A phone held sideways (under 500 px high): the same compact page with a narrower palette whose
+  fields name themselves by placeholder and accessible name, and lower part cards.
+- Full screen (wider than a phone): the build buttons are a row under the view, never over it, and
+  the palette is a drawer over the left of the view that its buttons open and close.
 - Phone: the build buttons under the file bar, wrapping; the view, then the palette, then the footer
   as the page scrolls. Nothing is fixed over the page. Panels are full-width sheets at the bottom of
   the view, the view's buttons a row at its top right, so the parts list stays free. The footer is

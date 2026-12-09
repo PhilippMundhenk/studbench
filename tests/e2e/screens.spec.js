@@ -49,6 +49,7 @@ const SCREENS = [
   ['a phone', { width: 390, height: 844 }, true],
   ['a tablet', { width: 820, height: 1180 }, true],
   ['a tablet in landscape', { width: 1180, height: 820 }, true],
+  ['a phone in landscape', { width: 844, height: 390 }, true],
   ['an open foldable in landscape', { width: 889, height: 560 }, true],
   ['an open foldable', { width: 884, height: 904 }, true],
   ['a desktop', { width: 1280, height: 800 }, false],
@@ -56,7 +57,7 @@ const SCREENS = [
 
 for (const [where, viewport, touch] of SCREENS) {
   test.describe(`on ${where}`, () => {
-    test.use({ viewport, hasTouch: touch, isMobile: touch && viewport.width < 800 });
+    test.use({ viewport, hasTouch: touch, isMobile: touch && (viewport.width < 800 || viewport.height < 500) });
 
     test('every screen keeps its controls free and fits the width', async ({ page }) => {
       await start(page);
