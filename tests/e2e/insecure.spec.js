@@ -28,6 +28,11 @@ test('over plain http on a LAN name the server library loads and a part can be p
     .toEqual({ secure: false, subtle: false, sw: false });
   await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
   await expect(page.locator('#library-state')).toHaveText('on the server');
+  // offline use and installing need https: the menu says so in plain words (#101)
+  await page.locator('.menu summary').click();
+  await expect(page.locator('#http-note')).toBeVisible();
+  await expect(page.locator('#http-note')).toContainText('open it over https');
+  await page.locator('.menu summary').click();
 
   await page.locator('.part-tile[data-part="3001.dat"]').click();
   await expect.poll(() => page.evaluate(() => {

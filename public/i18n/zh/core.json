@@ -3,6 +3,7 @@
   "page.a_new_version_of_studbench": "Studbench 有新版本了。",
   "page.reload": "重新加载",
   "page.you_are_offline_models_and": "当前离线。模型和你之前用过的零件仍可使用。",
+  "page.http_no_offline": "通过普通 http，此浏览器无法保存 Studbench 供离线使用，也无法将其安装为应用。其他功能都正常；如需这两项，请通过 https 打开。",
   "page.links": "链接",
   "page.studstash": "Studstash",
   "page.about": "关于",

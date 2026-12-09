@@ -3,6 +3,7 @@
   "page.a_new_version_of_studbench": "Studbench का नया संस्करण तैयार है।",
   "page.reload": "फिर से लोड करें",
   "page.you_are_offline_models_and": "आप ऑफ़लाइन हैं। मॉडल और पहले इस्तेमाल किए पार्ट्स अब भी काम करते हैं।",
+  "page.http_no_offline": "सादे http पर यह ब्राउज़र Studbench को ऑफ़लाइन उपयोग के लिए नहीं रख सकता और न ही ऐप के रूप में इंस्टॉल कर सकता है। बाकी सब काम करता है; इन दोनों के लिए इसे https पर खोलें।",
   "page.links": "लिंक",
   "page.studstash": "Studstash",
   "page.about": "परिचय",

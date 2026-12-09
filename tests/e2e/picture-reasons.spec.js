@@ -41,6 +41,9 @@ test('a picture that cannot be drawn is marked on its card and the reason is sai
   await expect(page.locator('.part-tile[data-part="3001.dat"] .part-why')).toBeHidden();
   const failed = page.locator('#part-failed');
   await expect(failed).toBeVisible();
-  await expect(failed).toContainText('1 picture could not be drawn: Brick 1 x 9 (x1): ');
+  // one short line with the count (#101); the reason in full as its tooltip and on the card
+  await expect(failed).toHaveText('1 without a picture');
+  await expect(failed).toHaveAttribute('title', /^1 picture could not be drawn: Brick 1 x 9 \(x1\): /);
+  expect(await page.locator('.palette-status').evaluate((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)))).toBe(1);
   await axe(page);
 });

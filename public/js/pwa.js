@@ -31,6 +31,9 @@ export function initPwa(app, ui, nav = navigator, win = window) {
     pwa.worker?.postMessage({ type: 'skip-waiting' });
   });
   const showOffline = () => { ui.offline.hidden = nav.onLine !== false; };
+  // over plain http (not a secure context) browsers allow no service worker and no installing: say so in
+  // the menu instead of failing silently (#101)
+  if (ui.httpNote) ui.httpNote.hidden = win.isSecureContext !== false;
   win.addEventListener('online', showOffline);
   win.addEventListener('offline', showOffline);
   showOffline();

@@ -4,6 +4,7 @@ test.use({ serviceWorkers: 'allow' });
 
 test('the app is installable and works offline after one visit; it says when it is offline', async ({ page, context }) => {
   await ready(page);
+  await expect(page.locator('#http-note')).toBeHidden(); // a secure context: no note about plain http (#101)
   const manifest = await page.evaluate(() => fetch(document.querySelector('link[rel="manifest"]').href).then((r) => r.json()));
   expect(manifest).toMatchObject({ name: 'Studbench', display: 'standalone', start_url: './' });
   expect(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable')).toBe(true);

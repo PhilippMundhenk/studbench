@@ -1,17 +1,20 @@
-// Documentation screenshots: light and dark, desktop and phone.
+// Documentation screenshots: light and dark, desktop, tablet (portrait and landscape) and phone.
 //   npm run screenshots            (SHOTS_OUT=<dir> to write elsewhere)
 // Writes docs/screenshots/*.png. Demo content only: no real names, places or own models.
 // CI runs this after the tests and uploads the folder as the "screenshots" artifact; the committed
 // pictures come from that artifact, so WebGL is the same software renderer for everyone.
 import { chromium } from '@playwright/test';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { startServer } from './serve.js';
 
 const root = resolve(import.meta.dirname, '..');
 const out = resolve(root, process.env.SHOTS_OUT || 'docs/screenshots');
 const PORT = 8124;
-// a small synthetic parts library (hand-written fixtures) and a demo model made of its parts
+// a small synthetic parts library (hand-written fixtures, with the palette's list of parts
+// studbench-parts.tsv, so no card misses its picture) and a demo model made of its parts
 const LIBRARY = resolve(root, 'tools/demo-library');
 const DEMO_MODEL = [
   ['3001.dat', 4, -40, -24, 0], ['3001.dat', 4, 40, -24, 0], ['3001.dat', 1, 0, -48, 0],
@@ -28,13 +31,66 @@ const SHOTS = [
   { name: 'phone-light-de', width: 390, height: 844, colorScheme: 'light', mobile: true, locale: 'de-DE' },
   { name: 'tablet-light', width: 820, height: 1180, colorScheme: 'light', touch: true },
   { name: 'tablet-dark', width: 820, height: 1180, colorScheme: 'dark', touch: true },
+  { name: 'tablet-landscape-light', width: 1180, height: 820, colorScheme: 'light', touch: true },
+  { name: 'tablet-landscape-dark', width: 1180, height: 820, colorScheme: 'dark', touch: true },
 ];
+// the parts of the demo model the house owns (a Studstash export, Rebrickable CSV): some are missing
+const OWNED = 'Part,Color,Quantity\n3001,4,1\n3003,14,1\n3004,2,1\n3020,15,1\n3005,4,1\n3022,14,1\n3024,2,2\n';
 // a child's profile in kids mode (#100, #104); demo names only
 const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
 
 mkdirSync(out, { recursive: true });
 const server = await startServer({ port: PORT, root: resolve(root, 'public') });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// studbench.test: a LAN name for plain http (not a secure context), mapped to this machine
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--host-resolver-rules=MAP studbench.test 127.0.0.1'] });
+
+/** Serves the demo library through the page (or nothing: a server without a library). */
+function serveLibrary(page, library = true) {
+  return page.route('**/ldraw/**', (route) => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/ldraw\//, ''));
+    try {
+      if (!library) throw new Error('no library');
+      return route.fulfill({ status: 200, contentType: 'text/plain', body: readFileSync(resolve(LIBRARY, path)) });
+    } catch {
+      return route.fulfill({ status: 404, body: 'Not found' });
+    }
+  });
+}
+
+/** A fresh page for a shot; with the demo library and model unless `library` is false. */
+async function openPage(shot, { library = true, host = '127.0.0.1', init = null } = {}) {
+  const context = await browser.newContext({
+    viewport: { width: shot.width, height: shot.height },
+    deviceScaleFactor: shot.mobile ? 2 : 1,
+    isMobile: !!shot.mobile,
+    hasTouch: !!(shot.mobile || shot.touch),
+    colorScheme: shot.colorScheme,
+    locale: 'en-US',
+    serviceWorkers: 'block',
+  });
+  const page = await context.newPage();
+  if (init) await page.addInitScript(init);
+  await serveLibrary(page, library);
+  await page.goto(`http://${host}:${PORT}/`);
+  await page.waitForSelector('html[data-ready="true"]', { timeout: init ? 5000 : 30000 }).catch((err) => { if (!init) throw err; });
+  if (library) {
+    await page.waitForSelector('html[data-library="server"]');
+    await page.evaluate((parts) => parts.forEach((p) => window.studbench.editor.model.add(p)), DEMO_MODEL);
+    await page.waitForFunction((n) => window.studbench.editor.objects.size === n, DEMO_MODEL.length);
+    await page.waitForFunction(() => !document.querySelector('.part-tile[data-preview="drawing"]'));
+    await page.evaluate(() => { window.studbench.view.resetView(); window.studbench.view.render(); });
+  }
+  return { context, page };
+}
+const save = async (page, name, options = {}) => {
+  await page.screenshot({ path: resolve(out, `${name}.png`), ...options });
+  console.log(`${name}.png`);
+};
+/** Clicks an action of the File or Tools menu, opening its menu first. */
+async function action(page, id) {
+  if (!(await page.locator(`#${id}`).isVisible())) await page.locator('.tool-menu', { has: page.locator(`#${id}`) }).locator('.tool-menu-button').click();
+  await page.click(`#${id}`);
+}
 try {
   for (const shot of SHOTS) {
     const context = await browser.newContext({
@@ -54,14 +110,7 @@ try {
     console.log(`${shot.name}.png`);
 
     // the same page with the demo library and the demo model placed
-    await page.route('**/ldraw/**', (route) => {
-      const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/ldraw\//, ''));
-      try {
-        return route.fulfill({ status: 200, contentType: 'text/plain', body: readFileSync(resolve(LIBRARY, path)) });
-      } catch {
-        return route.fulfill({ status: 404, body: 'Not found' });
-      }
-    });
+    await serveLibrary(page);
     await page.goto(`http://127.0.0.1:${PORT}/`);
     await page.waitForSelector('html[data-library="server"]');
     await page.evaluate((parts) => parts.forEach((p) => window.studbench.editor.model.add(p)), DEMO_MODEL);
@@ -157,6 +206,69 @@ try {
     await page.click('#profile-badge');
     await page.screenshot({ path: resolve(out, `profiles-${shot.name}.png`) });
     console.log(`profiles-${shot.name}.png`);
+    await context.close();
+  }
+
+  // the screens that had no pictures before the review (#101), on a desktop and a phone
+  for (const shot of SHOTS.filter((s) => !s.locale && !s.touch)) {
+    // the gallery of the models kept in this browser
+    let { context, page } = await openPage(shot);
+    await page.fill('#model-name', 'Boat');
+    await action(page, 'gallery-open');
+    await page.click('#gallery-keep');
+    await page.waitForFunction(() => document.querySelectorAll('#gallery-list img[src^="data:"]').length === 1);
+    await page.getByRole('button', { name: 'Copy Boat', exact: true }).click();
+    await page.waitForFunction(() => document.querySelectorAll('#gallery-list img[src^="data:"]').length === 2);
+    await save(page, `gallery-${shot.name}`);
+    await page.click('#gallery-close');
+
+    // used vs. owned, with a Studstash export of the house's parts
+    await action(page, 'owned-open');
+    await page.setInputFiles('#owned-file', { name: 'house.csv', mimeType: 'text/csv', buffer: Buffer.from(OWNED) });
+    await page.waitForSelector('#owned-table:not([hidden])');
+    await save(page, `owned-${shot.name}`);
+    await page.click('#owned-close');
+
+    // the pages of the building instructions' PDF, drawn by poppler's pdftoppm when it is there
+    if (shot.name === 'desktop-light') {
+      await action(page, 'steps-open');
+      const [download] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#steps-pdf')]);
+      const pdf = resolve(tmpdir(), 'studbench-instructions.pdf');
+      await download.saveAs(pdf);
+      try {
+        execFileSync('pdftoppm', ['-png', '-r', '60', '-f', '1', '-l', '2', pdf, resolve(out, 'pdf-page')]);
+        console.log('pdf-page-1.png, pdf-page-2.png');
+      } catch (err) {
+        console.warn(`the PDF pages need pdftoppm (poppler-utils): ${err.message}`);
+      }
+      rmSync(pdf, { force: true });
+    }
+
+    // offline: the notice at the top
+    await context.setOffline(true);
+    await page.waitForSelector('#offline-note:not([hidden])');
+    await save(page, `offline-${shot.name}`);
+    await context.close();
+
+    if (shot.colorScheme !== 'light') continue;
+    // over plain http on a LAN name: the menu says what needs https
+    ({ context, page } = await openPage(shot, { host: 'studbench.test' }));
+    await page.click('.menu summary');
+    await page.waitForSelector('#http-note:not([hidden])');
+    await save(page, `http-menu-${shot.name}`);
+    await context.close();
+
+    // errors: the server cannot download the library, and a browser without WebGL
+    ({ context, page } = await openPage(shot, { library: false }));
+    await page.route('**/api/ldraw-status', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"state":"idle","bytes":0,"total":0}' }));
+    await page.route('**/api/ldraw-download', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"The data folder is not writable. Check that it belongs to uid 1000."}' }));
+    await page.click('#library-download');
+    await page.waitForSelector('#library-status[data-state="error"]');
+    await save(page, `error-library-${shot.name}`);
+    await context.close();
+    ({ context, page } = await openPage(shot, { library: false, init: () => { HTMLCanvasElement.prototype.getContext = () => null; } }));
+    await page.waitForSelector('#no-webgl:not([hidden])');
+    await save(page, `error-webgl-${shot.name}`);
     await context.close();
   }
 } finally {

@@ -395,7 +395,7 @@ initMenus();
     scene: $('scene'),
   });
 }
-app.pwa = initPwa(app, { banner: document.getElementById('update-banner'), reload: document.getElementById('update-reload'), offline: document.getElementById('offline-note') });
+app.pwa = initPwa(app, { banner: document.getElementById('update-banner'), reload: document.getElementById('update-reload'), offline: document.getElementById('offline-note'), httpNote: document.getElementById('http-note') });
 initA11y();
 app.ready = true;
 root.dataset.ready = 'true';

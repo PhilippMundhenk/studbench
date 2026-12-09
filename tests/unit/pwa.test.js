@@ -104,6 +104,19 @@ test('the offline notice follows the connection', () => {
   assert.equal(f.ui.offline.hidden, false);
 });
 
+test('over plain http the menu says that offline use and installing need https (#101)', () => {
+  const plain = fakes();
+  plain.ui.httpNote = { hidden: true };
+  plain.win.isSecureContext = false;
+  initPwa({}, plain.ui, plain.nav, plain.win);
+  assert.equal(plain.ui.httpNote.hidden, false);
+  const secure = fakes();
+  secure.ui.httpNote = { hidden: false };
+  secure.win.isSecureContext = true;
+  initPwa({}, secure.ui, secure.nav, secure.win);
+  assert.equal(secure.ui.httpNote.hidden, true);
+});
+
 test('without service worker support or when registering fails, the app just works online', async () => {
   const none = fakes({ worker: false });
   assert.ok(initPwa({}, none.ui, none.nav, none.win));
