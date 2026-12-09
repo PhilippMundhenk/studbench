@@ -35,7 +35,7 @@ function button(item, className) {
  * elements it must not cover. show(ids, anchor) shows those buttons next to anchor (a rect in the
  * area's coordinates; { clear: rects } more rects to keep free); hide(); pressed(id, on) for a toggle.
  */
-export function createContextBar(area, items, { label, avoid = () => [] } = {}) {
+export function createContextBar(area, items, { label, avoid }) {
   const bar = document.createElement('div');
   bar.className = 'touch-bar';
   bar.id = 'touch-bar';
@@ -62,7 +62,6 @@ export function createContextBar(area, items, { label, avoid = () => [] } = {}) 
   return {
     element: bar,
     buttons,
-    get shown() { return shown; },
     show(ids, anchor, { clear = [] } = {}) {
       const key = ids.join(' ');
       if (key !== shown) for (const [id, b] of buttons) b.hidden = !ids.includes(id);
