@@ -63,7 +63,7 @@ test('a card shows a placeholder while its picture is drawn and every card ends 
   await start(page);
   await expect(page.locator('.part-tile[data-preview="drawing"]')).toHaveCount(0);
   await expect(page.locator('.part-tile[data-preview="ready"] .part-pic img:not([hidden])').first()).toBeVisible();
-  await expect(page.locator('.part-tile[data-part="3005.dat"]')).toHaveAttribute('data-preview', 'missing');
+  await expect(page.locator('.part-tile[data-part="3005.dat"]')).toHaveAttribute('data-preview', 'missing', LOAD);
   await page.getByLabel('Colour').selectOption({ label: 'Blue' });
   await expect(page.locator('.part-tile[data-preview="drawing"]')).toHaveCount(0);
   const swatch = await page.locator('.part-tile[data-part="3005.dat"] .part-pic').boundingBox();

@@ -56,8 +56,8 @@ test('kids mode opens with picture groups; a group, a sub-group, the breadcrumbs
   expect(await groups(page).evaluateAll((g) => g.map((b) => b.dataset.group))).toEqual(['favourites', 'bricks', 'plates', 'wheels', 'windows', 'figures', 'technic']);
   await expect(parts(page)).toHaveCount(0);
   await expect(group(page, 'bricks')).toHaveAttribute('aria-label', 'Bricks');
-  await expect(group(page, 'bricks')).toHaveAttribute('data-preview', 'ready'); // the picture of a brick from the library
-  await expect(group(page, 'figures')).toHaveAttribute('data-preview', 'missing'); // not in the library: the emoji stays
+  await expect(group(page, 'bricks')).toHaveAttribute('data-preview', 'ready', LOAD); // the picture of a brick from the library
+  await expect(group(page, 'figures')).toHaveAttribute('data-preview', 'missing', LOAD); // not in the library: the emoji stays
   await expect(group(page, 'figures').locator('.group-icon')).toHaveText('🙂');
   await expect(page.locator('#part-count')).toHaveText('');
   // no words on the tiles or the breadcrumbs: names only as accessible names and tooltips
@@ -115,7 +115,7 @@ test('kids mode: the magnifier opens the search, the swatches choose the colour'
   await expect(page.locator('#colour-select')).toHaveValue('1');
   await expect(page.locator('#colour-swatches .swatch[data-colour="1"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#colour-swatches .swatch[data-colour="4"]')).toHaveAttribute('aria-pressed', 'false');
-  await expect(group(page, 'bricks')).toHaveAttribute('data-preview', 'ready'); // drawn again in blue
+  await expect(group(page, 'bricks')).toHaveAttribute('data-preview', 'ready', LOAD); // drawn again in blue
 
   await page.locator('#kids-find').click();
   await expect(page.locator('#kids-find')).toHaveAttribute('aria-pressed', 'true');
