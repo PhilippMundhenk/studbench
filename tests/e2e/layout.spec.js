@@ -2,6 +2,7 @@
 // profile pictures (#92, #100, #104): with a mouse on a desktop, and with real taps on a phone and
 // a tablet, in normal and kids mode.
 import { test, expect, ready, axe, action, menuItem } from './fixtures.js';
+import { start } from './guard.js';
 
 const html = (page) => page.locator('html');
 const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
@@ -205,7 +206,7 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet
     test.use({ viewport, hasTouch: true, isMobile: viewport.width < 800 });
 
     test('menus, hiding the bars and full screen work with taps; targets are big enough', async ({ page }) => {
-      await ready(page);
+      await start(page); // with the parts library: on a phone its first-start panel takes the parts' place (#137)
       for (const button of await page.locator('#file-menu-button, #tools-menu-button, #build-bar .tool, .view-button:visible, #profile-badge').all()) {
         const box = await button.boundingBox();
         expect(box.height).toBeGreaterThanOrEqual(48);
