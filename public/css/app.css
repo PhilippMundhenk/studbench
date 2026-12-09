@@ -563,7 +563,11 @@ html[data-kids="true"] .kids-search input { min-height: 56px; font-size: 20px; }
 .kids-crumb-icon { font-size: 28px; line-height: 1; }
 .kids-crumb[aria-pressed="true"] { outline: 3px solid var(--primary); outline-offset: 1px; }
 .kids-find { margin-left: auto; }
-.kids-swatches { flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.kids-swatches { flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; grid-column: 1 / -1; }
+/* kids mode: the notes and the count above the cards are for screen readers only (no words on screen) */
+html[data-kids="true"] #part-failed,
+html[data-kids="true"] #part-source,
+html[data-kids="true"] #part-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .group-tile {
   display: grid;
   place-items: center;
