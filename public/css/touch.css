@@ -87,3 +87,68 @@ html[data-kids="true"] .touch-done .icon { width: 44px; height: 44px; }
 .icon[data-icon="pointer"] { --icon: url("../vendor/lucide/pointer.svg"); }
 .icon[data-icon="palette"] { --icon: url("../vendor/lucide/palette.svg"); }
 .icon[data-icon="square-plus"] { --icon: url("../vendor/lucide/square-plus.svg"); }
+
+/* First-start gesture help on touch (#139): a modal card with five animated pictures, a caption under
+   each for grown-ups; kids mode shows the pictures only (the words are the names for screen readers). */
+.icon[data-icon="hand"] { --icon: url("../vendor/lucide/hand.svg"); }
+.icon[data-icon="box"] { --icon: url("../vendor/lucide/box.svg"); }
+.icon[data-icon="zoom-in"] { --icon: url("../vendor/lucide/zoom-in.svg"); }
+.menu-panel > #menu-gestures { display: inline-flex; align-items: center; gap: 8px; }
+.gesture-help {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: auto;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 32px rgb(0 0 0 / 30%);
+}
+.gesture-help::backdrop { background: rgb(0 0 0 / 45%); }
+.gesture-card { padding: 16px; }
+.gesture-help h2 { margin: 0 0 12px; font-size: 18px; }
+.gesture-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.gesture { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 14px; }
+.gesture-picture { position: relative; display: grid; place-items: center; width: 96px; height: 96px; border-radius: 16px; background: var(--scene-bg); color: var(--fg); overflow: hidden; }
+.gesture-thing { width: 44px; height: 44px; }
+.gesture[data-gesture="place"] .gesture-thing { color: #C62828; animation: gesture-appear 2.4s infinite; }
+/* Done: a white tick on the green round button; select: a blue frame appears round the part (both drawn
+   by ::before, as the icon itself is a mask) */
+.gesture-picture::before { content: ""; position: absolute; left: 50%; top: 50%; }
+.gesture[data-gesture="done"] .gesture-picture::before { width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: #2E7D32; }
+.gesture[data-gesture="done"] .gesture-thing { position: relative; width: 36px; height: 36px; color: #FFFFFF; }
+.gesture[data-gesture="select"] .gesture-picture::before { width: 60px; height: 60px; margin: -30px 0 0 -30px; border: 3px solid #1D5BC4; border-radius: 8px; animation: gesture-appear 2.4s infinite; }
+.gesture[data-gesture="select"] .gesture-thing { color: #C62828; }
+.gesture[data-gesture="turn"] .gesture-thing { color: #00796B; animation: gesture-spin 2.4s infinite; }
+.gesture[data-gesture="pinch"] .gesture-thing { color: #6A1B9A; animation: gesture-zoom 2.4s infinite; }
+/* the fingertip: a round dot that taps (shrinks), drags or pinches */
+.finger { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid #FFFFFF; border-radius: 50%; background: rgb(245 124 0 / 85%); box-shadow: 0 1px 4px rgb(0 0 0 / 40%); animation: gesture-tap 2.4s infinite; }
+.gesture[data-gesture="done"] .finger { left: 62%; top: 62%; }
+.gesture[data-gesture="turn"] .finger { animation: gesture-drag 2.4s infinite; }
+.gesture[data-gesture="pinch"] .finger { animation: gesture-pinch-a 2.4s infinite; }
+.gesture[data-gesture="pinch"] .finger-2 { animation-name: gesture-pinch-b; }
+@keyframes gesture-tap { 0%, 30%, 60%, 100% { transform: scale(1); opacity: 0.9; } 40% { transform: scale(0.7); opacity: 1; } }
+@keyframes gesture-appear { 0%, 40% { opacity: 0; transform: scale(0.6); } 50%, 100% { opacity: 1; transform: scale(1); } }
+@keyframes gesture-drag { 0%, 15% { transform: translateX(-26px); } 65%, 100% { transform: translateX(26px); } }
+@keyframes gesture-spin { 0%, 15% { transform: rotate(0); } 65%, 100% { transform: rotate(60deg); } }
+@keyframes gesture-pinch-a { 0%, 15% { transform: translate(-8px, 8px); } 65%, 100% { transform: translate(-30px, 30px); } }
+@keyframes gesture-pinch-b { 0%, 15% { transform: translate(8px, -8px); } 65%, 100% { transform: translate(30px, -30px); } }
+@keyframes gesture-zoom { 0%, 15% { transform: scale(0.8); } 65%, 100% { transform: scale(1.3); } }
+@media (prefers-reduced-motion: reduce) {
+  .gesture-help *, .gesture-help *::before { animation: none !important; }
+}
+.gesture-actions { justify-content: flex-end; margin-top: 12px; }
+html[data-kids="true"] .gesture-help h2,
+html[data-kids="true"] .gesture-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-kids="true"] .gesture-picture { width: 120px; height: 120px; }
+html[data-kids="true"] .gesture-actions { justify-content: center; }
+html[data-kids="true"] .gesture-actions .tool { min-width: 96px; min-height: 96px; }
+html[data-kids="true"] .gesture-actions .tool .icon { width: 56px; height: 56px; }
+
+/* the PIN above the on-screen keyboard (#139): pin.js puts the panel into the part of the page the
+   keyboard leaves free (the visual viewport) and the words above the field make room */
+#pin-panel[data-keyboard="true"] { position: fixed; z-index: 40; right: auto; bottom: auto; margin: 0; max-width: none; border-radius: 8px; }
+#pin-panel[data-keyboard="true"] > p:not(.status) { display: none; }
+/* the PIN field fits its panel on a phone (it was wider than a 390 px screen) */
+#pin-input { display: block; width: 100%; box-sizing: border-box; }

@@ -34,6 +34,7 @@
       <div class="menu-panel" role="group" aria-label="Menu" data-i18n-attr="aria-label:page.menu">
         <button id="menu-close" class="button tool menu-close" type="button" aria-label="Hide the menu" title="Hide the menu" data-i18n-attr="aria-label:page.hide_the_menu title:page.hide_the_menu"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
         <button id="menu-about" class="button" type="button" aria-controls="about-panel"><span class="icon" data-icon="info" aria-hidden="true"></span> <span data-i18n="page.about_studbench2">About Studbench</span></button>
+        <button id="menu-gestures" class="button" type="button" aria-controls="gesture-help" title="Show again how to build with your fingers" data-i18n-attr="title:gestures.show_title"><span class="icon" data-icon="hand" aria-hidden="true"></span> <span data-i18n="gestures.show">Finger gestures</span></button>
         <label for="theme" data-i18n="page.theme">Theme</label>
         <select id="theme">
           <option value="system" data-i18n="page.system">System</option>
@@ -388,6 +389,36 @@
         <button id="profiles-close" class="button tool" type="button" aria-label="Close" title="Close" data-i18n-attr="aria-label:page.close title:page.close"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" data-i18n="page.close">Close</span></button>
       </div>
     </section>
+    <dialog id="gesture-help" class="gesture-help" aria-labelledby="gesture-title" hidden>
+      <div class="gesture-card">
+      <h2 id="gesture-title" data-i18n="gestures.title">Building with your fingers</h2>
+      <ul class="gesture-list">
+        <li class="gesture" data-gesture="place" aria-label="Tap the plate to put the part there" data-i18n-attr="aria-label:gestures.place">
+          <span class="gesture-picture" aria-hidden="true"><span class="icon gesture-thing" data-icon="box"></span><span class="finger"></span></span>
+          <span class="gesture-caption" data-i18n="gestures.place">Tap the plate to put the part there</span>
+        </li>
+        <li class="gesture" data-gesture="done" aria-label="Tap ✓ Done when you have enough" data-i18n-attr="aria-label:gestures.done">
+          <span class="gesture-picture" aria-hidden="true"><span class="icon gesture-thing" data-icon="check"></span><span class="finger"></span></span>
+          <span class="gesture-caption" data-i18n="gestures.done">Tap ✓ Done when you have enough</span>
+        </li>
+        <li class="gesture" data-gesture="select" aria-label="Tap a part to select it" data-i18n-attr="aria-label:gestures.select">
+          <span class="gesture-picture" aria-hidden="true"><span class="icon gesture-thing" data-icon="box"></span><span class="finger"></span></span>
+          <span class="gesture-caption" data-i18n="gestures.select">Tap a part to select it</span>
+        </li>
+        <li class="gesture" data-gesture="turn" aria-label="Drag one finger to turn the view, two to move it" data-i18n-attr="aria-label:gestures.turn">
+          <span class="gesture-picture" aria-hidden="true"><span class="icon gesture-thing" data-icon="rotate-3d"></span><span class="finger"></span></span>
+          <span class="gesture-caption" data-i18n="gestures.turn">Drag one finger to turn the view, two to move it</span>
+        </li>
+        <li class="gesture" data-gesture="pinch" aria-label="Pinch to zoom, twist two fingers to turn" data-i18n-attr="aria-label:gestures.pinch">
+          <span class="gesture-picture" aria-hidden="true"><span class="icon gesture-thing" data-icon="zoom-in"></span><span class="finger"></span><span class="finger finger-2"></span></span>
+          <span class="gesture-caption" data-i18n="gestures.pinch">Pinch to zoom, twist two fingers to turn</span>
+        </li>
+      </ul>
+      <div class="actions gesture-actions">
+        <button id="gesture-close" class="button button-primary tool" type="button" data-kid="plus" aria-label="Got it" title="Got it" data-i18n-attr="aria-label:gestures.close title:gestures.close"><span class="icon" data-icon="check" aria-hidden="true"></span><span class="label" data-i18n="gestures.close">Got it</span></button>
+      </div>
+      </div>
+    </dialog>
     <dialog id="ask" class="ask" aria-labelledby="ask-title" hidden>
       <h2 id="ask-title"></h2>
       <span id="ask-icon" class="icon ask-icon" data-icon="check" aria-hidden="true"></span>

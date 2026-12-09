@@ -155,5 +155,14 @@
   "touch.undo": "Annuler",
   "touch.undo_title": "Ramener les pièces supprimées",
   "editor.batch_painting": "peinture de {what}",
-  "editor.painted": "Peint : {what} en {colour}."
+  "editor.painted": "Peint : {what} en {colour}.",
+  "gestures.title": "Construire avec les doigts",
+  "gestures.place": "Touchez la plaque pour y poser la pièce",
+  "gestures.done": "Touchez ✓ Terminé quand vous en avez assez",
+  "gestures.select": "Touchez une pièce pour la sélectionner",
+  "gestures.turn": "Glissez un doigt pour tourner la vue, deux pour la déplacer",
+  "gestures.pinch": "Pincez pour zoomer, tournez deux doigts pour pivoter",
+  "gestures.close": "Compris",
+  "gestures.show": "Gestes des doigts",
+  "gestures.show_title": "Montrer à nouveau comment construire avec les doigts"
 }

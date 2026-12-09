@@ -123,16 +123,25 @@ export function initLayout(app, ui, { storage = localStorage, doc = document } =
     openAbout(ui.menuButton);
   });
   ui.aboutClose.addEventListener('click', closeAbout);
-  // the menu drawer: it closes with its ✕, Escape or its ☰ button
+  // the menu drawer: it closes with its ✕, Escape, its ☰ button, a tap outside it and Back (#139)
   const menu = ui.menuButton.closest('details');
   const closeMenu = () => {
     menu.open = false;
     ui.menuButton.focus();
   };
+  const shut = () => { menu.open = false; };
   ui.menuClose.addEventListener('click', closeMenu);
   doc.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && menu.open) closeMenu();
   });
+  menu.addEventListener('toggle', () => (menu.open ? ui.back?.opened(shut) : ui.back?.closed(shut)));
+  // a tap outside closes it; not one in a panel or question the menu opened (the PIN, a ✓/✗ question).
+  // A tap on the 3D view only closes it: it does not also place, select or turn.
+  doc.addEventListener('pointerdown', (event) => {
+    if (!menu.open || menu.contains(event.target) || event.target.closest?.('.panel-card, dialog')) return;
+    shut();
+    if (event.target === ui.scene) event.stopPropagation();
+  }, true);
 
   // full screen
   const api = typeof root.requestFullscreen === 'function' && doc.fullscreenEnabled !== false;

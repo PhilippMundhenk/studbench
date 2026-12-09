@@ -155,5 +155,14 @@
   "touch.undo": "Undo",
   "touch.undo_title": "Bring the deleted parts back",
   "editor.batch_painting": "painting {what}",
-  "editor.painted": "Painted {what} in {colour}."
+  "editor.painted": "Painted {what} in {colour}.",
+  "gestures.title": "Building with your fingers",
+  "gestures.place": "Tap the plate to put the part there",
+  "gestures.done": "Tap ✓ Done when you have enough",
+  "gestures.select": "Tap a part to select it",
+  "gestures.turn": "Drag one finger to turn the view, two to move it",
+  "gestures.pinch": "Pinch to zoom, twist two fingers to turn",
+  "gestures.close": "Got it",
+  "gestures.show": "Finger gestures",
+  "gestures.show_title": "Show again how to build with your fingers"
 }

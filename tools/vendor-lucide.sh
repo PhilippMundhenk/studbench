@@ -12,7 +12,8 @@ maximize minimize chevron-up chevron-down panel-left-close panel-left-open info 
 locate-fixed grid-2x2 users cat dog bird fish rabbit squirrel turtle snail panda rocket house search
 pointer palette square-plus
 chevron-left chevron-right file-down video play ban refresh-cw
-wifi-off search-x"
+wifi-off search-x
+hand box zoom-in"
 root=$(dirname "$0")/..
 dest=$root/public/vendor/lucide
 work=$(mktemp -d)

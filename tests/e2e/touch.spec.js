@@ -184,8 +184,8 @@ test('on a phone the build buttons are big, wrap above the view in the page (not
   for (const name of ['Undo', 'Redo', 'Turn', 'Delete', 'Group', 'Ungroup', 'Add part']) {
     const button = page.getByRole('button', { name, exact: true });
     const box = await button.boundingBox();
-    expect(box.width, `${name} width`).toBeGreaterThanOrEqual(44);
-    expect(box.height, `${name} height`).toBeGreaterThanOrEqual(44);
+    expect(box.width, `${name} width`).toBeGreaterThanOrEqual(48); // #139: 48 px for fingers
+    expect(box.height, `${name} height`).toBeGreaterThanOrEqual(48);
     expect(box.x + box.width, `${name} is not cut off (#101)`).toBeLessThanOrEqual(390);
     expect(box.y + box.height, `${name} is above the view`).toBeLessThanOrEqual(view.y);
     expect(await button.evaluate((b) => getComputedStyle(b.closest('#build-bar')).position), 'in the page, not fixed over it').toBe('static');

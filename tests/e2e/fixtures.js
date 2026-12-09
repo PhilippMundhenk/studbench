@@ -38,6 +38,9 @@ export const test = base.extend({
         return original(...args);
       };
     }
+    // the first-start gesture help on touch screens (#139) is seen: it would cover the view in every
+    // touch test; gestures.spec.js takes the mark away for its own tests
+    await page.addInitScript(() => { try { localStorage.setItem('studbench.gestureHelp', 'seen'); } catch { /* storage off */ } });
     if (coverage) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     await use(page);
     expect(errors, 'no script errors on the page').toEqual([]);

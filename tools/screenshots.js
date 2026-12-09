@@ -73,6 +73,7 @@ async function openPage(shot, { library = true, host = '127.0.0.1', init = null 
     locale: 'en-US',
     serviceWorkers: 'block',
   });
+  await context.addInitScript(() => localStorage.setItem('studbench.gestureHelp', 'seen')); // no first-start help (#139)
   const page = await context.newPage();
   if (init) await page.addInitScript(init);
   await serveLibrary(page, library);
@@ -107,6 +108,7 @@ try {
       locale: shot.locale ?? 'en-US', // the interface follows the browser's language (#99)
       serviceWorkers: 'block', // the demo library is served through page.route()
     });
+    await context.addInitScript(() => localStorage.setItem('studbench.gestureHelp', 'seen')); // no first-start help (#139)
     const page = await context.newPage();
     await page.goto(`http://127.0.0.1:${PORT}/`);
     await page.waitForSelector('html[data-ready="true"]');

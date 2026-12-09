@@ -26,7 +26,8 @@ import { readProfiles, writeProfiles } from './profiles.js';
 import { initGallery } from './gallery-panel.js';
 import { initPwa } from './pwa.js';
 import { initA11y } from './a11y.js';
-import { initMenus } from './menus.js';
+import { createBack, initMenus } from './menus.js';
+import { initGestureHelp } from './gesture-help.js';
 import { initLayout } from './layout.js';
 import { createAsk } from './ask.js';
 import { initKidsFeedback } from './kids-feedback.js';
@@ -393,10 +394,12 @@ if (hasWebGL()) {
   document.getElementById('reset-view').hidden = true;
   for (const button of document.querySelectorAll('.toolbar button')) button.disabled = true;
 }
-initMenus();
+const back = createBack(); // Back closes the open menu, drawer or gesture help (#139)
+initMenus(document, back);
 {
   const $ = (id) => document.getElementById(id);
   app.layout = initLayout(app, {
+    back,
     toolbars: $('toolbars'),
     toolbarHide: $('toolbar-hide'),
     toolbarShow: $('toolbar-show'),
@@ -415,6 +418,10 @@ initMenus();
     fullscreen: $('fullscreen'),
     buildBar: $('build-bar'),
     scene: $('scene'),
+  });
+  app.gestureHelp = initGestureHelp({ dialog: $('gesture-help'), close: $('gesture-close'), show: $('menu-gestures'), menuButton: document.querySelector('.menu summary'), scene: $('scene') }, {
+    touch: window.matchMedia('(pointer: coarse)').matches,
+    back,
   });
 }
 app.pwa = initPwa(app, { banner: document.getElementById('update-banner'), reload: document.getElementById('update-reload'), offline: document.getElementById('offline-note'), httpNote: document.getElementById('http-note') });

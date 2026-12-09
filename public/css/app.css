@@ -487,7 +487,7 @@ html[data-kids="true"] .plate-size, html[data-kids="true"] #baseplate-none { min
 
 .footer p { margin: 0; }
 
-input[type="text"] {
+input[type="text"], input[type="password"] {
   min-height: var(--target);
   padding: 0 8px;
   background: var(--field);
@@ -535,7 +535,7 @@ input[type="text"] {
 /* Touch screens (phones, tablets): big targets, and the hint for mouse and keys goes away. The build
    buttons wrap to a second row instead of scrolling out of sight, so *Add part* is always there (#101). */
 @media (pointer: coarse) {
-  .button, select, input[type="text"], input[type="search"], .view-button, .menu summary { min-height: 52px; }
+  .button, select, input[type="text"], input[type="password"], input[type="search"], .view-button, .menu summary { min-height: 52px; }
   .toolbar .button { font-size: 16px; }
   #build-bar { gap: 6px; padding: 8px; }
   #build-bar .button { flex: none; min-width: 52px; padding: 0 8px; }
