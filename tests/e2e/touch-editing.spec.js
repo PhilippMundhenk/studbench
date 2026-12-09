@@ -240,14 +240,17 @@ for (const [where, viewport] of SCREENS) {
           if (Math.abs((await azimuth(page)) - turned) > 0.01) await page.locator('#reset-view').tap();
           expect(Math.abs((await azimuth(page)) - turned)).toBeLessThan(0.01);
         }).toPass({ timeout: 15000 });
-        // the finger takes the part at its foot, so the foot lands where the finger goes (the grab offset, #136)
-        const foot = (await parts(page)).find((p) => p.id === a);
-        const from = await at(page, foot.x, 0, foot.z);
+        // the part keeps the grab offset (#136): the finger takes it at its top, and its foot lands where
+        // the finger's offset puts it, so the finger ends at the spot minus (foot - top) on the screen
+        const was = (await parts(page)).find((p) => p.id === a);
+        const from = await partAt(page, a);
+        const foot = await at(page, was.x, 0, was.z);
         expect(await editor(page, (q) => window.studbench.editor.pickPart(q.x, q.y), from)).toBe(a);
         let spot = null;
         for (const [x, z] of [[-100, 60], [-60, 60], [-100, -60], [-120, 0]]) {
           const p = await at(page, x, 0, z);
-          if (Math.hypot(p.x - from.x, p.y - from.y) >= 40 && await onView(page, p)) { spot = { x, z, p }; break; }
+          const end = { x: p.x - (foot.x - from.x), y: p.y - (foot.y - from.y) };
+          if (Math.hypot(end.x - from.x, end.y - from.y) >= 40 && await onView(page, end)) { spot = { x, z, p: end }; break; }
         }
         expect(spot, 'a free spot at least 40 px away on the screen').not.toBe(null);
         await touch.drag(from, spot.p, 10);
