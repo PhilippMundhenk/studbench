@@ -35,7 +35,7 @@ function button(item, className) {
  * elements it must not cover. show(ids, anchor) shows those buttons next to anchor (a rect in the
  * area's coordinates; { clear: rects } more rects to keep free); hide(); pressed(id, on) for a toggle.
  */
-export function createContextBar(area, items, { label, avoid }) {
+export function createContextBar(area, items, { label, avoid, overSelection }) {
   const bar = document.createElement('div');
   bar.className = 'touch-bar';
   bar.id = 'touch-bar';
@@ -54,7 +54,7 @@ export function createContextBar(area, items, { label, avoid }) {
       const r = el.getBoundingClientRect();
       return { left: r.left - box.left, top: r.top - box.top, right: r.right - box.left, bottom: r.bottom - box.top };
     });
-    const at = placeBar(anchor, size, { width: box.width, height: box.height }, [...rects, ...clear]);
+    const at = placeBar(anchor, size, { width: box.width, height: box.height }, [...rects, ...clear], undefined, undefined, { overSelection: Boolean(overSelection?.()) });
     bar.style.left = `${Math.round(at.left)}px`;
     bar.style.top = `${Math.round(at.top)}px`;
   }

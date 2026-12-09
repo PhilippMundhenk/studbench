@@ -29,6 +29,7 @@ import { initA11y } from './a11y.js';
 import { createBack, initMenus } from './menus.js';
 import { initGestureHelp } from './gesture-help.js';
 import { initLayout } from './layout.js';
+import { initSheet } from './sheet.js';
 import { createAsk } from './ask.js';
 import { initKidsFeedback } from './kids-feedback.js';
 import { applyMode } from './mode.js';
@@ -424,6 +425,7 @@ initMenus(document, back);
     back,
   });
 }
+app.sheet = initSheet({ palette: document.getElementById('palette'), handle: document.getElementById('palette-handle'), workspace: document.getElementById('workspace') });
 app.pwa = initPwa(app, { banner: document.getElementById('update-banner'), reload: document.getElementById('update-reload'), offline: document.getElementById('offline-note'), httpNote: document.getElementById('http-note') });
 initA11y();
 app.ready = true;

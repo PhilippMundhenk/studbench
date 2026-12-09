@@ -522,11 +522,6 @@ input[type="text"], input[type="password"] {
 .choice label { display: flex; align-items: center; gap: 8px; min-height: 32px; }
 @media (pointer: coarse) { .choice label { min-height: var(--target); } }
 @media (max-width: 700px) {
-  html, body { height: auto; min-height: 100%; }
-  .work { flex: none; flex-direction: column; }
-  .workspace { order: 1; flex: none; height: 55vh; min-height: 240px; }
-  .palette { order: 2; width: auto; border-right: 0; border-top: 1px solid var(--line); }
-  .palette-scroll { max-height: 60vh; }
   .palette-controls { grid-template-columns: 1fr 1fr; }
   .palette-controls .field:first-child { grid-column: 1 / -1; }
   .part-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
@@ -869,7 +864,6 @@ html[data-kids="true"] .avatar-choice { min-height: 104px; }
   html[data-kids="true"] #file-bar .model-name { flex-basis: 100%; }
   .tool-menu { position: static; }
   .tool-menu-list { top: 100%; left: 12px; right: 12px; min-width: 0; }
-  html[data-fullscreen="true"] .workspace { height: 100vh; height: 100dvh; }
 }
 /* kids mode: the actions of both lists in one flowing row */
 html[data-kids="true"] .tool-menu,
@@ -942,21 +936,8 @@ html[data-kids="true"] .footer .bar-toggle { min-width: 56px; min-height: 56px; 
 /* full screen: the floating build buttons stay over the view, never over the palette (#101) */
 html[data-fullscreen="true"] .toolbars { width: max-content; }
 html[data-fullscreen="true"]:has(#palette:not([hidden])) .toolbars { left: calc(50% + 150px); max-width: calc(100% - 324px); }
-@media (max-width: 700px) {
-  /* a phone: the view fills the screen with the buttons at its bottom; scrolled down, the buttons stop
-     above the palette instead of covering it */
-  html[data-fullscreen="true"] .work { display: contents; }
-  html[data-fullscreen="true"] .workspace { order: 1; }
-  html[data-fullscreen="true"] .toolbars,
-  html[data-fullscreen="true"]:has(#palette:not([hidden])) .toolbars { order: 2; position: sticky; left: auto; bottom: 0; width: auto; max-width: none; transform: none; padding: 8px; }
-  html[data-fullscreen="true"] .palette { order: 3; }
-}
 /* the note that the browser cannot show 3D comes first, above any panel (#101) */
 #no-webgl { z-index: 7; }
-@media (max-width: 700px) {
-  /* a phone: the view grows while a sheet is open, so the sheet has room */
-  .workspace:has(> .panel-card:not([hidden])) { height: 85vh; height: 85dvh; }
-}
 @media (max-width: 700px) {
   /* a phone: the build buttons flow in rows; *Add part* follows the others instead of taking a row */
   .toolbar-gap { display: none; }
@@ -1028,10 +1009,6 @@ html[data-compact="true"][data-kids="true"] .part-grid { grid-template-columns: 
 /* the ⓘ button for the footer: a touch target, and the kids' size in kids mode */
 @media (pointer: coarse) { .bar-button { flex: none; width: 52px; height: 52px; } }
 html[data-kids="true"] .bar-button { flex: none; width: 56px; height: 56px; }
-@media (max-width: 700px) {
-  /* a phone: the view takes most of the screen, the parts follow below it */
-  .workspace { height: 62vh; }
-}
 html[data-compact="true"] #build-bar .tool .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* kids mode: the panels' buttons are icons too, their words only as name and tooltip (#131) */
 [data-kid="play"], [data-kid="video"] { --kid: #00796B; }
@@ -1165,4 +1142,148 @@ html[data-kids="true"] .gallery-thumb:not(:has(img))::before {
   background-color: var(--muted);
   -webkit-mask: url("../vendor/lucide/image.svg") center / contain no-repeat;
   mask: url("../vendor/lucide/image.svg") center / contain no-repeat;
+}
+
+/* Phone sheets (#137): a phone held upright (any window up to 700 px wide) is one screen that never
+   scrolls. The bar on top, the 3D view below it and the parts as a bottom sheet with three heights:
+   peek, half and full (sheet.js keeps data-sheet and --sheet-h, the height of what is at the bottom).
+   The build buttons float over the bottom of the view, just above the sheet, and an open panel takes
+   the sheet's place, so the view above it keeps the model in sight. Kids: the file actions share the
+   bar's row, and the peek shows the colours and the first row of tiles. */
+.sheet-handle { display: none; }
+@media (max-width: 700px) {
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "upd" "off" "bar" "file" "work" "foot";
+  }
+  #update-banner { grid-area: upd; }
+  #offline-note { grid-area: off; }
+  .bar { grid-area: bar; }
+  .toolbars, html[data-fullscreen="true"] .toolbars { display: contents; }
+  #file-bar { grid-area: file; border-bottom: 1px solid var(--line); }
+  .footer { grid-area: foot; }
+  .work { grid-area: work; flex-direction: column; min-height: 0; }
+  .workspace { order: 1; flex: 1 1 0; min-height: 0; }
+
+  /* the build buttons: a floating bar at the bottom of the view, above the sheet */
+  #build-bar,
+  html[data-fullscreen="true"] #build-bar {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--sheet-h, 0px) + 8px);
+    z-index: 8;
+    justify-content: center;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    padding: 6px;
+    gap: 6px;
+    transform: translateX(-50%);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  }
+  #build-bar .toolbar-gap { display: none; }
+  #build-bar .tool .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Done while placing: above the build buttons, at the left */
+  html .touch-done { right: auto; left: 12px; bottom: calc(var(--build-h, 0px) + 20px); }
+  html .touch-bar, html .touch-done { z-index: 9; }
+  /* the context bar in one row, so it finds room in the view also with the sheet at full */
+  html .touch-bar { gap: 4px; padding: 4px; }
+  html:not([data-kids="true"]) .touch-bar .touch-button { flex: none; width: 52px; min-width: 0; padding: 4px 2px; }
+  html:not([data-kids="true"]) .touch-label { overflow-wrap: anywhere; text-align: center; }
+
+  /* the parts: a sheet with a handle; peek, half or full of the work area */
+  .palette {
+    --peek: 194px;
+    order: 2;
+    flex: none;
+    position: relative;
+    z-index: 7;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: repeat(6, auto) minmax(0, 1fr);
+    gap: 0;
+    width: auto;
+    height: var(--peek);
+    padding: 4px 12px 6px;
+    overflow: hidden;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 15%);
+  }
+  html[data-sheet="half"] .palette { height: 50%; }
+  html[data-sheet="full"] .palette { height: max(50%, 100% - var(--build-h, 0px) - 200px); } /* room for the buttons over the view */
+  .palette > * { grid-column: 1 / -1; }
+  .palette > .palette-head { grid-column: 2; grid-row: 1; min-height: 52px; }
+  .palette > .kids-crumbs { grid-column: 1; grid-row: 1; margin: 0 8px 0 0; }
+  .palette > .palette-scroll { grid-row: 7; min-height: 0; }
+  .palette-controls { margin-bottom: 6px; }
+  .palette-status { margin-bottom: 4px; }
+  .sheet-handle {
+    display: grid;
+    flex: 1;
+    align-self: stretch;
+    place-items: center;
+    min-width: 56px;
+    min-height: 48px;
+    padding: 0;
+    background: none;
+    color: var(--muted);
+    border: 0;
+    border-radius: 8px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .sheet-grip { display: block; width: 44px; height: 6px; border-radius: 3px; background: currentColor; }
+  #palette-hide .icon { --icon: url("../vendor/lucide/chevron-down.svg"); }
+  #palette-show .icon { --icon: url("../vendor/lucide/chevron-up.svg"); }
+  /* grown-ups' peek: the head and the first row of parts; search, category and colour from half up */
+  html:not([data-kids="true"]):not([data-sheet="half"]):not([data-sheet="full"]) .palette-controls { display: none; }
+  html:not([data-kids="true"]):not([data-sheet="half"]):not([data-sheet="full"]) .palette-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* kids' peek: the crumbs beside the handle, the colours in one row, the first row of tiles */
+  html[data-kids="true"] .palette { --peek: 238px; }
+  html[data-kids="true"] .palette[data-finding] { --peek: 300px; } /* the search field too, and still a row of tiles */
+  html[data-kids="true"] .palette > .palette-head { min-height: 56px; }
+  html[data-kids="true"] .sheet-handle { min-height: 56px; }
+  html[data-kids="true"] .palette-head .bar-toggle { min-width: 56px; min-height: 56px; padding: 0; }
+  html[data-kids="true"] .kids-crumbs { flex-wrap: nowrap; }
+  html[data-kids="true"] #colour-swatches { flex-wrap: nowrap; margin: 0; padding: 4px; overflow-x: auto; }
+  html[data-kids="true"] .swatch { flex: none; width: 56px; height: 56px; }
+  html[data-kids="true"] .group-tile { min-height: 96px; padding: 4px; }
+  html[data-kids="true"] .group-pic,
+  html[data-kids="true"] .group-pic img { width: 72px; height: 72px; }
+  html[data-kids="true"] .group-icon { font-size: 44px; }
+
+  /* kids: the file actions and the bar in one row, in the colours of the page */
+  html[data-kids="true"] { --bar-bg: var(--card); --bar-fg: var(--fg); --bar-border: var(--line); }
+  html[data-kids="true"] body { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-areas: "upd upd" "off off" "file bar" "work work" "foot foot"; }
+  html[data-kids="true"] .bar { gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  html[data-kids="true"] .bar-nav { flex: 1; }
+  html[data-kids="true"] .brand { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html[data-kids="true"] #file-bar { flex-wrap: nowrap; padding: 4px 0 4px 8px; }
+  /* a small phone: the brand is its icon, so the bar fits the width */
+  @media (max-width: 380px) { .brand { gap: 0; font-size: 0; } }
+
+  /* the panels take the sheet's place at the bottom; the view above them keeps the model in sight */
+  .workspace > .panel-card:not(#pin-panel) {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    max-width: none;
+    max-height: 50dvh;
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 20%);
+  }
+  .work:has(> .workspace > .panel-card:not([hidden]):not(#pin-panel)) { padding-bottom: var(--sheet-h, 0px); }
+  .work:has(> .workspace > .panel-card:not([hidden]):not(#pin-panel)) > .palette { display: none; }
+  /* and the build buttons wait until the panel closes, so they do not cover the model either (the
+     first start's parts library is about no model: they stay; the PIN question covers them) */
+  body:has(> .work > .workspace > .panel-card:not([hidden]):not(#library-panel)) #build-bar { display: none; }
 }

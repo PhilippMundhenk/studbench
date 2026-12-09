@@ -13,8 +13,8 @@ import { t } from './i18n.js';
 export const LAYOUT_KEY = 'studbench.layout';
 // footer null: not chosen yet, so it follows the screen and the mode (see showFooter)
 export const DEFAULT_LAYOUT = Object.freeze({ toolbar: true, palette: true, footer: null });
-// touch screens and short screens: the footer starts as the ⓘ button
-export const SMALL_QUERY = '(pointer: coarse), (max-height: 649px)';
+// touch screens, short screens and phone-wide windows (#137): the footer starts as the ⓘ button
+export const SMALL_QUERY = '(pointer: coarse), (max-height: 649px), (max-width: 700px)';
 // tablets, foldables and short screens: the compact page
 export const COMPACT_QUERY = '(min-width: 701px) and (pointer: coarse), (min-width: 701px) and (max-height: 649px)';
 export const WIDE_QUERY = '(min-width: 701px)';

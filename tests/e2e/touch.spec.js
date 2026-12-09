@@ -177,18 +177,18 @@ test('two fingers pinch to zoom, pan when they move together and turn the view w
   expect(await editor(page, () => window.studbench.editor.model.get(1).position.x)).toBe(0);
 });
 
-test('on a phone the build buttons are big, wrap above the view in the page (nothing covers the palette) and the page is axe clean', async ({ page }) => {
+test('on a phone the build buttons are big, wrap, float over the bottom of the view (never over the parts) and the page is axe clean', async ({ page }) => {
   await start(page);
-  await page.evaluate(() => window.scrollTo(0, 0));
   const view = await page.locator('#workspace').boundingBox();
+  const parts = await page.locator('#palette').boundingBox();
   for (const name of ['Undo', 'Redo', 'Turn', 'Delete', 'Group', 'Ungroup', 'Add part']) {
     const button = page.getByRole('button', { name, exact: true });
     const box = await button.boundingBox();
     expect(box.width, `${name} width`).toBeGreaterThanOrEqual(48); // #139: 48 px for fingers
     expect(box.height, `${name} height`).toBeGreaterThanOrEqual(48);
     expect(box.x + box.width, `${name} is not cut off (#101)`).toBeLessThanOrEqual(390);
-    expect(box.y + box.height, `${name} is above the view`).toBeLessThanOrEqual(view.y);
-    expect(await button.evaluate((b) => getComputedStyle(b.closest('#build-bar')).position), 'in the page, not fixed over it').toBe('static');
+    expect(box.y, `${name} is over the view`).toBeGreaterThanOrEqual(view.y);
+    expect(box.y + box.height, `${name} is above the parts (#137)`).toBeLessThanOrEqual(parts.y);
   }
   const tile = await page.locator('.part-tile').first().boundingBox();
   expect(tile.height).toBeGreaterThanOrEqual(100);

@@ -143,7 +143,8 @@ export function initInstructions(app, ui) {
     index = 0;
     const all = render();
     say(fresh && all.length ? t(all.length === 1 ? 'instructions_panel.made_one' : 'instructions_panel.made_other', { count: all.length }) : '');
-    ui.close.focus();
+    ui.close.focus({ preventScroll: true }); // the panel shows its start (a sheet on a phone, #137), not its end
+    ui.panel.scrollTop = 0;
   });
   function close() {
     ui.panel.hidden = true;

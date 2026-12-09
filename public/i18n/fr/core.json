@@ -73,6 +73,8 @@
   "layout.full": "Plein écran",
   "layout.full_title_leave": "Quitter le plein écran (F)",
   "layout.full_title": "Construire en plein écran (F)",
+  "sheet.bigger": "Afficher plus de pièces",
+  "sheet.smaller": "Afficher moins de pièces",
   "shared.on": "Les modèles sont gardés dans le dossier partagé de ce serveur, donc tous les appareils les voient.",
   "shared.offline": "Le dossier partagé est inaccessible. Les modèles restent dans ce navigateur et sont envoyés dès qu'il est de nouveau là.",
   "shared.profiles_pin": "La modification des profils n'a pas été enregistrée dans le dossier partagé : elle demande le code PIN des adultes.",

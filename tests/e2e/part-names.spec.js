@@ -96,6 +96,7 @@ test.describe('on a phone', () => {
 
   test('a part found with a Chinese word is placed with a tap', async ({ page }) => {
     await start(page, 'zh');
+    await page.locator('#palette-handle').tap(); // the search shows from the sheet's half height up (#137)
     await page.locator('#part-search').fill('砖块2x4');
     await expect(page.locator('.part-tile')).toHaveCount(1);
     await expect(tile(page, '3001.dat').locator('.part-name')).toHaveText('砖块 2 x 4');
