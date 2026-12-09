@@ -1084,3 +1084,6 @@ html[data-compact="true"] #tools-menu .tool-menu-list { left: auto; right: 0; } 
 }
 /* the Done button while placing (#132) stays above the build buttons that float over the view */
 html[data-compact="true"] .touch-done { right: auto; left: 12px; bottom: calc(var(--build-h, 0px) + 24px); }
+/* when the view has no free place for the context bar (#132), it goes over the build buttons, not under them */
+html[data-compact="true"] .touch-bar,
+html[data-compact="true"] .touch-done { z-index: 9; }
