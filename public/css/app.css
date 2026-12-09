@@ -940,3 +940,9 @@ html[data-fullscreen="true"]:has(#palette:not([hidden])) .toolbars { left: calc(
   html[data-fullscreen="true"]:has(#palette:not([hidden])) .toolbars { order: 2; position: sticky; left: auto; bottom: 0; width: auto; max-width: none; transform: none; padding: 8px; }
   html[data-fullscreen="true"] .palette { order: 3; }
 }
+/* the note that the browser cannot show 3D comes first, above any panel (#101) */
+#no-webgl { z-index: 7; }
+@media (max-width: 700px) {
+  /* a phone: the view grows while a sheet is open, so the sheet has room */
+  .workspace:has(> .panel-card:not([hidden])) { height: 85vh; height: 85dvh; }
+}

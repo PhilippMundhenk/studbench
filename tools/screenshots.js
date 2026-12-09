@@ -264,9 +264,10 @@ try {
     await page.route('**/api/ldraw-download', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"The data folder is not writable. Check that it belongs to uid 1000."}' }));
     await page.click('#library-download');
     await page.waitForSelector('#library-status[data-state="error"]');
+    await page.locator('#library-status').scrollIntoViewIfNeeded(); // the end of the sheet on a phone
     await save(page, `error-library-${shot.name}`);
     await context.close();
-    ({ context, page } = await openPage(shot, { library: false, init: () => { HTMLCanvasElement.prototype.getContext = () => null; } }));
+    ({ context, page } = await openPage(shot, { library: false, init: () => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function getContext(type, ...rest) { return /webgl/.test(type) ? null : get.call(this, type, ...rest); }; } }));
     await page.waitForSelector('#no-webgl:not([hidden])');
     await save(page, `error-webgl-${shot.name}`);
     await context.close();
