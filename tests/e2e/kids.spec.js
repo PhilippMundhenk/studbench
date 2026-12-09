@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, ready, axe, answer } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
+import { noWords } from './guard.js';
 
 async function start(page) {
   await page.route('**/ldraw/**', (route) => {
@@ -163,4 +164,60 @@ test('in kids mode a file does not replace the model without asking', async ({ p
   await page.keyboard.press('Escape'); // Escape answers no
   await expect(page.locator('#ask')).toBeHidden();
   await expect.poll(() => page.evaluate(() => window.studbench.editor.model.parts.map((q) => q.part))).toEqual(['3003.dat']);
+});
+
+test('kids mode shows signs instead of sentences: ✓ while the part fits, a shaking ✗ where it cannot go, a pop when placed (#138)', async ({ page }) => {
+  await start(page);
+  await menu(page).click();
+  await page.getByLabel('Kids mode').check();
+  await menu(page).click();
+  // the grown-ups' tools are not in the kids' bars; keys still work for grown-ups helping
+  for (const id of ['mirror-part', 'copy-part', 'paste-part', 'group-part', 'ungroup-part', 'save-ldr', 'steps-open', 'baseplate-open', 'stability-open', 'turntable-open', 'toolbar-hide']) {
+    await expect(page.locator(`#${id}`), id).toBeHidden();
+  }
+  await page.locator('.group-tile[data-group="favourites"]').click();
+  await page.locator('.part-tile[data-part="3001.dat"]').click();
+  await expect.poll(() => page.evaluate(() => window.studbench.editor.state.ghost !== null)).toBe(true);
+  const fits = await page.evaluate(() => window.studbench.editor.screenPoint({ x: 0, y: 0, z: 0 }));
+  await page.mouse.move(fits.x, fits.y, { steps: 2 });
+  // the words stay for screen readers; on screen a green ✓
+  const ghost = page.locator('#ghost-status');
+  await expect(ghost).toHaveText('fits here');
+  await expect(ghost).toHaveAttribute('data-state', 'ok');
+  expect((await ghost.boundingBox()).width).toBeGreaterThanOrEqual(56);
+  await noWords(page, 'placing');
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect.poll(() => size(page)).toBe(1);
+  await expect(page.locator('.pop')).toHaveCount(1); // a small pop where the part landed
+  await expect(page.locator('.pop')).toHaveCount(0);
+  await expect(page.locator('#edit-status')).toContainText('Placed');
+  expect((await page.locator('#edit-status').boundingBox()).width).toBeLessThanOrEqual(1); // for screen readers only
+  // off the baseplate: a red ✗ that shakes, also when the child taps there
+  const view = await page.locator('#scene').boundingBox();
+  await page.mouse.move(view.x + view.width / 2, view.y + 12, { steps: 2 });
+  await expect(ghost).toHaveAttribute('data-state', 'error');
+  await expect(ghost).toHaveClass(/shake/);
+  await page.mouse.down();
+  await page.mouse.up();
+  const status = page.locator('#edit-status');
+  await expect(status).toHaveAttribute('data-state', 'error');
+  await expect(status).toHaveClass(/shake/);
+  await expect(status).toContainText('cannot go here');
+  expect((await status.boundingBox()).width).toBeGreaterThanOrEqual(56);
+  expect(await size(page)).toBe(1);
+  await noWords(page, 'cannot go here');
+  for (const theme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: theme });
+    await axe(page);
+  }
+  // grown-ups keep the words
+  await page.keyboard.press('Escape');
+  await menu(page).click();
+  await page.getByLabel('Kids mode').uncheck();
+  await menu(page).click();
+  await expect(page.locator('#mirror-part')).toBeVisible();
+  await page.evaluate(() => { const s = document.getElementById('edit-status'); s.classList.remove('shake'); s.dataset.state = 'error'; s.textContent = 'Something went wrong.'; });
+  await expect(status).not.toHaveClass(/shake/);
+  expect((await status.boundingBox()).width).toBeGreaterThan(56);
 });

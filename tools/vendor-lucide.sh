@@ -11,7 +11,8 @@ pencil undo-2 redo-2 rotate-cw trash-2 flip-horizontal-2 copy clipboard-paste gr
 maximize minimize chevron-up chevron-down panel-left-close panel-left-open info x check menu folder wrench
 locate-fixed grid-2x2 users cat dog bird fish rabbit squirrel turtle snail panda rocket house search
 pointer palette square-plus
-chevron-left chevron-right file-down video play ban refresh-cw"
+chevron-left chevron-right file-down video play ban refresh-cw
+wifi-off search-x"
 root=$(dirname "$0")/..
 dest=$root/public/vendor/lucide
 work=$(mktemp -d)

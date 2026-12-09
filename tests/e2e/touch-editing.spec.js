@@ -1,6 +1,7 @@
 // Touch editing (#132): the whole journey by real touch events (no mouse, no keyboard) on a phone, a
 // tablet and an open foldable (both sizes), for grown-ups and in kids mode: add a part, place three,
-// Done, tap to select, turn, move by drag, copy, delete one, select two with "Select more", delete
+// Done, tap to select, turn, move by drag, copy, delete one, select two with "Select more" (kids: no
+// Copy, a long press for the second part, #138), delete
 // both, undo. Also: a tap on empty space with nothing selected does nothing harmful, a camera drag
 // never moves a part, long-press, the box by touch, the hit tolerance, Paint, the palette's active
 // tile, the vibration setting and the bars' sizes. #136: a tap places at the finger (stacking on a
@@ -257,26 +258,40 @@ for (const [where, viewport] of SCREENS) {
         await expect.poll(async () => { const q = (await parts(page)).find((p) => p.id === a); return [q.x, q.z]; }).toEqual([spot.x, spot.z]);
         await expect(bar(page)).toBeVisible();
 
-        // copy: a copy next to it, selected
-        await tapUntil(barButton(page, 'copy'), () => size(page), 4);
-        const copy = (await selection(page))[0];
-        expect(copy).not.toBe(a);
+        // copy: a copy next to it, selected; kids have no Copy and no Select more (#138)
+        let count = 3;
+        if (kids) {
+          await expect(barButton(page, 'copy')).toBeHidden();
+          await expect(barButton(page, 'more')).toBeHidden();
+        } else {
+          await tapUntil(barButton(page, 'copy'), () => size(page), 4);
+          const copy = (await selection(page))[0];
+          expect(copy).not.toBe(a);
+          count = 4;
+        }
 
         // delete one: the floating Undo stays where the finger is
-        await tapUntil(barButton(page, 'remove'), () => size(page), 3);
+        await tapUntil(barButton(page, 'remove'), () => size(page), count - 1);
         await expect(bar(page)).toHaveAttribute('data-show', 'undo');
         await expect(barButton(page, 'undo')).toBeVisible();
 
-        // select two with Select more
+        // select two with Select more (kids: a long press adds the second part)
         await tapViewUntil(touch, await partAt(page, b), () => selection(page), [b]);
-        await tapUntil(barButton(page, 'more'), () => barButton(page, 'more').getAttribute('aria-pressed'), 'true');
-        await tapViewUntil(touch, await partAt(page, c), () => selection(page), [b, c]);
+        if (kids) {
+          const second = await partAt(page, c);
+          await touch.down([[second.x, second.y]]);
+          await expect.poll(() => selection(page)).toEqual([b, c]);
+          await touch.up();
+        } else {
+          await tapUntil(barButton(page, 'more'), () => barButton(page, 'more').getAttribute('aria-pressed'), 'true');
+          await tapViewUntil(touch, await partAt(page, c), () => selection(page), [b, c]);
+        }
 
         // delete both, then undo brings them back
-        await tapUntil(barButton(page, 'remove'), () => size(page), 1);
+        await tapUntil(barButton(page, 'remove'), () => size(page), count - 3);
         await expect(barButton(page, 'undo')).toBeVisible();
         await barFree(page, 'floating undo');
-        await tapUntil(barButton(page, 'undo'), () => size(page), 3);
+        await tapUntil(barButton(page, 'undo'), () => size(page), count - 1);
         await expect(bar(page)).toBeHidden();
       });
 

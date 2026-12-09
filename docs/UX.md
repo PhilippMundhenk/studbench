@@ -147,7 +147,7 @@ to do next.
 
 - Kids mode (#37) belongs to a profile (menu: Profile). It shows the picture palette (#98), snaps a part to the
   nearest place that fits instead of showing red, makes buttons at least 56 px high, hides search and the
-  file, export and owned-parts tools. Deleting a part asks nothing (Undo brings it back): the part puffs
+  file, export and owned-parts tools and, since #138, every grown-up tool (see below). Deleting a part asks nothing (Undo brings it back): the part puffs
   away and the Undo button pulses (#109). It is not a lock: a grown-up turns it off in the menu.
 - Kids mode's picture palette (#98): picture tiles of the part groups (Favourites = the starter set,
   Bricks, Plates, Tiles, Slopes, Round parts, Wheels and vehicles, Windows and doors, Figures, Plants and
@@ -175,6 +175,21 @@ to do next.
 - Kids mode shows no words on the build screen (#101): no model name, no list of the model's parts,
   no palette heading or count; cards are pictures (names for screen readers), colours are swatches;
   the footer is one line. Words that remain are tooltips and accessible names.
+- Kids mode without words and with fewer tools (#138). No sentences on screen: the status lines
+  (what is selected, what was placed, "cannot go here", errors, also the panels' status lines) stay
+  for screen readers in their live regions and show as a sign only: a green ✓ while the part being
+  placed fits, a red ✗ that shakes when something cannot be done, and a small pop where a part lands
+  (`public/js/kids-feedback.js`). "Nothing found" and "offline" are icons; the search has no example
+  text. About 6–8 big actions: *New*, *Gallery*, *Undo*, *Redo*, *Turn*, *Delete* and *Add part* in
+  the bars, the swatches for the colour, *Done* while placing, and the view's own buttons (full
+  screen, reset view); the context bar has *Turn*, *Delete*, *Paint* and *Done* (a long press still
+  adds a part). Mirror, Copy, Paste, Group, Ungroup, Save, Instructions, Baseplate, Check stability,
+  Spin and video and hiding the toolbar are for grown-ups (their keys still work). The kids' build
+  buttons fit in one row on every screen, so on an open foldable in landscape (889 × 560) the view
+  covers 61 % of the screen and 57 % is free of the floating bar (was 46 %). `screens.spec.js` checks
+  on every guarded screen that kids mode shows no text longer than 3 characters outside tooltips,
+  names, the ⓘ (About and the footer) and the grown-ups' ☰ menu, on the build view, the search and
+  the kids' panels.
 
 - Instructions (#44, button *Instructions* in the file bar) is a side panel like the stability check:
   "Step 2 of 5" with *Previous step* and *Next step*, the step's parts with pictures and counts
