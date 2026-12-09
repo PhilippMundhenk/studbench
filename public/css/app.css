@@ -683,6 +683,13 @@ html[data-kids="true"] #pin-input { font-size: 32px; text-align: center; letter-
 .icon[data-icon="rocket"] { --icon: url("../vendor/lucide/rocket.svg"); }
 .icon[data-icon="house"] { --icon: url("../vendor/lucide/house.svg"); }
 .icon[data-icon="search"] { --icon: url("../vendor/lucide/search.svg"); }
+.icon[data-icon="chevron-left"] { --icon: url("../vendor/lucide/chevron-left.svg"); }
+.icon[data-icon="chevron-right"] { --icon: url("../vendor/lucide/chevron-right.svg"); }
+.icon[data-icon="file-down"] { --icon: url("../vendor/lucide/file-down.svg"); }
+.icon[data-icon="video"] { --icon: url("../vendor/lucide/video.svg"); }
+.icon[data-icon="play"] { --icon: url("../vendor/lucide/play.svg"); }
+.icon[data-icon="ban"] { --icon: url("../vendor/lucide/ban.svg"); }
+.icon[data-icon="refresh-cw"] { --icon: url("../vendor/lucide/refresh-cw.svg"); }
 .tool[hidden] { display: none; }
 .tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .tool-sr, .tool-menu-button .caret { flex: none; }
@@ -953,3 +960,87 @@ html[data-fullscreen="true"]:has(#palette:not([hidden])) .toolbars { left: calc(
   /* kids mode on a phone: six big icons in a row (56 px, the kids' minimum) */
   html[data-kids="true"] .tool, html[data-kids="true"] .tool-menu-list .button, html[data-kids="true"] #build-bar .tool { min-width: 56px; min-height: 56px; }
 }
+
+/* Short and touch screens (#131): the view is the biggest thing on the screen. Tablets, foldables,
+   short screens and kids mode on anything but a phone get the compact page: the bar and the file
+   actions share one row, the build buttons float over the bottom of the view, and the footer is the
+   ⓘ button in the bar (layout.js sets data-compact and the footer). In kids mode the colours are a
+   rail at the side of the parts, so the part tiles show without scrolling. */
+html[data-compact="true"] { --bar-bg: var(--card); --bar-fg: var(--fg); --bar-border: var(--line); --pw: 0px; }
+html[data-compact="true"]:has(#palette:not([hidden])) { --pw: 300px; }
+html[data-compact="true"][data-kids="true"]:has(#palette:not([hidden])) { --pw: 272px; }
+html[data-compact="true"] body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "banner banner" "bar file" "work work" "foot foot";
+}
+html[data-compact="true"] .banner { grid-area: banner; }
+html[data-compact="true"] .bar { grid-area: bar; min-height: 0; gap: 8px; padding: 4px 8px 4px 12px; border-bottom: 1px solid var(--line); }
+html[data-compact="true"] .brand { gap: 0; font-size: 0; } /* the icon; the name stays the page's heading for screen readers */
+html[data-compact="true"] .bar-nav { flex: none; }
+html[data-compact="true"] .toolbars { display: contents; }
+html[data-compact="true"] .toolbars[hidden] { display: none; }
+html[data-compact="true"] #file-bar { grid-area: file; flex-wrap: wrap; align-items: center; min-width: 0; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+html[data-compact="true"] #file-bar .model-name .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-compact="true"] .work { grid-area: work; }
+html[data-compact="true"] #build-bar {
+  grid-area: work;
+  align-self: end;
+  justify-self: center;
+  z-index: 8;
+  justify-content: center;
+  max-width: calc(100% - var(--pw) - 24px);
+  margin: 0 12px 12px calc(var(--pw) + 12px);
+  padding: 6px;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+}
+html[data-compact="true"] #build-bar .toolbar-gap { display: none; }
+html[data-compact="true"] .footer { grid-area: foot; }
+/* the panels over the view end above the floating build buttons */
+html[data-compact="true"] .workspace > .panel-card { max-height: calc(100% - 36px - var(--build-h, 0px)); }
+html[data-compact="true"] .workspace > .panel-side { max-height: calc(100% - 24px - var(--build-h, 0px)); }
+html[data-compact="true"] .parts-list { max-height: calc(100% - 36px - var(--build-h, 0px)); }
+/* the palette's controls in two columns: the first part cards show without scrolling */
+html[data-compact="true"] .palette-controls { grid-template-columns: 1fr 1fr; }
+html[data-compact="true"] .palette-controls .field:first-child,
+html[data-compact="true"] .palette-controls .check { grid-column: 1 / -1; }
+html[data-compact="true"] .palette-scroll { min-height: 0; }
+/* kids mode: 56 px icons (the kids' minimum) keep the rows low; colours as a rail beside the parts */
+html[data-compact="true"][data-kids="true"] .tool,
+html[data-compact="true"][data-kids="true"] .tool-menu-list .button,
+html[data-compact="true"][data-kids="true"] #build-bar .tool { min-width: 56px; min-height: 56px; }
+html[data-compact="true"][data-kids="true"] .tool .icon { width: 30px; height: 30px; }
+html[data-compact="true"][data-kids="true"] .palette { position: relative; width: 272px; padding-left: 76px; }
+html[data-compact="true"][data-kids="true"] .palette-head { position: absolute; left: 12px; top: 8px; }
+html[data-compact="true"][data-kids="true"] .palette-head .bar-toggle { min-width: 56px; min-height: 56px; padding: 0; }
+html[data-compact="true"][data-kids="true"] #colour-swatches { position: absolute; left: 12px; top: 72px; flex-direction: column; flex-wrap: nowrap; margin: 0; }
+html[data-compact="true"][data-kids="true"] .swatch { width: 56px; height: 56px; }
+html[data-compact="true"][data-kids="true"] .kids-crumbs { margin: 0; }
+html[data-compact="true"][data-kids="true"] .part-grid { grid-template-columns: 1fr; }
+/* the ⓘ button for the footer: a touch target, and the kids' size in kids mode */
+@media (pointer: coarse) { .bar-button { width: 52px; height: 52px; } }
+html[data-kids="true"] .bar-button { width: 56px; height: 56px; }
+@media (max-width: 700px) {
+  /* a phone: the view takes most of the screen, the parts follow below it */
+  .workspace { height: 62vh; }
+}
+html[data-compact="true"] #build-bar .tool .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* kids mode: the panels' buttons are icons too, their words only as name and tooltip (#131) */
+[data-kid="play"], [data-kid="video"] { --kid: #00796B; }
+[data-kid="file-down"], [data-kid="refresh-cw"] { --kid: #1D5BC4; }
+[data-kid="ban"] { --kid: #C62828; }
+.plate-pic { display: none; }
+html[data-kids="true"] .plate-size { display: inline-grid; place-items: center; }
+html[data-kids="true"] .plate-pic { display: block; background: var(--baseplate); border: 2px solid var(--fg); border-radius: 3px; }
+html[data-kids="true"] .plate-size .label,
+html[data-kids="true"] .panel-card > h2,
+html[data-kids="true"] #turntable-panel > p:not(.status),
+html[data-kids="true"] #gallery-empty,
+html[data-kids="true"] #baseplate-now,
+html[data-kids="true"] .step-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-kids="true"] #turntable-panel .choice { display: none; }
+html[data-compact="true"] #tools-menu .tool-menu-list { left: auto; right: 0; } /* never past the right edge */

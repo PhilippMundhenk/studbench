@@ -33,14 +33,29 @@ the view, its buttons and the palette; the build buttons float at the bottom of 
 browser's full screen where there is one and hides the bars by itself where there is not (iPhone
 Safari), so it also works over plain http.
 
-Layout by screen (#101); `tests/e2e/screens.spec.js` checks every screen on a 390 px phone, an
-820 px tablet in portrait, a 1180 px tablet in landscape and a 1280 px desktop, in normal and kids
-mode: no control is covered by another (an open panel, menu or dialog covers what is behind it on
-purpose) or cut off, and nothing is wider than the screen.
+**The view comes first (#131).** Building needs a building surface, not interface: the 3D view is
+the biggest thing on every screen and covers at least 55 % of it (aim for 60 %). Toolbars are compact
+icon rows or float over the view; they are never stacked full-width rows on short or touch screens.
+The palette is a side drawer that can be closed and starts open, with its first part cards visible
+without scrolling. The footer is the ⓘ button in the bar on touch screens, short screens (under
+650 px high) and in kids mode; the disclaimer and the CC BY credit are in About, one tap away (a
+profile can still choose to show the footer). In kids mode no button shows words, also in the panels:
+icons, colours, pictures and plates drawn to scale, the words as name and tooltip only.
+
+Layout by screen (#101, #131); `tests/e2e/screens.spec.js` checks every screen on a 390 px phone, an
+820 px tablet in portrait, a 1180 px tablet in landscape, an open foldable (889 × 560 in landscape,
+884 × 904 in portrait) and a 1280 px desktop, in normal and kids mode: no control is covered by
+another (an open panel, menu or dialog covers what is behind it on purpose) or cut off, nothing is
+wider than the screen, the 3D view covers at least 55 % of the screen, everything wider than a phone
+shows the first part card without scrolling, and kids mode's panels have no buttons with words.
 
 - Desktop: the toolbar in one row above the view, the palette on the left, panels over the view.
-- Tablet (touch): the build buttons at the bottom of the screen, in reach of the thumb, in the page's
-  flow; they wrap to a second row instead of scrolling, so *Add part* is always visible.
+- The compact page: tablets and foldables (touch, both ways round), short screens and kids mode on
+  anything wider than a phone. The bar and the file actions share one row (the brand is its icon);
+  the build buttons float at the bottom of the view, centred over it, and wrap to a second row
+  instead of scrolling, so *Add part* is always visible; panels over the view end above them. The
+  palette's search fields are two to a row; in kids mode the colours are a rail beside the part
+  cards, under the button that closes the palette, and the icons are 56 px.
 - Phone: the build buttons under the file bar, wrapping; the view, then the palette, then the footer
   as the page scrolls. Nothing is fixed over the page. Panels are full-width sheets at the bottom of
   the view, the view's buttons a row at its top right, so the parts list stays free. The footer is

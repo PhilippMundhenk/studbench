@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_LAYOUT, LAYOUT_KEY, isFullscreenKey, readLayout, writeLayout } from '../../public/js/layout.js';
+import { DEFAULT_LAYOUT, LAYOUT_KEY, isCompact, isFullscreenKey, readLayout, showFooter, writeLayout } from '../../public/js/layout.js';
 
 const memory = (data = {}) => ({
   data,
@@ -11,7 +11,7 @@ const memory = (data = {}) => ({
 test('everything is shown until a profile hides something; damaged data is ignored', () => {
   assert.deepEqual(readLayout(memory(), 'main'), DEFAULT_LAYOUT);
   assert.deepEqual(readLayout(memory({ [LAYOUT_KEY]: '{oops' }), 'main'), DEFAULT_LAYOUT);
-  assert.deepEqual(readLayout(memory({ [LAYOUT_KEY]: JSON.stringify({ main: { toolbar: 'no', palette: false } }) }), 'main'), { toolbar: true, palette: false, footer: true });
+  assert.deepEqual(readLayout(memory({ [LAYOUT_KEY]: JSON.stringify({ main: { toolbar: 'no', palette: false } }) }), 'main'), { toolbar: true, palette: false, footer: null });
 });
 
 test('each profile keeps its own layout', () => {
@@ -43,4 +43,20 @@ test('F switches full screen, but not with Ctrl, Alt or Meta, nor typed into a f
   assert.equal(isFullscreenKey(key('f', { altKey: true })), false);
   assert.equal(isFullscreenKey(key('f', { metaKey: true })), false);
   assert.equal(isFullscreenKey(key('f', { target: { tagName: 'INPUT' } })), false);
+});
+
+test('the footer follows the profile\'s choice, else it is the ⓘ button in kids mode and on touch or short screens (#131)', () => {
+  assert.equal(showFooter(null, { kids: false, small: false }), true);
+  assert.equal(showFooter(null, { kids: true, small: false }), false);
+  assert.equal(showFooter(null, { kids: false, small: true }), false);
+  assert.equal(showFooter(true, { kids: true, small: true }), true);
+  assert.equal(showFooter(false, { kids: false, small: false }), false);
+});
+
+test('the compact page: tablets, foldables and short screens, kids mode on all but phones, never in full screen (#131)', () => {
+  assert.equal(isCompact({ full: false, compact: true, wide: true, kids: false }), true);
+  assert.equal(isCompact({ full: false, compact: false, wide: true, kids: false }), false);
+  assert.equal(isCompact({ full: false, compact: false, wide: true, kids: true }), true);
+  assert.equal(isCompact({ full: false, compact: false, wide: false, kids: true }), false);
+  assert.equal(isCompact({ full: true, compact: true, wide: true, kids: true }), false);
 });

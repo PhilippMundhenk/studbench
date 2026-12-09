@@ -33,6 +33,11 @@ const SHOTS = [
   { name: 'tablet-dark', width: 820, height: 1180, colorScheme: 'dark', touch: true },
   { name: 'tablet-landscape-light', width: 1180, height: 820, colorScheme: 'light', touch: true },
   { name: 'tablet-landscape-dark', width: 1180, height: 820, colorScheme: 'dark', touch: true },
+  // an open foldable phone: the inner screen held landscape and upright (#131)
+  { name: 'foldable-landscape-light', width: 889, height: 560, colorScheme: 'light', touch: true },
+  { name: 'foldable-landscape-dark', width: 889, height: 560, colorScheme: 'dark', touch: true },
+  { name: 'foldable-light', width: 884, height: 904, colorScheme: 'light', touch: true },
+  { name: 'foldable-dark', width: 884, height: 904, colorScheme: 'dark', touch: true },
 ];
 // the parts of the demo model the house owns (a Studstash export, Rebrickable CSV): some are missing
 const OWNED = 'Part,Color,Quantity\n3001,4,1\n3003,14,1\n3004,2,1\n3020,15,1\n3005,4,1\n3022,14,1\n3024,2,2\n';

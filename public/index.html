@@ -196,9 +196,9 @@
       <p id="gallery-empty" data-i18n="page.no_model_is_kept_yet">No model is kept yet. Build something and press "Keep current".</p>
       <ul id="gallery-list" class="gallery"></ul>
       <div class="actions">
-        <button id="gallery-keep" class="button button-primary" type="button" data-i18n="page.keep_current">Keep current</button>
-        <button id="gallery-refresh" class="button" type="button" hidden title="Look for models that were kept on other devices" data-i18n="page.refresh" data-i18n-attr="title:page.look_for_models_that_were">Refresh</button>
-        <button id="gallery-close" class="button" type="button" data-i18n="page.close">Close</button>
+        <button id="gallery-keep" class="button tool button-primary" type="button" data-kid="save"><span class="icon" data-icon="save" aria-hidden="true"></span><span class="label" data-i18n="page.keep_current">Keep current</span></button>
+        <button id="gallery-refresh" class="button tool" type="button" hidden title="Look for models that were kept on other devices" data-i18n-attr="title:page.look_for_models_that_were" data-kid="refresh-cw"><span class="icon" data-icon="refresh-cw" aria-hidden="true"></span><span class="label" data-i18n="page.refresh">Refresh</span></button>
+        <button id="gallery-close" class="button tool" type="button" data-kid="x"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" data-i18n="page.close">Close</span></button>
       </div>
       <p id="gallery-status" class="status" role="status" aria-live="polite"></p>
     </section>
@@ -226,7 +226,7 @@
       <h2 id="turntable-title" data-i18n="page.turntable">Turntable</h2>
       <p data-i18n="page.the_view_turns_once_around">The view turns once around the model. Spin it to look, or save one turn as a short video to share.</p>
       <div class="actions">
-        <button id="turntable-spin" class="button" type="button" aria-pressed="false" data-i18n="page.spin_the_view">Spin the view</button>
+        <button id="turntable-spin" class="button tool" type="button" aria-pressed="false" data-kid="play"><span class="icon" data-icon="play" aria-hidden="true"></span><span class="label" data-i18n="page.spin_the_view">Spin the view</span></button>
       </div>
       <fieldset class="choice">
         <legend data-i18n="page.length_of_the_video">Length of the video</legend>
@@ -235,8 +235,8 @@
       </fieldset>
       <progress id="turntable-progress" max="1" value="0" aria-label="Recording" hidden data-i18n-attr="aria-label:page.recording"></progress>
       <div class="actions">
-        <button id="turntable-save" class="button button-primary" type="button" data-i18n="page.save_video">Save video</button>
-        <button id="turntable-close" class="button" type="button" data-i18n="page.close">Close</button>
+        <button id="turntable-save" class="button tool button-primary" type="button" data-kid="video"><span class="icon" data-icon="video" aria-hidden="true"></span><span class="label" data-i18n="page.save_video">Save video</span></button>
+        <button id="turntable-close" class="button tool" type="button" data-kid="x"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" data-i18n="page.close">Close</span></button>
       </div>
       <p id="turntable-status" class="status" role="status" aria-live="polite"></p>
     </section>
@@ -301,20 +301,20 @@
       <p id="stability-summary" class="stability-summary" role="status" aria-live="polite"></p>
       <ul id="stability-list" class="stability-list"></ul>
       <div class="actions">
-        <button id="stability-close" class="button" type="button" data-i18n="page.close">Close</button>
+        <button id="stability-close" class="button tool" type="button" data-kid="x"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" data-i18n="page.close">Close</span></button>
       </div>
     </section>
     <section id="steps-panel" class="panel-card panel-side" aria-labelledby="steps-title" hidden>
       <h2 id="steps-title" data-i18n="page.building_instructions">Building instructions</h2>
       <div class="step-nav">
-        <button id="step-prev" class="button" type="button" data-i18n="page.previous_step">Previous step</button>
+        <button id="step-prev" class="button tool" type="button" data-kid="chevron-left"><span class="icon" data-icon="chevron-left" aria-hidden="true"></span><span class="label" data-i18n="page.previous_step">Previous step</span></button>
         <p id="step-label" class="step-label" role="status" aria-live="polite"></p>
-        <button id="step-next" class="button" type="button" data-i18n="page.next_step">Next step</button>
+        <button id="step-next" class="button tool" type="button" data-kid="chevron-right"><span class="icon" data-icon="chevron-right" aria-hidden="true"></span><span class="label" data-i18n="page.next_step">Next step</span></button>
       </div>
       <h3 class="step-heading" data-i18n="page.parts_in_this_step">Parts in this step</h3>
       <ul id="step-parts" class="step-parts"></ul>
-      <h3 class="step-heading" data-i18n="page.change_the_steps">Change the steps</h3>
-      <div class="actions">
+      <h3 class="step-heading adult-only" data-i18n="page.change_the_steps">Change the steps</h3>
+      <div class="actions adult-only">
         <button id="step-split" class="button" type="button" title="Select parts of this step in the view first" data-i18n="page.split_off_the_selected_parts" data-i18n-attr="title:page.select_parts_of_this_step">Split off the selected parts</button>
         <button id="step-merge" class="button" type="button" data-i18n="page.merge_with_the_next_step">Merge with the next step</button>
         <button id="step-earlier" class="button" type="button" data-i18n="page.move_step_earlier">Move step earlier</button>
@@ -323,8 +323,8 @@
       </div>
       <p id="steps-status" role="status" aria-live="polite"></p>
       <div class="actions">
-        <button id="steps-pdf" class="button button-primary" type="button" data-i18n="page.save_as_pdf">Save as PDF</button>
-        <button id="steps-close" class="button" type="button" data-i18n="page.close">Close</button>
+        <button id="steps-pdf" class="button tool button-primary" type="button" data-kid="file-down"><span class="icon" data-icon="file-down" aria-hidden="true"></span><span class="label" data-i18n="page.save_as_pdf">Save as PDF</span></button>
+        <button id="steps-close" class="button tool" type="button" data-kid="x"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" data-i18n="page.close">Close</span></button>
       </div>
     </section>
     <section id="baseplate-panel" class="panel-card panel-side" aria-labelledby="baseplate-title" hidden>
@@ -339,7 +339,7 @@
       <h3 class="step-heading" data-i18n="page.colour">Colour</h3>
       <div id="baseplate-colours" class="plate-colours"></div>
       <div class="actions">
-        <button id="baseplate-none" class="button" type="button" aria-pressed="false" data-i18n="page.no_baseplate">No baseplate</button>
+        <button id="baseplate-none" class="button tool" type="button" aria-pressed="false" data-kid="ban"><span class="icon" data-icon="ban" aria-hidden="true"></span><span class="label" data-i18n="page.no_baseplate">No baseplate</span></button>
       </div>
       <div class="adult-only">
         <p class="muted" data-i18n="page.or_a_real_ldraw_baseplate_placed">Or a real LDraw baseplate, placed as a part of the model:</p>
@@ -349,7 +349,7 @@
       <button id="baseplate-select" class="button" type="button" hidden data-i18n="page.select_them">Select them</button>
       <p id="baseplate-status" role="status" aria-live="polite"></p>
       <div class="actions">
-        <button id="baseplate-close" class="button" type="button" data-i18n="page.close">Close</button>
+        <button id="baseplate-close" class="button tool" type="button" data-kid="x"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" data-i18n="page.close">Close</span></button>
       </div>
     </section>
     <section id="file-report" class="panel-card" aria-labelledby="file-report-title" hidden>
@@ -377,8 +377,8 @@
         <p data-only="service" data-i18n="page.service_privacy">This service has no accounts, no cookies, no analytics and no uploads. The server only hands out the page and
           the parts library; it does not log what you build, and the page does not contact any other site.</p>
       <div class="actions">
-        <button id="footer-show" class="button" type="button" aria-controls="footer" data-i18n="page.show_this_at_the_bottom">Show this at the bottom again</button>
-        <button id="about-close" class="button" type="button" data-i18n="page.close">Close</button>
+        <button id="footer-show" class="button tool" type="button" aria-controls="footer" data-kid="chevron-down"><span class="icon" data-icon="chevron-down" aria-hidden="true"></span><span class="label" data-i18n="page.show_this_at_the_bottom">Show this at the bottom again</span></button>
+        <button id="about-close" class="button tool" type="button" data-kid="x"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" data-i18n="page.close">Close</span></button>
       </div>
     </section>
     <section id="profiles-panel" class="panel-card" aria-labelledby="profiles-title" hidden>

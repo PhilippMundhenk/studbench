@@ -75,7 +75,8 @@ export function initTurntable(app, ui, MR = globalThis.MediaRecorder) {
   const seconds = () => Number(ui.panel.querySelector('input[name="turntable-length"]:checked').value);
   const showSpin = () => {
     const on = app.view.spinning;
-    ui.spin.textContent = on ? t('turntable.stop_spinning') : t('turntable.spin_view');
+    ui.spin.querySelector('.label').textContent = on ? t('turntable.stop_spinning') : t('turntable.spin_view');
+    ui.spin.querySelector('.icon').dataset.icon = on ? 'x' : 'play';
     ui.spin.setAttribute('aria-pressed', String(on));
   };
   if (!type) {
