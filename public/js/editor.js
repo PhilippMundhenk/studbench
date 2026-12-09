@@ -1002,6 +1002,10 @@ export function createEditor(view, getLibrary, ui) {
   area.addEventListener('pointermove', (event) => { onPointerMove(event).catch((err) => say(err.message, 'error')); });
   area.addEventListener('pointerup', onPointerUp);
   area.addEventListener('pointercancel', onPointerUp);
+  // a tap on the view must not also "click" (#132): the browser's compatibility click after touchend
+  // would land on a bar button that just appeared under the finger (the context bar of the part the
+  // tap selected) and copy or delete by accident; the editor works on Pointer Events alone
+  canvas.addEventListener('touchend', (event) => { if (event.cancelable) event.preventDefault(); }, { passive: false });
   ui.add.addEventListener('click', () => startPlacing());
   ui.rotate.addEventListener('click', () => rotate());
   ui.remove.addEventListener('click', () => remove());

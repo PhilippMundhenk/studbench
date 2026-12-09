@@ -14,6 +14,9 @@ const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family',
 async function start(page, { kids = false } = {}) {
   // a vibration the test can see (navigator.vibrate is there on Android only)
   await page.addInitScript(() => {
+    // every click anywhere: a tap on the view must not also click a button that appears under the finger
+    window.clicks = 0;
+    document.addEventListener('click', () => { window.clicks += 1; }, true);
     window.buzzes = 0;
     Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value: () => { window.buzzes += 1; return true; } });
   });
@@ -184,7 +187,9 @@ for (const [where, viewport] of SCREENS) {
         await expect(bar(page)).toBeHidden();
 
         // tap to select: the context bar comes next to the part
+        const clicks = await editor(page, () => window.clicks);
         await tapViewUntil(touch, await partAt(page, a), () => selection(page), [a]);
+        expect(await editor(page, () => window.clicks), 'a tap on the view clicks nothing').toBe(clicks);
         await expect(bar(page)).toBeVisible();
         await expect(barButton(page, 'rotate')).toBeVisible();
         await bigEnough(page, kids);
@@ -206,10 +211,20 @@ for (const [where, viewport] of SCREENS) {
         expect(await selection(page), 'a drag selects nothing').toEqual([a]);
 
         // move by drag: only a selected part moves under a finger
+        // back to the framed view, then a free spot a finger really travels to (well past the 10 px slop)
+        await expect(async () => {
+          if (Math.abs((await azimuth(page)) - turned) > 0.01) await page.locator('#reset-view').tap();
+          expect(Math.abs((await azimuth(page)) - turned)).toBeLessThan(0.01);
+        }).toPass({ timeout: 15000 });
         const from = await partAt(page, a);
-        const to = await at(page, -100, 0, 60);
-        await touch.drag(from, to, 10);
-        await expect.poll(async () => (await parts(page)).find((p) => p.id === a).z).toBe(60);
+        let spot = null;
+        for (const [x, z] of [[-100, 60], [-100, -60], [-100, 100], [-100, -100]]) {
+          const p = await at(page, x, 0, z);
+          if (Math.hypot(p.x - from.x, p.y - from.y) >= 40 && await onView(page, p)) { spot = { x, z, p }; break; }
+        }
+        expect(spot, 'a free spot at least 40 px away on the screen').not.toBe(null);
+        await touch.drag(from, spot.p, 10);
+        await expect.poll(async () => { const q = (await parts(page)).find((p) => p.id === a); return [q.x, q.z]; }).toEqual([spot.x, spot.z]);
         await expect(bar(page)).toBeVisible();
 
         // copy: a copy next to it, selected
