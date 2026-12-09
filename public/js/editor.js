@@ -864,6 +864,13 @@ export function createEditor(view, getLibrary, ui) {
     return r && { left: r.left - area.left, top: r.top - area.top, right: r.right - area.left, bottom: r.bottom - area.top };
   }
 
+  /** The visible parts on the screen, in the view's coordinates. */
+  function partRects() {
+    const area = canvas.parentElement.getBoundingClientRect();
+    return [...objects.values()].filter((o) => o.visible).map((o) => screenRect(new THREE.Box3().setFromObject(o))).filter(Boolean)
+      .map((r) => ({ left: r.left - area.left, top: r.top - area.top, right: r.right - area.left, bottom: r.bottom - area.top }));
+  }
+
   function updateBar() {
     if (state.selection.size && state.via === 'touch' && state.mode === 'idle') {
       state.undoAt = null;
@@ -874,7 +881,7 @@ export function createEditor(view, getLibrary, ui) {
       }
     }
     if (state.undoAt && !state.selection.size && state.mode === 'idle') {
-      bar.show(['undo'], state.undoAt, { over: true }); // where the parts were: that spot is free now
+      bar.show(['undo'], state.undoAt, { clear: partRects() }); // next to where the parts were, over no other part
       return;
     }
     if (!state.selection.size && state.more) {

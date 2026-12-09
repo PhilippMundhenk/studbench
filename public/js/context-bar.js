@@ -4,7 +4,7 @@
 // - the Done button while placing: the visible way out of placing mode (kids: a pointing hand).
 // A component: the editor says which buttons to show and where the selection is; the bar places
 // itself (touch.js placeBar) so it never covers the selection or the view's own controls.
-import { centreBar, placeBar } from './touch.js';
+import { placeBar } from './touch.js';
 
 function button(item, className) {
   const b = document.createElement('button');
@@ -33,7 +33,7 @@ function button(item, className) {
 /**
  * The context bar. items: [{ id, icon, kid, label, title, toggle, run }]; `avoid()` returns the
  * elements it must not cover. show(ids, anchor) shows those buttons next to anchor (a rect in the
- * area's coordinates; with { over: true } centred on it); hide(); pressed(id, on) for a toggle.
+ * area's coordinates; { clear: rects } more rects to keep free); hide(); pressed(id, on) for a toggle.
  */
 export function createContextBar(area, items, { label, avoid = () => [] } = {}) {
   const bar = document.createElement('div');
@@ -47,20 +47,14 @@ export function createContextBar(area, items, { label, avoid = () => [] } = {}) 
   area.append(bar);
   let shown = '';
 
-  function place(anchor, over) {
+  function place(anchor, clear) {
     const box = area.getBoundingClientRect();
     const size = { width: bar.offsetWidth, height: bar.offsetHeight };
-    if (over) {
-      const at = centreBar(anchor, size, { width: box.width, height: box.height });
-      bar.style.left = `${Math.round(at.left)}px`;
-      bar.style.top = `${Math.round(at.top)}px`;
-      return;
-    }
     const rects = avoid().filter((el) => el && !el.hidden && el.getClientRects().length).map((el) => {
       const r = el.getBoundingClientRect();
       return { left: r.left - box.left, top: r.top - box.top, right: r.right - box.left, bottom: r.bottom - box.top };
     });
-    const at = placeBar(anchor, size, { width: box.width, height: box.height }, rects);
+    const at = placeBar(anchor, size, { width: box.width, height: box.height }, [...rects, ...clear]);
     bar.style.left = `${Math.round(at.left)}px`;
     bar.style.top = `${Math.round(at.top)}px`;
   }
@@ -69,13 +63,13 @@ export function createContextBar(area, items, { label, avoid = () => [] } = {}) 
     element: bar,
     buttons,
     get shown() { return shown; },
-    show(ids, anchor, { over = false } = {}) {
+    show(ids, anchor, { clear = [] } = {}) {
       const key = ids.join(' ');
       if (key !== shown) for (const [id, b] of buttons) b.hidden = !ids.includes(id);
       shown = key;
       bar.hidden = false;
       bar.dataset.show = key;
-      place(anchor, over);
+      place(anchor, clear);
     },
     hide() {
       bar.hidden = true;

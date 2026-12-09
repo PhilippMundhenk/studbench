@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, centreBar, nearestWithin, placeBar, pressKind, rectDistance, tapAction, travelled } from '../../public/js/touch.js';
+import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, nearestWithin, placeBar, pressKind, rectDistance, tapAction, travelled } from '../../public/js/touch.js';
 
 test('a finger is still a tap within the slop, a drag beyond it', () => {
   assert.equal(TAP_SLOP, 10);
@@ -63,11 +63,11 @@ test('the context bar goes above the selection, else below, else to the nearest 
   assert.deepEqual(placeBar({ left: 0, top: 0, right: 10, bottom: 10 }, size, { width: 100, height: 40 }), { left: 8, top: 8 });
 });
 
-test('the floating Undo goes right where the deleted parts were, inside the view', () => {
-  const area = { width: 400, height: 300 };
+test('a bar can also keep clear of the parts around the selection', () => {
+  const area = { width: 400, height: 400 };
   const size = { width: 64, height: 64 };
-  assert.deepEqual(centreBar({ left: 180, top: 100, right: 220, bottom: 140 }, size, area), { left: 168, top: 88 });
-  assert.deepEqual(centreBar({ left: 0, top: 0, right: 10, bottom: 10 }, size, area), { left: 8, top: 8 });
-  assert.deepEqual(centreBar({ left: 390, top: 290, right: 400, bottom: 300 }, size, area), { left: 328, top: 228 });
-  assert.deepEqual(centreBar({ left: 0, top: 0, right: 10, bottom: 10 }, size, { width: 40, height: 40 }), { left: 8, top: 8 });
+  const deleted = { left: 180, top: 200, right: 220, bottom: 240 };
+  const part = { left: 150, top: 100, right: 250, bottom: 190 }; // a part right above the deleted one
+  const at = placeBar(deleted, size, area, [part]);
+  assert.deepEqual(at, { left: 168, top: 252 });
 });
