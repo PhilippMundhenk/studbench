@@ -155,5 +155,14 @@
   "touch.undo": "Rückgängig",
   "touch.undo_title": "Die gelöschten Teile zurückholen",
   "editor.batch_painting": "{what} färben",
-  "editor.painted": "{what} in {colour} gefärbt."
+  "editor.painted": "{what} in {colour} gefärbt.",
+  "gestures.title": "Bauen mit den Fingern",
+  "gestures.place": "Tippe auf die Platte, um das Teil dorthin zu setzen",
+  "gestures.done": "Tippe auf ✓ Fertig, wenn du genug hast",
+  "gestures.select": "Tippe auf ein Teil, um es auszuwählen",
+  "gestures.turn": "Ein Finger dreht die Ansicht, zwei verschieben sie",
+  "gestures.pinch": "Mit zwei Fingern zoomen und drehen",
+  "gestures.close": "Verstanden",
+  "gestures.show": "Fingergesten",
+  "gestures.show_title": "Noch einmal zeigen, wie man mit den Fingern baut"
 }

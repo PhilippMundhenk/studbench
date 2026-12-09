@@ -2,7 +2,7 @@
 // at a time while scrolling, by mouse and by touch.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 // the fixture library's six parts plus 144 parts that only the index knows (no pictures for those)
@@ -24,7 +24,7 @@ async function start(page, { index = true } = {}) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
 }
 
 const tiles = (page) => page.locator('.part-tile');
@@ -58,12 +58,12 @@ test('the palette lists every part of the library, searches and filters it, and 
   // a part only the library knows is named from its index elsewhere too
   expect(await page.evaluate(() => window.studbench.partIndex.length)).toBe(150);
   await tiles(page).first().click();
-  await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode)).toBe('placing');
+  await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode), LOAD).toBe('placing');
   await expect(page.locator('#edit-status')).toContainText('Placing Plate 1 x 2');
 
   // opened again, the list comes from the copy kept in the browser
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   await expect(count(page)).toHaveText('150 parts');
 });
 
@@ -86,7 +86,7 @@ test.describe('on a phone', () => {
     await expect(tiles(page)).toHaveCount(120);
     await page.getByLabel('Search').fill('technic pin');
     await tiles(page).first().tap();
-    await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode)).toBe('placing');
+    await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode), LOAD).toBe('placing');
     await expect(page.locator('#edit-status')).toContainText('Placing Technic Pin');
   });
 });

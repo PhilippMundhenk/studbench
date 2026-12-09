@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, answer } from './fixtures.js';
+import { test, expect, ready, axe, answer, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { noWords } from './guard.js';
 
@@ -14,7 +14,7 @@ async function start(page) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
 }
 
 const menu = (page) => page.locator('.menu summary');
@@ -108,7 +108,7 @@ test('kids mode snaps a part to the nearest place that fits, and asks before del
   await add(page, '3001.dat');
   await page.locator('.group-tile[data-group="favourites"]').click();
   await page.locator('.part-tile[data-part="3001.dat"]').click();
-  await expect.poll(() => page.evaluate(() => window.studbench.editor.state.ghost !== null)).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.studbench.editor.state.ghost !== null), LOAD).toBe(true);
   // half on the first brick: a grown-up's editor shows red here, kids mode finds a place beside it
   const p = await page.evaluate(() => window.studbench.editor.screenPoint({ x: 0, y: 0, z: -25 }));
   await page.mouse.move(p.x, p.y, { steps: 2 });

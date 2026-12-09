@@ -57,11 +57,45 @@ export function createPin({ required, ask, verify = verifyPin, now = Date.now })
   };
 }
 
+/**
+ * Where the panel goes while an on-screen keyboard covers part of the page (#139): the free part of
+ * the page is the visual viewport ({ offsetTop, offsetLeft, width, height }); null when nothing is
+ * covered (the panel stays where the CSS puts it). A margin of 8 px all round, at most 560 px wide.
+ */
+export function keyboardBox(viewport, innerHeight) {
+  if (!viewport || innerHeight - (viewport.offsetTop + viewport.height) <= 1) return null;
+  const width = Math.min(560, viewport.width - 16);
+  return {
+    top: viewport.offsetTop + 8,
+    left: viewport.offsetLeft + (viewport.width - width) / 2,
+    width,
+    maxHeight: viewport.height - 16,
+  };
+}
+
 /** The PIN question as a small panel with a password field. */
-export function initPinPanel(ui) {
+export function initPinPanel(ui, win = globalThis) {
   let done = null;
+  // the on-screen keyboard (#139): while it covers the page the panel sits in the part it leaves free,
+  // so OK stays above the keyboard
+  function fit() {
+    const box = ui.panel.hidden ? null : keyboardBox(win.visualViewport, win.innerHeight);
+    ui.panel.dataset.keyboard = String(!!box);
+    if (!box) {
+      for (const name of ['top', 'left', 'width', 'max-height']) ui.panel.style.removeProperty(name);
+      return;
+    }
+    ui.panel.style.top = `${box.top}px`;
+    ui.panel.style.left = `${box.left}px`;
+    ui.panel.style.width = `${box.width}px`;
+    ui.panel.style.maxHeight = `${box.maxHeight}px`;
+    ui.ok.scrollIntoView?.({ block: 'nearest' });
+  }
+  win.visualViewport?.addEventListener('resize', fit);
+  win.visualViewport?.addEventListener('scroll', fit);
   function close(value) {
     ui.panel.hidden = true;
+    fit();
     ui.input.value = '';
     const finish = done;
     done = null;
@@ -84,5 +118,6 @@ export function initPinPanel(ui) {
     ui.panel.hidden = false;
     ui.input.value = '';
     ui.input.focus();
+    fit();
   });
 }

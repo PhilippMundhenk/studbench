@@ -2,7 +2,7 @@
 // IndexedDB, and the spatial hash behind collisions.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready } from './fixtures.js';
+import { test, expect, ready, LOAD, drawn, cacheWritten } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page, log = []) {
@@ -16,11 +16,10 @@ async function start(page, log = []) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
 }
 
 const run = (page, fn, arg) => page.evaluate(fn, arg);
-const drawn = (page) => run(page, () => window.studbench.editor.objects.size);
 
 test('copies of a part in a colour are one instanced draw; edges and conditional lines too', async ({ page }) => {
   const shaderErrors = [];
@@ -33,7 +32,7 @@ test('copies of a part in a colour are one instanced draw; edges and conditional
     model.add({ part: '3023.dat', colour: 1, position: { x: 0, y: -8, z: 110 } });
     model.add({ part: '3023.dat', colour: 1, position: { x: 60, y: -8, z: 110 } });
   });
-  await expect.poll(() => drawn(page)).toBe(42);
+  await expect.poll(() => drawn(page), LOAD).toBe(42);
   const info = () => run(page, () => {
     const { editor, view } = window.studbench;
     view.renderer.info.reset();
@@ -92,14 +91,19 @@ test('the parts library is kept in the browser: opening the page again fetches n
   const log = [];
   await start(page, log);
   await run(page, () => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } }));
-  await expect.poll(() => drawn(page)).toBe(1);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
   expect(log.some((l) => l === 'GET parts/3001.dat')).toBe(true);
   expect(log.some((l) => l.startsWith('HEAD LDConfig.ldr'))).toBe(true);
-  await page.waitForTimeout(800); // the autosave and the cache write in batches
+  // the app's signals instead of a fixed wait (#140): the palette pictures are drawn, the model is
+  // kept (autosave) and every file read so far is written to the cache
+  await page.waitForFunction(() => !document.querySelector('.part-tile[data-preview="drawing"]'));
+  await expect(page.locator('html')).toHaveAttribute('data-autosave', 'saved', LOAD);
+  await drawn(page);
+  await cacheWritten(page);
   log.length = 0;
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 20000 });
-  await expect.poll(() => drawn(page)).toBe(1);
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
   expect(log.filter((l) => /^GET (parts|p)\//.test(l))).toEqual([]);
   expect(await run(page, () => window.studbench.library.source.cache.size)).toBeGreaterThan(1);
 
@@ -107,8 +111,8 @@ test('the parts library is kept in the browser: opening the page again fetches n
   await page.route('**/ldraw/LDConfig.ldr', (route) => (route.request().method() === 'HEAD' ? route.abort() : route.fallback()));
   log.length = 0;
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 20000 });
-  await expect.poll(() => drawn(page)).toBe(1);
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
   expect(log.filter((l) => /^GET (parts|p)\//.test(l))).toEqual([]);
 });
 
@@ -119,7 +123,7 @@ test('collisions use the spatial hash: only parts nearby are checked', async ({ 
     model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } });
     model.add({ part: '3001.dat', colour: 4, position: { x: 200, y: -24, z: 200 } });
   });
-  await expect.poll(() => drawn(page)).toBe(2);
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
   const near = await run(page, () => window.studbench.editor.hash.near({ min: { x: -10, y: 0, z: -10 }, max: { x: 10, y: 0, z: 10 } }));
   expect(near).toEqual([1]);
   await run(page, () => window.studbench.editor.model.update(1, { position: { x: 200, z: 120 } }));
@@ -140,7 +144,7 @@ test('without IndexedDB for the cache, the library still works from memory', asy
   });
   await start(page);
   await run(page, () => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } }));
-  await expect.poll(() => drawn(page)).toBe(1);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
   const cache = await run(page, () => {
     const { cache: c } = window.studbench.library.source;
     return { stored: c.stored, size: c.size, version: c.version.length };

@@ -155,5 +155,14 @@
   "touch.undo": "撤销",
   "touch.undo_title": "恢复已删除的零件",
   "editor.batch_painting": "为 {what} 上色",
-  "editor.painted": "已将 {what} 涂成{colour}。"
+  "editor.painted": "已将 {what} 涂成{colour}。",
+  "gestures.title": "用手指搭建",
+  "gestures.place": "点击底板把零件放在那里",
+  "gestures.done": "够了就点击 ✓ 完成",
+  "gestures.select": "点击零件即可选中",
+  "gestures.turn": "单指拖动旋转视图，双指拖动移动视图",
+  "gestures.pinch": "双指捏合缩放，双指扭转旋转",
+  "gestures.close": "知道了",
+  "gestures.show": "手指手势",
+  "gestures.show_title": "再次显示如何用手指搭建"
 }

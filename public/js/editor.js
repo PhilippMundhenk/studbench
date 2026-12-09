@@ -113,11 +113,27 @@ export function createEditor(view, getLibrary, ui) {
     return { position: found.position, rotation: found.rotation, box, valid: !reason, reason, connected: found.target };
   }
 
+  const pending = new Set(); // parts (and their connectors) still loading for the scene
+  /**
+   * Resolves when every part of the model is drawn (or failed to load), also those added while it
+   * waits: the signal the panels and the tests wait for instead of a fixed time (#140).
+   */
+  async function drawn() {
+    while (pending.size) await Promise.allSettled([...pending]);
+  }
+  /** Counts a load in drawn() until it settles; gives the same promise back. */
+  const track = (promise) => {
+    pending.add(promise);
+    const gone = () => pending.delete(promise);
+    promise.then(gone, gone);
+    return promise;
+  };
+
   async function load(part, colour) {
     const library = getLibrary();
     if (!library) throw new Error(t('editor.no_library'));
     const group = await library.loadPart(part, colour);
-    if (!connectors.has(part)) readConnectors(library, part);
+    if (!connectors.has(part)) track(readConnectors(library, part));
     if (!sizes.has(part)) {
       const box = new THREE.Box3().setFromObject(group);
       sizes.set(part, sizeFromBox(box));
@@ -206,9 +222,6 @@ export function createEditor(view, getLibrary, ui) {
     ui.count.textContent = String(model.size);
   }
 
-  const pending = new Set(); // parts still loading for the scene
-  /** Resolves when every added part is drawn (or failed to load). */
-  const drawn = () => Promise.allSettled([...pending]);
 
   /** Loads a part and puts it into the scene; false when it moved away or is gone meanwhile. */
   async function draw(part) {
@@ -222,15 +235,13 @@ export function createEditor(view, getLibrary, ui) {
   model.subscribe(async (change) => {
     const { type, part } = change;
     if (type === 'add') {
-      const drawing = draw(part);
-      pending.add(drawing);
-      const done = await drawing.finally(() => pending.delete(drawing));
+      const done = await track(draw(part));
       if (!done) return;
     } else if (type === 'update') {
       const object = objects.get(part.id);
       if (object && (change.before.colour !== part.colour || change.before.part !== part.part)) {
         // another colour (or part): draw it again, unless it changed again meanwhile
-        const fresh = await drawPart(part);
+        const fresh = await track(drawPart(part));
         const now = model.get(part.id);
         const old = objects.get(part.id);
         if (!now || !old || now.colour !== part.colour || now.part !== part.part) return;
@@ -442,7 +453,7 @@ export function createEditor(view, getLibrary, ui) {
   async function startPlacing() {
     const spec = { part: ui.part.value, colour: Number(ui.colour.value) };
     try {
-      const object = await load(spec.part, spec.colour);
+      const object = await track(load(spec.part, spec.colour)); // drawn() waits for it (#140)
       select(null);
       state.spec = spec;
       state.rotation = 0;
@@ -729,7 +740,7 @@ export function createEditor(view, getLibrary, ui) {
     state.rotation = p.rotation;
     state.moved = false;
     state.target = null;
-    state.ghostLoad = load(p.part, p.colour);
+    state.ghostLoad = track(load(p.part, p.colour));
     syncMode();
   }
 

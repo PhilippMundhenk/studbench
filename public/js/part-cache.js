@@ -76,18 +76,21 @@ export async function openPartCache(version, idb = globalThis.indexedDB) {
 
   let pending = new Map();
   let timer = 0;
-  async function flush() {
+  let writing = Promise.resolve(); // the writes under way, one after the other
+  /** Writes what waits now; resolves when every write so far is done (#140: the tests wait for it). */
+  function flush() {
     clearTimeout(timer);
-    if (!db || !pending.size) return;
+    if (!db || !pending.size) return writing;
     const batch = pending;
     pending = new Map();
-    const tx = db.transaction(FILES, 'readwrite');
-    for (const [path, text] of batch) tx.objectStore(FILES).put(text, path);
-    await new Promise((done) => {
+    writing = writing.then(() => new Promise((done) => {
+      const tx = db.transaction(FILES, 'readwrite');
+      for (const [path, text] of batch) tx.objectStore(FILES).put(text, path);
       tx.oncomplete = done;
       tx.onerror = done; // a full disk only costs the cache
       tx.onabort = done;
-    });
+    }));
+    return writing;
   }
 
   return {

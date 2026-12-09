@@ -1,7 +1,7 @@
 // Stability check: floating parts and weak joints (#40).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action } from './fixtures.js';
+import { test, expect, ready, axe, action, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -14,7 +14,7 @@ async function start(page) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
 }
 
 const run = (page, fn, arg) => page.evaluate(fn, arg);
@@ -28,7 +28,7 @@ test('floating parts and single-stud joints are listed in plain words, framed in
     model.add({ part: '3023.dat', colour: 1, position: { x: 40, y: -32, z: 10 } }); // one stud on the brick's corner
     model.add({ part: '3003.dat', colour: 14, position: { x: 200, y: -100, z: 0 } }); // in the air
   });
-  await expect.poll(() => run(page, () => window.studbench.editor.objects.size)).toBe(3);
+  await expect.poll(() => drawn(page), LOAD).toBe(3);
   await action(page, 'Check stability');
   const panel = page.locator('#stability-panel');
   await expect(panel).toBeVisible();

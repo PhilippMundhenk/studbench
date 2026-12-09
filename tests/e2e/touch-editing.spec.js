@@ -9,7 +9,7 @@
 // double-tap zooms to a part, and the framing keeps a 1 × 1 plate at 32 px or more.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
@@ -33,7 +33,7 @@ async function start(page, { kids = false } = {}) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   await expect(page.locator('html')).toHaveAttribute('data-kids', String(kids));
 }
 
@@ -118,7 +118,7 @@ async function choosePart(page, kids) {
   await expect.poll(() => editor(page, () => {
     const { state } = window.studbench.editor;
     return state.mode === 'placing' && state.ghost ? state.spec.part : '';
-  })).toBe('3001.dat');
+  }), LOAD).toBe('3001.dat');
   return tile;
 }
 
@@ -393,7 +393,7 @@ test.describe('touch details on a phone', () => {
     await editor(page, (xs) => {
       for (const x of xs) window.studbench.editor.model.add({ part: '3003.dat', colour: 4, position: { x, y: -24, z: 0 } });
     }, XS);
-    await expect.poll(() => editor(page, () => window.studbench.editor.objects.size)).toBe(3);
+    await expect.poll(() => drawn(page), LOAD).toBe(3);
     await showView(page);
   }
 
@@ -439,7 +439,7 @@ test.describe('touch details on a phone', () => {
   test('a tap just beside a small part still selects it; a tap on empty space clears the selection', async ({ page }) => {
     await start(page);
     await editor(page, () => window.studbench.editor.model.add({ part: '3023.dat', colour: 4, position: { x: 0, y: -8, z: 0 } }));
-    await expect.poll(() => editor(page, () => window.studbench.editor.objects.size)).toBe(1);
+    await expect.poll(() => drawn(page), LOAD).toBe(1);
     await showView(page);
     const touch = await fingers(page);
     const rect = await editor(page, () => {

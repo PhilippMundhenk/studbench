@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, action, answer } from './fixtures.js';
+import { test, expect, ready, action, answer, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { createFakeServer, routeFake } from '../helpers/fake-shared.js';
 
@@ -16,7 +16,7 @@ async function start(page, server, config = { sharedModels: true }) {
   });
   await routeFake(page, server);
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
 }
 const add = (page, x = 0) => page.evaluate((px) => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: px, y: -24, z: 0 } }), x);
 

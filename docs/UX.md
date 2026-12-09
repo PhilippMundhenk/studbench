@@ -105,7 +105,7 @@ to do next.
   `Shift`+click adds a part to the selection or takes it away, `Shift`+drag from an empty spot
   selects with a box (the view then moves with right-drag only). A click on a part of a group
   selects the group. Every action on several parts is one undo step. Focus is visible.
-- Touch: targets at least 48 × 48 px (kids mode 56 px and more), nothing only on hover, one finger turns the view or drags a part,
+- Touch: targets at least 48 × 48 px (kids mode 56 px and more; the CSS variable `--target` is 44 px for a mouse and 48 px for a coarse pointer, #139), nothing only on hover, one finger turns the view or drags a part,
   two fingers pan, pinch to zoom and twist to turn; a second finger cancels a placing or dragging gesture (#15, #136).
 - Touch placing and the camera (#136), the same for kids and grown-ups (the numbers in `public/js/touch.js`):
   - A tap places the part right under the finger: on the plate or a part's top it stands there, on a
@@ -122,6 +122,20 @@ to do next.
   - Framing: on a touch screen the start view and *Reset view* frame the model (an empty model: the
     middle of the plate), no further out than a 1 × 1 plate of 32 px (`public/js/framing.js`). A
     double-tap on a part zooms to it.
+- Touch details (#139):
+  - The ☰ drawer and the *File* / *Tools* menus close on a tap outside and on Back. While one is open it
+    holds one step in the browser history, so Back closes it instead of leaving the page; closed another
+    way, the step goes again. A tap on the 3D view that closes a menu does nothing else; a tap in a panel
+    or question the menu opened (the PIN) leaves the menu open.
+  - Gesture help: on the first start on a touch screen a card shows five moving pictures (tap to place,
+    ✓ *Done*, tap to select, one finger turns / two move, pinch to zoom and twist), each with a short
+    caption for grown-ups; kids mode shows the pictures and a big ✓ only (the words are the names for
+    screen readers). ✓, a tap beside the card, `Esc` and Back close it; it does not come back by itself
+    (`studbench.gestureHelp` in this browser), the menu's *Finger gestures* shows it again. The
+    pictures stand still with "reduce motion".
+  - The kids PIN: while an on-screen keyboard covers part of the page (the visual viewport is shorter
+    than the window), the PIN panel sits in the free part with 8 px margin and drops its sentence, so
+    the field, *OK* and *Cancel* stay above the keyboard; it goes back when the keyboard closes.
 - Touch editing (#132), the same for kids and grown-ups:
   - The mode is always visible and always has a way out by touch. While placing, a big ✓ *Done*
     button sits at the bottom right of the view (kids: a pointing hand); one tap places one part and

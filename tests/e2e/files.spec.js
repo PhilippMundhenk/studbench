@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action, answer } from './fixtures.js';
+import { test, expect, ready, axe, action, answer, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page, { library = true } = {}) {
@@ -15,11 +15,10 @@ async function start(page, { library = true } = {}) {
     });
   }
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', library ? 'server' : 'none');
+  await expect(page.locator('html')).toHaveAttribute('data-library', library ? 'server' : 'none', LOAD);
 }
 
 const parts = (page) => page.evaluate(() => window.studbench.editor.model.parts);
-const drawn = (page) => page.evaluate(() => window.studbench.editor.objects.size);
 const addParts = (page) => page.evaluate(() => {
   const { model } = window.studbench.editor;
   model.add({ part: '3001.dat', colour: 4, position: { x: 10, y: -24, z: 0 } });
@@ -70,9 +69,9 @@ test('a saved file opens again with the same parts', async ({ page }) => {
   const text = readFileSync(await download.path(), 'utf8');
   await action(page, 'New');
   await answer(page, true);
-  await expect.poll(() => drawn(page)).toBe(0);
+  await expect.poll(() => drawn(page), LOAD).toBe(0);
   await upload(page, 'again.ldr', text);
-  await expect.poll(() => drawn(page)).toBe(2);
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
   expect((await parts(page)).map((p) => ({ ...p, id: undefined }))).toEqual(before);
   await expect(page.locator('#file-report')).toBeHidden();
 });
@@ -80,7 +79,7 @@ test('a saved file opens again with the same parts', async ({ page }) => {
 test('a file from another editor opens; what cannot be shown is reported', async ({ page }) => {
   await start(page);
   await upload(page, 'garage.ldr', OTHER);
-  await expect.poll(() => drawn(page)).toBe(2);
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
   await expect(page.locator('#model-name')).toHaveValue('Garage');
   await expect(status(page)).toContainText('Opened Garage: 2 parts, some left out');
   const report = page.locator('#file-report');
@@ -101,7 +100,7 @@ test('a file dropped on the view opens, and too large or empty files are refused
     area.dispatchEvent(new DragEvent('dragover', { dataTransfer: data, bubbles: true, cancelable: true }));
     area.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
   }, '0 Dropped\n1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat\n');
-  await expect.poll(() => drawn(page)).toBe(1);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
   await expect(page.locator('#model-name')).toHaveValue('Dropped');
   await page.evaluate(() => {
     const area = document.getElementById('workspace');
@@ -121,8 +120,8 @@ test('the current model survives a reload', async ({ page }) => {
   await addParts(page);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('studbench.current')?.includes('3023.dat'))).toBe(true);
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
-  await expect.poll(() => drawn(page)).toBe(2);
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
   await expect(page.locator('#model-name')).toHaveValue('Kept house');
 });
 
@@ -138,9 +137,9 @@ test('models are kept in this browser, opened and removed', async ({ page }) => 
   await expect(page.locator('#model-list')).toHaveValue('Shelf');
   await expect(page.locator('#model-list-hint')).toBeHidden();
   await page.evaluate(() => window.studbench.editor.model.clear());
-  await expect.poll(() => drawn(page)).toBe(0);
+  await expect.poll(() => drawn(page), LOAD).toBe(0);
   await page.locator('#model-open').click();
-  await expect.poll(() => drawn(page)).toBe(2);
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
   await page.locator('#model-remove').click();
   await answer(page, false);
   await expect(page.locator('#model-list')).toHaveValue('Shelf');
@@ -159,7 +158,7 @@ test('New asks before it throws parts away', async ({ page }) => {
   expect(await parts(page)).toHaveLength(2);
   await action(page, 'New');
   await answer(page, true);
-  await expect.poll(() => drawn(page)).toBe(0);
+  await expect.poll(() => drawn(page), LOAD).toBe(0);
   await expect(status(page)).toHaveText('New model.');
   await action(page, 'New'); // empty: no question
 });

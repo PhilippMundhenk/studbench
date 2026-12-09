@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready } from './fixtures.js';
+import { test, expect, ready, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY, libraryZip, makeZip } from '../helpers/zip.js';
 
 // serves the fixture library at ldraw/, as the container does after a download
@@ -36,12 +36,12 @@ async function simulateDownload(page, { start = { status: 202, body: { state: 'r
 const MB = 1000 * 1000;
 const panel = (page) => page.locator('#library-panel');
 const status = (page) => page.locator('#library-status');
-const library = (page) => expect(page.locator('html')).toHaveAttribute('data-library', /.+/);
+const library = (page) => expect(page.locator('html')).toHaveAttribute('data-library', /.+/, LOAD);
 
 test('without a parts library the first-run panel explains both ways; the footer credits LDraw', async ({ page }) => {
   await ready(page);
   await library(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'none');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'none', LOAD);
   await expect(panel(page)).toBeVisible();
   await expect(panel(page).getByRole('heading')).toHaveText('No parts library yet');
   await expect(panel(page)).toContainText('CC BY 4.0, about 140 MB');
@@ -57,7 +57,7 @@ test('without a parts library the first-run panel explains both ways; the footer
 test('a library on the server is used at once and parts load from it', async ({ page }) => {
   await serveLibrary(page);
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   await expect(panel(page)).toBeHidden();
   await expect(page.locator('#library-state')).toHaveText('on the server');
   const part = await page.evaluate(async () => {
@@ -81,7 +81,7 @@ test('opening complete.zip keeps the library in the browser across a reload', as
   await ready(page);
   await library(page);
   await page.locator('#library-file').setInputFiles({ name: 'complete.zip', mimeType: 'application/zip', buffer: libraryZip() });
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'zip');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'zip', LOAD);
   await expect(panel(page)).toBeHidden();
   await expect(page.locator('#library-state')).toHaveText('in this browser');
   const meshes = async () => page.evaluate(async () => {
@@ -92,7 +92,7 @@ test('opening complete.zip keeps the library in the browser across a reload', as
   });
   expect(await meshes()).toBeGreaterThan(0);
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'zip');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'zip', LOAD);
   await expect(panel(page)).toBeHidden();
   expect(await meshes()).toBeGreaterThan(0);
 
@@ -115,7 +115,7 @@ test('a zip that is not the parts library is refused with what to do', async ({ 
   await expect(status(page)).toContainText('not the LDraw parts library');
   await expect(status(page)).toHaveAttribute('data-state', 'error');
   await expect(page.getByRole('button', { name: 'Open complete.zip…' })).toBeEnabled();
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'none');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'none', LOAD);
 });
 
 test('a damaged library kept in the browser is dropped with a message', async ({ page }) => {
@@ -126,7 +126,7 @@ test('a damaged library kept in the browser is dropped with a message', async ({
     await store.saveFile(store.LIBRARY_KEY, new Blob(['not a zip']));
   });
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'none');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'none', LOAD);
   await expect(status(page)).toContainText('could not be read');
   expect(await page.evaluate(async () => {
     const store = await import('/js/store.js');
@@ -158,7 +158,7 @@ test('the download button runs the container download with progress, then uses t
   await expect(status(page)).toHaveText('Downloading the parts library: 52 of 137 MB');
   expect(await page.locator('#library-progress').evaluate((p) => p.value / p.max)).toBeCloseTo(52 / 137);
   await expect(status(page)).toHaveText('Checking and unpacking the parts library…');
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 10000 });
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   await expect(panel(page)).toBeHidden();
   expect(seen.posts).toBe(1);
   expect(seen.header).toBe('download');

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -13,7 +13,7 @@ async function start(page) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
 }
 
 const tiles = (page) => page.locator('.part-tile');
@@ -77,7 +77,7 @@ test('picking a part starts placing it in the chosen colour; Enter in the search
   await expect.poll(() => page.evaluate(() => {
     const { state } = window.studbench.editor;
     return state.mode === 'placing' && state.ghost ? `${state.spec.part} ${state.spec.colour}` : '';
-  })).toBe('3023.dat 2');
+  }), LOAD).toBe('3023.dat 2');
   await expect(page.locator('.part-tile[data-part="3023.dat"]')).toHaveAttribute('aria-pressed', 'true');
   // a colour change while placing applies to the part in hand
   await page.getByLabel('Colour').selectOption({ label: 'Red' });

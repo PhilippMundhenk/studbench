@@ -155,5 +155,14 @@
   "touch.undo": "Deshacer",
   "touch.undo_title": "Recuperar las piezas borradas",
   "editor.batch_painting": "pintar {what}",
-  "editor.painted": "Se pintó {what} de {colour}."
+  "editor.painted": "Se pintó {what} de {colour}.",
+  "gestures.title": "Construir con los dedos",
+  "gestures.place": "Toca la placa para poner la pieza allí",
+  "gestures.done": "Toca ✓ Listo cuando tengas suficientes",
+  "gestures.select": "Toca una pieza para seleccionarla",
+  "gestures.turn": "Arrastra un dedo para girar la vista, dos para moverla",
+  "gestures.pinch": "Pellizca para acercar, gira dos dedos para girar",
+  "gestures.close": "Entendido",
+  "gestures.show": "Gestos con los dedos",
+  "gestures.show_title": "Mostrar otra vez cómo construir con los dedos"
 }

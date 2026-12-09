@@ -7,14 +7,19 @@
 // screens and in kids mode, and kids mode's panels have icons, not buttons with words.
 // Kids mode without words (#138): no visible text longer than 3 characters on the build screen and
 // the kids' panels, seven big actions with the build buttons in one row.
-import { test, expect, axe, action } from './fixtures.js';
+import { test, expect, axe, action, frames } from './fixtures.js';
 import { start, guard, noWords, openMenu, closeMenu } from './guard.js';
 
 /** Opens a panel by its action, guards it and closes it again. */
 async function panel(page, actionName, id) {
   await action(page, actionName);
   await expect(page.locator(`#${id}`)).toBeVisible();
-  await page.waitForTimeout(100); // the panel's pictures and lists are filled
+  // the panel's pictures are drawn and loaded (#140: a signal, not a fixed wait)
+  await page.waitForFunction((panelId) => {
+    const el = document.getElementById(panelId);
+    return !el.querySelector('[data-preview="drawing"]') && [...el.querySelectorAll('img')].every((img) => img.hidden || !img.src || img.complete);
+  }, id);
+  await frames(page, 2);
   await guard(page, actionName);
   if (await page.locator('html[data-kids="true"]').count()) {
     await noWords(page, actionName);

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -13,11 +13,10 @@ async function start(page) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
 }
 const upload = (page, name, buffer) => page.locator('#file-input').setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
 const status = (page) => page.locator('#edit-status');
-const drawn = (page) => page.evaluate(() => window.studbench.editor.objects.size);
 const colours = (page) => page.evaluate(() => window.studbench.editor.model.parts.map((p) => p.colour));
 
 // A small hand-written file in the style of Studio's LDraw export (no real model)
@@ -37,7 +36,7 @@ const STUDIO = [
 test('a Studio LDraw export opens: dialect smoothed out, unknown parts named in plain words', async ({ page }) => {
   await start(page);
   await upload(page, 'wall.ldr', Buffer.from(STUDIO));
-  await expect.poll(() => drawn(page)).toBe(2);
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
   expect(await colours(page)).toEqual([1, 4]);
   await expect(page.locator('#model-name')).toHaveValue('wall');
   await expect(status(page)).toContainText('Opened wall: 2 parts, some left out');
@@ -52,7 +51,7 @@ test('a UTF-16 file opens, and notes alone are shown as notes', async ({ page })
   await start(page);
   const text = '0 LEGO Digital Designer export\n0 Name: x.ldr\n1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat\n';
   await upload(page, 'x.ldr', Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from(text, 'utf16le')]));
-  await expect.poll(() => drawn(page)).toBe(1);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
   await expect(status(page)).toContainText('Opened LEGO Digital Designer export: 1 parts.');
   await expect(page.locator('#file-report-title')).toHaveText('About LEGO Digital Designer export');
   await expect(page.locator('#file-report')).toContainText('Read as an LDraw export from LEGO Digital Designer.');

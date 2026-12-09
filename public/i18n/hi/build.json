@@ -155,5 +155,14 @@
   "touch.undo": "पूर्ववत",
   "touch.undo_title": "मिटाए गए हिस्से वापस लाएँ",
   "editor.batch_painting": "{what} रंगना",
-  "editor.painted": "{what} को {colour} में रंगा।"
+  "editor.painted": "{what} को {colour} में रंगा।",
+  "gestures.title": "उंगलियों से बनाना",
+  "gestures.place": "पुर्ज़ा वहाँ रखने के लिए प्लेट पर टैप करें",
+  "gestures.done": "काफ़ी हो जाने पर ✓ हो गया पर टैप करें",
+  "gestures.select": "किसी पुर्ज़े को चुनने के लिए उस पर टैप करें",
+  "gestures.turn": "दृश्य घुमाने के लिए एक उंगली खींचें, खिसकाने के लिए दो",
+  "gestures.pinch": "ज़ूम के लिए दो उंगलियाँ पास-दूर करें, घुमाने के लिए उन्हें मोड़ें",
+  "gestures.close": "समझ गए",
+  "gestures.show": "उंगली के इशारे",
+  "gestures.show_title": "फिर से दिखाएँ कि उंगलियों से कैसे बनाते हैं"
 }

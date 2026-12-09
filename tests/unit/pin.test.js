@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPin, initPinPanel, pinRequired, verifyPin } from '../../public/js/pin.js';
+import { createPin, initPinPanel, keyboardBox, pinRequired, verifyPin } from '../../public/js/pin.js';
 
 test('the served config says whether a PIN is set; the PIN itself is never in it', () => {
   assert.equal(pinRequired({ kids: { pin: '' } }), false);
@@ -65,7 +65,8 @@ test('a wrong PIN says so and asks again; giving up says no; forget drops the me
 
 test('the PIN panel gives the typed text, or null; Enter and Escape work', async () => {
   const handlers = {};
-  const el = (extra = {}) => ({ addEventListener: (type, fn) => { handlers[`${extra.name}:${type}`] = fn; }, hidden: true, value: '', textContent: '', dataset: {}, focus() { this.focused = true; }, ...extra });
+  const style = () => ({ removeProperty(name) { delete this[name]; } });
+  const el = (extra = {}) => ({ addEventListener: (type, fn) => { handlers[`${extra.name}:${type}`] = fn; }, hidden: true, value: '', textContent: '', dataset: {}, style: style(), focus() { this.focused = true; }, ...extra });
   const ui = { panel: el({ name: 'panel' }), input: el({ name: 'input' }), ok: el({ name: 'ok' }), cancel: el({ name: 'cancel' }), status: el({ name: 'status' }) };
   const ask = initPinPanel(ui);
   let result = ask('Type it.');
@@ -92,4 +93,35 @@ test('the PIN panel gives the typed text, or null; Enter and Escape work', async
   handlers['input:keydown']({ key: 'a' });
   handlers['ok:click'](); // nobody is waiting: nothing happens
   assert.equal(prevented, 1);
+});
+
+test('with an on-screen keyboard the PIN panel sits in the part of the page it leaves free (#139)', () => {
+  assert.equal(keyboardBox(undefined, 844), null); // an old browser: the CSS place
+  assert.equal(keyboardBox({ offsetTop: 0, offsetLeft: 0, width: 390, height: 844 }, 844), null); // nothing covered
+  assert.deepEqual(keyboardBox({ offsetTop: 0, offsetLeft: 0, width: 390, height: 400 }, 844), { top: 8, left: 8, width: 374, maxHeight: 384 });
+  assert.deepEqual(keyboardBox({ offsetTop: 100, offsetLeft: 0, width: 1180, height: 400 }, 820), { top: 108, left: 310, width: 560, maxHeight: 384 });
+
+  // the panel follows the visual viewport while it is open, and goes back to its place
+  const listeners = {};
+  const viewport = { offsetTop: 0, offsetLeft: 0, width: 390, height: 844, addEventListener: (type, fn) => { listeners[type] = fn; } };
+  const win = { innerHeight: 844, visualViewport: viewport };
+  const el = () => ({ addEventListener() {}, hidden: true, value: '', dataset: {}, style: { removeProperty(name) { delete this[name]; } }, focus() {} });
+  const ui = { panel: el(), input: el(), ok: { ...el(), scrollIntoView(o) { this.scrolled = o; } }, cancel: el(), status: el() };
+  const ask = initPinPanel(ui, win);
+  ask('');
+  assert.equal(ui.panel.dataset.keyboard, 'false');
+  viewport.height = 400;
+  listeners.resize();
+  assert.equal(ui.panel.dataset.keyboard, 'true');
+  assert.equal(ui.panel.style.top, '8px');
+  assert.equal(ui.panel.style.maxHeight, '384px');
+  assert.deepEqual(ui.ok.scrolled, { block: 'nearest' });
+  viewport.offsetTop = 50;
+  listeners.scroll();
+  assert.equal(ui.panel.style.top, '58px');
+  viewport.offsetTop = 0;
+  viewport.height = 844;
+  listeners.resize();
+  assert.equal(ui.panel.dataset.keyboard, 'false');
+  assert.equal(ui.panel.style.top, undefined);
 });

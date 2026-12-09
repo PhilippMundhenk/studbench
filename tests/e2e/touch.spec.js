@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe } from './fixtures.js';
+import { test, expect, ready, axe, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 // a phone: touch input, coarse pointer
@@ -16,7 +16,7 @@ async function start(page) {
     }
   });
   await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server');
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   await page.evaluate(() => document.getElementById('workspace').scrollIntoView());
 }
 
@@ -46,7 +46,7 @@ async function startPlacing(page, part) {
   await expect.poll(() => editor(page, () => {
     const { state } = window.studbench.editor;
     return state.mode === 'placing' && state.ghost ? state.spec.part : '';
-  })).toBe(part);
+  }), LOAD).toBe(part);
 }
 
 test('a finger places a part where it taps; a drag that starts on the ghost moves it without a jump and lifting puts it down (#136)', async ({ page }) => {
@@ -83,7 +83,7 @@ test('a finger places a part where it taps; a drag that starts on the ghost move
 test('a finger moves a selected part by dragging it, and the Turn button turns it', async ({ page }) => {
   await start(page);
   await editor(page, () => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } }));
-  await expect.poll(() => editor(page, () => window.studbench.editor.objects.size)).toBe(1);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
   const touch = await fingers(page);
   // the finger takes the part at its foot: the part keeps that grab offset, so its foot follows the finger (#136)
   const from = await at(page, 0, 0, 0);
@@ -163,7 +163,7 @@ test('two fingers pinch to zoom, pan when they move together and turn the view w
   await editor(page, () => window.studbench.editor.endGhost());
   // a second finger while a part is dragged puts the drag off: the part stays where it was
   await editor(page, () => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } }));
-  await expect.poll(() => editor(page, () => window.studbench.editor.objects.size)).toBe(1);
+  await expect.poll(() => drawn(page), LOAD).toBe(1);
   const part = await at(page, 0, -24, 0);
   await touch.down([[part.x, part.y]]);
   await touch.up();
@@ -184,8 +184,8 @@ test('on a phone the build buttons are big, wrap above the view in the page (not
   for (const name of ['Undo', 'Redo', 'Turn', 'Delete', 'Group', 'Ungroup', 'Add part']) {
     const button = page.getByRole('button', { name, exact: true });
     const box = await button.boundingBox();
-    expect(box.width, `${name} width`).toBeGreaterThanOrEqual(44);
-    expect(box.height, `${name} height`).toBeGreaterThanOrEqual(44);
+    expect(box.width, `${name} width`).toBeGreaterThanOrEqual(48); // #139: 48 px for fingers
+    expect(box.height, `${name} height`).toBeGreaterThanOrEqual(48);
     expect(box.x + box.width, `${name} is not cut off (#101)`).toBeLessThanOrEqual(390);
     expect(box.y + box.height, `${name} is above the view`).toBeLessThanOrEqual(view.y);
     expect(await button.evaluate((b) => getComputedStyle(b.closest('#build-bar')).position), 'in the page, not fixed over it').toBe('static');
