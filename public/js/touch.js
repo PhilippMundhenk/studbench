@@ -6,6 +6,12 @@
 // was already selected; anywhere else a one-finger drag turns the camera (or, with "Select more" on,
 // draws a selection box on empty space). Holding a finger LONG_PRESS_MS on a part adds it to the
 // selection. A tap that misses every part still finds one within PICK_RADIUS px (small parts).
+//
+// #136: while placing, a tap puts the part where the finger is (on a top face it stacks, on a side
+// face it goes next to that face); a drag that starts on the ghost moves it (lifted above the finger
+// little by little, so it never jumps), any other drag turns the view and places nothing. A dragged
+// part keeps the offset to where the finger took it. Two fingers moving together pan, a pinch zooms,
+// a twist turns the view. A double-tap on a part zooms to it.
 
 export const TAP_SLOP = 10; // px a finger may wander and still be a tap
 export const LONG_PRESS_MS = 500;
@@ -80,4 +86,59 @@ export function placeBar(anchor, size, area, avoid = [], gap = 12, margin = 8) {
     if (![anchor, ...avoid].some((a) => intersects(rect, a))) return { left, top };
   }
   return { left, top: maxTop };
+}
+
+// ---- #136: placing at the finger, the grab offset and the camera gestures ----
+
+export const FINGER_LIFT = 56; // px: a ghost dragged by a finger ends up this far above it
+export const LIFT_EASE = 60; // px of travel (after the slop) over which the lift comes in, so nothing jumps
+export const DOUBLE_TAP_MS = 350;
+export const TWIST_START = 0.2; // rad two fingers must turn together before the view turns with them
+
+/**
+ * The offset from the finger to the point a dragged ghost aims at: the grab offset (where the finger
+ * took the ghost) at first, then, over LIFT_EASE px of travel, at least FINGER_LIFT px above the
+ * finger so the finger does not hide it. `distance` is how far the finger went from where it came down.
+ */
+export function liftOffset(grab, distance) {
+  const k = Math.min(1, Math.max(0, (distance - TAP_SLOP) / LIFT_EASE));
+  const lifted = Math.min(grab.y, -FINGER_LIFT);
+  return { x: grab.x, y: grab.y + (lifted - grab.y) * k };
+}
+
+/** The view's turn for a one-finger move of (dx, dy) px on a view `height` px tall (as OrbitControls does). */
+export const orbitBy = (dx, dy, height) => ({ left: (2 * Math.PI * dx) / height, up: (2 * Math.PI * dy) / height });
+
+/**
+ * What two fingers did between two moments ([a, b] before, [a, b] now): `pan` the move of their
+ * middle in px, `scale` how much further apart they are (> 1: spread, zoom in) and `twist` how far
+ * they turned together, in radians (screen coordinates: clockwise is positive).
+ */
+export function twoFingers([a0, b0], [a1, b1]) {
+  const pan = { x: (a1.x + b1.x - a0.x - b0.x) / 2, y: (a1.y + b1.y - a0.y - b0.y) / 2 };
+  const before = Math.hypot(b0.x - a0.x, b0.y - a0.y);
+  const now = Math.hypot(b1.x - a1.x, b1.y - a1.y);
+  let twist = Math.atan2(b1.y - a1.y, b1.x - a1.x) - Math.atan2(b0.y - a0.y, b0.x - a0.x);
+  if (twist > Math.PI) twist -= 2 * Math.PI;
+  if (twist < -Math.PI) twist += 2 * Math.PI;
+  return { pan, scale: before > 0 && now > 0 ? now / before : 1, twist };
+}
+
+/** True when tap `now` ({ id, x, y, t }) is the second tap of a double-tap on the same part after `before`. */
+export function isDoubleTap(before, now) {
+  return !!before && before.id !== null && before.id === now.id && now.t - before.t <= DOUBLE_TAP_MS
+    && !travelled(before, now, PICK_RADIUS);
+}
+
+/**
+ * Where a part goes when a finger taps the side face of a part (`normal` the face's outward
+ * direction, LDraw axes; `point` where the finger hit it; `bottom` the LDraw y the tapped part stands
+ * on): right next to that face, on the same level, for a part whose footprint is `foot` { w, d }
+ * studs. Null for a top face (the part then stacks on it as usual).
+ */
+export function sideTarget({ point, normal, bottom }, foot, stud = 20) {
+  if (Math.abs(normal.y) > 0.5) return null;
+  const alongX = Math.abs(normal.x) >= Math.abs(normal.z);
+  const out = (axis, studs) => point[axis] + Math.sign(normal[axis]) * (studs * stud) / 2;
+  return { x: alongX ? out('x', foot.w) : point.x, z: alongX ? point.z : out('z', foot.d), surface: bottom };
 }

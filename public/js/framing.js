@@ -31,3 +31,13 @@ export function frameBox(box, { fov, aspect, direction, margin = 1.2, minDistanc
   for (const a of ['x', 'y', 'z']) position[a] = centre[a] + (direction[a] / length) * distance;
   return { target: centre, position };
 }
+
+export const MIN_STUD_PX = 32; // #136: on a touch screen a stud (a 1 x 1 plate) is at least this big after framing
+
+/**
+ * The furthest the camera may be from what it looks at so that `size` LDU there (a stud: 20) are at
+ * least `px` px on a view `height` px tall with a vertical field of view of `fov` degrees.
+ */
+export function closeEnough({ height, fov, size = 20, px = MIN_STUD_PX }) {
+  return (size * height) / (2 * px * Math.tan((fov * Math.PI) / 360));
+}

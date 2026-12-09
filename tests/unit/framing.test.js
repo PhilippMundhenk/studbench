@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { frameBox, isEmptyBox } from '../../public/js/framing.js';
+import { MIN_STUD_PX, closeEnough, frameBox, isEmptyBox } from '../../public/js/framing.js';
 
 const box = (min, max) => ({ min: { x: min[0], y: min[1], z: min[2] }, max: { x: max[0], y: max[1], z: max[2] } });
 const opts = { fov: 45, aspect: 1, direction: { x: 500, y: 450, z: 700 } };
@@ -37,4 +37,14 @@ test('a narrow view (phone) moves further away; limits and the ground are kept',
   assert.ok(Math.abs(dist(far.position, far.target) - 4000) < 1e-6);
   assert.equal(frameBox(box([0, -30, 0], [10, -10, 10]), opts).target.y, 0);
   assert.ok(frameBox(box([0, 0, 0], [1, 1, 1]), { ...opts, direction: { x: 0, y: 0, z: 0 } }));
+});
+
+test('on a touch screen framing comes close enough for a stud of 32 px (#136)', () => {
+  assert.equal(MIN_STUD_PX, 32);
+  const d = closeEnough({ height: 400, fov: 45 });
+  // a stud (20 LDU) at that distance is exactly 32 px on a 400 px tall view
+  const px = (20 * 400) / (2 * d * Math.tan((22.5 * Math.PI) / 180));
+  assert.ok(Math.abs(px - 32) < 1e-9);
+  assert.ok(closeEnough({ height: 800, fov: 45 }) > d); // a taller view may stay further away
+  assert.ok(Math.abs(closeEnough({ height: 400, fov: 45, size: 40, px: 64 }) - d) < 1e-9);
 });

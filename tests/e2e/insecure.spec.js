@@ -100,7 +100,7 @@ test.describe('the layout guard on a phone (#101)', () => {
     await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode)).toBe('placing');
     await page.evaluate(() => document.getElementById('workspace').scrollIntoView({ block: 'center' }));
     const spot = await page.evaluate(() => window.studbench.editor.screenPoint({ x: 0, y: 0, z: 140 }));
-    await until(() => tap({ x: spot.x, y: spot.y + 56 }), size, before + 1);
+    await until(() => tap(spot), size, before + 1); // a tap places at the finger (#136)
     await until(() => page.locator('#place-done').tap(), () => page.evaluate(() => window.studbench.editor.state.mode), 'idle');
     const id = await page.evaluate(() => Math.max(...window.studbench.editor.model.parts.map((p) => p.id)));
     const top = await page.evaluate((i) => window.studbench.editor.screenPoint(window.studbench.editor.model.get(i).position), id);

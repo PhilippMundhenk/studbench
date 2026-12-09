@@ -106,8 +106,22 @@ to do next.
   selects with a box (the view then moves with right-drag only). A click on a part of a group
   selects the group. Every action on several parts is one undo step. Focus is visible.
 - Touch: targets at least 48 × 48 px (kids mode 56 px and more), nothing only on hover, one finger turns the view or drags a part,
-  two fingers pinch to zoom and orbit; a placed part shows above the finger and is put down when the
-  finger lifts; a second finger cancels a placing or dragging gesture (#15).
+  two fingers pan, pinch to zoom and twist to turn; a second finger cancels a placing or dragging gesture (#15, #136).
+- Touch placing and the camera (#136), the same for kids and grown-ups (the numbers in `public/js/touch.js`):
+  - A tap places the part right under the finger: on the plate or a part's top it stands there, on a
+    part's side face it goes next to that face. A press that stays within the 10 px slop is a tap, so a
+    wobbling finger places one part where it came down.
+  - Only a drag that starts on the ghost (within 24 px) moves it. It keeps the offset to where the
+    finger took it and rises to 56 px above the finger over the first 60 px of travel, so it never
+    jumps and the finger does not hide it; lifting the finger puts it down. Any other one-finger drag
+    turns the view and places nothing.
+  - A dragged part keeps the offset to where the finger took it (its foot follows the finger).
+  - The camera never edits anything: one finger on empty space (or an unselected part) orbits after
+    the slop, two fingers moving together pan, a pinch zooms, a twist of more than about 11° turns the
+    view. After two fingers the last finger does nothing until it lifts.
+  - Framing: on a touch screen the start view and *Reset view* frame the model (an empty model: the
+    middle of the plate), no further out than a 1 × 1 plate of 32 px (`public/js/framing.js`). A
+    double-tap on a part zooms to it.
 - Touch editing (#132), the same for kids and grown-ups:
   - The mode is always visible and always has a way out by touch. While placing, a big ✓ *Done*
     button sits at the bottom right of the view (kids: a pointing hand); one tap places one part and

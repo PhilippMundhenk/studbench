@@ -3,7 +3,9 @@
 // Done, tap to select, turn, move by drag, copy, delete one, select two with "Select more", delete
 // both, undo. Also: a tap on empty space with nothing selected does nothing harmful, a camera drag
 // never moves a part, long-press, the box by touch, the hit tolerance, Paint, the palette's active
-// tile, the vibration setting and the bars' sizes.
+// tile, the vibration setting and the bars' sizes. #136: a tap places at the finger (stacking on a
+// top, next to a side), a wobble moves nothing, one finger orbits while placing, two fingers pan, a
+// double-tap zooms to a part, and the framing keeps a 1 × 1 plate at 32 px or more.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, ready, axe } from './fixtures.js';
@@ -67,6 +69,25 @@ const azimuth = (page) => editor(page, () => window.studbench.view.controls.getA
 async function partAt(page, id) {
   const p = await editor(page, (i) => window.studbench.editor.model.get(i).position, id);
   return at(page, p.x, p.y, p.z);
+}
+
+const target = (page) => editor(page, () => window.studbench.view.controls.target.toArray().map((n) => Math.round(n)));
+const distance = (page) => editor(page, () => window.studbench.view.camera.position.distanceTo(window.studbench.view.controls.target));
+/** How big a 1 × 1 plate standing at p's place (LDraw { x, z }) is on the screen: the larger side of its box, in px. */
+async function platePx(page, p) {
+  const corners = [];
+  for (const dx of [-10, 10]) for (const y of [-8, 0]) for (const dz of [-10, 10]) corners.push(await at(page, p.x + dx, y, p.z + dz));
+  const xs = corners.map((c) => c.x);
+  const ys = corners.map((c) => c.y);
+  return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+}
+
+/** A finger that comes down, wobbles by up to 4 px and lifts again. */
+async function wobble(touch, p) {
+  expect(await onView(touch.page, p), `nothing covers the view at ${Math.round(p.x)}, ${Math.round(p.y)}`).toBe(true);
+  await touch.down([[p.x, p.y]]);
+  for (const [dx, dy] of [[3, 2], [-2, 3], [4, 0], [1, -3]]) await touch.move([[p.x + dx, p.y + dy]]);
+  await touch.up();
 }
 
 // a tap right after scripted fingers may be swallowed (double-tap detection): tap again until it worked
@@ -158,11 +179,11 @@ for (const [where, viewport] of SCREENS) {
         await showView(page);
         await bigEnough(page, kids);
 
-        // place three: one tap, one part (the part shows 56 px above the finger)
-        for (const [i, x] of [-100, 0, 100].entries()) {
-          const p = await at(page, x, 0, 0);
-          await tapViewUntil(touch, { x: p.x, y: p.y + 56 }, () => size(page), i + 1);
+        // place three: one tap, one part, right where the finger is (#136)
+        for (const [i, [x, z]] of [[-60, 0], [60, 0], [0, -60]].entries()) { // the third in front, so nothing hides its spot
+          await tapViewUntil(touch, await at(page, x, 0, z), () => size(page), i + 1);
           expect(await mode(page), 'still placing: the ghost waits for the next tap').toBe('placing');
+          expect((await parts(page))[i]).toMatchObject({ x, y: -24, z });
         }
         expect(await editor(page, () => window.buzzes)).toBeGreaterThanOrEqual(3);
 
@@ -173,13 +194,13 @@ for (const [where, viewport] of SCREENS) {
         expect(await size(page)).toBe(3);
         const [a, b, c] = (await parts(page)).map((p) => p.id);
 
-        // Reset view frames the model, so the parts are big enough to aim at on every screen
-        const distance = () => editor(page, () => window.studbench.view.camera.position.distanceTo(window.studbench.view.controls.target));
-        const far = await distance();
+        // Reset view frames the model (not the plate), and a stud stays big enough to aim at on every screen
+        const framedAt = await target(page);
         await expect(async () => {
-          if ((await distance()) === far) await page.locator('#reset-view').tap();
-          expect(await distance()).toBeLessThan(far);
+          if (JSON.stringify(await target(page)) === JSON.stringify(framedAt)) await page.locator('#reset-view').tap();
+          expect(await target(page)).not.toEqual(framedAt);
         }).toPass({ timeout: 15000 });
+        for (const p of await parts(page)) expect(await platePx(page, p)).toBeGreaterThanOrEqual(32);
 
         // a tap on empty space with nothing selected does nothing harmful
         const empty = await emptyPoint(page);
@@ -219,11 +240,17 @@ for (const [where, viewport] of SCREENS) {
           if (Math.abs((await azimuth(page)) - turned) > 0.01) await page.locator('#reset-view').tap();
           expect(Math.abs((await azimuth(page)) - turned)).toBeLessThan(0.01);
         }).toPass({ timeout: 15000 });
+        // the part keeps the grab offset (#136): the finger takes it at its top, and its foot lands where
+        // the finger's offset puts it, so the finger ends at the spot minus (foot - top) on the screen
+        const was = (await parts(page)).find((p) => p.id === a);
         const from = await partAt(page, a);
+        const foot = await at(page, was.x, 0, was.z);
+        expect(await editor(page, (q) => window.studbench.editor.pickPart(q.x, q.y), from)).toBe(a);
         let spot = null;
-        for (const [x, z] of [[-100, 60], [-100, -60], [-100, 100], [-100, -100]]) {
+        for (const [x, z] of [[-100, 60], [-60, 60], [-100, -60], [-120, 0]]) {
           const p = await at(page, x, 0, z);
-          if (Math.hypot(p.x - from.x, p.y - from.y) >= 40 && await onView(page, p)) { spot = { x, z, p }; break; }
+          const end = { x: p.x - (foot.x - from.x), y: p.y - (foot.y - from.y) };
+          if (Math.hypot(end.x - from.x, end.y - from.y) >= 40 && await onView(page, end)) { spot = { x, z, p: end }; break; }
         }
         expect(spot, 'a free spot at least 40 px away on the screen').not.toBe(null);
         await touch.drag(from, spot.p, 10);
@@ -252,6 +279,92 @@ for (const [where, viewport] of SCREENS) {
         await tapUntil(barButton(page, 'undo'), () => size(page), 3);
         await expect(bar(page)).toBeHidden();
       });
+
+      test('placing and the camera by touch (#136): at the finger, stack, side, wobble, orbit while placing, pan, double-tap, framing', async ({ page }) => {
+        test.setTimeout(90000);
+        await start(page, { kids });
+        const touch = await fingers(page);
+        await showView(page);
+        // framing on start: a 1 × 1 plate in the middle of the plate is big enough for a finger
+        expect(await platePx(page, { x: 0, z: 0 })).toBeGreaterThanOrEqual(32);
+
+        // a tap places at the finger (within half a stud), also when the finger wobbles a little
+        await choosePart(page, kids);
+        await showView(page);
+        await wobble(touch, await at(page, 30, 0, 50));
+        await expect.poll(() => size(page)).toBe(1);
+        const [first] = await parts(page);
+        expect(Math.abs(first.x - 30)).toBeLessThanOrEqual(10);
+        expect(Math.abs(first.z - 50)).toBeLessThanOrEqual(10);
+        expect(first.y).toBe(-24);
+
+        // a tap on its top stacks on it
+        await tapViewUntil(touch, await at(page, first.x, -24, first.z), () => size(page), 2);
+        expect((await parts(page))[1]).toMatchObject({ x: first.x, y: -48, z: first.z });
+
+        // a tap on the side that faces the camera (LDraw -Z) puts the part right next to that face
+        await tapViewUntil(touch, await at(page, first.x, -12, first.z - 20), () => size(page), 3);
+        const third = (await parts(page))[2];
+        expect(third).toMatchObject({ x: first.x, y: -24, z: first.z - 40 });
+
+        // one finger dragged on empty space turns the view and places nothing
+        const turned = await azimuth(page);
+        const empty = await emptyPoint(page);
+        expect(await onView(page, empty)).toBe(true);
+        await touch.drag(empty, { x: empty.x + 60, y: empty.y - 10 });
+        await expect.poll(() => azimuth(page)).not.toBeCloseTo(turned, 2);
+        expect(await size(page)).toBe(3);
+        expect(await mode(page)).toBe('placing');
+        await tapUntil(page.locator('#place-done'), () => mode(page), 'idle');
+
+        // a wobble on a part (unselected, then selected) moves nothing and makes no undo step
+        const before = await parts(page);
+        const steps = await editor(page, () => window.studbench.history.size);
+        for (let i = 0; i < 2; i += 1) {
+          await wobble(touch, await partAt(page, third.id));
+          await expect.poll(() => selection(page)).toEqual([third.id]);
+          expect(await parts(page)).toEqual(before);
+          expect(await editor(page, () => window.studbench.history.size)).toBe(steps);
+          expect(await mode(page)).toBe('idle');
+        }
+
+        // two fingers moving together pan: the point the view turns around moves, the angle and distance stay
+        const view = await page.locator('#scene').boundingBox();
+        const { height } = page.viewportSize();
+        const middle = { x: view.x + view.width / 2, y: (Math.max(view.y, 0) + Math.min(view.y + view.height, height)) / 2 };
+        const pa = { x: middle.x - 50, y: middle.y };
+        const pb = { x: middle.x + 50, y: middle.y };
+        for (const q of [pa, pb, { x: pa.x + 40, y: pa.y + 30 }, { x: pb.x + 40, y: pb.y + 30 }]) expect(await onView(page, q)).toBe(true);
+        const [t0, a0, d0] = [await target(page), await azimuth(page), await distance(page)];
+        await touch.down([[pa.x, pa.y], [pb.x, pb.y]]);
+        for (let i = 1; i <= 6; i += 1) await touch.move([[pa.x + (40 * i) / 6, pa.y + (30 * i) / 6], [pb.x + (40 * i) / 6, pb.y + (30 * i) / 6]]);
+        await touch.up();
+        await expect.poll(() => target(page)).not.toEqual(t0);
+        expect(await azimuth(page)).toBeCloseTo(a0, 2);
+        expect(Math.abs((await distance(page)) - d0)).toBeLessThan(1);
+        expect(await parts(page)).toEqual(before);
+
+        // a double-tap on a part zooms to it
+        const far = await distance(page);
+        const p = await partAt(page, third.id);
+        expect(await onView(page, p)).toBe(true);
+        await expect(async () => {
+          if ((await distance(page)) >= far * 0.7) {
+            await touch.tap(p.x, p.y);
+            await touch.tap(p.x, p.y);
+          }
+          expect(await distance(page)).toBeLessThan(far * 0.7);
+        }).toPass({ timeout: 15000 });
+        expect(await parts(page)).toEqual(before);
+
+        // Reset view frames the model with a minimum zoom: a 1 × 1 plate at each part is 32 px or more
+        const zoomed = await target(page);
+        await expect(async () => {
+          if (JSON.stringify(await target(page)) === JSON.stringify(zoomed)) await page.locator('#reset-view').tap();
+          expect(await target(page)).not.toEqual(zoomed);
+        }).toPass({ timeout: 15000 });
+        for (const q of await parts(page)) expect(await platePx(page, q)).toBeGreaterThanOrEqual(32);
+      });
     });
   }
 }
@@ -259,10 +372,12 @@ for (const [where, viewport] of SCREENS) {
 test.describe('touch details on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  // three 2 × 2 bricks in a row, small enough that the touch framing (#136) shows them all on a phone
+  const XS = [-60, 0, 60];
   async function three(page) {
-    await editor(page, () => {
-      for (const x of [-100, 0, 100]) window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x, y: -24, z: 0 } });
-    });
+    await editor(page, (xs) => {
+      for (const x of xs) window.studbench.editor.model.add({ part: '3003.dat', colour: 4, position: { x, y: -24, z: 0 } });
+    }, XS);
     await expect.poll(() => editor(page, () => window.studbench.editor.objects.size)).toBe(3);
     await showView(page);
   }
@@ -281,10 +396,10 @@ test.describe('touch details on a phone', () => {
     await tapViewUntil(touch, await partAt(page, 1), () => selection(page), [2]);
     // the box: from an empty corner across all three parts
     // the box: around the middles of the three parts, from a corner that is empty and not under the bar
-    const middles = await Promise.all([-100, 0, 100].map((x) => at(page, x, -12, 0)));
+    const middles = await Promise.all(XS.map((x) => at(page, x, -12, 0)));
     const xs = middles.map((m) => m.x);
     const ys = middles.map((m) => m.y);
-    const rect = { left: Math.min(...xs) - 50, right: Math.max(...xs) + 50, top: Math.min(...ys) - 50, bottom: Math.max(...ys) + 50 };
+    const rect = { left: Math.min(...xs) - 70, right: Math.max(...xs) + 70, top: Math.min(...ys) - 70, bottom: Math.max(...ys) + 70 };
     const corners = [[rect.left, rect.bottom, rect.right, rect.top], [rect.right, rect.bottom, rect.left, rect.top], [rect.left, rect.top, rect.right, rect.bottom], [rect.right, rect.top, rect.left, rect.bottom]];
     let corner = null;
     let end = null;

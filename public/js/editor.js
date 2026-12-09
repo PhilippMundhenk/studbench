@@ -7,20 +7,22 @@
 // Touch (#132): placing ends with the Done button; in select mode a tap selects, a finger only moves
 // a part that was already selected, long-press or "Select more" select several, and a context bar
 // sits next to the selection. The gesture rules and the hit tolerance are in touch.js, the bars in
-// context-bar.js; mouse and keys work as before.
+// context-bar.js; mouse and keys work as before. #136: a tap places at the finger, a drag while
+// placing turns the view unless it starts on the ghost, a dragged part keeps its grab offset, and
+// the editor turns, pans and zooms the view for fingers (one finger orbits, two pan, pinch, twist).
 import { ldrawToThree, threeToLdraw } from './coords.js';
 import { isTyping } from './keys.js';
 import { Model } from './model.js';
 import { colourName, partName } from './palette.js';
 import { RADIUS as SNAP_RADIUS, nearestPlacement } from './autosnap.js';
-import { insideBaseplate, moveBy, overlaps, partBox, placement, sizeFromBox } from './snap.js';
+import { footprint, insideBaseplate, moveBy, overlaps, partBox, placement, sizeFromBox } from './snap.js';
 import { STUD } from './coords.js';
 import { createInstancer } from './instances.js';
 import { SpatialHash } from './spatial.js';
 import { connectionPlacement, connectorsOf, placedConnectors, subpartNames } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
-import { LONG_PRESS_MS, nearestWithin, pressKind, tapAction, travelled } from './touch.js';
+import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, orbitBy, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -59,7 +61,7 @@ export function createEditor(view, getLibrary, ui) {
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, target: null, result: null, moved: false, ghostLoad: null, touchId: null, press: null, more: false, via: null, undoAt: null };
+  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -295,8 +297,11 @@ export function createEditor(view, getLibrary, ui) {
     return true;
   }
 
-  /** The part and point under a pointer: { x, z, surface, id } in LDraw units, or null. */
-  function pick(clientX, clientY, ignore = null) {
+  /**
+   * The part and point under a pointer: { x, z, surface, id } in LDraw units, or null. With `sides`
+   * (a finger placing, #136) a hit on the side face of a part gives the place right next to that face.
+   */
+  function pick(clientX, clientY, ignore = null, { sides = false } = {}) {
     const rect = canvas.getBoundingClientRect();
     raycaster.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1), camera);
     const targets = [view.scene.getObjectByName('baseplate'), ...[...objects.values()].filter((o) => o.visible && o.userData.partId !== ignore)];
@@ -308,9 +313,16 @@ export function createEditor(view, getLibrary, ui) {
     // a part's top is its position.y, the baseplate's 0; the point under the pointer on that top
     // face, so a stud in the way does not shift it
     const surface = id === null ? 0 : model.get(id).position.y;
+    const ray = { origin: threeToLdraw(raycaster.ray.origin), dir: threeToLdraw(raycaster.ray.direction) };
+    if (sides && id !== null && hit.face) {
+      const at = threeToLdraw(hit.point);
+      const normal = threeToLdraw(hit.face.normal.clone().transformDirection(hit.object.matrixWorld));
+      const tapped = model.get(id);
+      const side = at.y > surface + 1 && sideTarget({ point: at, normal, bottom: surface + sizeOf(tapped.part).h }, footprint(sizeOf(state.spec.part), state.rotation));
+      if (side) return { ...side, id, ray };
+    }
     const onTop = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), surface), new THREE.Vector3());
     const point = threeToLdraw(onTop ?? hit.point);
-    const ray = { origin: threeToLdraw(raycaster.ray.origin), dir: threeToLdraw(raycaster.ray.direction) };
     return { x: point.x, z: point.z, surface, id, ray };
   }
 
@@ -625,15 +637,16 @@ export function createEditor(view, getLibrary, ui) {
   }
 
   // ---- pointer: capture phase on the work area, so a press on a part never turns the camera ----
-  // Touch: a finger down while placing shows the part a little above the finger (so the finger
-  // does not hide it), moving the finger moves it, lifting the finger puts it down. A second
-  // finger cancels the gesture and belongs to the camera (pinch zoom, two-finger orbit).
-  const fingers = new Set();
-  const FINGER_LIFT = 56; // px above a touch point
-  const lift = (event) => (event.pointerType === 'touch' ? FINGER_LIFT : 0);
+  // Touch (#136): while placing, a tap puts the part where the finger is; a finger that starts on the
+  // ghost drags it (it rises above the finger as it goes) and lifting puts it down; any other drag
+  // turns the view and places nothing. A second finger cancels the gesture: two fingers pan, pinch
+  // zooms, a twist turns the view (the editor moves the camera for fingers, not OrbitControls).
+  const fingers = new Map(); // pointerId → { x, y }: the fingers on the work area
+  let pair = null; // two fingers on the view: { ids, last: [a, b], twist }
+  let spent = false; // after a two-finger gesture the last finger does nothing until all are up
+  let lastTap = null; // { id, x, y, t } for the double-tap
 
   function abortGesture() {
-    state.touchId = null;
     endPress();
     if (state.box) {
       state.box = null;
@@ -649,27 +662,30 @@ export function createEditor(view, getLibrary, ui) {
 
   function onPointerDown(event) {
     if (event.pointerType === 'touch') {
-      fingers.add(event.pointerId);
+      fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (fingers.size > 1) {
         abortGesture();
+        spent = true;
+        if (!pair) pair = { ids: [...fingers.keys()].slice(0, 2), last: [...fingers.values()].slice(0, 2), twist: 0 };
         return;
       }
+      spent = false;
+      pair = null;
+      if (event.target === canvas) view.setSpin?.(false); // a finger on the view stops the turntable
     }
     if (event.button !== 0 || event.target !== canvas) return;
-    if (state.mode === 'placing') {
-      controls.enabled = false;
-      const target = pick(event.clientX, event.clientY - lift(event));
-      if (target) showGhost(target);
-      if (event.pointerType === 'touch') {
-        state.touchId = event.pointerId;
-        canvas.setPointerCapture?.(event.pointerId);
-      } else if (target) {
-        commitPlacing();
-      }
+    if (event.pointerType === 'touch') {
+      if (state.mode === 'placing') placeDown(event);
+      else touchDown(event);
       return;
     }
-    if (event.pointerType === 'touch') {
-      touchDown(event);
+    if (state.mode === 'placing') {
+      controls.enabled = false;
+      const target = pick(event.clientX, event.clientY);
+      if (target) {
+        showGhost(target);
+        commitPlacing();
+      }
       return;
     }
     state.via = 'pointer';
@@ -697,9 +713,17 @@ export function createEditor(view, getLibrary, ui) {
     canvas.setPointerCapture?.(event.pointerId);
   }
 
-  /** A move of the selection begins, with part `id` under the pointer. */
-  function startDrag(id) {
+  /**
+   * A move of the selection begins, with part `id` under the pointer. A finger (`press`) keeps its
+   * grab offset: the part follows the finger from where it took it and does not jump to it (#136).
+   */
+  function startDrag(id, press = null) {
     const p = model.get(id);
+    state.grab = null;
+    if (press) {
+      const base = screenPoint({ x: p.position.x, y: p.position.y + sizeOf(p.part).h, z: p.position.z });
+      state.grab = { x: base.x - press.x, y: base.y - press.y };
+    }
     state.mode = 'dragging';
     state.spec = p;
     state.rotation = p.rotation;
@@ -767,24 +791,101 @@ export function createEditor(view, getLibrary, ui) {
     return press;
   }
 
-  /** A finger moved: past the tap slop it drags a selected part or draws the box; true when the editor took it. */
+  // ---- touch while placing (#136) ----
+  /** The ghost's rect on the screen, or null. */
+  const ghostRect = () => (state.ghost?.visible ? screenRect(new THREE.Box3().setFromObject(state.ghost)) : null);
+
+  function placeDown(event) {
+    endPress();
+    const point = { x: event.clientX, y: event.clientY };
+    const rect = ghostRect();
+    const kind = rect && rectDistance(point, rect) <= PICK_RADIUS ? 'ghost' : 'camera';
+    // where a tap puts the part: under the finger, next to a side face it touches
+    state.press = { pointerId: event.pointerId, ...point, id: null, kind, moved: false, long: false, timer: 0, target: pick(point.x, point.y, null, { sides: true }) };
+    canvas.setPointerCapture?.(event.pointerId);
+  }
+
+  /** The offset from the finger to the ghost's foot, where the finger took it. */
+  function ghostGrab(press) {
+    const r = state.result;
+    if (!r) return { x: 0, y: 0 };
+    const base = screenPoint({ x: r.position.x, y: r.position.y + sizeOf(state.spec.part).h, z: r.position.z });
+    return { x: base.x - press.x, y: base.y - press.y };
+  }
+
+  /** A tap while placing: the part goes where the finger is. */
+  function placeByTap(press) {
+    if (!press.target) return;
+    showGhost(press.target);
+    const before = model.size;
+    commitPlacing();
+    if (model.size > before) buzz();
+  }
+
+  // ---- the camera by touch (#136): one finger orbits, two pan, pinch zooms, a twist turns ----
+  function orbit(from, to) {
+    const turn = orbitBy(to.x - from.x, to.y - from.y, Math.max(1, canvas.clientHeight));
+    controls.rotateLeft(turn.left);
+    controls.rotateUp(turn.up);
+  }
+
+  function pairMove() {
+    const now = pair.ids.map((id) => fingers.get(id));
+    if (now.some((p) => !p)) return;
+    const { pan, scale, twist } = twoFingers(pair.last, now);
+    pair.last = now;
+    pair.twist += twist;
+    controls.pan(pan.x, pan.y);
+    controls.dollyOut(scale);
+    if (Math.abs(pair.twist) > TWIST_START) controls.rotateLeft(-twist);
+  }
+
+  /** A finger moved: past the tap slop it drags a part, the ghost or a box, or turns the view; true when nothing else should handle it. */
   function touchMove(event) {
+    if (event.pointerType !== 'touch') return false;
+    if (!fingers.has(event.pointerId)) return true;
+    const point = { x: event.clientX, y: event.clientY };
+    fingers.set(event.pointerId, point);
+    if (pair) {
+      pairMove();
+      return true;
+    }
     const press = state.press;
-    if (!press || press.pointerId !== event.pointerId) return false;
-    if (!press.moved && travelled(press, { x: event.clientX, y: event.clientY })) {
+    if (spent || !press || press.pointerId !== event.pointerId) return true;
+    if (!press.moved) {
+      if (!travelled(press, point)) return true; // within the slop: still a tap, nothing moves
       press.moved = true;
+      // the view turns from where the finger left the slop, so only the travel beyond it counts
+      const k = TAP_SLOP / Math.hypot(point.x - press.x, point.y - press.y);
+      press.last = { x: press.x + (point.x - press.x) * k, y: press.y + (point.y - press.y) * k };
       clearTimeout(press.timer);
       if (press.kind === 'part' && !press.long) {
         selectIds([...state.selection], press.id);
-        startDrag(press.id);
+        startDrag(press.id, press);
       } else if (press.kind === 'box') {
         state.box = { x: press.x, y: press.y, pointerId: press.pointerId };
+      } else if (press.kind === 'ghost') {
+        press.grab = ghostGrab(press);
       }
+    }
+    if (press.kind === 'camera' && !press.long) {
+      orbit(press.last, point);
+      press.last = point;
+      return true;
+    }
+    if (press.kind === 'ghost') {
+      const off = liftOffset(press.grab, Math.hypot(point.x - press.x, point.y - press.y));
+      const target = pick(point.x + off.x, point.y + off.y);
+      if (target) showGhost(target);
+      return true;
     }
     return state.mode !== 'dragging' && !state.box;
   }
 
   function tap(press) {
+    const now = { id: press.id, x: press.x, y: press.y, t: performance.now() };
+    const double = isDoubleTap(lastTap, now);
+    lastTap = double ? null : now;
     const any = state.selection.size > 0;
     const action = tapAction({ hit: press.id !== null, selected: state.selection.has(press.id), more: state.more, any });
     if (action === 'none') return;
@@ -797,6 +898,8 @@ export function createEditor(view, getLibrary, ui) {
     if (action === 'toggle') toggle(press.id);
     else if (action === 'keep') selectIds([...state.selection], press.id);
     else select(press.id);
+    // a double-tap on a part zooms to it
+    if (double && action === 'keep') view.zoomTo?.(new THREE.Box3().setFromObject(objects.get(press.id)));
     buzz();
   }
 
@@ -938,13 +1041,13 @@ export function createEditor(view, getLibrary, ui) {
       return;
     }
     if (state.mode === 'placing') {
-      if (event.pointerType === 'touch' && state.touchId !== event.pointerId) return;
-      const target = pick(event.clientX, event.clientY - lift(event));
+      const target = pick(event.clientX, event.clientY);
       if (target) showGhost(target);
       return;
     }
     if (state.mode !== 'dragging') return;
-    const target = pick(event.clientX, event.clientY, state.selected);
+    const grab = (event.pointerType === 'touch' && state.grab) || { x: 0, y: 0 };
+    const target = pick(event.clientX + grab.x, event.clientY + grab.y, state.selected);
     if (!target) return;
     if (!state.ghost) {
       const ghost = await state.ghostLoad;
@@ -960,7 +1063,15 @@ export function createEditor(view, getLibrary, ui) {
 
   function onPointerUp(event) {
     fingers.delete(event.pointerId);
+    if (fingers.size < 2) pair = null;
+    if (!fingers.size) spent = false;
     const press = endPress(event);
+    if (press && state.mode === 'placing') {
+      if (event.type === 'pointerup' && !press.moved) placeByTap(press);
+      else if (event.type === 'pointerup' && press.kind === 'ghost' && state.result) placeByTap({ target: state.target });
+      controls.enabled = true;
+      return;
+    }
     if (press && !press.moved && !press.long && event.type === 'pointerup') {
       tap(press);
       controls.enabled = true;
@@ -968,16 +1079,6 @@ export function createEditor(view, getLibrary, ui) {
     }
     if (state.box && state.box.pointerId === event.pointerId) {
       endBox(event);
-      controls.enabled = true;
-      return;
-    }
-    if (state.touchId === event.pointerId) {
-      state.touchId = null;
-      if (event.type === 'pointerup' && state.result) {
-        const before = model.size;
-        commitPlacing();
-        if (model.size > before) buzz();
-      }
       controls.enabled = true;
       return;
     }
