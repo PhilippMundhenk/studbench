@@ -158,7 +158,7 @@ test('the download button runs the container download with progress, then uses t
   await expect(status(page)).toHaveText('Downloading the parts library: 52 of 137 MB');
   expect(await page.locator('#library-progress').evaluate((p) => p.value / p.max)).toBeCloseTo(52 / 137);
   await expect(status(page)).toHaveText('Checking and unpacking the parts library…');
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 10000 });
+  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   await expect(panel(page)).toBeHidden();
   expect(seen.posts).toBe(1);
   expect(seen.header).toBe('download');
