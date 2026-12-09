@@ -3,7 +3,7 @@
 // to peek; hiding the parts enlarges the view; full screen still reaches them. Every panel is a sheet
 // at the bottom that does not cover the view above it. The context bar, Done and the build buttons
 // stay free in every state. Real touch events throughout.
-import { test, expect, action } from './fixtures.js';
+import { test, expect, action, frames } from './fixtures.js';
 import { start, guard, noWords, openMenu, closeMenu } from './guard.js';
 
 const html = (page) => page.locator('html');
@@ -86,7 +86,12 @@ const mode = (page) => editor(page, () => window.studbench.editor.state.mode);
 async function sheetPanel(page, id, kids) {
   const panel = page.locator(`#${id}`);
   await expect(panel).toBeVisible();
-  await page.waitForTimeout(100); // its pictures and lists are filled
+  // its pictures are drawn and loaded (an app signal, not a fixed wait, #140)
+  await page.waitForFunction((panelId) => {
+    const el = document.getElementById(panelId);
+    return !el.querySelector('[data-preview="drawing"]') && [...el.querySelectorAll('img')].every((img) => img.hidden || !img.src || img.complete);
+  }, id);
+  await frames(page, 2);
   const box = await panel.evaluate((p) => {
     const r = p.getBoundingClientRect();
     const view = document.getElementById('scene').getBoundingClientRect();
