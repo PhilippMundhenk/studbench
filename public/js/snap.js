@@ -88,6 +88,19 @@ export function overlaps(a, b) {
   return ['x', 'y', 'z'].every((axis) => a.min[axis] < b.max[axis] - EPSILON && b.min[axis] < a.max[axis] - EPSILON);
 }
 
+/**
+ * A point on the ground brought onto the baseplate (#151): { x, z, off }, `off` when it was outside
+ * the plate (or, without one, outside the ground), so a finger beyond the plate's edge shows the part
+ * at the nearest edge in red and never places it far away.
+ */
+export function ontoPlate(x, z) {
+  const hx = ((plate.none ? GROUND : plate.width) * STUD) / 2;
+  const hz = ((plate.none ? GROUND : plate.depth) * STUD) / 2;
+  const cx = Math.min(hx, Math.max(-hx, x));
+  const cz = Math.min(hz, Math.max(-hz, z));
+  return { x: cx, z: cz, off: cx !== x || cz !== z };
+}
+
 export function insideBaseplate(box) {
   const hx = ((plate.none ? GROUND : plate.width) * STUD) / 2;
   const hz = ((plate.none ? GROUND : plate.depth) * STUD) / 2;

@@ -28,6 +28,12 @@ export function rectDistance(p, r) {
 }
 
 /**
+ * True when point p lies on one of the screen rectangles (#151): the signs and status lines over the
+ * view. A tap there must not fall through to the view and place or move a part.
+ */
+export const onAny = (p, rects) => rects.some((r) => r && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom);
+
+/**
  * The hit-test tolerance, in one place: the id of the candidate ({ id, rect }) nearest to p within
  * `radius` px, or null when none is that close.
  */

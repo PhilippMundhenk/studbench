@@ -444,7 +444,8 @@ html[data-kids="true"] .plate-size, html[data-kids="true"] #baseplate-none { min
 }
 
 .button:hover:not(:disabled) { border-color: var(--primary); }
-.button:disabled { cursor: progress; opacity: 0.6; }
+/* disabled looks disabled in every theme and colour (#151): faded and without its colour */
+.button:disabled { cursor: progress; opacity: 0.4; filter: grayscale(1); }
 .button-primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 
 .muted { color: var(--muted); font-size: 13px; }
@@ -1075,40 +1076,51 @@ html[data-compact="true"] .touch-done { right: auto; left: 12px; bottom: calc(va
 html[data-compact="true"] .touch-bar,
 html[data-compact="true"] .touch-done { z-index: 9; }
 
-/* Kids mode without words (#138). The status lines stay for screen readers (aria-live) and show on
-   screen as a sign only (also the panels' status lines): a red ✗ that shakes when something cannot be done, a green ✓ while the
-   ghost fits; anything else (what is selected, what was placed) is told by the view itself, the
-   selection's outline and a small pop where a part lands (kids-feedback.js). */
+/* Kids mode without words (#138, #151). The status lines stay for screen readers (aria-live) and
+   are not shown on screen: what a child sees is told at the part. The ghost is green or red, and ONE
+   small sign sits on top of it and follows it (.ghost-badge, kids-feedback.js): a green ✓ while it
+   fits, a red ✗ that shakes when something cannot be done. The sign is no button: no disc, no shadow,
+   the pointer goes through it, and the editor ignores a tap on it. The panels' status lines show the
+   same ✗ as a plain sign in the panel. Anything else (what is selected, what was placed) is told by the
+   view itself, the selection's outline and a small pop where a part lands. */
 html[data-kids="true"] .edit-status span,
 html[data-kids="true"] .panel-card .status { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-html[data-kids="true"] .edit-status span[data-state="error"]:not(:empty),
-html[data-kids="true"] .panel-card .status[data-state="error"]:not(:empty),
-html[data-kids="true"] #ghost-status[data-state="ok"]:not(:empty) {
-  position: static;
-  display: inline-grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
+html[data-kids="true"] .panel-card .status[data-state="error"]:not(:empty) {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 40px;
   margin-right: 8px;
   clip-path: none;
-  background: #C62828;
-  color: #FFFFFF;
-  border-radius: 50%;
+  background: none;
   font-size: 0;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
 }
-html[data-kids="true"] #ghost-status[data-state="ok"]:not(:empty) { background: #2E7D32; }
-html[data-kids="true"] .edit-status span[data-state="error"]:not(:empty)::before,
+/* an icon is always centred in its box (#151): taken out of the flow, so a text node at font-size 0
+   (a grid or line item) cannot push it aside */
 html[data-kids="true"] .panel-card .status[data-state="error"]:not(:empty)::before,
-html[data-kids="true"] #ghost-status[data-state="ok"]:not(:empty)::before {
+.ghost-badge::before {
   content: "";
-  width: 34px;
-  height: 34px;
-  background-color: #FFFFFF;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  background-color: #C62828;
   -webkit-mask: url("../vendor/lucide/x.svg") center / contain no-repeat;
   mask: url("../vendor/lucide/x.svg") center / contain no-repeat;
 }
-html[data-kids="true"] #ghost-status[data-state="ok"]:not(:empty)::before {
+.ghost-badge {
+  position: absolute;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  margin: -6px 0 0 -18px; /* its bottom just above the ghost's top, in the middle */
+  translate: 0 -100%;
+  pointer-events: none;
+  /* a light rim, so the sign reads on the plate, the parts and the sky alike */
+  filter: drop-shadow(0 0 1px #FFFFFF) drop-shadow(0 0 1px #FFFFFF);
+}
+.ghost-badge[hidden], html:not([data-kids="true"]) .ghost-badge { display: none; }
+.ghost-badge[data-state="ok"]::before {
+  background-color: #2E7D32;
   -webkit-mask-image: url("../vendor/lucide/check.svg");
   mask-image: url("../vendor/lucide/check.svg");
 }
@@ -1140,9 +1152,12 @@ html[data-kids="true"] #offline-note::before {
   mask: url("../vendor/lucide/search-x.svg") center / contain no-repeat;
 }
 html[data-kids="true"] #offline-note::before { width: 32px; height: 32px; margin: 0; background-color: var(--fg); -webkit-mask-image: url("../vendor/lucide/wifi-off.svg"); mask-image: url("../vendor/lucide/wifi-off.svg"); }
-html[data-kids="true"] .gallery-thumb:not(:has(img)) { font-size: 0; }
+html[data-kids="true"] .gallery-thumb:not(:has(img)) { position: relative; font-size: 0; }
 html[data-kids="true"] .gallery-thumb:not(:has(img))::before {
   content: "";
+  position: absolute; /* centred, not pushed aside by the text node (#151) */
+  inset: 0;
+  margin: auto;
   width: 48px;
   height: 48px;
   background-color: var(--muted);

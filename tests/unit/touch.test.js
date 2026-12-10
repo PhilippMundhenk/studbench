@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DOUBLE_TAP_MS, FINGER_LIFT, LIFT_EASE, LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, orbitBy, placeBar, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from '../../public/js/touch.js';
+import { DOUBLE_TAP_MS, FINGER_LIFT, LIFT_EASE, LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, onAny, orbitBy, placeBar, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from '../../public/js/touch.js';
 
 test('a finger is still a tap within the slop, a drag beyond it', () => {
   assert.equal(TAP_SLOP, 10);
@@ -134,4 +134,12 @@ test('a tap on a side face puts the part next to that face, on the same level', 
   assert.deepEqual(sideTarget({ point: { x: -40, y: -30, z: 5 }, normal: { x: -1, y: 0, z: 0 }, bottom: 0 }, { w: 1, d: 1 }), { x: -50, z: 5, surface: 0 });
   // a top face: no side target (the part stacks)
   assert.equal(sideTarget({ point: { x: 0, y: -24, z: 0 }, normal: { x: 0, y: -1, z: 0 }, bottom: 0 }, foot), null);
+});
+
+test('a tap on a sign or status line over the view is on it, not on the view (#151)', () => {
+  const sign = { left: 10, top: 10, right: 66, bottom: 66 };
+  assert.equal(onAny({ x: 38, y: 38 }, [sign]), true);
+  assert.equal(onAny({ x: 66, y: 10 }, [null, sign]), true); // the edge counts
+  assert.equal(onAny({ x: 67, y: 38 }, [sign]), false);
+  assert.equal(onAny({ x: 38, y: 38 }, []), false);
 });

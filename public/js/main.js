@@ -152,13 +152,17 @@ if (hasWebGL()) {
     count: $('parts-count'),
     allow: (spec) => app.palette?.allow(spec) ?? '',
     autoSnap: () => app.profiles.kids,
+    // the palette's tile is highlighted exactly while its part is being placed (#151)
+    onMode: (mode, part) => app.palette?.showPlacing(part),
     // touch (#132): a short buzz where the device can, and the floating Undo after a delete
     haptic: () => tick(navigator, readHaptics(localStorage)),
     undo: () => runHistory('undo'),
     // deleting needs no question, Undo brings it back (#109): the parts puff away and Undo pulses
     onDelete: (parts) => {
+      const area = $('workspace').getBoundingClientRect();
       for (const p of parts.slice(0, 12)) {
-        const at = app.editor.screenPoint(p.position);
+        const on = app.editor.screenPoint(p.position);
+        const at = { x: on.x - area.left, y: on.y - area.top }; // the view's coordinates, not the page's (#151)
         const puff = Object.assign(document.createElement('div'), { className: 'puff' });
         puff.style.left = `${at.x}px`;
         puff.style.top = `${at.y}px`;
@@ -179,6 +183,11 @@ if (hasWebGL()) {
     model: app.editor.model,
     placing: () => app.editor.state.mode === 'placing',
     screenPoint: (position) => app.editor.screenPoint(position),
+    // a ✗ without a ghost shows at the selected part (#151)
+    signAt: () => {
+      const part = app.editor.model.get(app.editor.state.selected);
+      return part ? app.editor.screenPoint(part.position) : null;
+    },
   });
   app.baseplate = initBaseplate(app, {
     open: $('baseplate-open'),

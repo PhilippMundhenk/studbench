@@ -153,6 +153,20 @@ to do next.
   - The mode is always visible and always has a way out by touch. While placing, a big ✓ *Done*
     button sits at the bottom right of the view (kids: a pointing hand); one tap places one part and
     the ghost waits for the next tap until *Done*, a second tap on the palette's active tile, or `Esc`.
+  - Placing and its buttons follow one rule (#151). While placing, *Turn* turns the ghost and *Delete*
+    takes back the part placed last (as *Undo* would), so both do something; *Delete* is disabled until
+    a part is down. When placing ends (*Done*, the active tile again, `Esc`) the part placed last is
+    selected, with its context bar after touch, so *Turn*, *Delete* and *Paint* act on it at once. A
+    tap on a placed part stacks on it (#136); a finger held still on it (half a second) ends placing and
+    selects that part instead. *Add part* (+) while placing starts the chosen part again. A disabled
+    button looks disabled in every theme and colour: faded to 40 % and without its colour.
+  - The palette's highlighted tile means one thing only: this part is being placed now. It goes on
+    when placing starts and off for every way placing ends, in the kids' and grown-ups' palettes and
+    the phone's sheet; the part chosen last (for *Add part*) is remembered without a highlight.
+  - A tap only places on the view itself and on the plate (#151): a tap on a sign or a status line
+    over the view does nothing, and a tap beyond the plate's edge places nothing and leaves the ghost
+    where it was. A ghost dragged (or a mouse moved) beyond the edge waits at the plate's nearest edge
+    in red, never hanging in the air far away.
   - A tap selects. A finger only moves a part after it travelled 10 px on a part that was already
     selected; a drag that starts on an unselected part or on empty space turns the view. Nothing
     moves by accident. A tap on empty space clears the selection, and does nothing with none.
@@ -204,9 +218,14 @@ to do next.
   the footer is one line. Words that remain are tooltips and accessible names.
 - Kids mode without words and with fewer tools (#138). No sentences on screen: the status lines
   (what is selected, what was placed, "cannot go here", errors, also the panels' status lines) stay
-  for screen readers in their live regions and show as a sign only: a green ✓ while the part being
-  placed fits, a red ✗ that shakes when something cannot be done, and a small pop where a part lands
-  (`public/js/kids-feedback.js`). "Nothing found" and "offline" are icons; the search has no example
+  for screen readers in their live regions and are not shown on the view. What a child sees is told
+  at the part (#151): the ghost is green or red, and ONE small sign on top of it follows it, a green ✓
+  while it fits and a red ✗ that shakes when something cannot be done (also when both status lines
+  say it: one sign for one state). The sign is no button: no disc, no shadow, the finger goes through
+  it and a tap on it does nothing. Without a ghost a ✗ shows for a moment at the selected part (or the
+  middle of the view). A panel's status line shows the same ✗ as a plain sign in the panel; a small
+  pop shows where a part lands (`public/js/kids-feedback.js`). Round, shadowed things are always
+  buttons, and every icon is centred in its box (a test checks both). "Nothing found" and "offline" are icons; the search has no example
   text. About 6–8 big actions: *New*, *Gallery*, *Undo*, *Redo*, *Turn*, *Delete* and *Add part* in
   the bars, the swatches for the colour, *Done* while placing, and the view's own buttons (full
   screen, reset view); the context bar has *Turn*, *Delete*, *Paint* and *Done* (a long press still

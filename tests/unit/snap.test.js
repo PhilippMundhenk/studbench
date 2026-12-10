@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sizeFromBox, footprint, snapCentre, partBox, overlaps, insideBaseplate, placement, moveBy } from '../../public/js/snap.js';
+import { sizeFromBox, footprint, snapCentre, partBox, overlaps, insideBaseplate, placement, moveBy, ontoPlate, setPlate, GROUND } from '../../public/js/snap.js';
 
 const BRICK_2X4 = { w: 4, d: 2, h: 24 };
 const PLATE_1X2 = { w: 2, d: 1, h: 8 };
@@ -64,4 +64,15 @@ test('moveBy moves whole studs at the same height', () => {
   assert.equal(moved.valid, true);
   const blocked = moveBy({ x: 0, y: -24, z: 0 }, 1, 0, BRICK_2X4, 0, [partBox(BRICK_2X4, { x: 80, y: -24, z: 0 }, 0)]);
   assert.equal(blocked.valid, false);
+});
+
+test('a point beyond the baseplate comes onto its nearest edge and says so (#151)', () => {
+  setPlate({ width: 32, depth: 16, none: false });
+  assert.deepEqual(ontoPlate(100, -40), { x: 100, z: -40, off: false });
+  assert.deepEqual(ontoPlate(-1670, 730), { x: -320, z: 160, off: true });
+  assert.deepEqual(ontoPlate(320, -160), { x: 320, z: -160, off: false }); // on the edge is still on it
+  setPlate({ width: 32, depth: 16, none: true });
+  assert.deepEqual(ontoPlate(-1670, 730), { x: -1600, z: 730, off: true }); // without a plate: the ground's edge
+  assert.equal((GROUND * 20) / 2, 1600);
+  setPlate({ width: 32, depth: 32, none: false });
 });

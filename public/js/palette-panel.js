@@ -36,6 +36,9 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   const building = () => (app.editor?.state?.mode ?? 'idle') !== 'idle' || Date.now() - lastInput < 1500;
   const previewer = createPreviewer(app.view.THREE, () => app.library, { busy: building });
   const selection = { part: '3001.dat' };
+  // the highlighted tile means one thing only (#151): this part is being placed right now; the part
+  // chosen last (for Add part) is remembered without a highlight
+  let placing = null;
   let recent = readRecent(storage);
   let tiles = [];
   let wantStrict = storage.getItem(STRICT_KEY) === '1';
@@ -246,7 +249,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     button.className = 'part-tile';
     button.dataset.part = p.part;
     button.dataset.preview = 'drawing';
-    button.setAttribute('aria-pressed', String(p.part === selection.part));
+    button.setAttribute('aria-pressed', String(p.part === placing));
     const img = document.createElement('img');
     img.alt = '';
     img.width = 56;
@@ -424,7 +427,6 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     substituteColour(part);
     recent = [part, ...recent.filter((p) => p !== part)].slice(0, RECENT_MAX);
     try { storage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch { /* private mode */ }
-    for (const t of tiles) t.setAttribute('aria-pressed', String(t.dataset.part === part));
     onPick(part);
   }
 
@@ -510,5 +512,11 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   document.addEventListener('studbench-index-progress', sourceNote);
   render();
 
-  return { get path() { return [...path]; }, selection, showMore, get shown() { return shown; }, previewer, pick, render, allow, get part() { return selection.part; }, get colour() { return colour(); } };
+  /** The part being placed (null: none); the editor tells it each time its mode changes. */
+  function showPlacing(part) {
+    placing = part;
+    for (const t of tiles) t.setAttribute('aria-pressed', String(t.dataset.part === part));
+  }
+
+  return { showPlacing, get path() { return [...path]; }, selection, showMore, get shown() { return shown; }, previewer, pick, render, allow, get part() { return selection.part; }, get colour() { return colour(); } };
 }
