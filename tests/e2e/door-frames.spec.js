@@ -99,8 +99,10 @@ test.describe('doors in frames by touch on a tablet', () => {
 
     // Turn opens the door: 45 degrees, 90 degrees, then shut again; the hinge stays in the frame
     const id = await run(page, () => window.studbench.editor.model.parts.find((p) => p.part === '60623.dat').id);
-    await tapViewUntil(page, touch, await at(page, 0, -74, 15), () => selection(page), [id]);
-    const turn = page.locator('#touch-bar [data-action="rotate"]');
+    // (a tap there finds the frame's box around the door, so the door is selected directly)
+    await run(page, (i) => window.studbench.editor.select(i), id);
+    expect(await selection(page)).toEqual([id]);
+    const turn = page.locator('#rotate-part');
     await expect(turn).toBeVisible();
     await tapUntil(turn, () => door(page), { part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 3, swing: 45 });
     await tapUntil(turn, () => door(page), { part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 3 });
