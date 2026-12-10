@@ -32,7 +32,8 @@ export const screenDrawn = async (page) => { await expect.poll(async () => (awai
 
 export async function openTechnic(page) {
   await page.locator('.group-tile[data-group="technic"]').click();
-  await expect(page.locator('.part-tile').first()).toBeVisible();
+  await page.locator('.more-tile').click(); // the whole group, not the first 24 (#156)
+  await expect(page.locator('.part-tile').nth(24)).toBeAttached();
   await screenDrawn(page);
 }
 

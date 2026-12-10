@@ -34,6 +34,7 @@ test(`part pictures in a group of ${COUNT} parts`, async ({ page }) => {
     await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 60000 });
     await expect.poll(() => page.evaluate(() => window.studbench.partIndex?.length ?? 0), { timeout: 60000 }).toBe(library.count);
     await page.locator('.group-tile[data-group="technic"]').click();
+    await page.locator('.more-tile').click(); // the whole group, not the first 24 (#156); the time counts from here
     const first = await page.evaluate(() => window.drawnAfter(window.clickAt));
     const firstRenders = await page.evaluate(() => window.studbench.palette.previewer.stats.renders);
     await page.evaluate(() => { window.longTasks.length = 0; });
