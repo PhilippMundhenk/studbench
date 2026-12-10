@@ -62,7 +62,7 @@ export function createEditor(view, getLibrary, ui) {
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, swing: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null };
+  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, swing: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -247,6 +247,7 @@ export function createEditor(view, getLibrary, ui) {
 
   model.subscribe(async (change) => {
     const { type, part } = change;
+    if (type !== 'update' && state.mode === 'placing') syncButtons(); // Delete takes back the part placed last (#151)
     if (type === 'add') {
       const done = await track(draw(part));
       if (!done) return;
@@ -434,7 +435,11 @@ export function createEditor(view, getLibrary, ui) {
 
   function syncButtons() {
     const none = state.selection.size === 0;
-    for (const name of ['rotate', 'remove', 'copy', 'mirror', 'group']) if (ui[name]) ui[name].disabled = none;
+    const placing = state.mode === 'placing';
+    for (const name of ['copy', 'mirror', 'group']) if (ui[name]) ui[name].disabled = none;
+    // while placing (#151) Turn turns the ghost and Delete takes back the part placed last
+    if (ui.rotate) ui.rotate.disabled = none && !placing;
+    if (ui.remove) ui.remove.disabled = placing ? !model.get(state.last) : none;
     if (ui.ungroup) ui.ungroup.disabled = !selectedParts().some((p) => p.group);
     if (ui.paste) ui.paste.disabled = state.clipboard.length === 0;
   }
@@ -486,6 +491,7 @@ export function createEditor(view, getLibrary, ui) {
     const spec = { part: ui.part.value, colour: Number(ui.colour.value) };
     try {
       const object = await track(load(spec.part, spec.colour)); // drawn() waits for it (#140)
+      if (state.mode !== 'placing') state.last = null; // another part or colour while placing keeps it
       select(null);
       state.spec = spec;
       state.rotation = 0;
@@ -502,7 +508,7 @@ export function createEditor(view, getLibrary, ui) {
     }
   }
 
-  function commitPlacing() {
+  function commitPlacing(via = 'pointer') {
     const why = ui.allow?.(state.spec); // "only what we have" (#39)
     if (why) {
       say(why, 'error');
@@ -513,6 +519,9 @@ export function createEditor(view, getLibrary, ui) {
       return;
     }
     const added = model.add({ ...state.spec, position: state.result.position, rotation: state.result.rotation ?? state.rotation, swing: state.result.swing ?? 0 });
+    state.last = added.id;
+    state.lastVia = via;
+    syncButtons();
     say(t('editor.placed', { what: label(added) }));
     showGhost(state.target); // the next one would overlap: shows red until moved
   }
@@ -570,11 +579,27 @@ export function createEditor(view, getLibrary, ui) {
   }
 
   function remove() {
+    if (state.mode === 'placing') {
+      takeBack();
+      return;
+    }
     const parts = selectedParts();
     if (!parts.length) return;
     ui.onDelete?.(parts); // no question: Undo brings them back (#109)
     model.batch(() => { for (const p of parts) model.remove(p.id); }, t('editor.batch_deleting', { what: parts.length === 1 ? label(parts[0]) : many(parts.length) }));
     say(t('editor.removed', { what: parts.length === 1 ? label(parts[0]) : many(parts.length) }));
+  }
+
+  /** While placing (#151): Delete takes back the part placed last, as Undo would. */
+  function takeBack() {
+    const p = model.get(state.last);
+    if (!p) return;
+    ui.onDelete?.([p]);
+    model.batch(() => model.remove(p.id), t('editor.batch_deleting', { what: label(p) }));
+    state.last = null;
+    syncButtons();
+    say(t('editor.removed', { what: label(p) }));
+    showGhost(state.target);
   }
 
   /** Mirrors the selection left to right (along X) around its middle; left and right versions of a part are not swapped. */
@@ -669,7 +694,10 @@ export function createEditor(view, getLibrary, ui) {
     }
     const active = state.mode === 'placing' || state.selected !== null;
     if (event.key === 'Escape' && active) {
-      if (state.mode === 'placing') endGhost();
+      if (state.mode === 'placing') {
+        donePlacing();
+        return true;
+      }
       select(null);
       say('');
       return true;
@@ -692,7 +720,7 @@ export function createEditor(view, getLibrary, ui) {
       mirror();
       return true;
     }
-    if ((event.key === 'Delete' || event.key === 'Backspace') && state.mode !== 'placing') {
+    if (event.key === 'Delete' || event.key === 'Backspace') {
       remove();
       return true;
     }
@@ -877,6 +905,16 @@ export function createEditor(view, getLibrary, ui) {
     // where a tap puts the part: under the finger, next to a side face it touches
     state.press = { pointerId: event.pointerId, ...point, id: null, kind, moved: false, long: false, timer: 0, target: pick(point.x, point.y, null, { sides: true }) };
     canvas.setPointerCapture?.(event.pointerId);
+    // a finger held still on a part already placed ends placing and selects that part (#151); a
+    // tap on it still stacks (#136)
+    if (kind === 'camera' && state.press.target?.id != null) state.press.timer = setTimeout(placingLongPress, LONG_PRESS_MS);
+  }
+
+  function placingLongPress() {
+    const press = state.press;
+    press.long = true;
+    endPlacing(press.target.id, 'touch');
+    buzz();
   }
 
   /** The offset from the finger to the ghost's foot, where the finger took it. */
@@ -1023,12 +1061,26 @@ export function createEditor(view, getLibrary, ui) {
     undo.classList.add('pulse');
   }
 
-  /** Stops placing (the Done button, the palette's active tile, Escape). */
+  /**
+   * Stops placing (the Done button, the palette's active tile, Escape). The part placed last is
+   * selected (#151), so Turn, Delete and Paint act on it at once; by touch with its context bar.
+   */
   function donePlacing() {
+    endPlacing(state.last, state.lastVia);
+  }
+
+  function endPlacing(id, via) {
     if (state.mode !== 'placing') return;
     endGhost();
-    select(null);
-    say('');
+    state.last = null;
+    if (id == null || !model.get(id)) {
+      select(null);
+      say('');
+      return;
+    }
+    state.via = via;
+    select(id);
+    updateBar();
   }
 
   function doneSelecting() {
@@ -1078,6 +1130,8 @@ export function createEditor(view, getLibrary, ui) {
     canvas.parentElement.dataset.editMode = state.mode;
     done.hidden = state.mode !== 'placing';
     if (state.mode !== 'idle') bar.hide();
+    syncButtons();
+    ui.onMode?.(state.mode, state.mode === 'placing' ? state.spec.part : null); // the palette's tile (#151)
   }
 
   // ---- box selection ----
@@ -1146,7 +1200,7 @@ export function createEditor(view, getLibrary, ui) {
     if (!fingers.size) spent = false;
     const press = endPress(event);
     if (press && state.mode === 'placing') {
-      if (event.type === 'pointerup' && !press.moved) placeByTap(press);
+      if (event.type === 'pointerup' && !press.moved && !press.long) placeByTap(press);
       else if (event.type === 'pointerup' && press.kind === 'ghost' && state.result) placeByTap({ target: state.target });
       controls.enabled = true;
       return;

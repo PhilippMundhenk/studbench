@@ -444,7 +444,8 @@ html[data-kids="true"] .plate-size, html[data-kids="true"] #baseplate-none { min
 }
 
 .button:hover:not(:disabled) { border-color: var(--primary); }
-.button:disabled { cursor: progress; opacity: 0.6; }
+/* disabled looks disabled in every theme and colour (#151): faded and without its colour */
+.button:disabled { cursor: progress; opacity: 0.4; filter: grayscale(1); }
 .button-primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 
 .muted { color: var(--muted); font-size: 13px; }
