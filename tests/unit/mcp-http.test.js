@@ -68,3 +68,19 @@ test('streamable HTTP: one session per client, the token is required', async () 
     await http.close();
   }
 });
+
+test('a full server refuses new sessions', async () => {
+  const http = await startHttp({ makeServer, token: TOKEN, port: 0, maxSessions: 1 });
+  const url = new URL(`http://127.0.0.1:${http.port}/mcp`);
+  const headers = { Authorization: `Bearer ${TOKEN}` };
+  try {
+    const first = new Client({ name: 'a', version: '1' });
+    await first.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers } }));
+    const init = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'b', version: '1' } } };
+    const second = await fetch(url, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify(init) });
+    assert.equal(second.status, 503);
+    await first.close();
+  } finally {
+    await http.close();
+  }
+});

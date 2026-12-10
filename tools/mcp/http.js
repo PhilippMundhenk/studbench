@@ -41,7 +41,7 @@ async function readBody(req) {
  * Starts the HTTP server: { server, port, close() }. `makeServer()` gives a new McpServer for each
  * session; `token` is required.
  */
-export async function startHttp({ makeServer, token, host = '127.0.0.1', port = 8090, log = () => {} }) {
+export async function startHttp({ makeServer, token, host = '127.0.0.1', port = 8090, log = () => {}, maxSessions = MAX_SESSIONS }) {
   if (!token) throw new Error('The HTTP transport needs a token: set mcp.token in config.json or STUDBENCH_MCP_TOKEN.');
   const sessions = new Map(); // id -> { transport, server }
 
@@ -65,7 +65,7 @@ export async function startHttp({ makeServer, token, host = '127.0.0.1', port = 
         if (id || !isInitializeRequest(body)) {
           return send(res, id ? 404 : 400, { jsonrpc: '2.0', error: { code: -32000, message: id ? 'Unknown session; start a new one.' : 'Start with an initialize request.' }, id: null });
         }
-        if (sessions.size >= MAX_SESSIONS) return send(res, 503, { jsonrpc: '2.0', error: { code: -32000, message: 'Too many sessions.' }, id: null });
+        if (sessions.size >= maxSessions) return send(res, 503, { jsonrpc: '2.0', error: { code: -32000, message: 'Too many sessions.' }, id: null });
         const mcp = makeServer();
         const transport = new StreamableHTTPServerTransport({
           sessionIdGenerator: () => randomUUID(),
