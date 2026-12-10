@@ -116,7 +116,7 @@ export function createBuilder({ workspace, library, config = {} }) {
     for (const p of model.parts) {
       if (p.id === except) continue;
       const size = await library.sizeOf(p.part);
-      if (size) list.push({ id: p.id, box: partBox(size, p.position, p.rotation) });
+      if (size) list.push({ id: p.id, box: partBox(size, p.position, p.rotation, p.swing ?? 0) });
     }
     return list;
   }
@@ -161,7 +161,7 @@ export function createBuilder({ workspace, library, config = {} }) {
     const below = model.get(id);
     if (!below) throw new BuildError(`There is no part ${id}. describe_model lists the parts and their numbers.`);
     const belowSize = await sizeOf(below.part);
-    const box = partBox(belowSize, below.position, below.rotation);
+    const box = partBox(belowSize, below.position, below.rotation, below.swing ?? 0);
     const base = cell(box);
     const c = centreAt(base.column + column, base.row + row, size, rotation);
     return placement({ ...c, surface: below.position.y }, size, rotation).position;
@@ -170,7 +170,7 @@ export function createBuilder({ workspace, library, config = {} }) {
   /** A part as the tools report it. */
   async function info(p) {
     const size = await library.sizeOf(p.part);
-    const box = size ? partBox(size, p.position, p.rotation) : null;
+    const box = size ? partBox(size, p.position, p.rotation, p.swing ?? 0) : null;
     const f = size ? footprint(size, p.rotation) : null;
     return {
       id: p.id,
@@ -179,6 +179,7 @@ export function createBuilder({ workspace, library, config = {} }) {
       colour: p.colour,
       position: p.position,
       rotation: p.rotation,
+      ...(p.swing ? { swing: p.swing } : {}),
       ...(f ? { studs: `${f.w} x ${f.d}`, corner: cell(box), height: size.h, top: p.position.y, bottom: p.position.y + size.h } : { note: 'not in the library' }),
       ...(p.group ? { group: p.group } : {}),
     };
@@ -189,7 +190,7 @@ export function createBuilder({ workspace, library, config = {} }) {
     const current = need();
     const p = current.model.get(id);
     const size = await sizeOf(p.part);
-    const box = partBox(size, position, rotation);
+    const box = partBox(size, position, rotation, p.swing ?? 0); // a door keeps its swing (#153)
     const why = problem(box, await others(current.model, id));
     if (why && !force) throw new BuildError(`Cannot go there: ${why}.`);
     current.model.update(id, { position, rotation });
@@ -354,7 +355,7 @@ export function createBuilder({ workspace, library, config = {} }) {
       const changed = await refresh();
       await loadSizes();
       const parts = await Promise.all(open.model.parts.map(info));
-      const boxes = open.model.parts.filter((p) => sizes.get(p.part)).map((p) => partBox(sizes.get(p.part), p.position, p.rotation));
+      const boxes = open.model.parts.filter((p) => sizes.get(p.part)).map((p) => partBox(sizes.get(p.part), p.position, p.rotation, p.swing ?? 0));
       let bounds = null;
       if (boxes.length) {
         const min = { x: Math.min(...boxes.map((b) => b.min.x)), y: Math.min(...boxes.map((b) => b.min.y)), z: Math.min(...boxes.map((b) => b.min.z)) };

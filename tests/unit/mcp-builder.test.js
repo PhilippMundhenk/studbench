@@ -214,3 +214,20 @@ test("somebody else's model keeps its header and licence, and says it was modifi
   assert.equal(d.author, 'Someone Else');
   assert.match(d.licence, /CC BY 4\.0/);
 });
+
+test('a part turned by 45 degrees (doors #153, wheels #160) keeps its swing when the AI builds around it', async () => {
+  const { builder, workspace, file } = setup();
+  const swung = { part: '3001.dat', colour: 4, position: { x: 200, y: -24, z: 200 }, rotation: 0, swing: 45 };
+  const plain = { part: '3001.dat', colour: 1, position: { x: -200, y: -24, z: -200 }, rotation: 0 };
+  await workspace.write('main', 'Swing', modelText([swung, plain], { name: 'Swing', author: 'Test' }));
+  await builder.openModel({ name: 'Swing' });
+  const d = await builder.describeModel();
+  assert.equal(d.parts[0].swing, 45);
+  assert.equal(d.parts[1].swing, undefined);
+  await builder.placePart({ part: '3003', colour: 14, on_top_of: { part: 2 } });
+  await builder.movePart({ id: 1, dx: -1 });
+  await builder.turnPart({ id: 1 });
+  const parts = parseLdraw(readFileSync(file('Swing'), 'utf8')).parts;
+  assert.equal(parts.length, 3);
+  assert.equal(parts.find((p) => p.colour === 4).swing, 45, 'moved and turned, still swung');
+});

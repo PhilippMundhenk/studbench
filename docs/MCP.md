@@ -25,6 +25,11 @@ brings its own model; the MCP server talks to no AI service and needs no API key
 | `render` | a PNG picture of the model as Studbench draws it (the app itself in headless Chromium), from a named view (`front`, `back`, `left`, `right`, `top`, `home`) or an angle, light or dark |
 | `export` | `ldr` or `mpd` (LDraw), `csv` (parts list with LDraw part numbers and colour codes), `bricklink` (a wanted list to upload on bricklink.com) or `pdf` (the app's building instructions); written to `/data/models/<profile>/exports/` and returned (a PDF as a link to the file) |
 
+Placing works by studs. Doors in frames (#153) and wheels on axles (#160) connect by pins and axles in
+the app; through MCP they are placed by studs or position like any part, and a part turned by 45 degrees
+(an opened door) keeps that turn when it is moved or turned. A model somebody else made keeps its header
+and licence lines and gets a dated `0 !HISTORY … Modified with Studbench` line (#149).
+
 Every change is saved at once. The file is the truth: if someone changes the model in the app in the
 meantime, the server reads it again, and the answer says that the part numbers were read again.
 
