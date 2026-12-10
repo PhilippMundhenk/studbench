@@ -1,0 +1,19 @@
+0 Plate  2 x  2 with 2 Wheel Pins
+0 Name: 4600.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+4 16 -20 0 -20 20 0 -20 20 0 20 -20 0 20
+4 16 -20 8 -20 -20 8 20 20 8 20 20 8 -20
+4 16 -20 0 -20 -20 8 -20 20 8 -20 20 0 -20
+4 16 -20 0 20 20 0 20 20 8 20 -20 8 20
+4 16 -20 0 -20 -20 0 20 -20 8 20 -20 8 -20
+4 16 20 0 -20 20 8 -20 20 8 20 20 0 20
+1 16 -10 0 -10 1 0 0 0 1 0 0 0 1 stud.dat
+1 16 -10 0 10 1 0 0 0 1 0 0 0 1 stud.dat
+1 16 10 0 -10 1 0 0 0 1 0 0 0 1 stud.dat
+1 16 10 0 10 1 0 0 0 1 0 0 0 1 stud.dat
+1 16 22 5 0 0 -1 0 1 0 0 0 0 1 wpin2.dat
+1 16 -22 5 0 0 1 0 -1 0 0 0 0 -1 wpin2.dat

@@ -4,7 +4,8 @@
 //
 // Two parts are connected when one stands directly on the other (the upper part's bottom is the
 // lower part's top) and their footprints share at least one stud; a part whose bottom is the
-// baseplate's top (y = 0) is connected to the baseplate by every stud of its footprint.
+// baseplate's top (y = 0) is connected to the baseplate by every stud of its footprint. Parts held by a
+// pin, a hub, a tyre seat or a frame (connections.js jointsOf, #160) are connected too, never weakly.
 import { STUD } from './coords.js';
 import { partBox } from './snap.js';
 
@@ -72,13 +73,15 @@ function reached(edges, skip = null) {
 }
 
 /**
- * The check: { floating: [id], weak: [{ a, b, falls: [id] }] }. `floating` are parts with no
+ * The check: { floating: [id], weak: [{ a, b, falls: [id] }] }; `joints` ([{ a, b }]) are parts held
+ * together by a connection other than studs. `floating` are parts with no
  * connection to the baseplate; a weak joint is a one-stud connection without which the parts in
  * `falls` would float (a or b among them). Parts whose size is unknown are not checked.
  */
-export function checkStability(parts, sizeOf) {
-  const edges = connections(parts, sizeOf);
+export function checkStability(parts, sizeOf, joints = []) {
   const known = parts.filter((p) => sizeOf(p.part)).map((p) => p.id);
+  const ids = new Set(known);
+  const edges = [...connections(parts, sizeOf), ...joints.filter((j) => ids.has(j.a) && ids.has(j.b)).map((j) => ({ ...j, studs: Infinity }))];
   const held = reached(edges);
   const floating = known.filter((id) => !held.has(id));
   const weak = [];

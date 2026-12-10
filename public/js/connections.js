@@ -17,15 +17,21 @@
 //    the top; hinge base 3937 and hinge top 3938 turn about the X axis at (0, 10, 0), so the top
 //    goes on at the base's own place.
 //
-// 3. Doors, window panes, shutters, sashes and glass in their frames (#153): a table (PIVOTS) of
+// 3. Wheels (#160): wheel holder pins (`wpin*.dat`, male, kind "wheel"), notched wheel hubs
+//    (`wpinhole.dat`, `wpinhol2.dat`) and Technic axle holes (the hole surfaces `axlehole.dat`,
+//    `axlehol4..7.dat`, `axl2hole.dat`, `axl3hole.dat`, `axl4hole.dat`; the edge and perimeter
+//    primitives axles are drawn with are left out) come from the files; hubs of common rims without
+//    them, tyres on rims and train wheels on bogies from the table WHEELS below.
+// 4. Doors, window panes, shutters, sashes and glass in their frames (#153): a table (PIVOTS) of
 //    "pivot" connectors, one per hinge line (the door's two pins at the top and bottom of its hinge
 //    edge, the frame's two pin holes). See PIVOTS below for the parts and where the numbers come from.
 //
 // Snapping: when a part with connectors is placed or moved near a connector of a part in the model
 // that fits (a pin or an axle into a round hole, an axle into an axle hole, a hinge top onto a hinge
-// base, a door into its frame), the two connectors are put on each other with their axes in line.
+// base, a rim onto a wheel pin, a tyre onto its rim, a door into its frame), the two connectors are put on each other with their axes in line.
 // Parts turn by quarter turns about the vertical axis, so a connector fits when that makes the axes
-// parallel; a door also has to face into its frame (`toward`), and it may swing open by 45 or 90
+// parallel; a door, a tyre and a train wheel also have to face the way their seat says (`toward`),
+// and a door may swing open by 45 or 90
 // degrees about its hinge (`swing` steps 0, 1, 2) towards the frame's open side (`open`).
 import { rotationMatrix, normalizeRotation, turnOf } from './model.js';
 
@@ -198,6 +204,11 @@ export function snapCylinder(text) {
 }
 
 const HOLES = new Set(['connhole.dat', 'beamhole.dat']);
+// the axle hole primitives that are the hole's surface (#160): one LDU long along their Y axis, scaled
+const AXLE_HOLES = new Set(['axlehole.dat', 'axlehol4.dat', 'axlehol5.dat', 'axlehol6.dat', 'axlehol7.dat', 'axl2hole.dat', 'axl3hole.dat', 'axl4hole.dat']);
+// wheel holding pins (#160): from the base (origin) to the tip at -12 LDU along their Y axis (wpin5a: -8)
+const WHEEL_PINS = new Map([['wpin.dat', 12], ['wpin2.dat', 12], ['wpin2a.dat', 12], ['wpin3.dat', 12], ['wpin4.dat', 12], ['wpin5a.dat', 8]]);
+const WHEEL_HUBS = new Set(['wpinhole.dat', 'wpinhol2.dat']); // notched hubs, -1 to 0 along their Y axis
 
 /**
  * The connectors in a part's LDraw text, with its sub-parts from `files` (lower-case name with "/" ->
@@ -221,8 +232,16 @@ export function connectorsFromLdraw(text, files = new Map()) {
       const name = f.slice(14).join(' ').replace(/\\/g, '/').toLowerCase();
       const at = add(apply(matrix, v(n[0], n[1], n[2])), offset);
       const m = multiply(matrix, n.slice(3));
-      const axis = unit(apply(m, Y));
+      const column = apply(m, Y);
+      const axis = unit(column);
       if (HOLES.has(name)) found.push({ kind: 'round', gender: 'F', at, axis });
+      else if (AXLE_HOLES.has(name)) {
+        const long = length(column);
+        if (long < 2) continue; // a ring, not a hole
+        found.push(...along('axle', 'F', Math.max(1, Math.round(long / SEGMENT)), axis, add(at, scale(column, 0.5))));
+      } else if (WHEEL_PINS.has(name)) {
+        found.push({ kind: 'wheel', gender: 'M', at: sub(at, scale(column, WHEEL_PINS.get(name) / 2)), axis, toward: scale(axis, -1) });
+      } else if (WHEEL_HUBS.has(name)) found.push({ kind: 'wheel', gender: 'F', at: sub(at, scale(column, 0.5)), axis });
       else if (name === 'peghole.dat') ends.push({ at, axis });
       else if (files.has(name) && depth < 8) walk(files.get(name), m, at, depth + 1);
     }
@@ -237,14 +256,20 @@ export function connectorsFromLdraw(text, files = new Map()) {
     if (j >= 0) used.add(j);
     found.push({ kind: 'round', gender: 'F', at: j >= 0 ? scale(add(a.at, ends[j].at), 0.5) : a.at, axis: a.axis });
   });
-  return found.map((c) => ({ ...c, at: tidy(c.at), axis: tidy(c.axis) }));
+  // one connector per place: the four teeth of an axle hole are drawn with one primitive each
+  const seen = new Set();
+  return found.map((c) => ({ ...c, at: tidy(c.at), axis: tidy(c.axis), ...(c.toward ? { toward: tidy(c.toward) } : {}) }))
+    .filter((c) => {
+      const key = `${c.kind} ${c.gender} ${c.at.x} ${c.at.y} ${c.at.z}`;
+      return !seen.has(key) && seen.add(key);
+    });
 }
 
-/** The connectors of a part: from its LDraw data, else from the table, else none; and its door hinges. */
+/** The connectors of a part: from its LDraw data, else from the tables, else none; and its door hinges, tyre and train wheel seats. */
 export function connectorsOf(part, text, files) {
   const name = String(part).toLowerCase();
   const own = connectorsFromLdraw(text, files);
-  return [...(own.length ? own : (CURATED[name] ?? [])), ...(PIVOTS[name] ?? [])];
+  return [...(own.length ? own : (CURATED[name] ?? RIM_HUBS[name] ?? [])), ...(PIVOTS[name] ?? []), ...(WHEELS[name] ?? [])];
 }
 
 /** True when the axes are parallel (either way). */
@@ -258,6 +283,11 @@ export function fits(a, b) {
   if (a.kind === 'pivot' || b.kind === 'pivot') return a.kind === b.kind && a.family === b.family;
   const [m, f] = a.gender === 'M' ? [a, b] : [b, a];
   if (m.kind === 'hinge' || f.kind === 'hinge') return m.kind === f.kind;
+  if (m.kind === 'tyre' || f.kind === 'tyre') return m.kind === f.kind && tyreFits(f.rim, m.tyre);
+  if (m.kind === 'train' || f.kind === 'train') return m.kind === f.kind;
+  // a wheel pin goes into a wheel hub or a Technic pin hole; a Technic pin into a wheel hub (#160)
+  if (f.kind === 'wheel') return m.kind === 'wheel' || m.kind === 'round';
+  if (m.kind === 'wheel') return f.kind === 'round';
   if (f.kind === 'round') return m.kind === 'round' || m.kind === 'axle';
   return m.kind === 'axle' && f.kind === 'axle';
 }
@@ -362,6 +392,7 @@ export function connectionPlacement({ own, rotation = 0, step = 0, targets, ray,
           }
           const placed = placeConnector(c, turn);
           if (!parallel(placed.axis, t.axis)) continue;
+          if (placed.toward && t.toward && dot(placed.toward, t.toward) < 1 - EPS) continue; // a tyre faces like its rim
           const position = tidy(sub(t.at, placed.at));
           const score = [distance, k, length(sub(position, ray.origin))];
           if (!best || less(score, best.score)) best = { position, rotation: turn, target: id, connector: t, score };
@@ -379,4 +410,97 @@ function less(a, b) {
     if (Math.abs(a[i] - b[i]) > EPS) return a[i] < b[i];
   }
   return false;
+}
+
+// ---- wheels (#160) ----
+// Rims, tyres and train wheels are drawn about their own Z axis through the origin; wheel holder pins
+// run along X. The numbers were read from the parts' files in the LDraw parts library (CC BY 2.0 and
+// CC BY 4.0, library.ldraw.org) and are listed in docs/SOURCES.md:
+// - hubs of rims whose files have no hub primitive: the middle of the hub on the Z axis, from the
+//   rim's own box (4624, 34337, 42610, 50944, 55981, 93593-93595, 30838, 11208 are symmetric: z = 0;
+//   30027a and 6014a are drawn like 30027b and 6014b, whose `wpinhol2.dat` hubs run z 2..10 and
+//   0.5..8; 2695's hub is the middle of its back, z = -8);
+// - tyres: inner radius about Z (the smallest distance of the tyre's points from the axis), rims: the
+//   outer radius (the largest), both read from the files; a tyre goes on a rim listed for it whose
+//   outer radius is 0 to 3 LDU more than the tyre's inner one (the tyre grips the rim);
+// - train wheels: 57878 and 38340 sit on the bogies 2878 and 38339 at x = -50 and 50, y = 34 (the
+//   files 2878c02, 57877c01 and 38339c02 put them there), facing outwards.
+const hub = (z = 0) => ({ kind: 'wheel', gender: 'F', at: v(0, 0, z), axis: Z });
+
+/** Hubs of common rims whose files have no hub primitive (used like CURATED). */
+export const RIM_HUBS = Object.freeze({
+  '4624.dat': [hub()], '34337.dat': [hub()], '42610.dat': [hub()], '50944.dat': [hub()], '55981.dat': [hub()],
+  '93593.dat': [hub()], '93594.dat': [hub()], '93595.dat': [hub()], '30838.dat': [hub()], '11208.dat': [hub()],
+  '30027a.dat': [hub(6)], '6014a.dat': [hub(4.25)], '2695.dat': [hub(-8)],
+});
+
+/** Outer radius of rims, in LDU about their Z axis. */
+export const RIM_RADIUS = Object.freeze({
+  '4624.dat': 10, '34337.dat': 10, '30027a.dat': 10, '30027b.dat': 10, '30027c.dat': 10, '30027d.dat': 10, '74967.dat': 10,
+  '6014a.dat': 13, '6014b.dat': 13, '93593.dat': 14, '93594.dat': 14, '93595.dat': 14, '50944.dat': 14, '30838.dat': 14,
+});
+/** Tyres: inner radius in LDU and the rims they go on (the kids' pairs first). */
+export const TYRES = Object.freeze({
+  '3641.dat': { inner: 8, rims: ['4624.dat', '34337.dat'] },
+  '87414.dat': { inner: 8.7, rims: ['4624.dat', '34337.dat'] },
+  '51011.dat': { inner: 10, rims: ['4624.dat', '34337.dat'] },
+  '30028b.dat': { inner: 8, rims: ['30027a.dat', '30027b.dat', '30027c.dat', '30027d.dat', '74967.dat'] },
+  '6015.dat': { inner: 12, rims: ['6014a.dat', '6014b.dat'] },
+  '87697.dat': { inner: 12, rims: ['6014a.dat', '6014b.dat'] },
+  '50951.dat': { inner: 12, rims: ['93593.dat', '93594.dat', '93595.dat', '50944.dat', '30838.dat'] },
+});
+
+/** True when the tyre's inner radius fits the rim's outer one: the rim is 0 to 3 LDU bigger. */
+export const radiusFits = (rimOuter, tyreInner) => rimOuter - tyreInner >= -EPS && rimOuter - tyreInner <= 3 + EPS;
+
+/** True when a tyre goes on a rim: a listed pair whose radii fit. */
+export function tyreFits(rim, tyre) {
+  const t = TYRES[tyre];
+  return !!t && t.rims.includes(rim) && radiusFits(RIM_RADIUS[rim] ?? 0, t.inner);
+}
+
+const seat = (rim) => ({ kind: 'tyre', gender: 'F', at: v(0, 0, 0), axis: Z, toward: Z, rim });
+const TRAIN_WHEEL = [{ kind: 'train', gender: 'M', at: v(0, 0, 0), axis: Z, toward: Z }];
+const BOGIE = [
+  { kind: 'train', gender: 'F', at: v(-50, 34, 0), axis: X, toward: X },
+  { kind: 'train', gender: 'F', at: v(50, 34, 0), axis: X, toward: v(-1, 0, 0) },
+];
+
+/** Seats for tyres on rims and for train wheels on bogies; added to a part's other connectors. */
+export const WHEELS = Object.freeze({
+  ...Object.fromEntries(Object.keys(RIM_RADIUS).map((rim) => [rim, [seat(rim)]])),
+  ...Object.fromEntries(Object.keys(TYRES).map((tyre) => [tyre, [{ kind: 'tyre', gender: 'M', at: v(0, 0, 0), axis: Z, toward: Z, tyre }]])),
+  '57878.dat': TRAIN_WHEEL,
+  '38340.dat': TRAIN_WHEEL,
+  '2878.dat': BOGIE,
+  '38339.dat': BOGIE,
+});
+
+/**
+ * The connections that hold placed parts together (#160): [{ a, b }] for every two parts (given as
+ * [{ id, connectors }] in model coordinates) with a male and a female connector that fit on the same
+ * place with their axes in line. The stability check counts them like studs.
+ */
+export function jointsOf(placed) {
+  const key = (p) => `${Math.round(p.x)} ${Math.round(p.y)} ${Math.round(p.z)}`;
+  const females = new Map();
+  for (const { id, connectors } of placed) {
+    for (const c of connectors) {
+      if (c.gender !== 'F') continue;
+      if (!females.has(key(c.at))) females.set(key(c.at), []);
+      females.get(key(c.at)).push({ id, c });
+    }
+  }
+  const joints = new Map();
+  for (const { id, connectors } of placed) {
+    for (const m of connectors) {
+      if (m.gender !== 'M') continue;
+      for (const { id: other, c } of females.get(key(m.at)) ?? []) {
+        if (other === id || !fits(m, c) || !parallel(m.axis, c.axis) || length(sub(m.at, c.at)) > 1) continue;
+        const [a, b] = id < other ? [id, other] : [other, id];
+        joints.set(`${a} ${b}`, { a, b });
+      }
+    }
+  }
+  return [...joints.values()];
 }

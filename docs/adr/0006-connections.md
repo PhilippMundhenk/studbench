@@ -45,3 +45,17 @@ which most libraries do not contain. Technic holes, though, are built from a few
 - Hinged parts get their exact box: their origin is the hinge, not their middle.
 - Turning about a horizontal axis (a sash tilting, a garage door swinging up) is not modelled: those
   sit closed in their frame. Roller doors have no pins and are not in the table.
+
+## Addendum 2026-12-10: wheels (#160)
+
+- Wheel holder pins (`wpin*.dat`, from the base to the tip along -Y of the primitive), notched wheel
+  hubs (`wpinhole.dat`, `wpinhol2.dat`) and the axle hole surfaces (`axlehole.dat`, `axlehol4..7.dat`,
+  `axl2hole.dat`, `axl3hole.dat`, `axl4hole.dat`) are read from the files. The edge, perimeter and
+  tooth-edge primitives axles are drawn with (`axlehol2/3/8/9`) are not holes and are left out, so
+  axles get no holes.
+- Rims without a hub primitive, the tyre-on-rim pairs with their radii, and train wheels on bogies come
+  from tables (sources in docs/SOURCES.md). Tyres and train wheels have a direction (`toward`): they go
+  on facing the same way as their rim or seat, not just with the axes in line.
+- Parts held by these connections count as held in the stability check (`jointsOf`), never as weak.
+- Not done: the kids' palette pairing a wheel with its tyre in one step; rims on wheel pins pick the
+  side by the user's turn, not by the rim's shape.

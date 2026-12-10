@@ -133,6 +133,12 @@ parts. It came out of Studstash's proposal
   90°, closed. A part may now carry `swing: 45` (another 45° about the vertical axis), written as its
   LDraw matrix and read back; hinged parts get their exact box (`sizeFromBox(…, { exact })`), since
   their origin is the hinge and not their middle.
+- **Wheels** (#160). Wheel holder pins, notched hubs and axle holes come from the primitives
+  (`wpin*`, `wpinhole`/`wpinhol2`, the axle hole surfaces); rims without a hub primitive, tyres and
+  train wheels from tables. A tyre goes on a rim listed for it whose radius fits, at the rim's place and
+  turn. `jointsOf` lists the parts held together by such connections; the stability check counts them
+  like studs (never as a weak joint), and a connected part may overlap the part it connects to and
+  what that part hangs on.
 - **Baseplate** (#96). Each model has its plate (`baseplate.js`: even width and depth of 8 to 64 studs,
   an LDraw colour, or none), saved as `0 !STUDBENCH BASEPLATE [NONE] w d colour` and read back by
   `ldraw-io.js`; new models take `baseplate` / `baseplateColour` from config.json. `snap.js` checks the

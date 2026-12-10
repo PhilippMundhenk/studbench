@@ -167,6 +167,9 @@ door hangs on the frame's hinge holes, on the side nearer to the finger; *Turn* 
 (45°, 90°) and shut again, also later for a selected door. Window panes, shutters, sashes, glass and
 garage doors work the same for the common frames (1 x 4 x 6 doors, 1 x 2 x 2, 1 x 2 x 3 and 1 x 4 x 3
 windows, the garage door frame). A door without a frame is red and cannot be placed.
+Wheels go together the same way: a rim goes onto a wheel holder's pin (or a Technic pin or axle), a tyre
+onto its rim, and train wheels onto their bogie. Point at (or tap on) the pin or the rim while placing.
+A wheel held by its pin no longer counts as floating in *Check stability*.
 
 *Baseplate…* sets the model's plate: a size (16 x 16, 32 x 32, 48 x 48, 16 x 32, or any even width and
 depth from 8 to 64 studs), its colour, or no baseplate at all (the model then stands on the ground; nothing
