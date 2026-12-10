@@ -121,7 +121,8 @@ async function noFakeButtons(page, screen) {
     const r = e.getBoundingClientRect();
     const s = getComputedStyle(e);
     const round = parseFloat(s.borderTopLeftRadius) >= Math.min(r.width, r.height) / 2 - 1 || s.borderTopLeftRadius.endsWith('%');
-    return r.width >= 56 && r.height >= 56 && round && s.boxShadow !== 'none' && !e.closest('button, [role="button"], a[href], summary, label');
+    // 0.5 px tolerance: a 56 px box can measure 55.99997 (#176)
+    return r.width >= 55.5 && r.height >= 55.5 && round && s.boxShadow !== 'none' && !e.closest('button, [role="button"], a[href], summary, label');
   }).map((e) => e.id || e.className));
   expect(fakes, `${screen}: round, shadowed things are buttons`).toEqual([]);
 }
