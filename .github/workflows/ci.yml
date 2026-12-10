@@ -69,8 +69,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Chromium for the MCP protocol test (#147), which renders through the app in headless Chromium
       - uses: ./.github/actions/setup
-      - name: Unit tests
+        with:
+          browser: 'true'
+      - name: Unit tests and the MCP protocol test
         run: npm run test:unit
       - name: Collect the shards
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -125,7 +128,7 @@ jobs:
   container:
     name: Container builds and passes the smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build
@@ -145,6 +148,14 @@ jobs:
         run: sh tools/service-smoke.sh studbench:ci-service
       - name: Smoke test (with the page in a browser)
         run: SMOKE_BROWSER=1 sh tools/container-smoke.sh studbench:ci
+      - name: Build the MCP server image (#147)
+        run: docker build --target mcp -t studbench:ci-mcp .
+      - name: MCP image size
+        run: |
+          size=$(docker image inspect studbench:ci-mcp --format '{{.Size}}')
+          echo "MCP image size: $((size / 1000000)) MB ($size bytes)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Smoke test of the MCP image (token, build, render, export over HTTP)
+        run: sh tools/mcp-smoke.sh studbench:ci-mcp
       - name: Compose file is valid
         run: |
           docker compose -f docker-compose.yml config -q

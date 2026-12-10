@@ -9,6 +9,9 @@
 | `tests/e2e/` | Playwright browser tests; `fixtures.js` collects V8 coverage and runs axe |
 | `tools/serve.js` | static server for development, tests and screenshots (`/health` included) |
 | `tools/container-smoke.sh` | builds/starts the image and checks it |
+| `tools/studbench-mcp.js`, `tools/mcp/` | the MCP server (#147, [MCP.md](MCP.md)): it imports the app's modules from `public/js/`; `in-page.js` runs inside headless Chromium |
+| `tests/mcp/` | the MCP protocol test: the server over stdio with the SDK client, real rendering and PDF (needs Chromium) |
+| `tools/mcp-smoke.sh` | builds/starts the `-mcp` image and runs an MCP session over HTTP against it |
 | `tools/vendor-three.sh` | vendors a three.js version into `public/vendor/three/` |
 | `tools/vendor-jspdf.sh` | vendors a jsPDF version into `public/vendor/jspdf/` |
 | `tools/vendor-lucide.sh` | vendors the Lucide icons in its list into `public/vendor/lucide/` |
@@ -36,7 +39,7 @@ request; locally, lint is usually enough before pushing.
 
 ### Coverage
 
-Every file in `public/js/` needs 95 % lines (and 90 % functions, 85 % branches), per file
+Every file in `public/js/` and the MCP server's (`tools/mcp/`, `tools/studbench-mcp.js`; the protocol test's child process reports through `NODE_V8_COVERAGE`) needs 95 % lines (and 90 % functions, 85 % branches), per file
 (`.c8rc.json`). Unit tests write V8 coverage to `coverage/v8` through c8; the browser fixture
 (`tests/e2e/fixtures.js`) takes `page.coverage` snapshots before every navigation, maps the served
 URLs back to `public/js/...` and writes them to the same folder, so one `c8 report` covers both.

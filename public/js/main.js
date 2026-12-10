@@ -24,6 +24,7 @@ import { createPin, initPinPanel, pinRequired } from './pin.js';
 import { createShared } from './shared.js';
 import { readProfiles, writeProfiles } from './profiles.js';
 import { initGallery } from './gallery-panel.js';
+import { initLiveReload } from './live-reload.js';
 import { initPwa } from './pwa.js';
 import { initA11y } from './a11y.js';
 import { createBack, initMenus } from './menus.js';
@@ -238,6 +239,8 @@ if (hasWebGL()) {
     grid: $('profiles-grid'),
     close: $('profiles-close'),
   });
+  // live reload of the open model (#147): an AI building through the MCP server shows up here by itself
+  app.live = initLiveReload(app, { row: $('ai-kids-row'), box: $('ai-kids'), status: $('profile-status'), name: $('model-name'), notice: $('edit-status') });
   initTurntable(app, {
     open: $('turntable-open'),
     panel: $('turntable-panel'),

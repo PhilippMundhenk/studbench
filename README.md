@@ -214,6 +214,25 @@ Set `studstashUrl` (for example `http://192.168.1.20:8080/`) and Studbench talks
   host add it to `connect-src` in `index.html` yourself. With `studstashUrl` empty (or in the service mode) none of this is
   shown and no request is made.
 
+## Build with an AI (MCP)
+
+An AI client (Claude Code, Claude Desktop or any other [MCP](https://modelcontextprotocol.io/) client) can
+build in Studbench through its MCP server: search parts in six languages, place them on the baseplate or on
+top of other parts (by stud, no coordinates), move, turn and remove them, check what floats, look at a
+picture of the model and export it (LDraw, parts list, BrickLink wanted list, PDF instructions). The models
+are the ones in the shared folder, so with `ai.liveReload` on you watch the AI build in the app.
+
+* Locally: `node tools/studbench-mcp.js --models data/models --library data/ldraw` (stdio).
+* In the container: the `-mcp` image next to the app, on the same `/data`, with a token
+  (`STUDBENCH_MCP_TOKEN`), streamable HTTP on port 8090.
+* All AI features are for grown-ups: kids profiles do not follow AI changes unless `ai.kids` allows it
+  (a grown-up can switch it per browser in the menu; with a kids PIN this needs the PIN).
+* Only LDraw data (CC BY 4.0) and your own models go to the AI client, never Rebrickable content
+  ([docs/SOURCES.md](docs/SOURCES.md)). The server writes only inside the models folder and makes no
+  network requests.
+
+Client set-up and every setting: [docs/MCP.md](docs/MCP.md).
+
 ## Languages
 
 Studbench speaks English, German (Deutsch), Spanish (Español), French (Français), Hindi (हिन्दी) and
@@ -240,6 +259,9 @@ Every setting has a default; set them in `data/config.json` or as environment va
 | `STUDBENCH_BASEPLATE_COLOUR` | `baseplateColour` | `71` | its LDraw colour code (71 Light Bluish Grey, 2 Green, 1 Blue, 19 Tan) |
 | `STUDBENCH_KIDS_ALL_PARTS` | `kidsAllParts` | `false` | `true`: kids mode's picture palette offers every part; by default it leaves out stickers, printed variants, very large plates and parts of other systems (Duplo …) |
 | `STUDBENCH_PICTURE_WARMUP` | `pictureWarmup` | `kids` | part pictures drawn ahead in the background while the page is idle (the kids groups and the most used parts), paused while you build: `kids` (in kids mode), `always` or `off` |
+| `STUDBENCH_AI_LIVE_RELOAD` | `ai.liveReload` | `false` | `true`: the model open in the app shows changes made elsewhere by itself, above all an AI building through the MCP server ([docs/MCP.md](docs/MCP.md)); needs the shared folder |
+| `STUDBENCH_AI_KIDS` | `ai.kids` | `false` | `true`: kids profiles follow AI changes live too (all AI features are for grown-ups by default); a grown-up can change it per browser in the menu, with the kids PIN when one is set |
+| `STUDBENCH_AI_POLL_SECONDS` | `ai.pollSeconds` | `3` | how often (seconds) the app looks for changes to the open model |
 | `STUDBENCH_SHARED_MODELS` | `sharedModels` | `on` | `off`: models and profiles stay in each browser; on: they are files in `/data/models`, shared by every device that opens this address |
 | `STUDBENCH_LOCK_TIMEOUT` | | `120` | seconds after which another device may take over a model that is "being edited" |
 | `STUDBENCH_MODELS_MAX_MB` | | `500` | size limit of `/data/models` |
@@ -264,6 +286,7 @@ More in [docs/screenshots.md](docs/screenshots.md).
 
 * [docs/DESIGN.md](docs/DESIGN.md): what Studbench is, how it works, and the open questions
 * [docs/SERVICE.md](docs/SERVICE.md): run Studbench as a public service (stateless, read-only)
+* [docs/MCP.md](docs/MCP.md): the MCP server for AI clients (tools, set-up, settings, safety)
 * [docs/UX.md](docs/UX.md): how the app behaves (shared rules with Studstash)
 * [docs/BRANDING.md](docs/BRANDING.md): names, colours, icon
 * [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): building, tests and coverage, CI, releases

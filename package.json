@@ -16,7 +16,8 @@
   "scripts": {
     "lint": "eslint . && node tools/check-i18n.mjs",
     "test": "npm run lint && npm run test:unit && npm run test:e2e && npm run coverage",
-    "test:unit": "c8 --check-coverage=false --reporter=text-summary node --test \"tests/unit/**/*.test.js\"",
+    "test:unit": "c8 --check-coverage=false --reporter=text-summary node --test \"tests/unit/**/*.test.js\" \"tests/mcp/**/*.test.js\"",
+    "mcp": "node tools/studbench-mcp.js",
     "test:e2e": "playwright test",
     "coverage": "c8 report --check-coverage",
     "screenshots": "node tools/screenshots.js",
@@ -30,5 +31,10 @@
     "c8": "^12.0.0",
     "eslint": "^10.16.0",
     "globals": "^17.15.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "playwright-core": "1.65.2",
+    "zod": "4.6.7"
   }
 }

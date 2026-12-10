@@ -55,7 +55,8 @@ rm -f "$run/pin-fails"
 unset pin salt
 umask 022
 
-# defaults, then the data folder's file, then the environment
+# defaults, then the data folder's file, then the environment; the MCP server's section (`mcp`, with its
+# token) belongs to the -mcp image and never goes to the page
 jq -s --arg pinstate "$pinstate" --arg mode "$mode" '.[0] * .[1] + {mode: $mode}
   + (if env | has("STUDBENCH_LDRAW_LIBRARY_URL") then {ldrawLibraryUrl: env.STUDBENCH_LDRAW_LIBRARY_URL} else {} end)
   + (if env | has("STUDBENCH_SHARED_MODELS") then {sharedModels: (env.STUDBENCH_SHARED_MODELS != "off")} else {} end)
@@ -64,7 +65,12 @@ jq -s --arg pinstate "$pinstate" --arg mode "$mode" '.[0] * .[1] + {mode: $mode}
   + (if (env.STUDBENCH_BASEPLATE_COLOUR // "" | test("^[0-9]+$")) then {baseplateColour: (env.STUDBENCH_BASEPLATE_COLOUR | tonumber)} else {} end)
   + (if env | has("STUDBENCH_KIDS_ALL_PARTS") then {kidsAllParts: (env.STUDBENCH_KIDS_ALL_PARTS == "true")} else {} end)
   + (if env | has("STUDBENCH_PICTURE_WARMUP") then {pictureWarmup: env.STUDBENCH_PICTURE_WARMUP} else {} end)
-  | .kids = ((.kids | if type == "object" then . else {} end) + {pin: $pinstate})' \
+  | .kids = ((.kids | if type == "object" then . else {} end) + {pin: $pinstate})
+  | .ai = ((.ai | if type == "object" then . else {} end)
+      + (if env | has("STUDBENCH_AI_LIVE_RELOAD") then {liveReload: (env.STUDBENCH_AI_LIVE_RELOAD == "true")} else {} end)
+      + (if env | has("STUDBENCH_AI_KIDS") then {kids: (env.STUDBENCH_AI_KIDS == "true")} else {} end)
+      + (if (env.STUDBENCH_AI_POLL_SECONDS // "" | test("^[0-9]+$")) then {pollSeconds: (env.STUDBENCH_AI_POLL_SECONDS | tonumber)} else {} end))
+  | del(.mcp)' \
   "$defaults" "$base" > "$run/config.json"
 echo ok > "$run/health"
 

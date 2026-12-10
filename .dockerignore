@@ -4,3 +4,7 @@
 !docker/
 !public/
 !tools/studbench-ldraw.sh
+!package.json
+!package-lock.json
+!tools/mcp/
+!tools/studbench-mcp.js
