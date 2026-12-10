@@ -4,6 +4,7 @@
 // The bar shows who is building (#104): the profile's picture, plus its name outside kids mode; a tap
 // opens a grid of the profiles' pictures to switch.
 import { MAIN, addProfile, avatarOf, forgetProfileModels, nameProblem, profileStorage, readProfiles, removeProfile, setKids, writeProfiles } from './profiles.js';
+import { DEFAULT_SIZE, readKidsSettings, writeKidsSettings } from './kids-catalogue.js';
 import { t } from './i18n.js';
 
 /** Call before initFiles: `.storage` is the profile-aware storage for the models. */
@@ -13,6 +14,8 @@ export function createProfiles(rawStorage) {
     storage: profileStorage(rawStorage, () => state.active),
     get active() { return state.list.find((p) => p.id === state.active); },
     get kids() { return profiles.active.kids; },
+    /** The kids catalogue of the active profile (#156): { size: 'small' | 'medium' | 'all', owned }. */
+    catalogue(config = null) { return readKidsSettings(rawStorage, state.active, config?.kidsAllParts ? 'all' : DEFAULT_SIZE); },
     /** Wires the menu; call after initFiles. */
     init(app, ui) {
       const root = document.documentElement;
@@ -31,6 +34,7 @@ export function createProfiles(rawStorage) {
         ui.select.replaceChildren(...state.list.map((x) => new Option(x.name, x.id)));
         ui.select.value = state.active;
         ui.kids.checked = p.kids;
+        showCatalogue();
         ui.remove.disabled = state.active === MAIN;
         paint(ui.badge.querySelector('.avatar'), p);
         ui.badge.querySelector('.profile-name').textContent = p.name;
@@ -39,6 +43,27 @@ export function createProfiles(rawStorage) {
         ui.badge.title = label;
         if (!ui.panel.hidden) grid();
         document.dispatchEvent(new CustomEvent('studbench-kids'));
+      }
+      // the kids catalogue of the active profile (#156): its size and "only what we have", changed behind the PIN
+      function showCatalogue() {
+        if (!ui.catalogue) return;
+        const settings = profiles.catalogue(app.config);
+        ui.catalogueRow.hidden = !profiles.active.kids;
+        ui.catalogue.value = settings.size;
+        ui.ownedRow.hidden = !(app.config?.studstashUrl || app.owned?.counts);
+        ui.owned.checked = settings.owned;
+      }
+      async function changeCatalogue() {
+        const before = profiles.catalogue(app.config);
+        if (!(await app.pin.require(t('profiles_panel.catalogue_pin')))) {
+          ui.catalogue.value = before.size;
+          ui.owned.checked = before.owned;
+          say(t('profiles_panel.catalogue_kept'));
+          return;
+        }
+        if (!writeKidsSettings(rawStorage, state.active, { size: ui.catalogue.value, owned: ui.owned.checked })) say(t('profiles.storage_refused'), 'error');
+        else say(t('profiles_panel.catalogue_changed'));
+        document.dispatchEvent(new CustomEvent('studbench-catalogue'));
       }
       /** Gives an avatar element the profile's icon and colour. */
       function paint(el, profile) {
@@ -111,6 +136,9 @@ export function createProfiles(rawStorage) {
         show();
         say(ui.kids.checked ? t('profiles_panel.kids_on') : t('profiles_panel.kids_off'));
       });
+      ui.catalogue?.addEventListener('change', changeCatalogue);
+      ui.owned?.addEventListener('change', changeCatalogue);
+      document.addEventListener('studbench-owned', showCatalogue);
       ui.add.addEventListener('click', async () => {
         if (profiles.kids && !(await grownUp(t('profiles_panel.add_pin')))) { say(t('profiles_panel.none_added')); return; }
         if (app.shared.state === 'on') state = await app.shared.reconcileProfiles(() => readProfiles(rawStorage), (s) => { writeProfiles(rawStorage, s); });

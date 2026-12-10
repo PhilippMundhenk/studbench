@@ -239,6 +239,10 @@ if (hasWebGL()) {
   app.profiles.init(app, {
     select: $('profile-select'),
     kids: $('kids-mode'),
+    catalogueRow: $('kids-catalogue-row'),
+    catalogue: $('kids-catalogue'),
+    ownedRow: $('kids-owned-row'),
+    owned: $('kids-owned'),
     name: $('profile-name'),
     add: $('profile-add'),
     remove: $('profile-remove'),

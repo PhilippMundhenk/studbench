@@ -10,7 +10,8 @@ export const TABLET = { viewport: { width: 820, height: 1180 }, hasTouch: true }
 export async function open(page, library, { config = null } = {}) {
   await page.route('**/ldraw/**', library.handler);
   if (config) await page.route('**/config.json', (route) => route.fulfill({ json: config }));
-  await page.addInitScript((k) => { if (!localStorage.getItem('studbench.profiles')) localStorage.setItem('studbench.profiles', k); }, KIDS);
+  // every part of the generated group: the kids catalogue's size All (#156)
+  await page.addInitScript((k) => { if (!localStorage.getItem('studbench.profiles')) { localStorage.setItem('studbench.profiles', k); localStorage.setItem('studbench.kidsCatalogue', JSON.stringify({ p1: { size: 'all' } })); } }, KIDS);
   await ready(page);
   await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
   await expect.poll(() => page.evaluate(() => window.studbench.partIndex?.length ?? 0), LOAD).toBe(library.count);
@@ -31,7 +32,9 @@ export const screenDrawn = async (page) => { await expect.poll(async () => (awai
 
 export async function openTechnic(page) {
   await page.locator('.group-tile[data-group="technic"]').click();
-  await expect(page.locator('.part-tile').first()).toBeVisible();
+  await page.locator('.more-tile').click(); // the whole group, not the first 24 (#156)
+  await expect(page.locator('.part-tile').nth(24)).toBeAttached();
+  await page.locator('.palette-scroll').evaluate((el) => { el.scrollTop = 0; }); // from the start of the group
   await screenDrawn(page);
 }
 

@@ -105,5 +105,13 @@
   "page.service_privacy": "This service has no accounts, no cookies, no analytics and no uploads. The server only hands out the page and the parts library; it does not log what you build, and the page does not contact any other site.",
   "page.vibrate_on_touch": "Short vibration on touch",
   "page.ldraw_details_html": "Each part file names its authors and its licence; <a href=\"https://library.ldraw.org/library/official/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a> explains them. Studbench shows the parts unchanged. The list of parts (studbench-parts.tsv) and the part names are taken from the LDraw library; the names in other languages were translated by Studbench.",
-  "page.service_licence_texts_html": "This server hands out the parts library together with its licence texts: <a href=\"ldraw/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a>, <a href=\"ldraw/CAlicense.txt\" target=\"_blank\" rel=\"noopener\">CAlicense.txt</a> (CC BY 2.0) and <a href=\"ldraw/CAlicense4.txt\" target=\"_blank\" rel=\"noopener\">CAlicense4.txt</a> (CC BY 4.0)."
+  "page.service_licence_texts_html": "This server hands out the parts library together with its licence texts: <a href=\"ldraw/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a>, <a href=\"ldraw/CAlicense.txt\" target=\"_blank\" rel=\"noopener\">CAlicense.txt</a> (CC BY 2.0) and <a href=\"ldraw/CAlicense4.txt\" target=\"_blank\" rel=\"noopener\">CAlicense4.txt</a> (CC BY 4.0).",
+  "page.kids_catalogue": "Parts for this child",
+  "page.kids_catalogue_small": "Small: about 300 common parts",
+  "page.kids_catalogue_medium": "Medium: more of every group",
+  "page.kids_catalogue_all": "All parts",
+  "page.kids_owned": "Only parts the family owns",
+  "profiles_panel.catalogue_pin": "Changing the parts for a child needs the grown-up PIN.",
+  "profiles_panel.catalogue_kept": "The parts stay as they were.",
+  "profiles_panel.catalogue_changed": "The parts for this child are changed."
 }

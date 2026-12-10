@@ -105,5 +105,13 @@
   "page.service_privacy": "此服务没有账户、没有 Cookie、没有统计分析，也不上传任何内容。服务器只提供页面和零件库；它不记录你搭建的内容，页面也不会联系任何其他网站。",
   "page.vibrate_on_touch": "触摸时短暂振动",
   "page.ldraw_details_html": "每个零件文件都写明作者和许可；<a href=\"https://library.ldraw.org/library/official/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a> 对此有说明。Studbench 原样显示零件，不作修改。零件列表（studbench-parts.tsv）和零件名称取自 LDraw 零件库；其他语言的名称由 Studbench 翻译。",
-  "page.service_licence_texts_html": "此服务器在提供零件库的同时也提供其许可文本：<a href=\"ldraw/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a>、<a href=\"ldraw/CAlicense.txt\" target=\"_blank\" rel=\"noopener\">CAlicense.txt</a>（CC BY 2.0）和 <a href=\"ldraw/CAlicense4.txt\" target=\"_blank\" rel=\"noopener\">CAlicense4.txt</a>（CC BY 4.0）。"
+  "page.service_licence_texts_html": "此服务器在提供零件库的同时也提供其许可文本：<a href=\"ldraw/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a>、<a href=\"ldraw/CAlicense.txt\" target=\"_blank\" rel=\"noopener\">CAlicense.txt</a>（CC BY 2.0）和 <a href=\"ldraw/CAlicense4.txt\" target=\"_blank\" rel=\"noopener\">CAlicense4.txt</a>（CC BY 4.0）。",
+  "page.kids_catalogue": "这个孩子的零件",
+  "page.kids_catalogue_small": "小：约 300 个常用零件",
+  "page.kids_catalogue_medium": "中：每组更多零件",
+  "page.kids_catalogue_all": "全部零件",
+  "page.kids_owned": "只显示家里有的零件",
+  "profiles_panel.catalogue_pin": "更改孩子的零件需要大人的 PIN。",
+  "profiles_panel.catalogue_kept": "零件保持不变。",
+  "profiles_panel.catalogue_changed": "这个孩子的零件已更改。"
 }

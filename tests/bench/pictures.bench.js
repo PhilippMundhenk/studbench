@@ -15,6 +15,7 @@ test(`part pictures in a group of ${COUNT} parts`, async ({ page }) => {
   await page.route('**/config.json', (route) => route.fulfill({ json: { pictureWarmup: 'off' } }));
   await page.addInitScript((k) => {
     if (!localStorage.getItem('studbench.profiles')) localStorage.setItem('studbench.profiles', k);
+    localStorage.setItem('studbench.kidsCatalogue', JSON.stringify({ p1: { size: 'all' } })); // every generated part (#156)
     localStorage.setItem('studbench.gestureHelp', 'seen');
     window.longTasks = [];
     new PerformanceObserver((list) => window.longTasks.push(...list.getEntries().map((e) => e.duration))).observe({ type: 'longtask' });
@@ -33,6 +34,7 @@ test(`part pictures in a group of ${COUNT} parts`, async ({ page }) => {
     await expect(page.locator('html')).toHaveAttribute('data-library', 'server', { timeout: 60000 });
     await expect.poll(() => page.evaluate(() => window.studbench.partIndex?.length ?? 0), { timeout: 60000 }).toBe(library.count);
     await page.locator('.group-tile[data-group="technic"]').click();
+    await page.locator('.more-tile').click(); // the whole group, not the first 24 (#156); the time counts from here
     const first = await page.evaluate(() => window.drawnAfter(window.clickAt));
     const firstRenders = await page.evaluate(() => window.studbench.palette.previewer.stats.renders);
     await page.evaluate(() => { window.longTasks.length = 0; });
