@@ -1,52 +1,12 @@
 // Part pictures in a large group (#154), kids mode on a tablet: the tiles on screen are drawn first, a
 // fast scroll draws what is on screen at the end and drops the rest, a second visit draws nothing (the
 // pictures are kept in IndexedDB), a library update draws again, other colours are tinted from one
-// render, and it all works over plain http on a LAN name.
-import { test, expect, ready, LOAD, frames } from './fixtures.js';
+// render, and the warm-up draws ahead. Plain http: pictures-insecure.spec.js.
+import { test, expect, LOAD, frames } from './fixtures.js';
 import { manyPartsLibrary } from '../helpers/many-parts.js';
-import { PORT } from '../../playwright.config.js';
+import { COUNT, TABLET, open, stats, onScreen, screenDrawn, openTechnic, scrollToEnd } from './pictures-steps.js';
 
-const COUNT = 400;
-const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
-test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
-
-async function open(page, library, { config = null } = {}) {
-  await page.route('**/ldraw/**', library.handler);
-  if (config) await page.route('**/config.json', (route) => route.fulfill({ json: config }));
-  await page.addInitScript((k) => { if (!localStorage.getItem('studbench.profiles')) localStorage.setItem('studbench.profiles', k); }, KIDS);
-  await ready(page);
-  await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
-  await expect.poll(() => page.evaluate(() => window.studbench.partIndex?.length ?? 0), LOAD).toBe(library.count);
-}
-
-const stats = (page) => page.evaluate(() => {
-  const s = window.studbench.palette.previewer.stats;
-  return { renders: s.renders, tints: s.tints, hits: s.hits, dropped: s.dropped, warm: s.warm, log: [...s.log] };
-});
-
-/** The parts of the tiles inside the scroller's view, and whether every one of them has its picture. */
-const onScreen = (page) => page.evaluate(() => {
-  const box = document.querySelector('.palette-scroll').getBoundingClientRect();
-  const tiles = [...document.querySelectorAll('.part-tile')].filter((t) => { const r = t.getBoundingClientRect(); return r.bottom > box.top && r.top < box.bottom; });
-  return { parts: tiles.map((t) => t.dataset.part), drawn: tiles.length > 0 && tiles.every((t) => t.dataset.preview === 'ready') };
-});
-const screenDrawn = async (page) => { await expect.poll(async () => (await onScreen(page)).drawn, LOAD).toBe(true); };
-
-async function openTechnic(page) {
-  await page.locator('.group-tile[data-group="technic"]').click();
-  await expect(page.locator('.part-tile').first()).toBeVisible();
-  await screenDrawn(page);
-}
-
-/** Scrolls to the end the way a fast finger does: page after page, without waiting for the pictures. */
-async function scrollToEnd(page) {
-  await expect.poll(() => page.evaluate(() => {
-    const s = document.querySelector('.palette-scroll');
-    s.scrollTop = s.scrollHeight;
-    return document.querySelectorAll('.part-tile').length;
-  }), LOAD).toBe(COUNT + 1);
-  await page.evaluate(() => { const s = document.querySelector('.palette-scroll'); s.scrollTop = s.scrollHeight; });
-}
+test.use(TABLET);
 
 test('the tiles on screen are drawn first; a fast scroll draws the end, not what was passed', async ({ page }) => {
   const library = manyPartsLibrary(COUNT);
@@ -127,24 +87,4 @@ test('the warm-up draws the kids groups in the background; off draws nothing ahe
   await expect.poll(() => page.evaluate(() => window.studbench.partIndex?.length ?? 0), LOAD).toBe(off.count);
   await frames(page, 30);
   expect((await stats(page)).warm).toBe(0);
-});
-
-test.describe('over plain http on a LAN name', () => {
-  test.use({
-    baseURL: `http://studbench.test:${PORT}`,
-    launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--host-resolver-rules=MAP studbench.test 127.0.0.1'] },
-  });
-
-  test('the pictures are drawn and kept without a secure context', async ({ page }) => {
-    const library = manyPartsLibrary(COUNT);
-    await open(page, library, { config: { pictureWarmup: 'off' } });
-    expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
-    await openTechnic(page);
-    expect((await stats(page)).renders).toBeGreaterThan(0);
-    await page.evaluate(() => window.studbench.palette.previewer.flush());
-    await page.reload();
-    await expect.poll(() => page.evaluate(() => window.studbench.partIndex?.length ?? 0), LOAD).toBe(library.count);
-    await openTechnic(page);
-    expect((await stats(page)).renders).toBe(0);
-  });
 });
