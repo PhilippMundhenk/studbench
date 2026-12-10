@@ -4,6 +4,8 @@ name: Release
 #               arm64, arm/v7) and a GitHub release with the CHANGELOG section of that version
 # push to main: tests, then the image as :edge
 # the public service image (ADR 0006) gets the same tags with the suffix -service (:X.Y.Z-service, :edge-service, ...)
+# the MCP server image (#147) gets them with the suffix -mcp (:X.Y.Z-mcp, :edge-mcp, ...), amd64 and arm64 only
+# (Playwright has no Chromium for arm/v7)
 # pull request: the image is only built (amd64 only: no QEMU), nothing is pushed
 on:
   push:
@@ -59,7 +61,7 @@ jobs:
     # notes only runs for tags; a skipped job is fine, a failed one is not
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write
@@ -142,6 +144,42 @@ jobs:
         env:
           DIGEST: ${{ steps.build_service.outputs.digest }}
         run: sh tools/service-smoke.sh "${IMAGE,,}@$DIGEST"   # image names are lower case
+
+      - id: meta_mcp
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: |
+            latest=false
+            suffix=-mcp
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
+            type=edge,branch=main
+      - id: build_mcp
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: mcp
+          # Node packages and Playwright's Chromium are downloaded, not compiled
+          platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
+          push: ${{ github.event_name != 'pull_request' }}
+          provenance: ${{ github.event_name != 'pull_request' }}
+          sbom: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta_mcp.outputs.tags }}
+          labels: ${{ steps.meta_mcp.outputs.labels }}
+          build-args: VERSION=${{ steps.meta_mcp.outputs.version }}
+          cache-from: type=gha,scope=mcp
+          cache-to: type=gha,mode=max,scope=mcp
+      - uses: ./.github/actions/setup
+        if: github.event_name != 'pull_request'
+      - name: Smoke test of the published MCP image
+        if: github.event_name != 'pull_request'
+        env:
+          DIGEST: ${{ steps.build_mcp.outputs.digest }}
+        run: sh tools/mcp-smoke.sh "${IMAGE,,}@$DIGEST"   # image names are lower case
 
   release:
     name: GitHub release

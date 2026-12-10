@@ -3,7 +3,7 @@ import { test, expect, ready } from './fixtures.js';
 test('without config.json the defaults apply and no link is shown', async ({ page }) => {
   await ready(page);
   const config = await page.evaluate(() => window.studbench.config);
-  expect(config).toEqual({ mode: 'home', ldrawLibraryUrl: 'ldraw/', studstashUrl: '', sharedModels: true, kids: { pin: '' }, baseplate: '32x32', baseplateColour: 71, kidsAllParts: false, pictureWarmup: 'kids' });
+  expect(config).toEqual({ mode: 'home', ldrawLibraryUrl: 'ldraw/', studstashUrl: '', sharedModels: true, kids: { pin: '' }, baseplate: '32x32', baseplateColour: 71, kidsAllParts: false, pictureWarmup: 'kids', ai: { liveReload: false, kids: false, pollSeconds: 3 } });
   await expect(page.locator('#studstash-link')).toBeHidden();
 });
 

@@ -20,3 +20,17 @@ services:
       # STUDBENCH_LDRAW_DOWNLOAD: "off"
       # port inside the container
       # PORT: "8080"
+      # the open model follows changes made elsewhere, e.g. by an AI through the MCP server below
+      # STUDBENCH_AI_LIVE_RELOAD: "true"
+
+  # optional: the MCP server for AI clients (docs/MCP.md), on the same data folder
+  # studbench-mcp:
+  #   image: ghcr.io/philippmundhenk/studbench:latest-mcp
+  #   container_name: studbench-mcp
+  #   restart: unless-stopped
+  #   ports:
+  #     - "8090:8090"
+  #   volumes:
+  #     - ./data:/data
+  #   environment:
+  #     STUDBENCH_MCP_TOKEN: "a-long-random-secret"

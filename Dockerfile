@@ -6,6 +6,7 @@
 #   service (--target service, published as the -service tag): the public stateless service (ADR 0006);
 #     no CGI, no write endpoint, nothing written at run time (works with --read-only), the library comes
 #     from a volume that studbench-ldraw filled outside the running service
+#   mcp (--target mcp, published as the -mcp tag): the MCP server for AI clients (#147, docs/MCP.md)
 FROM alpine:3.25 AS base
 RUN apk add --no-cache lighttpd jq curl unzip \
  && mkdir -p /data /usr/share/studbench /usr/share/doc/studbench \
@@ -34,6 +35,36 @@ ENV STUDBENCH_MODE=service \
     STUDBENCH_DATA=/data
 USER 1000:1000
 ENTRYPOINT ["/usr/local/bin/studbench"]
+
+# mcp (--target mcp, published as the -mcp tag, #147): the MCP server for AI clients, Node with headless
+# Chromium (Playwright's) for pictures and PDF instructions. It uses the app's own modules and works on the
+# same /data as the home image (models and the parts library). Not the default target: the home image
+# above stays the small static one.
+FROM node:24-bookworm-slim AS mcp
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright \
+    NODE_ENV=production
+WORKDIR /opt/studbench
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
+ && npx playwright-core install --with-deps --only-shell chromium \
+ && npm cache clean --force \
+ && rm -rf /var/lib/apt/lists/* \
+ && mkdir -p /data && chown 1000:1000 /data
+COPY LICENSE /usr/share/doc/studbench/
+COPY public/ /opt/studbench/public/
+COPY tools/mcp/ /opt/studbench/tools/mcp/
+COPY tools/studbench-mcp.js /opt/studbench/tools/
+ARG VERSION=dev
+ENV STUDBENCH_VERSION=$VERSION \
+    STUDBENCH_DATA=/data \
+    STUDBENCH_MCP_TRANSPORT=http \
+    STUDBENCH_MCP_HOST=0.0.0.0
+EXPOSE 8090
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.STUDBENCH_MCP_PORT||8090)+'/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+VOLUME ["/data"]
+USER 1000:1000
+ENTRYPOINT ["node", "/opt/studbench/tools/studbench-mcp.js"]
 
 FROM base AS home
 USER root

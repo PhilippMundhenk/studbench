@@ -96,9 +96,12 @@ export function initFiles(app, ui, storage = localStorage) {
     ui.reportClose.focus();
   }
 
-  /** Replaces the model by the LDraw text; parts the library does not have are reported. */
-  async function openText(text, fallbackName, { imported = false } = {}) {
-    if (model.size > 0 && app.profiles?.kids && !(await app.ask({ title: t('files.open_replace_title'), text: t('files.open_replace_text'), ok: t('files.open_ok'), cancel: t('ask.cancel'), icon: 'folder-open', picture: await app.snapshot?.() }))) return false;
+  /**
+   * Replaces the model by the LDraw text; parts the library does not have are reported. `live` (#147):
+   * a new version of the open model from the shared folder, shown without a question, keeping the view.
+   */
+  async function openText(text, fallbackName, { imported = false, live = false } = {}) {
+    if (!live && model.size > 0 && app.profiles?.kids && !(await app.ask({ title: t('files.open_replace_title'), text: t('files.open_replace_text'), ok: t('files.open_ok'), cancel: t('ask.cancel'), icon: 'folder-open', picture: await app.snapshot?.() }))) return false;
     if (!app.library) {
       say(t('files.library_first'), 'error');
       return false;
@@ -143,8 +146,12 @@ export function initFiles(app, ui, storage = localStorage) {
     }
     saveCurrent();
     await editor.drawn();
-    app.view.resetView(); // the camera shows the model it opened (#63)
+    if (!live) app.view.resetView(); // the camera shows the model it opened (#63)
     app.view.render();
+    if (live) {
+      say(t('live_reload.reloaded', { name: ui.name.value, count: model.size }));
+      return true;
+    }
     const total = parsed.parts.length + parsed.skipped.length;
     say(model.size === 0 && total === 0
       ? t('files.no_parts', { name: ui.name.value || t('files.the_file') })

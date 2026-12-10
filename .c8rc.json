@@ -1,6 +1,6 @@
 {
-  "include": ["public/js/**/*.js"],
-  "exclude": ["public/vendor/**"],
+  "include": ["public/js/**/*.js", "tools/mcp/**/*.js", "tools/studbench-mcp.js"],
+  "exclude": ["public/vendor/**", "tools/mcp/in-page.js"],
   "reporter": ["text", "lcov", "json-summary"],
   "reports-dir": "coverage/js",
   "temp-directory": "coverage/v8",

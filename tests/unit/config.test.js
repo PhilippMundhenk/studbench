@@ -46,7 +46,11 @@ test('loadConfig reads config.json, or falls back to the defaults', async () => 
 test('the container defaults (docker/config.default.json) match the app defaults', async () => {
   const { readFile } = await import('node:fs/promises');
   const file = JSON.parse(await readFile(new URL('../../docker/config.default.json', import.meta.url), 'utf8'));
-  assert.deepEqual(file, { ...DEFAULTS });
+  // the MCP server's section (#147) is for tools/mcp only: the entrypoint takes it out of the page's config
+  const { mcp, ...app } = file;
+  assert.deepEqual(app, { ...DEFAULTS });
+  const { MCP_DEFAULTS } = await import('../../tools/mcp/config.js');
+  for (const [key, value] of Object.entries(mcp)) assert.equal(value, MCP_DEFAULTS[key], `mcp.${key}`);
 });
 
 test('kids.pin is read as text; a wrong shape is dropped with a warning and the default stays', () => {
@@ -85,4 +89,18 @@ test('pictureWarmup takes kids, always or off (#154)', () => {
   const { config, warnings } = parseConfig({ pictureWarmup: 'sometimes' });
   assert.equal(config.pictureWarmup, 'kids');
   assert.match(warnings[0], /pictureWarmup/);
+});
+
+test('the ai section (#147) is checked key by key', () => {
+  assert.deepEqual(parseConfig({ ai: { liveReload: true, pollSeconds: 10 } }).config.ai, { liveReload: true, kids: false, pollSeconds: 10 });
+  const wrong = parseConfig({ ai: { liveReload: 'yes', kids: 1, pollSeconds: 0, colour: 3 } });
+  assert.deepEqual(wrong.config.ai, DEFAULTS.ai);
+  assert.equal(wrong.warnings.length, 4);
+  assert.match(wrong.warnings.join(' '), /"ai.liveReload" must be true or false.*"ai.kids" must be true or false.*"ai.pollSeconds" must be a number from 1 to 300.*unknown key "ai.colour"/);
+  for (const raw of [null, [], 'on']) {
+    const r = parseConfig({ ai: raw });
+    assert.deepEqual(r.config.ai, DEFAULTS.ai);
+    assert.match(r.warnings[0], /"ai" must be an object/);
+  }
+  assert.equal(parseConfig({ mode: 'service', ai: { liveReload: true } }).config.ai.liveReload, false, 'the service mode has no shared folder');
 });

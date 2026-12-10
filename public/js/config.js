@@ -24,8 +24,28 @@ export const DEFAULTS = Object.freeze({
   // the part pictures drawn in the background while the page is idle (#154): "kids" (in kids mode),
   // "always" or "off"
   pictureWarmup: 'kids',
+  // AI support (#147): `liveReload` shows changes to the open model made elsewhere (an AI through the MCP
+  // server, tools/studbench-mcp.js) by themselves, checking every `pollSeconds`; all AI features are for
+  // grown-ups, so kids profiles get them only with `kids` (a browser may change it with the PIN)
+  ai: Object.freeze({ liveReload: false, kids: false, pollSeconds: 3 }),
 });
 export const WARMUP = Object.freeze(['kids', 'always', 'off']);
+
+/** The `ai` section with every key checked; wrong ones keep the default and add a warning. */
+function parseAi(value, warnings) {
+  const ai = { ...DEFAULTS.ai };
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    warnings.push('config.json: "ai" must be an object; using the defaults');
+    return ai;
+  }
+  for (const [key, v] of Object.entries(value)) {
+    if (!(key in DEFAULTS.ai)) warnings.push(`config.json: unknown key "ai.${key}" ignored`);
+    else if (key === 'pollSeconds' ? !(Number.isFinite(v) && v >= 1 && v <= 300) : typeof v !== 'boolean') {
+      warnings.push(`config.json: "ai.${key}" must be ${key === 'pollSeconds' ? 'a number from 1 to 300' : 'true or false'}; using the default`);
+    } else ai[key] = v;
+  }
+  return ai;
+}
 
 export const SERVICE = 'service';
 
@@ -34,7 +54,7 @@ export const SERVICE = 'service';
  * are dropped with a warning in `warnings`, so a typo never breaks the page.
  */
 export function parseConfig(raw) {
-  const config = { ...DEFAULTS, kids: { ...DEFAULTS.kids } };
+  const config = { ...DEFAULTS, kids: { ...DEFAULTS.kids }, ai: { ...DEFAULTS.ai } };
   const warnings = [];
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     if (raw !== undefined) warnings.push('config.json is not an object; using the defaults');
@@ -49,6 +69,8 @@ export function parseConfig(raw) {
       } else {
         warnings.push('config.json: "kids" must be an object with a text "pin"; using the default');
       }
+    } else if (key === 'ai') {
+      config.ai = parseAi(value, warnings);
     } else if (key === 'mode') {
       if (value === 'home' || value === 'service') config.mode = value;
       else warnings.push('config.json: "mode" must be "home" or "service"; using "home"');
@@ -66,6 +88,7 @@ export function parseConfig(raw) {
     config.sharedModels = false;
     config.studstashUrl = '';
     config.kids = { pin: '' };
+    config.ai = { ...config.ai, liveReload: false };
   }
   return { config, warnings };
 }

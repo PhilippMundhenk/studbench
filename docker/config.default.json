@@ -7,5 +7,7 @@
   "baseplate": "32x32",
   "baseplateColour": 71,
   "kidsAllParts": false,
-  "pictureWarmup": "kids"
+  "pictureWarmup": "kids",
+  "ai": { "liveReload": false, "kids": false, "pollSeconds": 3 },
+  "mcp": { "port": 8090, "token": "", "profile": "main", "author": "", "render": true }
 }

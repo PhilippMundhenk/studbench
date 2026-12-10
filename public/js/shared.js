@@ -372,6 +372,10 @@ export function createShared({ pinHeader = () => '', fetchFn = globalThis.fetch.
     flush,
     lock,
     unlock,
+    /** The server's list of a profile's models ([{ stem, name, rev }]); throws when it cannot be read (live-reload.js, #147). */
+    listing: (profile) => listOf(profile),
+    /** The version of a model this browser has from the server (its rev), or null. */
+    seenRev: (profile, name) => seenOf(profile)[name]?.rev ?? null,
     /** A storage object like `inner` that also queues what changes in the model list and thumbnails. */
     wrap(inner, getProfile) {
       return {

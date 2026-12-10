@@ -12,6 +12,7 @@ checked against. A new source is added here, with its terms quoted and dated, be
 | Rebrickable API | LDraw / Rebrickable part numbers that differ, for the needed parts only | `tools/update-id-map.mjs` with the user's own key, see [ID-MAPPING.md](ID-MAPPING.md) |
 | BrickLink | nothing is fetched | only BrickLink XML files the user exports or imports |
 | LDraw parts library: door, window and garage door hinge positions (#153) | where a door's hinge pins and its frame's pin holes are, for the table `PIVOTS` in `public/js/connections.js` | read by hand from the part files of the official `complete.zip` (CC BY 2.0 and CC BY 4.0); only the numbers are in the code, with the parts named and credited there; no library file is in the repository; see below |
+| AI clients through the MCP server (#147) | nothing is fetched; the server hands LDraw data and the user's own models to the AI client the user connects | only the LDraw parts library and the models folder, never Rebrickable content; see [AI and MCP](#ai-and-mcp) |
 | Wiktionary (en.wiktionary.org) | checking the meaning of part-name words for the translation tables (#98) | read by hand; nothing copied, see [TRANSLATIONS.md](TRANSLATIONS.md) |
 
 ## LDraw
@@ -155,6 +156,19 @@ Read 2026-12-08.
   no automated bulk image downloads except the LDraw-rendered parts images archive (§5.2); no automation other
   than the API and the Downloads page (§5.3); no content for AI/ML training (§5.4). Studbench uses none of
   these. Credit: "data sourced from Rebrickable".
+
+## AI and MCP
+
+Decided 2026-12-10 (#147). The MCP server ([MCP.md](MCP.md)) gives an AI client the LDraw parts library
+(names, sizes, colours: CC BY 2.0 and CC BY 4.0, LDraw.org, credited in the app and in MCP.md) and the user's own models,
+and nothing else. Rebrickable's Terms of Service §5.4 (read 2026-12-08) do not allow Rebrickable content to be
+used for AI/ML training. Handing data to an AI client for one task is not training, but to stay clearly on
+the safe side no Rebrickable content goes through the MCP server: not the id map (`public/data/id-map.json`),
+not Rebrickable part or colour numbers. Its parts list export uses LDraw numbers; its BrickLink wanted list
+uses LDraw part numbers and BrickLink colour numbers for twelve common colours, typed in by hand (public
+facts, not taken from Rebrickable), and is a file for the user, nothing is sent to BrickLink. The future chat
+assistant (#148) follows the same rule. The AI client the user connects decides what it sends to its model
+provider; Studbench sends nothing anywhere by itself.
 
 ## Wiktionary
 
