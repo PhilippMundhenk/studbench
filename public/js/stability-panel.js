@@ -50,7 +50,7 @@ export function initStability(app, ui) {
   function run() {
     clearMarks();
     const model = editor.model;
-    const result = checkStability(model.parts, (part) => editor.sizes.get(part));
+    const result = checkStability(model.parts, (part) => editor.sizes.get(part), editor.joints?.() ?? []);
     const lines = stabilityLines(result, (id) => model.get(id));
     for (const id of result.floating) mark(id, FLOATS);
     for (const { a, b } of result.weak) {

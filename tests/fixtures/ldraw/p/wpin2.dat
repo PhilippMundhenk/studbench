@@ -1,0 +1,14 @@
+0 Wheel Holding Pin with 2 Fillets
+0 Name: wpin2.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // a square pin from the base (y 0) to the tip (y -12)
+4 16 -4 -12 -4 4 -12 -4 4 -12 4 -4 -12 4
+4 16 -4 0 -4 -4 0 4 4 0 4 4 0 -4
+4 16 -4 -12 -4 -4 0 -4 4 0 -4 4 -12 -4
+4 16 -4 -12 4 4 -12 4 4 0 4 -4 0 4
+4 16 -4 -12 -4 -4 -12 4 -4 0 4 -4 0 -4
+4 16 4 -12 -4 4 0 -4 4 0 4 4 -12 4

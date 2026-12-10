@@ -6,6 +6,7 @@ checked against. A new source is added here, with its terms quoted and dated, be
 | Source | Used for | How |
 | --- | --- | --- |
 | LDraw parts library (library.ldraw.org) | part shapes, part names, `LDConfig.ldr` colours | downloaded by the user or the container on request; CC BY 2.0 and CC BY 4.0 (per part file), credited in the footer, About, the library panel and the PDF; see [LDraw](#ldraw) |
+| LDraw parts library: wheel hubs, tyre and rim radii, train wheel seats (#160) | the tables `RIM_HUBS`, `RIM_RADIUS`, `TYRES` and `WHEELS` in `public/js/connections.js` | read by hand from the part files of the official `complete.zip`; only numbers, with the parts named there; no library file in the repository; see [Wheels](#ldraw-parts-library-wheels-160) |
 | LDraw model files the user opens (own, other people's, the Official Model Repository) | the model being edited | never fetched by Studbench; header lines, licence and embedded files are kept when saving, see [LDraw](#ldraw) |
 | Rebrickable Downloads (`colors.csv.gz`) | colour ids for the id map | downloaded by hand for `tools/update-id-map.mjs`, at most once a day |
 | Rebrickable API | LDraw / Rebrickable part numbers that differ, for the needed parts only | `tools/update-id-map.mjs` with the user's own key, see [ID-MAPPING.md](ID-MAPPING.md) |
@@ -127,6 +128,19 @@ were read from these files; `connections.js` names each part and the primitive t
 | Garage door | 821c | 822ac01, 822bc01, 822bc02, 822cc01, 822dc01, 822dc01p01 | frame: `4-4cylo.dat` holes at x = -17.5, y = 33.5, z = ±58; doors: `4-4cylc.dat` pins on their z axis |
 
 Roller doors (4218b, 4219b) slide in grooves and have no pins: they are not in the table.
+
+## LDraw parts library: wheels (#160)
+
+Read 2026-12-10 from the part files of the official library (`complete.zip`, downloaded once for reading, outside
+the repository; parts under CC BY 2.0 and CC BY 4.0 as above). Wheel holder pins (`wpin*.dat`), notched hubs
+(`wpinhole.dat`, `wpinhol2.dat`) and axle holes are read from the files at run time. The tables hold only:
+
+| What | Parts | Read from |
+| --- | --- | --- |
+| Hubs of rims without a hub primitive | 4624, 34337, 42610, 50944, 55981, 93593-93595, 30838, 11208 (z = 0); 30027a (z = 6), 6014a (z = 4.25), 2695 (z = -8) | the rim's own box about its Z axis; 30027a and 6014a like 30027b and 6014b, whose `wpinhol2.dat` hubs run z 2..10 and 0.5..8 |
+| Outer radius of rims (LDU) | 4624, 34337, 30027a-d, 74967: 10; 6014a/b: 13; 93593-93595, 50944, 30838: 14 | the largest distance of the rim's points from its Z axis |
+| Inner radius of tyres and their rims | 3641 (8), 87414 (8.7), 51011 (10) on 4624/34337; 30028b (8) on 30027a-d/74967; 6015, 87697 (12) on 6014a/b; 50951 (12) on 93593-93595/50944/30838 | the smallest distance of the tyre's points from its Z axis; pairs from the LDraw names (`Tyre d/ a x w`, `Wheel Rim d x w`), kept when the rim is 0 to 3 LDU bigger than the tyre's inside |
+| Train wheels on bogies | 57878 and 38340 on 2878 and 38339 at x = ±50, y = 34 | the assembled files 2878c02, 57877c01 and 38339c02 |
 
 ## Rebrickable
 

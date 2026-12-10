@@ -19,7 +19,7 @@ import { footprint, insideBaseplate, moveBy, overlaps, partBox, placement, sizeF
 import { STUD } from './coords.js';
 import { createInstancer } from './instances.js';
 import { SpatialHash } from './spatial.js';
-import { connectionPlacement, connectorsOf, hinged, needsFrame, nextSwing, placedConnectors, subpartNames } from './connections.js';
+import { connectionPlacement, connectorsOf, hinged, jointsOf, needsFrame, nextSwing, placedConnectors, subpartNames } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
 import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, orbitBy, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
@@ -109,12 +109,21 @@ export function createEditor(view, getLibrary, ui) {
     if (!found) return null;
     const swing = found.swing ?? 0;
     const box = partBox(sizeOf(part), found.position, found.rotation, swing);
+    // it may overlap the part it connects to and what that part hangs on (a tyre the wheel holder, #160)
+    const holding = joints([...near]).flatMap((j) => (j.a === found.target ? [j.b] : j.b === found.target ? [j.a] : []));
     let reason = '';
     if (!insideBaseplate(box)) reason = t('snap.outside_baseplate');
-    else if (othersThan(new Set([...skip, found.target]), box).some((other) => overlaps(box, other))) reason = t('snap.overlaps');
+    else if (othersThan(new Set([...skip, found.target, ...holding]), box).some((other) => overlaps(box, other))) reason = t('snap.overlaps');
     // a door in its frame (#153): Turn swings it open instead of turning it
     const swings = !!found.connector.open && own.some((c) => c.swings);
     return { position: found.position, rotation: found.rotation, swing, swings, box, valid: !reason, reason, connected: found.target };
+  }
+
+  /** Parts held to each other by pins, hubs, tyre seats or frames (#160): [{ a, b }] of `ids` or of all. */
+  function joints(ids = null) {
+    const list = (ids ? ids.map((id) => model.get(id)) : model.parts).filter((p) => p && connectors.get(p.part)?.length)
+      .map((p) => ({ id: p.id, connectors: placedConnectors(connectors.get(p.part), p) }));
+    return jointsOf(list);
   }
 
   const pending = new Set(); // parts (and their connectors) still loading for the scene
@@ -1177,5 +1186,5 @@ export function createEditor(view, getLibrary, ui) {
   select(null);
   updateList();
 
-  return { model, state, objects, sizes, connectors, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost, donePlacing, paint, pickPart, bar };
+  return { model, state, objects, sizes, connectors, joints, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost, donePlacing, paint, pickPart, bar };
 }
