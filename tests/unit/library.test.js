@@ -88,7 +88,7 @@ test('the server source uses the global fetch by default', async () => {
 test('the zip source finds files without ldraw/ and without regard to case', async () => {
   const source = await zipSource(new Blob([libraryZip()]));
   assert.equal(source.kind, 'zip');
-  assert.equal(source.parts, 6); // the fixture library: 3001, 3003, 3020, 3023, 3673, 3700
+  assert.equal(source.parts, 8); // the fixture library: 3001, 3003, 3020, 3023, 3673, 3700, 60596, 60623
   assert.match(await source.read('ldconfig.ldr'), /!COLOUR/);
   assert.match(await source.read('PARTS/3023.DAT'), /Plate/);
   assert.equal(await source.read('parts/9999.dat'), null);

@@ -1,0 +1,20 @@
+0 Door  1 x  4 x  6 with 4 Panes and Stud Handle
+0 Name: 60623.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // a plain leaf on its hinge line (x = 0, pins at y 4 and 136), body along +x
+4 16 -3 2 -3 3 2 -3 3 2 3 -3 2 3
+4 16 -3 138 -3 -3 138 3 3 138 3 3 138 -3
+4 16 -3 2 -3 -3 138 -3 3 138 -3 3 2 -3
+4 16 -3 2 3 3 2 3 3 138 3 -3 138 3
+4 16 -3 2 -3 -3 2 3 -3 138 3 -3 138 -3
+4 16 3 2 -3 3 138 -3 3 138 3 3 2 3
+4 16 3 4 -2 64 4 -2 64 4 2 3 4 2
+4 16 3 136 -2 3 136 2 64 136 2 64 136 -2
+4 16 3 4 -2 3 136 -2 64 136 -2 64 4 -2
+4 16 3 4 2 64 4 2 64 136 2 3 136 2
+4 16 3 4 -2 3 4 2 3 136 2 3 136 -2
+4 16 64 4 -2 64 136 -2 64 136 2 64 4 2

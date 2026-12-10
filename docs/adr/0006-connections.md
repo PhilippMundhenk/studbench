@@ -29,3 +29,19 @@ which most libraries do not contain. Technic holes, though, are built from a few
 - Turns stay quarter turns about the vertical axis: a connection is made only when such a turn lines
   the axes up (horizontal holes with horizontal pins, vertical with vertical).
 - Bricks and plates cost nothing extra: they have no connectors, so the connection search is skipped.
+
+## Addendum 2026-12-10: doors and windows in frames (#153)
+
+- Doors, window panes, shutters, sashes, glass and garage doors hang in frames through "pivot"
+  connectors from a table (`PIVOTS`), one per hinge line: the part's hinge line and the frame's pair of
+  pin holes, with the direction into the frame's opening and the side the door opens to. The official
+  files have no hole primitives for most of these; the numbers were read from the part files (CC BY,
+  listed in docs/SOURCES.md). A door only fits facing into its frame, so the hinge side nearer the
+  pointer decides the turn.
+- A part may carry `swing: 45`: another 45° about the vertical axis, so a door can stand half open.
+  It is written as the part's LDraw matrix and read back from it; other matrices are still reported.
+  *Turn* swings a door in its frame (closed, 45°, 90°, closed) instead of turning it.
+- A part that needs a frame (`needsFrame`) cannot be placed without one: it would float or tilt.
+- Hinged parts get their exact box: their origin is the hinge, not their middle.
+- Turning about a horizontal axis (a sash tilting, a garage door swinging up) is not modelled: those
+  sit closed in their frame. Roller doors have no pins and are not in the table.

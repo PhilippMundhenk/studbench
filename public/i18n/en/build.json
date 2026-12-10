@@ -71,6 +71,7 @@
   "history.moving": "moving {what}",
   "history.part_label": "{part}, {colour}",
   "snap.outside_baseplate": "outside the baseplate",
+  "snap.needs_frame": "it needs a frame to hang in",
   "snap.overlaps": "it overlaps another part",
   "scene.picture_failed": "The browser could not make the picture. Try the 1x size.",
   "editor.part_one": "{count} part",

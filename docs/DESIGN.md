@@ -104,6 +104,14 @@ parts. It came out of Studstash's proposal
   16 LDU of the pointer's ray are tried first: the part is turned by quarter turns until the axes are
   parallel and moved so the connectors meet; it may overlap only the part it connects to. Otherwise the
   stud rules below apply unchanged.
+- **Doors and windows in frames** (#153, ADR 0006). The table `PIVOTS` gives doors, window panes,
+  shutters, sashes, glass and garage doors a "pivot" connector on their hinge line and their frames one
+  per hinge side, with the direction into the opening and the side the door opens to. A door near a
+  frame (within two studs of the hinge line) hangs in it, facing into it; without a frame it is red and
+  cannot be placed. *Turn* swings a door in its frame (while placing, and a selected one): closed, 45°,
+  90°, closed. A part may now carry `swing: 45` (another 45° about the vertical axis), written as its
+  LDraw matrix and read back; hinged parts get their exact box (`sizeFromBox(…, { exact })`), since
+  their origin is the hinge and not their middle.
 - **Baseplate** (#96). Each model has its plate (`baseplate.js`: even width and depth of 8 to 64 studs,
   an LDraw colour, or none), saved as `0 !STUDBENCH BASEPLATE [NONE] w d colour` and read back by
   `ldraw-io.js`; new models take `baseplate` / `baseplateColour` from config.json. `snap.js` checks the

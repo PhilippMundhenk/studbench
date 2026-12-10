@@ -4,7 +4,7 @@
 // odd number of studs along an axis has its centre on a stud, an even one between two studs.
 import { BASEPLATE_STUDS, STUD } from './coords.js';
 import { t } from './i18n.js';
-import { normalizeRotation } from './model.js';
+import { normalizeRotation, rotationMatrix } from './model.js';
 
 const EPSILON = 0.5;
 // the model's baseplate (#96): parts must stay on it; without one they may stand anywhere on the ground
@@ -17,12 +17,25 @@ export function setPlate(next) {
 }
 export const currentPlate = () => ({ ...plate });
 
-/** A part's size from its bounding box in LDraw coordinates (studs on top are above y = 0). */
-export function sizeFromBox(box) {
-  return {
+/**
+ * A part's size from its bounding box in LDraw coordinates (studs on top are above y = 0). With
+ * `exact` (parts that hang on a hinge, #153: a door's origin is its hinge, not its middle) also its
+ * exact box around the origin: the middle { ox, oz } and the half sizes { hx, hz } in LDU, and `top`
+ * when the part reaches higher than its studs (a garage door hangs from its pins).
+ */
+export function sizeFromBox(box, { exact = false } = {}) {
+  const size = {
     w: Math.max(1, Math.round((box.max.x - box.min.x) / STUD)),
     d: Math.max(1, Math.round((box.max.z - box.min.z) / STUD)),
     h: Math.max(1, Math.round(box.max.y)),
+  };
+  if (!exact) return size;
+  const r = (n) => Math.round(n * 2) / 2 + 0;
+  return {
+    ...size,
+    ox: r((box.min.x + box.max.x) / 2), oz: r((box.min.z + box.max.z) / 2),
+    hx: r((box.max.x - box.min.x) / 2), hz: r((box.max.z - box.min.z) / 2),
+    ...(box.min.y < -STUD / 5 ? { top: r(box.min.y) } : {}),
   };
 }
 
@@ -42,8 +55,27 @@ export function snapCentre(x, z, size, rotation) {
   return { x: snapAxis(x, f.w), z: snapAxis(z, f.d) };
 }
 
-/** The box a part fills: { min, max } in LDraw coordinates (body only, without studs). */
-export function partBox(size, position, rotation) {
+/**
+ * The box a part fills: { min, max } in LDraw coordinates (body only, without studs). A part with an
+ * exact box (size.ox, hx, ...) or a swing of 45 degrees (#153) gets the box around its turned body.
+ */
+export function partBox(size, position, rotation, swing = 0) {
+  if (swing || size.hx !== undefined) {
+    const m = rotationMatrix(rotation, swing);
+    const [hw, hd] = [size.hx ?? (size.w * STUD) / 2, size.hz ?? (size.d * STUD) / 2];
+    const [cx, cz] = [size.ox ?? 0, size.oz ?? 0];
+    const xs = [];
+    const zs = [];
+    for (const [x, z] of [[cx - hw, cz - hd], [cx + hw, cz - hd], [cx - hw, cz + hd], [cx + hw, cz + hd]]) {
+      xs.push(position.x + m[0] * x + m[2] * z);
+      zs.push(position.z + m[6] * x + m[8] * z);
+    }
+    const r = (n) => Math.round(n * 1000) / 1000 + 0;
+    return {
+      min: { x: r(Math.min(...xs)), y: position.y + (size.top ?? 0), z: r(Math.min(...zs)) },
+      max: { x: r(Math.max(...xs)), y: position.y + size.h, z: r(Math.max(...zs)) },
+    };
+  }
   const f = footprint(size, rotation);
   return {
     min: { x: position.x - (f.w * STUD) / 2, y: position.y, z: position.z - (f.d * STUD) / 2 },

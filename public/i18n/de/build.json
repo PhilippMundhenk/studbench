@@ -71,6 +71,7 @@
   "history.moving": "{what} verschieben",
   "history.part_label": "{part}, {colour}",
   "snap.outside_baseplate": "außerhalb der Bauplatte",
+  "snap.needs_frame": "braucht einen Rahmen, in dem es hängt",
   "snap.overlaps": "es überlappt ein anderes Teil",
   "scene.picture_failed": "Der Browser konnte das Bild nicht machen. Versuche die Größe 1x.",
   "editor.part_one": "{count} Teil",
