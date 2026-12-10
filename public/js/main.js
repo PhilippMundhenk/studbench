@@ -152,6 +152,8 @@ if (hasWebGL()) {
     count: $('parts-count'),
     allow: (spec) => app.palette?.allow(spec) ?? '',
     autoSnap: () => app.profiles.kids,
+    // the palette's tile is highlighted exactly while its part is being placed (#151)
+    onMode: (mode, part) => app.palette?.showPlacing(part),
     // touch (#132): a short buzz where the device can, and the floating Undo after a delete
     haptic: () => tick(navigator, readHaptics(localStorage)),
     undo: () => runHistory('undo'),
