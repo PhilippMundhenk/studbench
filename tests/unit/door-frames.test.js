@@ -142,7 +142,7 @@ test("a hinged part's box is its body, not a box around its hinge; a swung one i
   const open = partBox(door, { x: -32, y: -144, z: 5 }, 3);
   assert.deepEqual([open.min.x, open.max.x, open.min.z, open.max.z], [-39, -25, 1, 72]);
   const half = partBox(door, { x: 0, y: 0, z: 0 }, 0, 45);
-  assert.ok(half.max.z > 40 && half.min.x < 0);
+  assert.ok(half.min.z < -40 && half.min.x < 0); // 45 degrees turn +x towards -z (LDraw, seen from above)
   const garage = sizeFromBox({ min: { x: -60.5, y: -31.5, z: -58 }, max: { x: 20.5, y: 60.5, z: 58 } }, { exact: true });
   assert.equal(garage.top, -31.5);
   assert.equal(partBox(garage, { x: 0, y: -100, z: 0 }, 0).min.y, -131.5);
