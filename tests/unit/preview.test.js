@@ -142,7 +142,7 @@ test('a second visit draws nothing; a library update draws again', async () => {
 
 test('a library without a version keeps its pictures in memory only', async () => {
   const idb = fakeIndexedDB();
-  const lib = library({ version: undefined });
+  const lib = library({ version: null });
   const previewer = createPreviewer(THREE, () => lib, { idb });
   await previewer.preview('3001.dat', 4);
   await previewer.flush();
