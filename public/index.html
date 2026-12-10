@@ -58,6 +58,15 @@
         <p class="menu-label" data-i18n="page.profile">Profile</p>
         <select id="profile-select" aria-label="Profile" data-i18n-attr="aria-label:page.profile"></select>
         <label class="check"><input id="kids-mode" type="checkbox"> <span data-i18n="page.kids_mode">Kids mode</span></label>
+        <div id="kids-catalogue-row" class="menu-block" hidden>
+          <label for="kids-catalogue" data-i18n="page.kids_catalogue">Parts for this child</label>
+          <select id="kids-catalogue">
+            <option value="small" data-i18n="page.kids_catalogue_small">Small: about 300 common parts</option>
+            <option value="medium" data-i18n="page.kids_catalogue_medium">Medium: more of every group</option>
+            <option value="all" data-i18n="page.kids_catalogue_all">All parts</option>
+          </select>
+          <label id="kids-owned-row" class="check" hidden><input id="kids-owned" type="checkbox"> <span data-i18n="page.kids_owned">Only what we have</span></label>
+        </div>
         <div class="menu-row">
           <input id="profile-name" type="text" maxlength="30" aria-label="Name of a new profile" placeholder="Name of a child" autocomplete="off" data-i18n-attr="aria-label:page.name_of_a_new_profile placeholder:page.name_of_a_child">
           <button id="profile-add" class="button" type="button" data-i18n="page.add_profile">Add profile</button>

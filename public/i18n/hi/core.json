@@ -105,5 +105,13 @@
   "page.service_privacy": "इस सेवा में कोई खाता, कुकी, एनालिटिक्स या अपलोड नहीं है। सर्वर केवल पेज और पार्ट्स लाइब्रेरी देता है; वह यह दर्ज नहीं करता कि आप क्या बनाते हैं, और पेज किसी दूसरी साइट से संपर्क नहीं करता।",
   "page.vibrate_on_touch": "छूने पर हल्का कंपन",
   "page.ldraw_details_html": "हर पार्ट फ़ाइल में उसके लेखक और उसका लाइसेंस लिखा है; <a href=\"https://library.ldraw.org/library/official/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a> में इनकी व्याख्या है। Studbench पार्ट्स को बिना बदले दिखाता है। पार्ट्स की सूची (studbench-parts.tsv) और पार्ट्स के नाम LDraw लाइब्रेरी से लिए गए हैं; दूसरी भाषाओं में नामों का अनुवाद Studbench ने किया है।",
-  "page.service_licence_texts_html": "यह सर्वर पार्ट्स लाइब्रेरी को उसके लाइसेंस पाठों के साथ देता है: <a href=\"ldraw/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a>, <a href=\"ldraw/CAlicense.txt\" target=\"_blank\" rel=\"noopener\">CAlicense.txt</a> (CC BY 2.0) और <a href=\"ldraw/CAlicense4.txt\" target=\"_blank\" rel=\"noopener\">CAlicense4.txt</a> (CC BY 4.0)।"
+  "page.service_licence_texts_html": "यह सर्वर पार्ट्स लाइब्रेरी को उसके लाइसेंस पाठों के साथ देता है: <a href=\"ldraw/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a>, <a href=\"ldraw/CAlicense.txt\" target=\"_blank\" rel=\"noopener\">CAlicense.txt</a> (CC BY 2.0) और <a href=\"ldraw/CAlicense4.txt\" target=\"_blank\" rel=\"noopener\">CAlicense4.txt</a> (CC BY 4.0)।",
+  "page.kids_catalogue": "इस बच्चे के पुर्ज़े",
+  "page.kids_catalogue_small": "छोटा: लगभग 300 आम पुर्ज़े",
+  "page.kids_catalogue_medium": "मध्यम: हर समूह से ज़्यादा",
+  "page.kids_catalogue_all": "सभी पुर्ज़े",
+  "page.kids_owned": "केवल जो हमारे पास है",
+  "profiles_panel.catalogue_pin": "किसी बच्चे के पुर्ज़े बदलने के लिए बड़ों का पिन चाहिए।",
+  "profiles_panel.catalogue_kept": "पुर्ज़े पहले जैसे रहते हैं।",
+  "profiles_panel.catalogue_changed": "इस बच्चे के पुर्ज़े बदल गए हैं।"
 }

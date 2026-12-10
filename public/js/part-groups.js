@@ -4,7 +4,8 @@
 // Every part goes to one group by its LDraw category (the !CATEGORY line, else the first word of its
 // description), a few by a word of their name; what fits nowhere goes to "More", so the groups hold every
 // part the palette offers. Inside a group the common, simple parts come first (FAVOURITES), then the rest
-// by name. Large groups (bricks, plates, tiles) are split into sub-groups: 1 × n, 2 × n, round and special.
+// by name. Large groups are split into sub-groups a child recognises (#156): bricks, plates and tiles by 1 × n,
+// 2 × n and round, Technic into beams, pins and axles, gears, connectors and panels, and so on (GROUP_SUBGROUPS).
 // Kids mode leaves out by default what is odd for a child: stickers, printed (patterned) variants, very
 // large plates and baseplates, and parts of other systems (Duplo, Quatro, Primo, Scala …).
 
@@ -29,14 +30,74 @@ export const GROUPS = Object.freeze([
 
 /** Sub-groups of the large groups; a part goes to the first that matches its name. */
 const DIMENSIONS = /\b(\d+(?:\.\d+)?) x (\d+(?:\.\d+)?)/;
+const has = (re) => (name) => re.test(name);
+const rest = () => true;
 export const SUBGROUPS = Object.freeze([
-  { id: 'round', icon: '⚪', test: (name) => /\bround\b/i.test(name) },
-  { id: '1xn', icon: '1×', test: (name) => /^\S+ 1 x \d+(?: x \d+)?$/i.test(name) },
-  { id: '2xn', icon: '2×', test: (name) => /^\S+ 2 x \d+(?: x \d+)?$/i.test(name) },
-  { id: 'special', icon: '✨', test: () => true },
+  { id: 'round', icon: '⚪', test: has(/\bround\b/i) },
+  { id: '1xn', icon: '1×', test: has(/^\S+ 1 x \d+(?: x \d+)?$/i) },
+  { id: '2xn', icon: '2×', test: has(/^\S+ 2 x \d+(?: x \d+)?$/i) },
+  { id: 'special', icon: '✨', test: rest },
 ]);
-const SPLIT = new Set(['bricks', 'plates', 'tiles']);
+/**
+ * The sub-groups of every big group (#156), by what a child recognises. The test sees the part's name
+ * and LDraw category; the last sub-group takes the rest.
+ */
+export const GROUP_SUBGROUPS = Object.freeze({
+  bricks: SUBGROUPS,
+  plates: SUBGROUPS,
+  tiles: SUBGROUPS,
+  slopes: [
+    { id: 'curved', icon: '🌙', test: has(/\bcurved\b/i) },
+    { id: 'inverted', icon: '🔻', test: has(/\binverted\b/i) },
+    { id: 'straight', icon: '📐', test: has(/^slope brick \d+ [\d. x]+$/i) },
+    { id: 'special', icon: '✨', test: rest },
+  ],
+  technic: [
+    { id: 'gears', icon: '⚙️', test: has(/\b(gear|worm|differential|turntable|rack)\b/i) },
+    { id: 'panels', icon: '🛡️', test: has(/\b(panel|fairing)\b/i) },
+    { id: 'connectors', icon: '🔗', test: has(/\b(connector|cross block|joiner|hub|bush)\b/i) },
+    { id: 'pins', icon: '📌', test: has(/\b(pin|axle)\b/i) },
+    { id: 'beams', icon: '📏', test: has(/\b(beam|liftarm|technic brick|technic plate)\b/i) },
+    { id: 'special', icon: '✨', test: rest },
+  ],
+  wheels: [
+    { id: 'tyres', icon: '🛞', test: has(/\b(wheel|tyre|tire|rim)\b(?! holder| arch)/i) },
+    { id: 'holders', icon: '🔩', test: has(/\b(holder|wheel arch|mudguard|axle|hitch|bogie|wheels? pins?)\b/i) },
+    { id: 'vehicle', icon: '🚗', test: rest },
+  ],
+  windows: [
+    { id: 'panes', icon: '🔲', test: has(/\b(glass|pane|shutter)\b/i) },
+    { id: 'doors', icon: '🚪', test: has(/\b(door|gate|garage)\b/i) },
+    { id: 'frames', icon: '🪟', test: has(/\bwindow\b/i) },
+    { id: 'special', icon: '✨', test: rest },
+  ],
+  figures: [
+    { id: 'hats', icon: '🎩', test: (name, category) => /headwear/.test(category) || /\b(hair|hat|helmet|cap|crown|hood|headdress)\b/i.test(name) },
+    { id: 'heads', icon: '🙂', test: has(/\bhead\b/i) },
+    { id: 'legs', icon: '👖', test: has(/\b(legs?|hips)\b/i) },
+    { id: 'bodies', icon: '👕', test: (name, category) => /neckwear/.test(category) || /\b(torso|arms?|hand|body|cape|vest)\b/i.test(name) },
+    { id: 'tools', icon: '🔧', test: rest },
+  ],
+  nature: [
+    { id: 'plants', icon: '🌿', test: (name, category) => category === 'plant' || /\b(plant|flower|leaves|tree|bush)\b/i.test(name) },
+    { id: 'animals', icon: '🐾', test: (name, category) => category === 'animal' || /\banimal\b/i.test(name) },
+    { id: 'special', icon: '✨', test: rest },
+  ],
+  shapes: [
+    { id: 'arches', icon: '🌉', test: has(/\barch\b/i) },
+    { id: 'hinges', icon: '🚪', test: has(/\bhinge\b/i) },
+    { id: 'brackets', icon: '📐', test: has(/\bbracket\b/i) },
+    { id: 'bars', icon: '🥢', test: has(/\b(bar|antenna|lamppost)\b/i) },
+    { id: 'special', icon: '✨', test: rest },
+  ],
+  round: [
+    { id: 'cones', icon: '🍦', test: has(/\bcone\b/i) },
+    { id: 'dishes', icon: '🥣', test: has(/\b(dish|dome|hemisphere)\b/i) },
+    { id: 'special', icon: '✨', test: rest },
+  ],
+});
 export const SPLIT_FROM = 24; // a group with more parts than this shows its sub-groups first
+export const MAX_TILES = 24; // a sub-group shows this many parts, the rest behind a "more" tile
 
 /** Common, simple parts first, in this order (LDraw numbers): the starter set, then per kind. */
 export const FAVOURITES = Object.freeze([...new Set([
@@ -66,8 +127,12 @@ export function groupOf(entry) {
   return 'more';
 }
 
-/** The sub-group of a part of a large group. */
-export const subgroupOf = (entry) => SUBGROUPS.find((s) => s.test(String(entry.name).replace(/\s+/g, ' ').trim())).id;
+/** The sub-group of a part of a large group (bricks, plates and tiles without a group given). */
+export function subgroupOf(entry, group = 'bricks') {
+  const name = String(entry.name).replace(/\s+/g, ' ').trim();
+  const category = String(entry.category ?? '').toLowerCase().trim();
+  return (GROUP_SUBGROUPS[group] ?? SUBGROUPS).find((s) => s.test(name, category)).id;
+}
 
 /** Whether kids mode leaves a part out (unless config.kidsAllParts): stickers, prints, huge plates, other systems. */
 export function hiddenForKids(entry) {
@@ -104,8 +169,10 @@ export function groupParts(entries) {
       : favouritesFirst(byGroup.get(g.id));
     if (!parts.length) continue;
     let subgroups = null;
-    if (SPLIT.has(g.id) && parts.length > SPLIT_FROM) {
-      const subs = SUBGROUPS.map((s) => ({ id: s.id, icon: s.icon, parts: parts.filter((e) => subgroupOf(e) === s.id) })).filter((s) => s.parts.length);
+    const rules = GROUP_SUBGROUPS[g.id];
+    if (rules && parts.length > SPLIT_FROM) {
+      const of = new Map(parts.map((e) => [e, subgroupOf(e, g.id)]));
+      const subs = rules.map((s) => ({ id: s.id, icon: s.icon, parts: parts.filter((e) => of.get(e) === s.id) })).filter((s) => s.parts.length);
       if (subs.length > 1) subgroups = subs;
     }
     out.push({ id: g.id, icon: g.icon, picture: parts.some((e) => e.part === g.picture) ? g.picture : parts[0].part, parts, subgroups });

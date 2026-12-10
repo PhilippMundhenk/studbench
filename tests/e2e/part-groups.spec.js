@@ -22,7 +22,8 @@ const INDEX = [
 ].join('\n');
 
 async function start(page, { kids = true, config = null } = {}) {
-  if (kids) await page.addInitScript((k) => { if (!localStorage.getItem('studbench.profiles')) localStorage.setItem('studbench.profiles', k); }, KIDS);
+  // these tests use every part kids mode offers (#98); the small catalogue (#156) is kids-catalogue.spec.js
+  if (kids) await page.addInitScript((k) => { if (!localStorage.getItem('studbench.profiles')) { localStorage.setItem('studbench.profiles', k); localStorage.setItem('studbench.kidsCatalogue', JSON.stringify({ p1: { size: 'all' } })); } }, KIDS);
   if (config) await page.route('**/config.json', (route) => route.fulfill({ json: config }));
   await page.route('**/ldraw/**', (route) => {
     const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/ldraw\//, ''));

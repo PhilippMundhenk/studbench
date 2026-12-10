@@ -105,5 +105,13 @@
   "page.service_privacy": "Dieser Dienst hat keine Konten, keine Cookies, keine Analyse und keine Uploads. Der Server liefert nur die Seite und die Teilebibliothek aus; er protokolliert nicht, was du baust, und die Seite kontaktiert keine andere Website.",
   "page.vibrate_on_touch": "Kurze Vibration bei Berührung",
   "page.ldraw_details_html": "Jede Teiledatei nennt ihre Autoren und ihre Lizenz; <a href=\"https://library.ldraw.org/library/official/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a> erklärt sie. Studbench zeigt die Teile unverändert. Die Teileliste (studbench-parts.tsv) und die Teilenamen stammen aus der LDraw-Bibliothek; die Namen in anderen Sprachen hat Studbench übersetzt.",
-  "page.service_licence_texts_html": "Dieser Server liefert die Teilebibliothek zusammen mit ihren Lizenztexten aus: <a href=\"ldraw/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a>, <a href=\"ldraw/CAlicense.txt\" target=\"_blank\" rel=\"noopener\">CAlicense.txt</a> (CC BY 2.0) und <a href=\"ldraw/CAlicense4.txt\" target=\"_blank\" rel=\"noopener\">CAlicense4.txt</a> (CC BY 4.0)."
+  "page.service_licence_texts_html": "Dieser Server liefert die Teilebibliothek zusammen mit ihren Lizenztexten aus: <a href=\"ldraw/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a>, <a href=\"ldraw/CAlicense.txt\" target=\"_blank\" rel=\"noopener\">CAlicense.txt</a> (CC BY 2.0) und <a href=\"ldraw/CAlicense4.txt\" target=\"_blank\" rel=\"noopener\">CAlicense4.txt</a> (CC BY 4.0).",
+  "page.kids_catalogue": "Teile für dieses Kind",
+  "page.kids_catalogue_small": "Klein: etwa 300 häufige Teile",
+  "page.kids_catalogue_medium": "Mittel: mehr aus jeder Gruppe",
+  "page.kids_catalogue_all": "Alle Teile",
+  "page.kids_owned": "Nur was wir haben",
+  "profiles_panel.catalogue_pin": "Die Teile für ein Kind zu ändern braucht die PIN der Großen.",
+  "profiles_panel.catalogue_kept": "Die Teile bleiben, wie sie waren.",
+  "profiles_panel.catalogue_changed": "Die Teile für dieses Kind sind geändert."
 }

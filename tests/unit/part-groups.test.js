@@ -76,3 +76,32 @@ test('a large group shows its sub-groups; one with a single kind of part does no
   assert.equal(groupParts(plates)[0].subgroups, null);
   assert.equal(GROUPS.at(-1).id, 'more');
 });
+
+test('every big group has sub-groups a child recognises (#156)', async () => {
+  const { GROUP_SUBGROUPS } = await import('../../public/js/part-groups.js');
+  const cases = {
+    technic: [['Technic Beam 5', 'beams'], ['Technic Liftarm 1 x 3 Thick', 'beams'], ['Technic Pin with Friction', 'pins'], ['Technic Axle 4', 'pins'],
+      ['Technic Gear 24 Tooth', 'gears'], ['Technic Angle Connector #1', 'connectors'], ['Technic Cross Block 1 x 2', 'connectors'],
+      ['Technic Panel Fairing #1', 'panels'], ['Technic Shock Absorber', 'special']],
+    wheels: [['Wheel Rim 8 x 11', 'tyres'], ['Tyre 6/ 50 x 8', 'tyres'], ['Wheel Holder 2 x 2', 'holders'], ['Car Mudguard 2 x 4', 'holders'], ['Car Base 4 x 5', 'vehicle']],
+    windows: [['Glass for Window 1 x 2 x 2', 'panes'], ['Door 1 x 4 x 6 Frame', 'doors'], ['Window 1 x 2 x 2', 'frames'], ['Fence 1 x 4 x 1', 'special']],
+    figures: [['Minifig Hair Male', 'hats'], ['Minifig Head', 'heads'], ['Minifig Hips and Legs', 'legs'], ['Minifig Torso', 'bodies'], ['Minifig Cup', 'tools']],
+    slopes: [['Slope Brick Curved 2 x 1', 'curved'], ['Slope Brick 45 2 x 1 Inverted', 'inverted'], ['Slope Brick 45 2 x 2', 'straight'], ['Slope Brick 45 2 x 2 Double Convex', 'special']],
+    nature: [['Plant Flower', 'plants'], ['Animal Cow', 'animals'], ['Rock 4 x 4', 'special']],
+    shapes: [['Arch 1 x 4', 'arches'], ['Hinge 1 x 2 Base', 'hinges'], ['Bracket 1 x 2 - 1 x 2', 'brackets'], ['Bar 3L', 'bars'], ['Panel 1 x 4 x 3', 'special']],
+    round: [['Cone 1 x 1', 'cones'], ['Dish 4 x 4 Inverted', 'dishes'], ['Cylinder 2 x 2', 'special']],
+  };
+  for (const [group, list] of Object.entries(cases)) {
+    for (const [name, id] of list) assert.equal(subgroupOf(e('x.dat', name), group), id, `${group}: ${name}`);
+    assert.ok(GROUP_SUBGROUPS[group].length >= 3, group);
+  }
+  assert.equal(subgroupOf({ part: 'x.dat', name: 'Minifig Cap', category: 'Minifig Headwear' }, 'figures'), 'hats');
+  assert.equal(subgroupOf({ part: 'x.dat', name: 'Minifig Scarf', category: 'Minifig Neckwear' }, 'figures'), 'bodies');
+  assert.equal(subgroupOf({ part: 'x.dat', name: 'Leaves', category: 'Plant' }, 'nature'), 'plants');
+  assert.equal(subgroupOf({ part: 'x.dat', name: 'Spider', category: 'Animal' }, 'nature'), 'animals');
+  assert.equal(subgroupOf(e('x.dat', 'Brick 2 x 4'), 'favourites'), '2xn'); // a group without rules: the bricks' rules
+  // a big Technic group is split, a small one is not
+  const technic = (n) => groupParts(Array.from({ length: n }, (_, i) => ({ part: `t${i}.dat`, name: i % 2 ? `Technic Beam ${i}` : `Technic Gear ${i} Tooth`, category: 'Technic' }))).find((g) => g.id === 'technic');
+  assert.equal(technic(SPLIT_FROM).subgroups, null);
+  assert.deepEqual(technic(SPLIT_FROM + 2).subgroups.map((s) => s.id), ['gears', 'beams']);
+});

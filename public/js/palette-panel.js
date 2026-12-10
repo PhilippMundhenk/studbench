@@ -4,7 +4,8 @@
 // with icon breadcrumbs, a magnifier for the search and colour swatches instead of the list of colours.
 // Part names are shown in the interface language where the word table covers it, the English name below.
 import { CATEGORIES, COLOURS, PARTS, STARTER_COLOURS, colourName, partName, searchParts } from './palette.js';
-import { FAVOURITES, GROUPS, groupOf, groupParts, hiddenForKids } from './part-groups.js';
+import { FAVOURITES, GROUPS, MAX_TILES, groupOf, groupParts } from './part-groups.js';
+import { catalogue, smallParts, wider } from './kids-catalogue.js';
 import { localise } from './part-names.js';
 import { leftColours, leftIn, limitToOwned, nearestColour } from './owned-limits.js';
 import { createPreviewer } from './preview.js';
@@ -48,17 +49,35 @@ export function createPalette(app, els, onPick, storage = localStorage) {
 
   const kids = () => app.profiles?.kids ?? false; // kids mode (#37): the picture groups (#98)
   const library = () => (kids() ? null : app.partIndex ?? null);
-  // kids get most of the library too (#98), without what is odd for a child unless config.kidsAllParts
-  let kidsCache = { from: null, all: null, list: [], groups: [] };
+  // kids get the catalogue of their profile (#156): small (hand-picked, the default), medium or all (#98),
+  // optionally only what the family owns; "more" widens a search for the moment (`wide`)
+  let small = null; // Set of the small catalogue's parts, once public/data/kids-parts.json is read
+  let wide = null;
+  const settings = () => app.profiles?.catalogue?.(app.config) ?? { size: 'all', owned: false };
+  const sizeNow = () => {
+    const size = wide ?? settings().size;
+    return size !== 'all' && !small?.size ? 'all' : size; // without the list (not read yet or broken) everything
+  };
+  let kidsCache = { key: null, list: [], groups: [] };
   function kidsData() {
     const from = app.partIndex ?? PARTS;
-    const all = !!app.config?.kidsAllParts;
-    if (kidsCache.from !== from || kidsCache.all !== all) {
-      const list = all ? from : from.filter((e) => !hiddenForKids(e));
-      kidsCache = { from, all, list, groups: groupParts(list) };
+    const allParts = !!app.config?.kidsAllParts;
+    const own = settings().owned ? owned() : null;
+    const key = [from, allParts, own, small, sizeNow()];
+    if (!kidsCache.key || kidsCache.key.some((k, i) => k !== key[i])) {
+      const list = catalogue(from, { size: key[4], small: small ?? new Set(), allParts, owned: own });
+      kidsCache = { key, list, groups: groupParts(list) };
     }
     return kidsCache;
   }
+  const kidsReady = fetch('data/kids-parts.json')
+    .then((res) => (res.ok ? res.json() : null))
+    .catch(() => null)
+    .then((json) => {
+      small = smallParts(json);
+      if (!small.size) console.warn('The kids catalogue (data/kids-parts.json) could not be read: kids see every part');
+      if (kids()) render();
+    });
   const available = () => (kids() ? kidsData().list : library() ?? PARTS);
   const GROUP = 'group:';
   function fillCategories() {
@@ -220,14 +239,53 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     if (group.subgroups && !path[1]) return group.subgroups.map((s) => ({ ...s, picture: s.parts[0].part, level: 'sub' }));
     return null;
   }
+  // "more" at the end of a kids list (#156): the rest of a long sub-group, or a search in the next size
+  let showAll = false;
+  let moreAction = null; // 'all' | 'wider' | null
   function kidsParts() {
-    if (finding && els.search.value.trim()) return searchParts(els.search.value, { parts: available() });
+    if (finding && els.search.value.trim()) {
+      moreAction = wider(sizeNow()) ? 'wider' : null;
+      return searchParts(els.search.value, { parts: available() });
+    }
     const group = groupById(path[0]);
     const sub = group?.subgroups?.find((s) => s.id === path[1]);
-    return (sub ?? group)?.parts ?? [];
+    const parts = (sub ?? group)?.parts ?? [];
+    moreAction = showAll || parts.length <= MAX_TILES ? null : 'all';
+    return moreAction ? parts.slice(0, MAX_TILES) : parts;
+  }
+  function moreTile() {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'group-tile more-tile';
+    button.dataset.more = moreAction;
+    const label = t('palette_panel.more');
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    const pic = document.createElement('span');
+    pic.className = 'group-pic';
+    const icon = document.createElement('span');
+    icon.className = 'group-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '➕';
+    pic.append(icon);
+    button.append(pic);
+    button.addEventListener('click', () => {
+      if (button.dataset.more === 'all') showAll = true;
+      else wide = wider(sizeNow());
+      render();
+    });
+    li.append(button);
+    return li;
+  }
+  /** Back to the plain catalogue: a new place in the groups or a new search. */
+  function narrow() {
+    showAll = false;
+    wide = null;
   }
 
   function candidates() {
+    moreAction = null;
     if (kids()) return kidsParts();
     const category = els.category.value;
     if (category.startsWith(GROUP)) {
@@ -301,6 +359,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     more.remove();
     els.grid.append(...page);
     if (shown < found.length) els.grid.append(more);
+    else if (moreAction) els.grid.append(moreTile());
     const fresh = page.map((li) => li.querySelector('.part-tile'));
     tiles.push(...fresh);
     watch(fresh);
@@ -332,6 +391,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     button.append(pic);
     button.addEventListener('click', () => {
       path = g.level === 'group' ? [g.id] : [path[0], g.id];
+      narrow();
       render();
       els.grid.closest('.palette-scroll')?.scrollTo?.({ top: 0 });
     });
@@ -432,6 +492,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
 
   // another profile or kids mode switched: the groups from the start, the starter colours, no search
   document.addEventListener('studbench-kids', () => {
+    narrow();
     if (kids()) {
       els.search.value = '';
       els.category.value = '';
@@ -444,8 +505,10 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     warmUp();
   });
   // kids mode's breadcrumbs: all groups, the group of the sub-group shown, and the magnifier
-  els.home?.addEventListener('click', () => { path = []; finding = false; els.search.value = ''; render(); });
-  els.group?.addEventListener('click', () => { path = path.slice(0, 1); render(); });
+  els.home?.addEventListener('click', () => { path = []; finding = false; els.search.value = ''; narrow(); render(); });
+  els.group?.addEventListener('click', () => { path = path.slice(0, 1); narrow(); render(); });
+  // another catalogue size or "only what we have" (#156)
+  document.addEventListener('studbench-catalogue', () => { narrow(); render(); warmUp(); });
   els.find?.addEventListener('click', () => {
     finding = !finding;
     if (!finding) els.search.value = '';
@@ -518,5 +581,5 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     for (const t of tiles) t.setAttribute('aria-pressed', String(t.dataset.part === part));
   }
 
-  return { showPlacing, get path() { return [...path]; }, selection, showMore, get shown() { return shown; }, previewer, pick, render, allow, get part() { return selection.part; }, get colour() { return colour(); } };
+  return { showPlacing, kidsReady, get path() { return [...path]; }, selection, showMore, get shown() { return shown; }, previewer, pick, render, allow, get part() { return selection.part; }, get colour() { return colour(); } };
 }

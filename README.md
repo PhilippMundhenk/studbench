@@ -95,10 +95,14 @@ and obsolete parts left out) with LDraw's categories, and draws more cards as yo
 built-in list of common parts. *Category* also offers picture groups (Bricks, Plates, Wheels and vehicles,
 Windows and doors, Figures …).
 Kids mode opens with big picture tiles of these groups instead of a list: a tap on a group shows its
-parts (large groups such as Bricks first split into 1 × n, 2 × n, round and special), the common parts
-first; a house icon goes back, a magnifier opens the search, and colour swatches choose the colour.
-It offers most of the library: stickers, printed variants, very large plates and parts of other systems
-are left out unless `kidsAllParts` is on. Everything works with taps on phones and tablets.
+parts (large groups first split into what a child recognises: Technic into beams, pins and axles,
+gears, connectors and panels; Bricks into 1 × n, 2 × n, round and special …, at most 24 tiles each with
+a ➕ for the rest), the common parts first; a house icon goes back, a magnifier opens the search, and
+colour swatches choose the colour. Each kids profile has its own catalogue (menu, behind the grown-up
+PIN): *Small*, about 300 hand-picked common parts (the default), *Medium* or *All*, and optionally
+*Only what we have* when Studstash's parts list is known. Stickers, printed variants, very large plates
+and parts of other systems are left out unless `kidsAllParts` is on. Everything works with taps on
+phones and tablets.
 Picking a part starts placing it; *Add part* places the chosen part again. A see-through copy follows the
 pointer: green where the part fits, red where it would overlap another part or hang over the
 baseplate's edge. Click to put it down; it snaps to the studs and stands on the baseplate or on the

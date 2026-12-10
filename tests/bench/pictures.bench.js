@@ -15,6 +15,7 @@ test(`part pictures in a group of ${COUNT} parts`, async ({ page }) => {
   await page.route('**/config.json', (route) => route.fulfill({ json: { pictureWarmup: 'off' } }));
   await page.addInitScript((k) => {
     if (!localStorage.getItem('studbench.profiles')) localStorage.setItem('studbench.profiles', k);
+    localStorage.setItem('studbench.kidsCatalogue', JSON.stringify({ p1: { size: 'all' } })); // every generated part (#156)
     localStorage.setItem('studbench.gestureHelp', 'seen');
     window.longTasks = [];
     new PerformanceObserver((list) => window.longTasks.push(...list.getEntries().map((e) => e.duration))).observe({ type: 'longtask' });
