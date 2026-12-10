@@ -100,7 +100,7 @@ gears, connectors and panels; Bricks into 1 × n, 2 × n, round and special …,
 a ➕ for the rest), the common parts first; a house icon goes back, a magnifier opens the search, and
 colour swatches choose the colour. Each kids profile has its own catalogue (menu, behind the grown-up
 PIN): *Small*, about 300 hand-picked common parts (the default), *Medium* or *All*, and optionally
-*Only what we have* when Studstash's parts list is known. Stickers, printed variants, very large plates
+*Only parts the family owns* when Studstash's parts list is known. Stickers, printed variants, very large plates
 and parts of other systems are left out unless `kidsAllParts` is on. Everything works with taps on
 phones and tablets.
 Picking a part starts placing it; *Add part* places the chosen part again. A see-through copy follows the

@@ -61,6 +61,13 @@ const group = (page, id) => page.locator(`.group-tile[data-group="${id}"]`);
 const sub = (page, id) => page.locator(`.group-tile[data-subgroup="${id}"]`);
 const parts = (page) => page.locator('.part-tile');
 const more = (page) => page.locator('.more-tile');
+/** Scrolls the list until every page of tiles is there (60 at a time, #90). */
+async function allPages(page) {
+  await expect.poll(() => page.evaluate(() => {
+    document.querySelector('.palette-scroll').scrollTop = 1e9;
+    return !document.querySelector('.part-more');
+  }), LOAD).toBe(true);
+}
 const subgroups = (page) => page.locator('.group-tile[data-subgroup]').evaluateAll((tiles) => tiles.map((t) => t.dataset.subgroup));
 
 test('the small catalogue: Technic is split into sub-groups of at most 24 tiles; no words, axe clean', async ({ page }) => {
@@ -104,6 +111,7 @@ test('all parts: a long sub-group shows 24 and "more" shows the rest; a search w
   await expect(more(page)).toHaveAttribute('aria-label', 'More');
   await noWords(page, 'beams with more');
   await more(page).click();
+  await allPages(page);
   await expect(parts(page)).toHaveCount(SMALL_BEAMS + MORE_BEAMS);
   await expect(more(page)).toHaveCount(0);
   // back home: the sub-group is short again
@@ -121,8 +129,10 @@ test('a search looks in the small set; "more" widens it to medium, then to all',
   await expect(more(page)).toHaveAttribute('data-more', 'wider');
   await more(page).click(); // medium: the beams with the shortest names join
   await expect.poll(() => parts(page).count()).toBeGreaterThan(SMALL_BEAMS);
+  await allPages(page);
   await expect(more(page)).toHaveAttribute('data-more', 'wider');
   await more(page).click(); // all
+  await allPages(page);
   await expect(parts(page)).toHaveCount(SMALL_BEAMS + MORE_BEAMS);
   await expect(more(page)).toHaveCount(0);
   expect(await parts(page).evaluateAll((t) => t.map((x) => x.dataset.part))).not.toContain('xbush.dat');

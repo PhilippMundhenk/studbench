@@ -209,7 +209,7 @@ to do next.
   *Medium* adds the simplest parts of every group (the shortest names, up to 48 per group); *All* is
   everything above. Small and medium leave out tiny technical parts that do nothing alone (bushes, half
   pins, axle joiners) and moved or alias files. A search looks in the chosen size; the ➕ tile at the
-  end of the results widens it to the next size until the child goes home. *Only what we have* (shown once
+  end of the results widens it to the next size until the child goes home. *Only parts the family owns* (shown once
   the family's parts are known from Studstash or its export file) keeps the parts owned in any colour.
 - Part and colour names follow the interface language (#98, [TRANSLATIONS.md](TRANSLATIONS.md)): the
   translated short name on the card, the English name below it and as tooltip; a word without a
