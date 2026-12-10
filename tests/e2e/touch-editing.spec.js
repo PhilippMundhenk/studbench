@@ -459,14 +459,15 @@ test.describe('touch details on a phone', () => {
     await tapViewUntil(touch, { x: beside.x + 80, y: beside.y }, () => selection(page), []);
   });
 
-  test('Paint colours the selection in the chosen colour as one step; the active tile stops placing', async ({ page }) => {
+  test('Paint colours the selection in the colour picked at the bar as one step; the active tile stops placing', async ({ page }) => {
     await start(page);
     await three(page);
     const touch = await fingers(page);
     await tapViewUntil(touch, await partAt(page, 2), () => selection(page), [2]);
-    await page.locator('#colour-select').evaluate((el) => { el.value = '1'; el.dispatchEvent(new Event('change')); });
     await showView(page);
-    await tapUntil(barButton(page, 'paint'), async () => (await parts(page)).find((p) => p.id === 2).colour, 1);
+    // Paint opens the picker at the bar (#152); the palette's colour plays no part
+    await tapUntil(barButton(page, 'paint'), () => page.locator('#paint-picker').isVisible(), true);
+    await tapUntil(page.locator('#paint-picker [data-colour="1"]'), async () => (await parts(page)).find((p) => p.id === 2).colour, 1);
     await expect(page.locator('#edit-status')).toContainText('Painted');
     await tapUntil(page.locator('#undo'), async () => (await parts(page)).find((p) => p.id === 2).colour, 4);
     // tapping the tile of the part being placed again stops placing

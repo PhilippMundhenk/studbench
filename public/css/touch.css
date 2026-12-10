@@ -152,3 +152,24 @@ html[data-kids="true"] .gesture-actions .tool .icon { width: 56px; height: 56px;
 #pin-panel[data-keyboard="true"] > p:not(.status) { display: none; }
 /* the PIN field fits its panel on a phone (it was wider than a 390 px screen) */
 #pin-input { display: block; width: 100%; box-sizing: border-box; }
+
+/* Paint's colour picker (#152): swatches right at the context bar, above it when there is room */
+.paint-picker {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: min(360px, calc(100% - 16px));
+  padding: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+}
+.paint-picker[hidden] { display: none; }
+.paint-picker .paint-swatch { width: 48px; height: 48px; }
+.paint-picker .paint-more { min-height: 48px; }
+html[data-kids="true"] .paint-picker { max-width: min(296px, calc(100% - 16px)); }
+html[data-kids="true"] .paint-picker .paint-swatch { width: 64px; height: 64px; }

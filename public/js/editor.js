@@ -13,7 +13,8 @@
 import { ldrawToThree, threeToLdraw } from './coords.js';
 import { isTyping } from './keys.js';
 import { Model } from './model.js';
-import { colourName, partName } from './palette.js';
+import { COLOURS, STARTER_COLOURS, colourName, partName } from './palette.js';
+import { colourOrder, createPaintPicker } from './paint-picker.js';
 import { RADIUS as SNAP_RADIUS, nearestPlacement } from './autosnap.js';
 import { footprint, insideBaseplate, moveBy, ontoPlate, overlaps, partBox, placement, sizeFromBox } from './snap.js';
 import { STUD } from './coords.js';
@@ -1258,14 +1259,55 @@ export function createEditor(view, getLibrary, ui) {
     { id: 'rotate', ...kidsIcon('rotate-cw'), label: t('touch.turn'), title: t('touch.turn_title'), run: rotate },
     { id: 'remove', ...kidsIcon('trash-2'), label: t('touch.delete'), title: t('touch.delete_title'), run: deleteByTouch },
     { id: 'copy', ...kidsIcon('copy'), label: t('touch.copy'), title: t('touch.copy_title'), run: duplicate },
-    { id: 'paint', ...kidsIcon('palette'), label: t('touch.paint'), title: t('touch.paint_title'), run: () => paint() },
+    { id: 'paint', ...kidsIcon('palette'), label: t('touch.paint'), title: t('touch.paint_title'), run: () => openPaint() },
     { id: 'more', ...kidsIcon('square-plus'), label: t('touch.more'), title: t('touch.more_title'), toggle: true, run: () => setMore(!state.more) },
     { id: 'done', ...kidsIcon('check'), label: t('touch.done'), title: t('touch.done_select_title'), run: doneSelecting },
     { id: 'undo', ...kidsIcon('undo-2'), label: t('touch.undo'), title: t('touch.undo_title'), run: () => { state.undoAt = null; updateBar(); ui.undo?.(); } },
   ], { label: t('touch.bar'), avoid: () => [area.querySelector('.parts-list'), area.querySelector('.view-tools'), done, document.getElementById('build-bar')],
     overSelection: () => matchMedia(SHEET_QUERY).matches }); // the build buttons float over the view in the compact page (#131) and on a phone (#137)
+  // Paint (#152): a tap opens the colour picker at the bar; a swatch paints the selection at once
+  const picker = createPaintPicker(area, {
+    label: t('touch.paint'),
+    more: t('touch.more_colours'),
+    kids: () => !!ui.autoSnap?.(),
+    colours: () => {
+      const named = (c) => ({ ...c, name: colourName(c.code) });
+      if (ui.autoSnap?.()) return STARTER_COLOURS.map((code) => COLOURS.find((c) => c.code === code)).filter(Boolean).map(named);
+      const used = new Map();
+      for (const p of model.parts) used.set(p.colour, (used.get(p.colour) ?? 0) + 1);
+      return colourOrder(COLOURS, used).map(named);
+    },
+    current: () => {
+      const colours = new Set(selectedParts().map((p) => p.colour));
+      return colours.size === 1 ? [...colours][0] : null;
+    },
+    onPick: (code) => paint(code),
+    back: { opened: (close) => ui.back?.()?.opened(close), closed: (close) => ui.back?.()?.closed(close) }, // main makes Back later
+    owner: () => bar.buttons.get('paint'),
+    avoid: () => [anchor(), rectIn(bar.element)].filter(Boolean),
+  });
+  /** An element's rect in the view's coordinates, or null when it is not shown. */
+  function rectIn(el) {
+    if (el.hidden) return null;
+    const a = canvas.parentElement.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { left: r.left - a.left, top: r.top - a.top, right: r.right - a.left, bottom: r.bottom - a.top };
+  }
+  function openPaint() {
+    if (picker.isOpen) {
+      picker.close();
+      return;
+    }
+    picker.open(rectIn(bar.buttons.get('paint')));
+  }
+  const hideBar = bar.hide;
+  bar.hide = () => { // the picker belongs to the bar
+    picker.close();
+    hideBar();
+  };
   const done = createDoneButton(area, { id: 'done-placing', icon: 'check', kidsIcon: 'pointer', kid: 'check', label: t('touch.done'), title: t('touch.done_title'), run: donePlacing });
   controls.addEventListener('change', () => {
+    picker.close(); // the view moved away from where the picker was opened
     if (!bar.element.hidden) updateBar();
     if (state.ghost?.visible) signGhost(); // the sign follows the ghost when the view turns
   });
@@ -1275,5 +1317,5 @@ export function createEditor(view, getLibrary, ui) {
   select(null);
   updateList();
 
-  return { model, state, objects, sizes, connectors, joints, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost, donePlacing, paint, pickPart, bar };
+  return { picker, model, state, objects, sizes, connectors, joints, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost, donePlacing, paint, pickPart, bar };
 }

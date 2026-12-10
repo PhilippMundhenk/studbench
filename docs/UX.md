@@ -173,9 +173,16 @@ to do next.
   - Hitting small parts: a tap that misses every part takes the nearest part within 24 px of the finger
     (`public/js/touch.js`: the hit tolerance, the tap slop and the long-press time in one place).
   - A context bar floats next to the selection, where the finger is: *Turn*, *Delete* (red bin),
-    *Copy* (a copy next to it), *Paint* (the chosen colour), *Select more*, *Done*. It never covers
+    *Copy* (a copy next to it), *Paint* (a colour picker at the bar, #152), *Select more*, *Done*. It never covers
     the selection or the view's own buttons; kids mode shows icons only, 64 px. It appears for a
     selection made by touch; the build bar keeps every action for mouse and keys.
+  - *Paint* (#152) opens swatches right at the bar (above it when there is room, never over the bar or
+    the selection); a tap on a swatch paints every selected part at once, as one undo step, and closes
+    the picker. A tap beside it, `Esc`, Back or *Paint* again close it without a change, and a tap
+    beside it only closes (it does not select or place). The selection's colour is marked, none for a
+    mixed selection. Kids get the six starter colours as 64 px swatches without words; grown-ups get
+    the colours used most in the model first, six of them, and *More colours* for the rest, each with
+    its name as tooltip and accessible name. The palette's colour stays the colour for new parts.
   - Several parts: *Select more* makes taps add and take away parts; a long press (half a second)
     on a part adds it and turns *Select more* on; with it on, a finger on empty space draws a box.
   - After a delete by touch an *Undo* button stays at the same place for a few seconds (it pulses).

@@ -154,6 +154,7 @@ if (hasWebGL()) {
     autoSnap: () => app.profiles.kids,
     // the palette's tile is highlighted exactly while its part is being placed (#151)
     onMode: (mode, part) => app.palette?.showPlacing(part),
+    back: () => back, // Back closes the paint picker (#152)
     // touch (#132): a short buzz where the device can, and the floating Undo after a delete
     haptic: () => tick(navigator, readHaptics(localStorage)),
     undo: () => runHistory('undo'),
