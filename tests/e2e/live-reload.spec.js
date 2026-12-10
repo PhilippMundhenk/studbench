@@ -81,39 +81,40 @@ test('kids profiles do not live-load AI changes unless a grown-up allows it with
   await builder.placePart({ part: '3001', colour: 'red', on_baseplate: { column: 0, row: 0 } });
   await publish();
 
-  // in the kids profile: nothing live
-  await start(page, server, { kids: true, pin: true });
-  expect(await page.evaluate(() => window.studbench.profiles.kids)).toBe(true);
-  expect(await openKept(page, 'Car')).toBe(true);
+  // a child's browser in the kids profile: nothing live
+  const context = await browser.newContext();
+  const kid = await context.newPage();
+  await start(kid, server, { kids: true, pin: true });
+  expect(await kid.evaluate(() => window.studbench.profiles.kids)).toBe(true);
+  expect(await openKept(kid, 'Car')).toBe(true);
   await builder.placePart({ part: '3001', colour: 'blue', on_top_of: { part: 1 } });
   await publish();
-  await page.waitForTimeout(2500); // more than two looks at one second
-  expect(await size(page)).toBe(1);
+  await kid.waitForTimeout(2500); // more than two looks at one second
+  expect(await size(kid)).toBe(1);
 
-  // a grown-up (another browser, grown-up profile) allows it; cancelling the PIN changes nothing
-  const grown = await (await browser.newContext()).newPage();
-  await start(grown, server, { pin: true });
-  const box = grown.locator('#ai-kids');
+  // a grown-up allows it in this browser; cancelling the PIN changes nothing
+  await start(page, server, { pin: true });
+  const box = page.locator('#ai-kids');
   await expect(box).not.toBeChecked();
   await box.dispatchEvent('click');
-  await expect(grown.locator('#pin-panel')).toBeVisible();
-  await grown.locator('#pin-cancel').click();
+  await expect(page.locator('#pin-panel')).toBeVisible();
+  await page.locator('#pin-cancel').click();
   await expect(box).not.toBeChecked();
-  await expect(grown.locator('#profile-status')).toHaveText('The setting stays as it was.');
+  await expect(page.locator('#profile-status')).toHaveText('The setting stays as it was.');
   await box.dispatchEvent('click');
-  await grown.locator('#pin-input').fill(PIN);
-  await grown.locator('#pin-ok').click();
+  await page.locator('#pin-input').fill(PIN);
+  await page.locator('#pin-ok').click();
   await expect(box).toBeChecked();
-  await expect(grown.locator('#profile-status')).toHaveText('AI changes now show live in kids profiles.');
-  expect(await grown.evaluate(() => localStorage.getItem('studbench.ai.kids'))).toBe('true');
+  await expect(page.locator('#profile-status')).toHaveText('AI changes now show live in kids profiles.');
+  expect(await page.evaluate(() => localStorage.getItem('studbench.ai.kids'))).toBe('true');
   await box.dispatchEvent('click'); // the PIN is remembered for a few minutes
   await expect(box).not.toBeChecked();
-  await expect(grown.locator('#profile-status')).toHaveText('AI changes do not show live in kids profiles.');
-  await grown.context().close();
+  await expect(page.locator('#profile-status')).toHaveText('AI changes do not show live in kids profiles.');
 
-  // this browser's choice (as a grown-up set it here) lets the kids profile follow
-  await page.evaluate(() => localStorage.setItem('studbench.ai.kids', 'true'));
-  await expect.poll(() => size(page), LOAD).toBe(2);
+  // the same choice made in the child's browser lets the kids profile follow
+  await kid.evaluate(() => localStorage.setItem('studbench.ai.kids', 'true'));
+  await expect.poll(() => size(kid), LOAD).toBe(2);
+  await context.close();
 });
 
 test('without ai.liveReload nothing is checked and the setting is not shown', async ({ page }) => {
