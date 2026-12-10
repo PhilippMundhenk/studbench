@@ -20,7 +20,7 @@ export const FIRST = 6; // grown-ups: swatches shown before "More colours"
  * back: createBack() of menus.js (optional), avoid(): rects (area coordinates) to keep free,
  * owner(): the Paint button (a tap on it toggles the picker; it is not a tap outside).
  */
-export function createPaintPicker(area, { colours, kids, current, label, more, onPick, back = null, avoid = () => [], owner = () => null }) {
+export function createPaintPicker(area, { colours, kids, current, label, more, onPick, back = null, avoid, owner }) {
   const doc = area.ownerDocument;
   const box = doc.createElement('div');
   box.className = 'paint-picker';
@@ -76,7 +76,7 @@ export function createPaintPicker(area, { colours, kids, current, label, more, o
     const gap = 8;
     const left = Math.max(gap, Math.min(view.width - w - gap, (anchor.left + anchor.right) / 2 - w / 2));
     const free = (top) => top >= gap && top + h <= view.height - gap
-      && avoid().every((r) => left + w <= r.left || left >= r.right || top + h <= r.top || top >= r.bottom);
+      && (avoid?.() ?? []).every((r) => left + w <= r.left || left >= r.right || top + h <= r.top || top >= r.bottom);
     const above = anchor.top - gap - h;
     const below = anchor.bottom + gap;
     const top = [above, below].find(free) ?? (above >= gap ? above : Math.min(below, view.height - h - gap));
@@ -85,7 +85,7 @@ export function createPaintPicker(area, { colours, kids, current, label, more, o
   }
 
   function outside(event) {
-    if (!box.contains(event.target) && !owner()?.contains(event.target)) {
+    if (!box.contains(event.target) && !owner?.()?.contains(event.target)) {
       event.stopPropagation(); // a tap beside the picker only closes it, it does not select or place
       close();
     }
