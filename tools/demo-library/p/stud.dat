@@ -1,7 +1,7 @@
 0 Stud (test fixture: a round stud, 16 segments)
 0 Name: stud.dat
 0 Author: Studbench test fixture
-0 !LDRAW_ORG Primitive UPDATE 2026-01
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
 0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
 
 3 16 0 -4 0 5.5433 -4 2.2961 6 -4 0

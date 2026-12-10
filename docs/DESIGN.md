@@ -57,7 +57,7 @@ parts. It came out of Studstash's proposal
 - **three.js + LDrawLoader**, the same version as Studstash's 3D view, vendored, no CDN, no build
   step: plain ES modules with relative imports (no import map, because the CSP allows no inline
   script).
-- **The LDraw parts library on demand.** About 140 MB, CC BY 4.0, never in the image or repository.
+- **The LDraw parts library on demand.** About 140 MB, CC BY 2.0 and CC BY 4.0 (per part file), never in the image or repository.
   library.ldraw.org sends no CORS headers, so the browser cannot download it itself: the container
   fetches, checks and unpacks it into `/data/ldraw` on request (`api/ldraw-download`, progress from
   `api/ldraw-status`), or the user opens a downloaded `complete.zip`, which is kept whole in
@@ -134,6 +134,13 @@ parts. It came out of Studstash's proposal
   server's library files, and where a file is not, are kept in IndexedDB per library version
   (`part-cache.js`), so a page opened again fetches no parts. `npm run bench` measures a synthetic
   5,000-part model (CI job, numbers in the job summary).
+- **Other people's models** (#149). `parseLdraw` returns `origin`: the file as it was read, with the header
+  lines of its main file, its embedded `0 FILE` blocks, its author and licence. `files.js` keeps it for a model
+  that was opened (not for one made here: our header, this author, no licence or history line) and passes it to
+  `writeLdr` / `writeMpd`: an unchanged model is written exactly as it was read (`signature` compares parts,
+  groups, steps, baseplate and name), a changed one keeps the header lines and the embedded files and gets one
+  dated `0 !HISTORY` line; groups that came from a submodel go back below that submodel's own header. Every
+  writer of a model (the page, the MCP server) uses this path. Rules and reasons: [SOURCES.md](SOURCES.md#ldraw).
 - **Storage.** Models are LDraw text. `ldraw-io.js` writes `.ldr` (one model) and `.mpd` (the model as the
   main file of a multi-part document) with a title, `0 Name:`, `0 Author:`, the LDraw colour code and the
   rotation matrix per part, and reads files of other editors tolerantly (any line ending, BOM, META lines,

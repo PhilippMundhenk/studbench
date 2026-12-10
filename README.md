@@ -11,8 +11,12 @@ model back to Studstash as a parts list.
 
 > Studbench is an independent open-source project. It has no relation to the LEGO Group or
 > LDraw.org and is neither endorsed nor supported by them. "LEGO" is a trademark of the LEGO Group
-> and only says which bricks Studbench can describe. The LDraw parts library is the work of the
-> LDraw.org community and is used under its licence (CC BY 4.0).
+> and only says which bricks Studbench can describe. LDraw™ is a trademark owned and licensed by the
+> Estate of James Jessiman. The [LDraw parts library](https://library.ldraw.org/) is the work of the
+> LDraw.org contributors and is used, unchanged, under its licences:
+> [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) and
+> [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (each part file names its authors and its
+> licence, see [CAreadme.txt](https://library.ldraw.org/library/official/CAreadme.txt)).
 
 **Status:** early. The app shell, the container and the release pipeline are in place; the editor
 itself is being built (see the [plan](https://github.com/PhilippMundhenk/studbench/issues/16)).
@@ -69,7 +73,7 @@ is no login: anyone who can reach the port can use the folder, so keep it on you
 `STUDBENCH_SHARED_MODELS=off`. See [ADR 0004](docs/adr/0004-shared-model-folder.md).
 
 Studbench draws parts from the [LDraw parts library](https://library.ldraw.org/) (about 140 MB as
-`complete.zip`, CC BY 4.0). It is never part of the image: you get it once, when you first open Studbench, in one of two ways:
+`complete.zip`, CC BY 2.0 and CC BY 4.0). It is never part of the image: you get it once, when you first open Studbench, in one of two ways:
 
 - **Download to the server**: the button on the first-run panel makes the container download
   `complete.zip`, check it and unpack it into `data/ldraw/`, with progress. Every browser then uses
@@ -114,6 +118,13 @@ part under the pointer. Press `Esc` when you are done.
 | undo, redo the last change | *Undo*, *Redo* | `Ctrl+Z`, `Ctrl+Shift+Z` or `Ctrl+Y` |
 | stop placing, deselect | *Done* (touch), the part's tile again | `Esc` |
 | turn, move, zoom the view | drag, right-drag, wheel (touch: one finger, two fingers, pinch) | arrows, `Shift`+arrows, `+` `-`, `Home` (nothing selected) |
+
+**Other people's models** keep what their authors wrote: when you open a model somebody else made (from the
+LDraw Official Model Repository, for example) and save it, its header lines (author, licence, history, every
+other line) and the files embedded in an `.mpd` stay as they are. If you did not change the model, the file
+is written exactly as it was read; if you did, one line is added: `0 !HISTORY <date> {<your author name>}
+Modified with Studbench`. The menu shows the model's author and licence, and the PDF instructions print them.
+Models you start in Studbench get Studbench's own header with your author name.
 
 A group is saved as an LDraw submodel when you save as `.mpd` (an `.ldr` file has no groups), and
 submodels of `.mpd` files from other editors open as groups. Mirroring turns parts and swaps their
@@ -252,5 +263,8 @@ More in [docs/screenshots.md](docs/screenshots.md).
 
 Questions and problems: [GitHub issues](https://github.com/PhilippMundhenk/studbench/issues).
 Licence: [MIT](LICENSE). three.js and jsPDF are MIT, the Lucide icons ISC (some MIT), the LDraw
-parts library CC BY 4.0. In the app, the footer and the About panel (ⓘ) show the disclaimer and the
-parts library's licence.
+parts library [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) and
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (per part file). In the app, the footer and the
+About panel (ⓘ) show the disclaimer, the trademark notices and the parts library's licences. The part names
+and the list of parts come from the LDraw library; the names in other languages were translated by Studbench.
+What Studbench reads from whom, and under which terms: [docs/SOURCES.md](docs/SOURCES.md).

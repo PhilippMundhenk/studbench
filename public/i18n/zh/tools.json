@@ -38,7 +38,7 @@
   "stability_panel.summary_one_other": "1 个悬空零件，{weak} 处薄弱连接。红框表示悬空，琥珀色框表示只靠一个凸点连接。",
   "stability_panel.summary_other_one": "{floating} 个悬空零件，1 处薄弱连接。红框表示悬空，琥珀色框表示只靠一个凸点连接。",
   "stability_panel.summary_other_other": "{floating} 个悬空零件，{weak} 处薄弱连接。红框表示悬空，琥珀色框表示只靠一个凸点连接。",
-  "instructions_pdf.footer": "由 Studbench 制作。零件形状来自 LDraw 零件库（CC BY 4.0，ldraw.org）。Studbench 与乐高集团和 LDraw.org 无关。",
+  "instructions_pdf.footer": "由 Studbench 制作。零件形状来自 LDraw 零件库（CC BY 2.0 和 CC BY 4.0，library.ldraw.org）。Studbench 与乐高集团和 LDraw.org 无关。",
   "instructions_pdf.load_failed": "无法加载 PDF 生成工具。请重新加载页面后再试。",
   "instructions_pdf.untitled": "未命名模型",
   "instructions_pdf.by_author": "作者：{author} · ",
@@ -130,5 +130,7 @@
   "studstash_live.default_name": "Studbench 模型",
   "studstash_live.sent": "已把“{name}”发送到 Studstash：{pieces} 块，共 {kinds} 行零件和颜色。它在那里是一个新的 MOC。",
   "studstash_live.sent_left_out": "已把“{name}”发送到 Studstash：{pieces} 块，共 {kinds} 行零件和颜色。它在那里是一个新的 MOC。有些零件被略去了。",
-  "studstash_live.send_failed": "{error} 你仍然可以把零件清单保存为文件，再在 Studstash 中导入。"
+  "studstash_live.send_failed": "{error} 你仍然可以把零件清单保存为文件，再在 Studstash 中导入。",
+  "instructions_pdf.model_licence": "模型许可：{licence}。",
+  "instructions_pdf.model_modified": "已用 Studbench 修改。"
 }

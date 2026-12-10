@@ -36,7 +36,7 @@
   "page.cancel": "取消",
   "page.cancel2": "取消 ✗",
   "page.about_studbench": "关于 Studbench",
-  "page.studbench_is_an_independent_open": "Studbench 是一个独立的开源项目，与乐高集团和 LDraw.org 无关，也未获得它们的认可或支持。LEGO 是乐高集团的商标。",
+  "page.studbench_is_an_independent_open": "Studbench 是一个独立的开源项目，与乐高集团和 LDraw.org 无关，也未获得它们的认可或支持。LEGO 是乐高集团的商标。LDraw 是 James Jessiman 遗产管理方拥有并授权使用的商标。",
   "page.show_this_at_the_bottom": "再次在底部显示这条说明",
   "page.who_is_building": "谁在搭积木？",
   "page.hide_this_note": "隐藏这条说明",
@@ -44,7 +44,7 @@
   "page.about_studbench2": "关于 Studbench",
   "page.soft_shadows_and_light": "柔和的阴影和光线",
   "page.kids_mode": "儿童模式",
-  "page.parts_ldraw_parts_library_by_html": "零件：<a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw 零件库</a>，由 LDraw.org 的贡献者制作，采用 <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a> 许可。",
+  "page.parts_ldraw_parts_library_by_html": "零件：<a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw 零件库</a>，由 LDraw.org 的贡献者制作，采用 <a href=\"https://creativecommons.org/licenses/by/2.0/\" target=\"_blank\" rel=\"noopener\">CC BY 2.0</a> 和 <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a> 许可。",
   "page.icons_lucide_isc_licence_html": "图标：<a href=\"https://lucide.dev/\" target=\"_blank\" rel=\"noopener\">Lucide</a>（ISC 许可）。",
   "page.language": "语言",
   "page.browser_language": "浏览器语言",
@@ -96,5 +96,7 @@
   "page.home_store_library": "零件库位于服务器的数据文件夹中，或保存在此浏览器中。",
   "page.privacy": "隐私",
   "page.service_privacy": "此服务没有账户、没有 Cookie、没有统计分析，也不上传任何内容。服务器只提供页面和零件库；它不记录你搭建的内容，页面也不会联系任何其他网站。",
-  "page.vibrate_on_touch": "触摸时短暂振动"
+  "page.vibrate_on_touch": "触摸时短暂振动",
+  "page.ldraw_details_html": "每个零件文件都写明作者和许可；<a href=\"https://library.ldraw.org/library/official/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a> 对此有说明。Studbench 原样显示零件，不作修改。零件列表（studbench-parts.tsv）和零件名称取自 LDraw 零件库；其他语言的名称由 Studbench 翻译。",
+  "page.service_licence_texts_html": "此服务器在提供零件库的同时也提供其许可文本：<a href=\"ldraw/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a>、<a href=\"ldraw/CAlicense.txt\" target=\"_blank\" rel=\"noopener\">CAlicense.txt</a>（CC BY 2.0）和 <a href=\"ldraw/CAlicense4.txt\" target=\"_blank\" rel=\"noopener\">CAlicense4.txt</a>（CC BY 4.0）。"
 }

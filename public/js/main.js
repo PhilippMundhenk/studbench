@@ -197,6 +197,7 @@ if (hasWebGL()) {
   app.files = initFiles(app, {
     name: $('model-name'),
     author: $('author-name'),
+    origin: $('model-origin'),
     status: $('edit-status'),
     newModel: $('file-new'),
     openFile: $('file-open'),

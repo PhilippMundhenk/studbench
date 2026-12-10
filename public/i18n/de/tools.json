@@ -38,7 +38,7 @@
   "stability_panel.summary_one_other": "1 schwebendes Teil, {weak} schwache Verbindungen. Rote Rahmen schweben, gelbe Rahmen halten nur mit einem Noppen.",
   "stability_panel.summary_other_one": "{floating} schwebende Teile, 1 schwache Verbindung. Rote Rahmen schweben, gelbe Rahmen halten nur mit einem Noppen.",
   "stability_panel.summary_other_other": "{floating} schwebende Teile, {weak} schwache Verbindungen. Rote Rahmen schweben, gelbe Rahmen halten nur mit einem Noppen.",
-  "instructions_pdf.footer": "Gemacht mit Studbench. Teileformen aus der LDraw-Teilebibliothek (CC BY 4.0, ldraw.org). Studbench steht in keiner Verbindung zur LEGO Gruppe oder zu LDraw.org.",
+  "instructions_pdf.footer": "Gemacht mit Studbench. Teileformen aus der LDraw-Teilebibliothek (CC BY 2.0 und CC BY 4.0, library.ldraw.org). Studbench steht in keiner Verbindung zur LEGO Gruppe oder zu LDraw.org.",
   "instructions_pdf.load_failed": "Der PDF-Macher konnte nicht geladen werden. Lade die Seite neu und versuche es noch einmal.",
   "instructions_pdf.untitled": "Modell ohne Namen",
   "instructions_pdf.by_author": "von {author} · ",
@@ -130,5 +130,7 @@
   "studstash_live.default_name": "Studbench-Modell",
   "studstash_live.sent": "„{name}“ an Studstash gesendet: {pieces} Stück in {kinds} Zeilen mit Teil und Farbe. Es ist dort ein neues MOC.",
   "studstash_live.sent_left_out": "„{name}“ an Studstash gesendet: {pieces} Stück in {kinds} Zeilen mit Teil und Farbe. Es ist dort ein neues MOC. Einige Teile wurden weggelassen.",
-  "studstash_live.send_failed": "{error} Du kannst die Teileliste trotzdem als Datei speichern und in Studstash importieren."
+  "studstash_live.send_failed": "{error} Du kannst die Teileliste trotzdem als Datei speichern und in Studstash importieren.",
+  "instructions_pdf.model_licence": "Lizenz des Modells: {licence}.",
+  "instructions_pdf.model_modified": "Mit Studbench geändert."
 }

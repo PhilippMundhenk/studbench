@@ -121,5 +121,9 @@
   "gallery_panel.rename_title": "Cambiar el nombre de {name}",
   "gallery_panel.delete_ok": "Borrar",
   "page.service_models_stay": "Tus modelos se quedan en este navegador. Guárdalos como archivos para conservarlos o usarlos en otro sitio.",
-  "turntable.no_recorder": "Este navegador no puede grabar vídeo."
+  "turntable.no_recorder": "Este navegador no puede grabar vídeo.",
+  "files.origin": "Este modelo se abrió desde un archivo. Autor: {author}. Licencia: {licence}. Al guardar se conservan las líneas de cabecera y los archivos incrustados del archivo; un modelo modificado recibe una nota con fecha que indica que se modificó con Studbench.",
+  "files.not_stated": "no indicado",
+  "files.saved_ldr_one_file": "Se guardó {name}. Un archivo .ldr contiene un solo modelo: los archivos incrustados en el original no están en él. Guarda como .mpd para conservarlos.",
+  "exports.model_credit": "Modelo de {author}, licencia: {licence}."
 }

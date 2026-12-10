@@ -12,7 +12,7 @@
   "page.category": "Category",
   "page.colour": "Colour",
   "page.only_what_we_have": "Only what we have",
-  "page.studbench_draws_every_part_from_html": "Studbench draws every part from the <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw parts library</a> (CC BY 4.0, about 140 MB). Get it once, in one of two ways:",
+  "page.studbench_draws_every_part_from_html": "Studbench draws every part from the <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw parts library</a> (<a href=\"https://creativecommons.org/licenses/by/2.0/\" target=\"_blank\" rel=\"noopener\">CC BY 2.0</a> and <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>, about 140 MB). Get it once, in one of two ways:",
   "page.the_download_puts_the_library_html": "The download puts the library into the Studbench container's data folder, for every browser. Without internet on the server, download <a href=\"https://library.ldraw.org/library/updates/complete.zip\">complete.zip</a> yourself and open it here; it is kept in this browser only.",
   "page.service_library_note_html": "This Studbench keeps nothing for you on the server and does not download the library on its own. If the operator has not put the library there, download <a href=\"https://library.ldraw.org/library/updates/complete.zip\">complete.zip</a> and open it here; it is kept in this browser only.",
   "palette_panel.all_categories": "All categories",

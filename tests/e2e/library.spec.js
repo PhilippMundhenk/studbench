@@ -51,6 +51,12 @@ test('without a parts library the first-run panel explains both ways; the footer
   const footer = page.locator('footer');
   await expect(footer).toContainText('LDraw parts library');
   await expect(footer.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
+  // the library's parts are under CC BY 2.0 and CC BY 4.0, per file (#149): both are named and linked
+  await expect(footer).toContainText('licensed under CC BY 2.0 and CC BY 4.0');
+  await expect(footer.getByRole('link', { name: 'CC BY 2.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/2.0/');
+  await expect(panel(page).getByRole('link', { name: 'CC BY 2.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/2.0/');
+  await expect(panel(page).getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
+  await expect(footer).toContainText('LDraw is a trademark owned and licensed by the Estate of James Jessiman.');
   expect(await page.evaluate(() => window.studbench.library)).toBeNull();
 });
 

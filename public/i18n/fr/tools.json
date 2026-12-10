@@ -38,7 +38,7 @@
   "stability_panel.summary_one_other": "1 pièce flottante, {weak} liaisons fragiles. Les cadres rouges flottent, les cadres orange tiennent par un seul tenon.",
   "stability_panel.summary_other_one": "{floating} pièces flottantes, 1 liaison fragile. Les cadres rouges flottent, les cadres orange tiennent par un seul tenon.",
   "stability_panel.summary_other_other": "{floating} pièces flottantes, {weak} liaisons fragiles. Les cadres rouges flottent, les cadres orange tiennent par un seul tenon.",
-  "instructions_pdf.footer": "Créé avec Studbench. Formes des pièces issues de la bibliothèque de pièces LDraw (CC BY 4.0, ldraw.org). Studbench n'a aucun lien avec le Groupe LEGO ni avec LDraw.org.",
+  "instructions_pdf.footer": "Créé avec Studbench. Formes des pièces issues de la bibliothèque de pièces LDraw (CC BY 2.0 et CC BY 4.0, library.ldraw.org). Studbench n'a aucun lien avec le Groupe LEGO ni avec LDraw.org.",
   "instructions_pdf.load_failed": "Le créateur de PDF n'a pas pu être chargé. Rechargez la page et réessayez.",
   "instructions_pdf.untitled": "Modèle sans titre",
   "instructions_pdf.by_author": "par {author} · ",
@@ -130,5 +130,7 @@
   "studstash_live.default_name": "Modèle Studbench",
   "studstash_live.sent": "« {name} » envoyé à Studstash : {pieces} pièces en {kinds} lignes de pièce et couleur. C'est un nouveau MOC là-bas.",
   "studstash_live.sent_left_out": "« {name} » envoyé à Studstash : {pieces} pièces en {kinds} lignes de pièce et couleur. C'est un nouveau MOC là-bas. Certaines pièces ont été laissées de côté.",
-  "studstash_live.send_failed": "{error} Vous pouvez quand même enregistrer la liste de pièces dans un fichier et l'importer dans Studstash."
+  "studstash_live.send_failed": "{error} Vous pouvez quand même enregistrer la liste de pièces dans un fichier et l'importer dans Studstash.",
+  "instructions_pdf.model_licence": "Licence du modèle : {licence}.",
+  "instructions_pdf.model_modified": "Modifié avec Studbench."
 }

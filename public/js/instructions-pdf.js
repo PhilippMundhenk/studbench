@@ -42,9 +42,10 @@ export function loadJsPdf(doc = document) {
 }
 
 /**
- * The PDF document. `book`: { title, author, cover: picture, steps: [{ picture, items }],
+ * The PDF document. `book`: { title, author, licence, modified, cover: picture, steps: [{ picture, items }],
  * parts: items } where a picture is { url, width, height } (a PNG data URL) and an item is
- * { picture | null, count, name }.
+ * { picture | null, count, name }. `licence` and `modified` are for a model somebody else made (#149):
+ * its licence line and whether it was changed here are printed on the cover.
  */
 export function makeInstructionsPdf(JsPdf, book) {
   const doc = new JsPdf({ orientation: 'landscape', unit: 'mm', format: 'a4' });
@@ -77,7 +78,13 @@ export function makeInstructionsPdf(JsPdf, book) {
   const by = book.author ? t('instructions_pdf.by_author', { author: book.author }) : '';
   const summary = `instructions_pdf.summary_${pieces === 1 ? 'one' : 'other'}_${steps === 1 ? 'one' : 'other'}`;
   doc.text(pdfText(t(summary, { by, pieces, steps })), margin, margin + 20);
-  if (book.cover) image(book.cover, { x: margin, y: margin + 26, w: width - 2 * margin, h: height - 2 * margin - 36 });
+  const credit = [book.licence ? t('instructions_pdf.model_licence', { licence: book.licence }) : '', book.modified ? t('instructions_pdf.model_modified') : ''].filter(Boolean).join(' ');
+  if (credit) {
+    doc.setFontSize(9);
+    doc.text(pdfText(credit), margin, margin + 26);
+  }
+  const top = margin + (credit ? 30 : 26);
+  if (book.cover) image(book.cover, { x: margin, y: top, w: width - 2 * margin, h: height - margin - top - 10 });
 
   // one page per step
   book.steps.forEach((step, i) => {

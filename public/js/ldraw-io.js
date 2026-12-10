@@ -17,6 +17,12 @@
 // in their own file and the plain `0 STEP` lines could not say which step of the whole model they
 // belong to. Reading numbers the parts by these lines (by `0 STEP` and `0 ROTSTEP` in files of
 // other editors); a file with a single step gives parts without step numbers.
+// Other people's models (#149): parseLdraw also returns `origin`, the file as it was read: its header
+// lines (`0 Author:`, `0 !LICENSE`, `0 !HISTORY`, every other meta) and its embedded `0 FILE` blocks.
+// Passed back to writeLdr / writeMpd as `origin`, an unchanged model is written exactly as it was read;
+// a changed one keeps the header lines and the embedded files as they were and gets one dated
+// `0 !HISTORY` line saying it was modified with Studbench. Without `origin` (a model made here) the
+// header is written as before.
 import { rotationMatrix } from './model.js';
 import { hasSteps, stepsOf } from './steps.js';
 import { metaLine, readMeta } from './baseplate.js';
@@ -90,14 +96,15 @@ function body(parts, { name, author, baseplate }, fileName, numbers = null, mark
   ];
 }
 
-/** An .ldr file: one model. */
-export function writeLdr(parts, { name = '', author = '', baseplate = null } = {}) {
+/** An .ldr file: one model. With `origin` (parseLdraw) the file's own header is kept (#149). */
+export function writeLdr(parts, { name = '', author = '', baseplate = null, origin = null, today } = {}) {
+  if (origin) return rewrite(parts, { name, author, baseplate, origin, today }, false);
   return `${body(parts, { name, author, baseplate }, ldrFileName(name), stepNumbers(parts)).join('\n')}\n`;
 }
 
 /** The submodel file names of groups: unique, never the main file's name. */
-export function groupFileNames(groups, mainFile) {
-  const taken = new Set([mainFile.toLowerCase()]);
+export function groupFileNames(groups, mainFile, others = []) {
+  const taken = new Set([mainFile, ...others].map((n) => n.toLowerCase()));
   const names = new Map();
   for (const group of groups) {
     const base = ldrFileName(group).replace(/\.ldr$/, '');
@@ -109,8 +116,15 @@ export function groupFileNames(groups, mainFile) {
   return names;
 }
 
-/** An .mpd file: the model as the first (main) file of a multi-part document, its groups as submodels. */
-export function writeMpd(parts, { name = '', author = '', baseplate = null } = {}) {
+/** A group's own file in an .mpd, with a header of ours. */
+const groupFile = (file, group, author, lines) => [`0 FILE ${file}`, `0 ${oneLine(group, 'Group')}`, `0 Name: ${file}`, `0 Author: ${oneLine(author, 'Unknown')}`, '', ...lines, '0 NOFILE'];
+
+/**
+ * An .mpd file: the model as the first (main) file of a multi-part document, its groups as submodels.
+ * With `origin` (parseLdraw) the file's own headers and embedded files are kept (#149).
+ */
+export function writeMpd(parts, { name = '', author = '', baseplate = null, origin = null, today } = {}) {
+  if (origin) return rewrite(parts, { name, author, baseplate, origin, today }, true);
   const fileName = ldrFileName(name);
   const groups = [...new Set(parts.map((p) => p.group).filter(Boolean))];
   const files = groupFileNames(groups, fileName);
@@ -121,9 +135,68 @@ export function writeMpd(parts, { name = '', author = '', baseplate = null } = {
   lines.push('0 NOFILE');
   for (const group of groups) {
     const file = files.get(group);
-    lines.push(`0 FILE ${file}`, `0 ${oneLine(group, 'Group')}`, `0 Name: ${file}`, `0 Author: ${oneLine(author, 'Unknown')}`, '',
-      ...steppedLines(parts.filter((p) => p.group === group), numbers, true), '0 NOFILE');
+    lines.push(...groupFile(file, group, author, steppedLines(parts.filter((p) => p.group === group), numbers, true)));
   }
+  return `${lines.join('\n')}\n`;
+}
+
+// ---- other people's models: the header and the embedded files stay (#149) ----
+
+const same = (text) => oneLine(text, '');
+const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** What "the same model" means for `origin`: the parts with their place, group and step, and the baseplate. */
+export const signature = (parts, baseplate = null) => JSON.stringify([
+  parts.map((p) => [p.part, p.colour, p.position.x, p.position.y, p.position.z, p.rotation ?? 0, p.group ?? '', p.step ?? 0]), baseplate]);
+
+/** Makes the model as it is now the one `origin` counts as unchanged (after opening: what could be placed). */
+export function rebase(origin, parts, { name = '', baseplate = null } = {}) {
+  origin.signature = signature(parts, baseplate);
+  origin.modelName = same(name);
+  return origin;
+}
+
+/** True when the model is no longer the one that was read. */
+export const isChanged = (origin, parts, { name = '', baseplate = null } = {}) => origin.signature !== signature(parts, baseplate) || origin.modelName !== same(name);
+
+/** The `0 !HISTORY` line a changed model gets: the date, who (the author field) and what. */
+export const historyLine = (today, author) => `0 !HISTORY ${today} {${oneLine(String(author ?? '').replace(/[{}]/g, ''), 'Studbench user')}} Modified with Studbench`;
+
+function rewrite(parts, { name, author, baseplate, origin, today = isoDate(new Date()) }, mpd) {
+  const changed = isChanged(origin, parts, { name, baseplate });
+  if (!changed && origin.mpd === mpd) return origin.text;
+  // anything else is written anew below the file's own header, and says so
+  const head = [...origin.header];
+  if (same(name) && same(name) !== origin.modelName) head.splice(Math.max(origin.title, 0), origin.title < 0 ? 0 : 1, `0 ${same(name)}`);
+  const note = historyLine(today, author);
+  if (!head.some((line) => line.trim() === note)) {
+    const last = head.findLastIndex((line) => /^0\s+!HISTORY\b/i.test(line.trim()));
+    head.splice(last < 0 ? head.length : last + 1, 0, note);
+  }
+  const numbers = stepNumbers(parts);
+  const main = [...head, ...(baseplate ? [metaLine(baseplate)] : []), ''];
+  if (!mpd) return `${[...main, ...steppedLines(parts, numbers)].join('\n')}\n`;
+
+  // groups that came from a submodel of the file go back into it, below its own header; new groups get a file of ours
+  const groups = [...new Set(parts.map((p) => p.group).filter(Boolean))];
+  const blockOf = new Map();
+  for (const group of groups) {
+    const block = origin.blocks.find((b) => b.model && b.key === origin.groups.get(group));
+    if (block) blockOf.set(group, block);
+  }
+  const mainFile = origin.first ? origin.name : ldrFileName(name);
+  const files = groupFileNames(groups.filter((g) => !blockOf.has(g)), mainFile, origin.blocks.map((b) => b.name));
+  for (const [group, block] of blockOf) files.set(group, block.name);
+  const of = (group) => steppedLines(parts.filter((p) => p.group === group), numbers, true);
+  const lines = [origin.first ?? `0 FILE ${mainFile}`, ...main, ...steppedLines(parts.filter((p) => !p.group), numbers, true)];
+  for (const group of groups) lines.push(`1 16 0 0 0 ${IDENTITY.join(' ')} ${files.get(group)}`);
+  lines.push('0 NOFILE');
+  for (const block of origin.blocks) {
+    const group = groups.find((g) => blockOf.get(g) === block);
+    if (group === undefined) lines.push(block.first, ...block.lines); // unaltered: embedded parts, files the model does not use
+    else lines.push(block.first, ...block.header, '', ...of(group), '0 NOFILE');
+  }
+  for (const group of groups) if (!blockOf.has(group)) lines.push(...groupFile(files.get(group), group, author, of(group)));
   return `${lines.join('\n')}\n`;
 }
 
@@ -193,26 +266,83 @@ function header(file) {
   return { title, name, author };
 }
 
+const BODY = /^(?:[1-5]\s|0\s+(?:(?:ROT)?STEP\b|NOFILE\b|!STUDBENCH\s+STEP\b))/i;
+const dropBlankEnd = (lines) => {
+  const out = [...lines];
+  while (out.length && !out.at(-1).trim()) out.pop();
+  return out;
+};
+
+/** The lines of a file before its first part or step, as they are; the baseplate line is ours and written anew. */
+function headerLines(raw) {
+  const end = raw.findIndex((line) => BODY.test(line.trim()));
+  return dropBlankEnd(raw.slice(0, end < 0 ? raw.length : end).filter((line) => !readMeta(line.trim())));
+}
+
+/** The file as it was read (#149): see the top of this module. `groups` says which submodel a group came from. */
+function originOf(text, lines, groups) {
+  const blocks = [];
+  let current = null;
+  for (const line of lines) {
+    const m = /^0\s+FILE\s+(.+)$/i.exec(line.trim());
+    if (!m && !current && !line.trim()) continue;
+    if (m || !current) {
+      current = { name: m ? m[1].trim() : '', first: m ? line : null, lines: [] };
+      blocks.push(current);
+      if (m) continue;
+    }
+    current.lines.push(line);
+  }
+  const [main, ...others] = blocks;
+  const header = headerLines(main.lines);
+  const meta = (pattern) => header.map((line) => pattern.exec(line.trim())?.[1]?.trim()).find((v) => v !== undefined) ?? '';
+  return {
+    text: String(text),
+    mpd: main.first !== null,
+    name: main.name,
+    first: main.first,
+    header,
+    title: header.findIndex((line) => { const rest = /^0\s*(.*)$/.exec(line.trim())?.[1].trim(); return Boolean(rest) && !META.test(rest); }),
+    author: meta(/^0\s+Author:(.*)$/i),
+    licence: meta(/^0\s+!LICENSE\s+(.*)$/i),
+    history: header.some((line) => /^0\s+!HISTORY\b/i.test(line.trim())),
+    modified: header.some((line) => /^0\s+!HISTORY\b.*\bModified with Studbench$/i.test(line.trim())), // changed here before
+    own: header.some((line) => /^0\s+\/\/\s*Created with Studbench\s*$/i.test(line.trim())),
+    blocks: others.map((b) => ({
+      name: b.name,
+      key: key(b.name),
+      first: b.first,
+      lines: dropBlankEnd(b.lines),
+      header: headerLines(b.lines),
+      model: !b.lines.some((line) => /^[2-5]\s/.test(line.trim())), // not an embedded part: those are never rewritten
+    })),
+    groups,
+  };
+}
+
 /**
- * Reads LDraw text. Returns { name, author, parts, skipped, submodels } where parts are
- * { part, colour, position, rotation } ready for Model.add, and skipped are
- * { line, part, reason } for lines that could not be placed.
+ * Reads LDraw text. Returns { name, author, parts, skipped, submodels, baseplate, origin } where parts
+ * are { part, colour, position, rotation } ready for Model.add, skipped are { line, part, reason } for
+ * lines that could not be placed, and origin is the file as it was read (null for an empty text):
+ * give it to writeLdr / writeMpd so that the file's header and embedded files are kept (#149).
  */
 export function parseLdraw(text) {
   const lines = String(text ?? '').replace(/^\u{FEFF}/u, '').split(/\r\n|\r|\n/);
   const files = splitFiles(lines);
   const skipped = [];
   const parts = [];
-  if (!files.length) return { name: '', author: '', parts, skipped, submodels: 0, baseplate: null };
+  if (!files.length) return { name: '', author: '', parts, skipped, submodels: 0, baseplate: null, origin: null };
   const byName = new Map(files.filter((f) => f.name).map((f) => [key(f.name), f]));
   const main = files[0];
   const info = header(main);
 
   const groupCount = new Map();
+  const groupFiles = new Map(); // group -> the submodel it came from
   function groupName(sub) {
     const base = oneLine(header(sub).title || sub.name.replace(/\.(ldr|mpd|dat)$/i, ''), t('ldraw_io.group'));
     const n = (groupCount.get(base) ?? 0) + 1;
     groupCount.set(base, n);
+    if (n === 1) groupFiles.set(base, key(sub.name));
     return n === 1 ? base : `${base} ${n}`;
   }
 
@@ -270,13 +400,16 @@ export function parseLdraw(text) {
   walk(main, IDENTITY, [0, 0, 0], 16, 0, new Set([main]), null);
   const raw = [...new Set(stepOf.values())].sort((a, b) => a - b);
   if (raw.length > 1) for (const p of parts) p.step = raw.indexOf(stepOf.get(p)) + 1;
+  const name = info.title || info.name.replace(/\.(ldr|mpd|dat)$/i, '') || main.name.replace(/\.(ldr|mpd|dat)$/i, '');
+  const baseplate = main.lines.map(({ text: line }) => readMeta(line)).find(Boolean) ?? null;
   return {
-    name: info.title || info.name.replace(/\.(ldr|mpd|dat)$/i, '') || main.name.replace(/\.(ldr|mpd|dat)$/i, ''),
+    name,
     author: info.author,
     parts,
     skipped,
     submodels: files.length - 1,
-    baseplate: main.lines.map(({ text }) => readMeta(text)).find(Boolean) ?? null,
+    baseplate,
+    origin: rebase(originOf(text, lines, groupFiles), parts, { name, baseplate }),
   };
 }
 

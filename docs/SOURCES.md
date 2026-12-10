@@ -5,11 +5,108 @@ checked against. A new source is added here, with its terms quoted and dated, be
 
 | Source | Used for | How |
 | --- | --- | --- |
-| LDraw parts library (library.ldraw.org) | part shapes, `LDConfig.ldr` colours | downloaded by the user or the container on request; CC BY 4.0, credited in the footer |
+| LDraw parts library (library.ldraw.org) | part shapes, part names, `LDConfig.ldr` colours | downloaded by the user or the container on request; CC BY 2.0 and CC BY 4.0 (per part file), credited in the footer, About, the library panel and the PDF; see [LDraw](#ldraw) |
+| LDraw model files the user opens (own, other people's, the Official Model Repository) | the model being edited | never fetched by Studbench; header lines, licence and embedded files are kept when saving, see [LDraw](#ldraw) |
 | Rebrickable Downloads (`colors.csv.gz`) | colour ids for the id map | downloaded by hand for `tools/update-id-map.mjs`, at most once a day |
 | Rebrickable API | LDraw / Rebrickable part numbers that differ, for the needed parts only | `tools/update-id-map.mjs` with the user's own key, see [ID-MAPPING.md](ID-MAPPING.md) |
 | BrickLink | nothing is fetched | only BrickLink XML files the user exports or imports |
 | Wiktionary (en.wiktionary.org) | checking the meaning of part-name words for the translation tables (#98) | read by hand; nothing copied, see [TRANSLATIONS.md](TRANSLATIONS.md) |
+
+## LDraw
+
+Read in full on 2026-12-10 (#149), each fetched once:
+
+- `CAreadme.txt`, the readme of the parts library (<https://library.ldraw.org/library/official/CAreadme.txt>)
+- LDraw.org Contributor Agreement
+  (<https://library.ldraw.org/documentation/licenses-and-legal/ldraworg-contributor-agreement>; revision
+  history up to "2024-06-06: Added an option for CC0 license"), with the superseded agreement of 2022-02-23
+  and the superseded "Legacy CA", version 4.2 (23-Oct-04)
+- Legal Information (<https://library.ldraw.org/documentation/licenses-and-legal/legal-information>)
+- Rules and Procedures for the Official Model Repository
+  (<https://library.ldraw.org/documentation/official-model-repository-omr-standards/rules-and-procedures-for-the-official-model-repository>;
+  revision history up to "6-Dec-2026: Allow CC0")
+
+### What the texts say
+
+**The licences of the parts** (CAreadme.txt, section 1). The library is "licensed by the Creative Commons
+Attribution License 2.0 (CC BY 2.0) and Creative Commons Attribution License 4.0 International (CC BY 4.0) as
+specified by the LDraw Contributor Agreement (CA)". Every part says which in its header:
+
+- "Parts submitted/edited before 2023-03-05 where some (but not all) authors or editors have affirmed the new
+  CA: `0 !LICENSE Licensed under CC BY 2.0 and CC BY 4.0 : see CAreadme.txt`"
+- "Parts submitted/edited on or after 2023-03-05 or Parts submitted/edited before 2023-03-05 where all authors
+  and editors have affirmed the new CA: `0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt`"
+- the old line `0 !LICENSE Redistributable under CCAL version 2.0 : see CAreadme.txt`: ""CCAL version 2.0"
+  should be read to mean CC BY 2.0."
+- "All modifications to the original work will be listed in individual !HISTORY lines. For all !HISTORY lines
+  dated before 2023-03-05, the modification is licensed under the CC BY 2.0 license. For all !HISTORY lines
+  dated on or after 2023-03-05, the modification is licensed under the CC BY 4.0 license".
+
+The readme itself "is not a license"; the legal code is "in the CAlicense.txt file (CC BY 2.0) or
+CALicense4.txt (CC BY 4.0)" (the file in the library is spelled `CAlicense4.txt`), and it points to
+<http://creativecommons.org/licenses/by/2.0/> and <http://creativecommons.org/licenses/by/4.0/>.
+
+**What a user of the library owes** (CAreadme.txt, section 2). "You are free: To distribute, remix, adapt, and
+build upon the material in any medium or format, so long as attribution, as specified by the license, is given
+to the creator. To make commercial use of the CA approved LDraw Parts Library. Given the following attribution
+is provided: 1. Name the creator 2. Provide a URL for the work 3. Name the license 4. Provide a URL for the
+license 5. Note whether the work has been modified. Items 1-4 are provided by either the file itself or this
+document. Item 5 is your responsibility if you have modified the work."
+
+**What is a derivative work** (CAreadme.txt, section 4; the readme has no section 3). "What is not considered a
+Derivative work? Rendered images generated from the LDraw library. Rendering here covers any conversion of a
+3D model file into a 2D image. Model files containing references only (the source code for the part may NOT be
+included in any form) to parts in the official LDraw Parts Library at the time of their creation. Part files
+which are marked as unofficial at the time of creation may be included in full in the model file. [...]
+Alternative libraries of parts which LDraw.org does not own or enforce the copyright. If some or more of the
+parts in the library are converted from the LDraw Parts Library then they must be considered a Derivative
+Work." And: "Anything else should be considered a Derivative work and an attribution would be required."
+
+**Rendered images** (Legal Information, "Copyright of rendered images"). "the SteerCo does not believe that
+rendered images of models, created by the LDraw Parts Library and used in building instructions (on- and/or
+offline), books or posters, are covered by the copyright of the parts." But: "File containing LDraw parts
+converted to other formats (POV, STL, OBJ, etc...) - containing one or more converted parts from the LDraw
+Parts Library - used to generate said renders are considered derivative work and would require proper
+attribution." And: "the LDraw SteerCo would appreciate that the items include due credit to reward the efforts
+of all those who have contributed to the library. [...] This is, however, not by any means a requirement."
+
+**The Contributor Agreement** (2024-06-06). An author "agrees to release the Work under the Creative Commons
+Attribution License 4.0 International License ("CC BY 4.0") (or future versions at the discretion of the
+LDraw.org Library Administrator) or, at the Author's option, to the public domain via the Creative Commons CC0
+Public Domain Dedication ("CC0")." The agreement of 2022-02-23 named CC BY 4.0 only; the legacy agreement
+released work "under the Creative Commons Attribution License version 2.0 ("the CCAL")", for "the LDraw
+Parts Library (and all parts within it) and all items at the Official Model Repository (OMR)".
+
+**Models of the Official Model Repository** (Rules and Procedures). "The OMR will only consider new models
+that contain the `0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt` or `0 !LICENSE Marked with CC0 1.0 :
+see CAreadme.txt` statements [...]. All embedded parts will retain the original, unaltered part license line.
+Legacy and model updates will use `0 !LICENSE Licensed under CC BY 2.0 and CC BY 4.0 : see CAreadme.txt` unless
+it is absolutely certain that the original author has agreed to release the model under the CC BY 4.0
+license". And: "Updates of files made after the first official release will contain a !HISTORY line, which
+states the date, author and a short description of the change."
+
+**Trademarks** (Legal Information). "LEGO® is a registered trademark of the Lego Group, which does not sponsor,
+endorse, or authorize this site." "LDraw™ is a trademark owned and licensed by the Estate of James Jessiman".
+
+### What Studbench does
+
+| Use | What applies | What Studbench does |
+| --- | --- | --- |
+| Drawing parts from the library the user or the container downloaded (`complete.zip`, unchanged) | attribution, items 1 to 5 | Footer, About, the library panel and the README say: LDraw parts library by the LDraw.org contributors, with a link to the library, "CC BY 2.0 and CC BY 4.0" with links to both licences; About adds that each part file names its authors and licence (link to CAreadme.txt) and that the parts are shown unchanged. The part files themselves are never changed. |
+| The part cache in the browser | no distribution | nothing to do |
+| The service mode hands the library out to the public (redistribution) | the files must keep their creators and licences | the library is served as unpacked, every header intact; `studbench-ldraw` refuses a library without `CAreadme.txt`, `CAlicense.txt` and `CAlicense4.txt`; About links the three served texts; `tools/service-smoke.sh` checks that they are served |
+| `studbench-parts.tsv` (file name, description, `!CATEGORY`, type of every part, written from the part headers) | an adaptation of the library's texts: attribution | it lies in the library's folder next to `CAreadme.txt`; About and this file say that the list and the part names are taken from the LDraw library |
+| Part names in other languages (#98, [TRANSLATIONS.md](TRANSLATIONS.md)) | an adaptation: note the modification | About: "the names in other languages were translated by Studbench"; the English name stays below the translated one |
+| PNG pictures, turntable videos, PDF instructions | "Rendered images": not a derivative work; credit is appreciated, not required | the PDF's footer keeps the credit (LDraw parts library, CC BY 2.0 and CC BY 4.0, library.ldraw.org) |
+| A model somebody else made (their own file, an OMR model), opened and saved or exported | the model's own licence (CC BY 4.0, "CC BY 2.0 and CC BY 4.0", CC0, or whatever its header says): keep creator and licence, note modifications; embedded parts keep their licence line | `ldraw-io.js` keeps the header lines of the file (`0 Author:`, `0 !LICENSE`, `0 !HISTORY`, every other meta) and every embedded `0 FILE` block as they are. A model that was not changed is written exactly as it was read. A changed model gets one `0 !HISTORY <date> {<name>} Modified with Studbench` line per day. The menu shows the model's author and licence; the PDF's cover prints them and "Modified with Studbench."; the parts-list export names them in its message (the CSV itself has part lines only, because Studstash's and Rebrickable's importers accept nothing else). |
+| Models made in Studbench | the user's own work | Studbench's own header (`0 Author:` from the author field, `0 // Created with Studbench`), no licence line: the user decides |
+| The names "LDraw" and "LEGO" | trademarks | README, BRANDING and the page (footer, About) carry both notices and the independence disclaimer |
+| The hand-written parts for tests and demos (`tests/fixtures/ldraw/`, `tools/demo-library/`) | they are not LDraw.org's files | their own author line and `0 !STUDBENCH FIXTURE ...` instead of a `0 !LDRAW_ORG` line, so nothing marks them as official parts; `library.js` tells the 3D loader what such a file is from its folder (`typedByFolder`) |
+
+Limits, said plainly: lines between the parts of a changed model (comments, other programs' metas, parts
+Studbench cannot place) are not written back, as before; the report after opening names what was left out.
+Line endings of a changed file become `\n`. Saving a changed `.mpd` as `.ldr` cannot keep its embedded files;
+the page says so and offers `.mpd`.
 
 ## Rebrickable
 

@@ -1,0 +1,2 @@
+Test fixture for Studbench: a stand-in for the CC BY 2.0 licence text that the LDraw parts library carries as CAlicense.txt.
+Not the real library and not the licence text.

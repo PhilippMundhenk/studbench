@@ -121,5 +121,9 @@
   "gallery_panel.rename_title": "重命名 {name}",
   "gallery_panel.delete_ok": "删除",
   "page.service_models_stay": "你的模型保存在此浏览器中。把它们保存为文件，以便保留或在别处使用。",
-  "turntable.no_recorder": "此浏览器无法录制视频。"
+  "turntable.no_recorder": "此浏览器无法录制视频。",
+  "files.origin": "此模型是从文件打开的。作者：{author}。许可：{licence}。保存时会保留文件原有的文件头和内嵌文件；修改过的模型会加上一条带日期的记录，说明它已用 Studbench 修改。",
+  "files.not_stated": "未注明",
+  "files.saved_ldr_one_file": "已保存 {name}。.ldr 文件只能保存一个模型：原文件中的内嵌文件不在其中。想保留它们，请保存为 .mpd。",
+  "exports.model_credit": "模型作者：{author}，许可：{licence}。"
 }

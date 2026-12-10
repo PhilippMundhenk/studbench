@@ -81,7 +81,12 @@ update and part count. Options: `--force`, `--source URL`, `--max-bytes N`, `--m
 
 Polite to LDraw.org: one request at a time, a User-Agent that names the project, no request at all within
 24 hours of the last download (`--min-hours`), no download when nothing changed. Run it at most daily; monthly is plenty.
-The library is CC BY 4.0, which allows serving it; the credit stays in the page footer and the About panel.
+The library's parts are under CC BY 2.0 and CC BY 4.0 (per file), which allow handing it out as long as creators
+and licences stay with the files. So the library is served exactly as unpacked; `studbench-ldraw` refuses an
+archive without `CAreadme.txt`, `CAlicense.txt` and `CAlicense4.txt` (exit code 3) and the three texts are served
+next to the parts (`ldraw/CAreadme.txt` and so on). About links them in service mode, the credit stays in the page
+footer and About, and `tools/service-smoke.sh` checks that the texts are served and linked
+([SOURCES.md](SOURCES.md#ldraw)).
 
 ## Privacy, logs and headers
 

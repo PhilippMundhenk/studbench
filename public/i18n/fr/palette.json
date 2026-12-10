@@ -12,7 +12,7 @@
   "page.category": "Catégorie",
   "page.colour": "Couleur",
   "page.only_what_we_have": "Seulement ce que nous avons",
-  "page.studbench_draws_every_part_from_html": "Studbench dessine chaque pièce à partir de la <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">bibliothèque de pièces LDraw</a> (CC BY 4.0, environ 140 Mo). Récupérez-la une fois, de l'une des deux façons :",
+  "page.studbench_draws_every_part_from_html": "Studbench dessine chaque pièce à partir de la <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">bibliothèque de pièces LDraw</a> (<a href=\"https://creativecommons.org/licenses/by/2.0/\" target=\"_blank\" rel=\"noopener\">CC BY 2.0</a> et <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>, environ 140 Mo). Récupérez-la une fois, de l'une des deux façons :",
   "page.the_download_puts_the_library_html": "Le téléchargement place la bibliothèque dans le dossier de données du conteneur Studbench, pour tous les navigateurs. Sans internet sur le serveur, téléchargez vous-même <a href=\"https://library.ldraw.org/library/updates/complete.zip\">complete.zip</a> et ouvrez-le ici ; il n'est gardé que dans ce navigateur.",
   "page.service_library_note_html": "Ce Studbench ne garde rien pour vous sur le serveur et ne télécharge pas la bibliothèque de lui-même. Si l’exploitant ne l’y a pas mise, téléchargez <a href=\"https://library.ldraw.org/library/updates/complete.zip\">complete.zip</a> et ouvrez-le ici ; il reste uniquement dans ce navigateur.",
   "palette_panel.all_categories": "Toutes les catégories",

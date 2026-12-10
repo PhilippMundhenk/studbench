@@ -10,5 +10,8 @@ export function applyMode(config, doc = document) {
   const mode = isService(config) ? SERVICE : 'home';
   doc.documentElement.dataset.mode = mode;
   for (const el of doc.querySelectorAll('[data-only]')) el.hidden = el.dataset.only !== mode;
+  // links to the library's own licence texts (About, #149) follow the place the library is served from
+  const base = config?.ldrawLibraryUrl ?? 'ldraw/';
+  for (const a of doc.querySelectorAll('a[href^="ldraw/"]')) a.setAttribute('href', base + a.getAttribute('href').slice('ldraw/'.length));
   return mode;
 }
