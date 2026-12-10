@@ -21,7 +21,11 @@ export const DEFAULTS = Object.freeze({
   // kids mode's palette (#98) leaves out stickers, printed variants, very large plates and other systems;
   // true offers every part of the library
   kidsAllParts: false,
+  // the part pictures drawn in the background while the page is idle (#154): "kids" (in kids mode),
+  // "always" or "off"
+  pictureWarmup: 'kids',
 });
+export const WARMUP = Object.freeze(['kids', 'always', 'off']);
 
 export const SERVICE = 'service';
 
@@ -48,6 +52,9 @@ export function parseConfig(raw) {
     } else if (key === 'mode') {
       if (value === 'home' || value === 'service') config.mode = value;
       else warnings.push('config.json: "mode" must be "home" or "service"; using "home"');
+    } else if (key === 'pictureWarmup') {
+      if (WARMUP.includes(value)) config.pictureWarmup = value;
+      else warnings.push('config.json: "pictureWarmup" must be "kids", "always" or "off"; using "kids"');
     } else if (typeof value !== typeof DEFAULTS[key]) {
       warnings.push(`config.json: "${key}" must be a ${typeof DEFAULTS[key]}; using the default`);
     } else {

@@ -78,3 +78,11 @@ test('mode accepts only home and service', () => {
   assert.equal(config.mode, 'home');
   assert.match(warnings[0], /"mode" must be/);
 });
+
+test('pictureWarmup takes kids, always or off (#154)', () => {
+  assert.equal(DEFAULTS.pictureWarmup, 'kids');
+  for (const value of ['kids', 'always', 'off']) assert.equal(parseConfig({ pictureWarmup: value }).config.pictureWarmup, value);
+  const { config, warnings } = parseConfig({ pictureWarmup: 'sometimes' });
+  assert.equal(config.pictureWarmup, 'kids');
+  assert.match(warnings[0], /pictureWarmup/);
+});

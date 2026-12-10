@@ -28,7 +28,7 @@
     npx playwright install chromium     # once
     npm run test:e2e                    # Playwright, headless Chromium with SwiftShader WebGL
     npm run coverage                    # merges both and applies the gate
-    npm run bench                       # 5,000-part benchmark (tests/bench, ADR 0003; CI job)
+    npm run bench                       # benchmarks: 5,000-part model, palette, part pictures (tests/bench; CI job)
     sh tools/container-smoke.sh         # needs Docker; SMOKE_BROWSER=1 also opens the page (Playwright)
 
 `npm test` runs lint, unit, e2e and the gate in that order. The test suites run in CI on every pull
@@ -60,8 +60,8 @@ Measured on 2026-12-08: 100 % lines in all four modules (`config.js`, `main.js`,
 - `ci.yml` (pull requests, and called by `release.yml` on main and tags): lint (ESLint, shellcheck),
   browser tests in 6 shards and a gate job (unit tests, merged coverage, 95 % per file), screenshots,
   container build + smoke test + compose check, the service image smoke test (`tools/service-smoke.sh`) and
-  `tests/ldraw-script.sh`. The 5,000-part benchmark is `bench.yml`: on main,
-  nightly, by hand and on pull requests that touch rendering or model code.
+  `tests/ldraw-script.sh`. The benchmarks (5,000-part model, palette, part pictures) are `bench.yml`: on main,
+  nightly, by hand and on pull requests that touch rendering, model or palette code; the numbers are in the job summary.
 - `release.yml`: on main the image `:edge`; on `v*` tags `:X.Y.Z`, `:X.Y`, `:X`, `:latest` and a
   GitHub release with the CHANGELOG section. Platforms amd64, arm64, arm/v7.
 - `secret-scan.yml`: gitleaks on every PR and weekly over the full history.

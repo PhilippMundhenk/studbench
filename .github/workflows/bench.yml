@@ -1,7 +1,8 @@
 name: Benchmark
 
-# The 5,000-part benchmark (#41) is slow and needs a quiet runner, so it does not run on every pull
-# request: on main, every night, by hand, and on pull requests that touch rendering or model code.
+# The benchmarks (the 5,000-part model #41, the palette #90, the part pictures #154) are slow and need a
+# quiet runner, so they do not run on every pull request: on main, every night, by hand, and on pull
+# requests that touch rendering, model or palette code.
 on:
   push:
     branches: [main]
@@ -20,6 +21,9 @@ on:
       - "public/js/connections.js"
       - "public/js/library.js"
       - "public/js/part-cache.js"
+      - "public/js/preview.js"
+      - "public/js/palette-panel.js"
+      - "public/js/part-groups.js"
       - "public/js/framing.js"
       - "public/js/lighting.js"
       - "public/js/store.js"

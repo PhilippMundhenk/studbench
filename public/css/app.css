@@ -222,6 +222,12 @@ input[type="search"] {
 .part-pic img { display: block; width: 56px; height: 56px; }
 .part-pic img[hidden] { display: none; }
 .part-tile[data-preview="drawing"] .part-pic { opacity: 0.6; }
+/* until the picture is there (#154): the silhouette of a brick, so a fast scroll never shows empty tiles */
+.part-tile:is([data-preview="drawing"], [data-preview="waiting"]) .part-pic::before {
+  content: ""; position: absolute; inset: 18%; background: var(--muted); opacity: 0.45;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 6h3V4h3v2h2V4h3v2h3v14H5z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 6h3V4h3v2h2V4h3v2h3v14H5z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 /* why a picture is missing (#91): a mark on the card, the reason in words above the cards */
 .part-pic { position: relative; }
 .part-why { position: absolute; right: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--bad); color: #fff; font-weight: 700; font-size: 13px; line-height: 20px; text-align: center; }

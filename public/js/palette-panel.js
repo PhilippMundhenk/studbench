@@ -4,7 +4,7 @@
 // with icon breadcrumbs, a magnifier for the search and colour swatches instead of the list of colours.
 // Part names are shown in the interface language where the word table covers it, the English name below.
 import { CATEGORIES, COLOURS, PARTS, STARTER_COLOURS, colourName, partName, searchParts } from './palette.js';
-import { GROUPS, groupOf, groupParts, hiddenForKids } from './part-groups.js';
+import { FAVOURITES, GROUPS, groupOf, groupParts, hiddenForKids } from './part-groups.js';
 import { localise } from './part-names.js';
 import { leftColours, leftIn, limitToOwned, nearestColour } from './owned-limits.js';
 import { createPreviewer } from './preview.js';
@@ -30,7 +30,11 @@ function readRecent(storage) {
  * The list is the loaded library's index (app.partIndex, #90), or the built-in parts until it is there.
  */
 export function createPalette(app, els, onPick, storage = localStorage) {
-  const previewer = createPreviewer(app.view.THREE, () => app.library);
+  // the warm-up (#154) pauses while the user builds: a part is placed or moved, or a finger or key was busy
+  let lastInput = 0;
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchmove']) document.addEventListener(type, () => { lastInput = Date.now(); }, { capture: true, passive: true });
+  const building = () => (app.editor?.state?.mode ?? 'idle') !== 'idle' || Date.now() - lastInput < 1500;
+  const previewer = createPreviewer(app.view.THREE, () => app.library, { busy: building });
   const selection = { part: '3001.dat' };
   let recent = readRecent(storage);
   let tiles = [];
@@ -132,14 +136,50 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     if (reason) tile.setAttribute('aria-description', t('palette_panel.no_picture', { reason })); else tile.removeAttribute('aria-description');
   }
 
+  // the pictures of the tiles near the view are asked for (#154); a tile that leaves the view before its
+  // picture is drawn withdraws its request, so a fast scroll draws what is on screen now, not what was
+  const asked = new WeakMap(); // tile -> AbortController of its request
+  const near = new Set(); // tiles near the view
+  const scroller = els.grid.closest('.palette-scroll');
+  const watcher = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver((seen) => {
+      for (const e of seen) {
+        if (e.isIntersecting) { near.add(e.target); fill(e.target); } else { near.delete(e.target); withdraw(e.target); }
+      }
+    }, { root: scroller, rootMargin: '300px 0px' })
+    : null;
+  function withdraw(tile) {
+    const request = asked.get(tile);
+    if (!request) return;
+    request.abort();
+    asked.delete(tile);
+    if (tile.dataset.preview === 'drawing') tile.dataset.preview = 'waiting';
+  }
+  function watch(list) {
+    if (!watcher || !app.library) { list.forEach(fill); return; } // no library: every card says so at once
+    for (const tile of list) {
+      tile.dataset.preview = 'waiting'; // the silhouette until the tile comes near the view
+      watcher.observe(tile);
+    }
+  }
+  function unwatch() {
+    for (const tile of tiles) withdraw(tile);
+    near.clear();
+    watcher?.disconnect();
+  }
+
   async function fill(tile) {
     const img = tile.querySelector('img');
     const key = `${colour()} ${tile.dataset.part}`;
     if (!app.library) { tile.dataset.preview = 'none'; pictureNote(); return; }
     if (img.dataset.key === key) return;
+    asked.get(tile)?.abort(); // a request for another colour
+    const request = new AbortController();
+    asked.set(tile, request);
     tile.dataset.preview = 'drawing'; // a neutral placeholder shows until the picture is there
     try {
-      const url = await previewer.preview(tile.dataset.part, colour());
+      const url = await previewer.preview(tile.dataset.part, colour(), { signal: request.signal });
+      if (asked.get(tile) === request) asked.delete(tile);
       if (key !== `${colour()} ${tile.dataset.part}`) return; // the colour changed meanwhile: a newer fill follows
       img.src = url;
       img.dataset.key = key;
@@ -147,6 +187,8 @@ export function createPalette(app, els, onPick, storage = localStorage) {
       tile.dataset.preview = 'ready';
       markMissing(tile, '');
     } catch (err) {
+      if (err.name === 'AbortError') return; // the tile left the view: asked again when it comes back
+      if (asked.get(tile) === request) asked.delete(tile);
       if (key !== `${colour()} ${tile.dataset.part}` || !tile.isConnected) return; // another list is shown by now
       img.dataset.error = err.message;
       img.hidden = true; // the part is not in this library: the name and number still work
@@ -158,9 +200,9 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     }
   }
 
-  // pictures are drawn one after the other (and cached), in the order of the list
-  function refreshPictures(list = tiles) {
-    for (const t of list) fill(t);
+  // the pictures of the tiles near the view again (another colour or library); the others follow when seen
+  function refreshPictures() {
+    for (const t of watcher && app.library ? tiles.filter((x) => near.has(x)) : tiles) fill(t);
   }
 
   // where kids are in the groups: [] (all groups), [group] (its sub-groups or parts), [group, sub-group]
@@ -258,7 +300,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     if (shown < found.length) els.grid.append(more);
     const fresh = page.map((li) => li.querySelector('.part-tile'));
     tiles.push(...fresh);
-    refreshPictures(fresh);
+    watch(fresh);
   }
 
   // kids mode: picture tiles of the groups and sub-groups (#98); the picture is a part drawn in the
@@ -330,6 +372,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     crumbs();
     const pictures = kidsTiles();
     groupTiles = [];
+    unwatch();
     if (pictures) {
       found = [];
       shown = 0;
@@ -396,6 +439,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     fillColours();
     fillCategories();
     render();
+    warmUp();
   });
   // kids mode's breadcrumbs: all groups, the group of the sub-group shown, and the magnifier
   els.home?.addEventListener('click', () => { path = []; finding = false; els.search.value = ''; render(); });
@@ -435,14 +479,34 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     failed.clear();
     pictureNote();
     for (const t of [...tiles, ...groupTiles]) t.querySelector('img').dataset.key = '';
-    refreshPictures();
+    const shownTiles = tiles;
+    unwatch();
+    watch(shownTiles);
     groupTiles.forEach(fillGroup);
+    warmUp();
   });
+  // the warm-up (#154): the pictures of the kids groups and the most used parts are drawn in the background
+  // while the page is idle, so they are there when a child opens a group. config.pictureWarmup: "kids"
+  // (default: in kids mode), "always" or "off".
+  function warmUp() {
+    const setting = app.config?.pictureWarmup ?? 'kids';
+    if (!app.library || setting === 'off' || (setting === 'kids' && !kids())) return;
+    const { groups } = kidsData();
+    const offered = new Set(available().map((e) => e.part));
+    const parts = [
+      ...groups.map((g) => g.picture),
+      ...groups.flatMap((g) => g.subgroups?.map((sub) => sub.parts[0].part) ?? []),
+      ...recent,
+      ...FAVOURITES.filter((p) => offered.has(p)),
+      ...groups.flatMap((g) => (g.subgroups ?? [g]).flatMap((sub) => sub.parts.slice(0, 12).map((e) => e.part))),
+    ];
+    previewer.warm([...new Set(parts)]);
+  }
   // the note's buttons open the parts library's ways in (#91)
   els.getLibrary?.addEventListener('click', () => document.getElementById('library-change').click());
   pictureNote();
   // the library's list of all parts replaces the built-in ones (#90)
-  document.addEventListener('studbench-index', () => { fillCategories(); render(); });
+  document.addEventListener('studbench-index', () => { fillCategories(); render(); warmUp(); });
   document.addEventListener('studbench-index-progress', sourceNote);
   render();
 
