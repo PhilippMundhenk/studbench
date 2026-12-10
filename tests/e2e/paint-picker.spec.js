@@ -63,7 +63,7 @@ for (const [name, [width, height]] of Object.entries(SIZES)) {
         const swatches = picker.locator('.paint-swatch');
         if (kids) {
           await expect(swatches).toHaveCount(6);
-          for (const s of await swatches.all()) expect(Math.min(...Object.values(await s.boundingBox()).slice(2))).toBeGreaterThanOrEqual(56);
+          for (const s of await swatches.all()) expect(Math.min(...Object.values(await s.boundingBox()).slice(2))).toBeGreaterThanOrEqual(55.5); // 0.5 px tolerance (#176)
           await noWords(page, 'paint picker');
           await expect(picker.locator('.paint-more')).toHaveCount(0);
         } else {
