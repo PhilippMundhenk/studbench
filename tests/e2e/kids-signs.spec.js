@@ -102,7 +102,7 @@ async function inkCentre(page, box) {
     for (let y = 0; y < bitmap.height; y += 1) for (let x = 0; x < bitmap.width; x += 1) {
       const i = (y * bitmap.width + x) * 4;
       const [r, gr, b] = [px[i], px[i + 1], px[i + 2]];
-      if (Math.max(r, gr, b) - Math.min(r, gr, b) <= 80) continue; // not red or green ink
+      if (Math.max(r, gr, b) - Math.min(r, gr, b) <= 50) continue; // not red or green ink (the green #2E7D32 spans 79)
       n += 1;
       ink.left = Math.min(ink.left, x); ink.right = Math.max(ink.right, x + 1);
       ink.top = Math.min(ink.top, y); ink.bottom = Math.max(ink.bottom, y + 1);
