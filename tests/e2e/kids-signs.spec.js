@@ -34,7 +34,8 @@ const tapOn = async (page, touch, locator) => touch.tap(...centre(await locator.
 
 /** Picks a part in the kids' palette (through its group) and waits until its ghost is there. */
 async function place(page, part = '3001.dat') {
-  await page.locator('.group-tile[data-group="bricks"]').evaluate((tile) => tile.click());
+  // the group first, unless its parts are shown already
+  if (!(await page.locator(`.part-tile[data-part="${part}"]`).count())) await page.locator('.group-tile[data-group="bricks"]').evaluate((tile) => tile.click());
   await page.locator(`.part-tile[data-part="${part}"]`).evaluate((tile) => tile.click());
   await expect.poll(() => editor(page, () => {
     const { state } = window.studbench.editor;
@@ -83,10 +84,14 @@ async function oneSignAtTheGhost(page, state) {
   return shown[0];
 }
 
-/** The middle of the bounding box of the coloured pixels in a screenshot of `box`, relative to the box's middle. */
+/**
+ * The middle of the bounding box of the coloured pixels in a screenshot of `box`, relative to the
+ * box's middle. The picture is read on a blank page (the app's Content-Security-Policy refuses data: URLs).
+ */
 async function inkCentre(page, box) {
   const png = await page.screenshot({ clip: box });
-  return page.evaluate(async ({ data, w, h }) => {
+  const blank = await page.context().newPage();
+  const ink = await blank.evaluate(async ({ data, w, h }) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
     const g = canvas.getContext('2d');
@@ -105,6 +110,8 @@ async function inkCentre(page, box) {
     const k = bitmap.width / w;
     return { dx: (ink.left + ink.right) / 2 / k - w / 2, dy: (ink.top + ink.bottom) / 2 / k - h / 2, n };
   }, { data: png.toString('base64'), w: box.width, h: box.height });
+  await blank.close();
+  return ink;
 }
 
 /** No element that is not a button looks like one: a 56 px circle with a shadow (#151). */
@@ -178,7 +185,8 @@ test.describe('tablet', () => {
         await page.mouse.move(view.x + 20, view.y + 20); // beyond the plate
         await expect(badge).toHaveAttribute('data-state', 'error');
       }
-      await expect(badge).not.toHaveClass(/shake/, LOAD);
+      await editor(page, () => document.querySelector('.ghost-badge').classList.remove('shake')); // the shake moves it sideways
+      await frames(page, 2);
       const ink = await inkCentre(page, await badge.boundingBox());
       expect(ink.n, `${state}: the icon is drawn`).toBeGreaterThan(20);
       expect(Math.abs(ink.dx), `${state}: centred across`).toBeLessThanOrEqual(2);
@@ -215,6 +223,7 @@ test.describe('tablet', () => {
     // nothing selected: in the middle of the view
     await editor(page, () => { window.studbench.editor.select(null); const s = document.getElementById('edit-status'); s.textContent = ''; s.dataset.state = 'error'; s.textContent = 'Something went wrong.'; });
     await expect(badge).toBeVisible();
+    await editor(page, () => document.querySelector('.ghost-badge').classList.remove('shake')); // the shake moves it sideways
     const view = await page.locator('#workspace').boundingBox();
     const c = await badge.boundingBox();
     expect(Math.abs(c.x + c.width / 2 - (view.x + view.width / 2))).toBeLessThanOrEqual(2);
