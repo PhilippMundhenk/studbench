@@ -12,7 +12,8 @@ export function boxPart(name, title, w, h, d, top = 16) {
   const [a, b, c, e] = [v(0, 0, 0), v(w, 0, 0), v(w, 0, d), v(0, 0, d)];
   const [f, g, i, j] = [v(0, h, 0), v(w, h, 0), v(w, h, d), v(0, h, d)];
   return [
-    `0 ${title}`, `0 Name: ${name}`, '0 !LDRAW_ORG Part UPDATE 2026-01', '0 !CATEGORY Technic', '',
+    `0 ${title}`, `0 Name: ${name}`, '0 Author: Studbench test fixture', '0 !STUDBENCH FIXTURE generated stand-in, not an LDraw.org file',
+    '0 !CATEGORY Technic', '',
     quad(top, a, b, c, e), quad(16, f, j, i, g), quad(16, a, f, g, b), quad(16, b, g, i, c), quad(16, c, i, j, e), quad(16, e, j, f, a),
     `2 24 ${[...a, ...b].join(' ')}`, `2 24 ${[...b, ...c].join(' ')}`, `2 24 ${[...c, ...e].join(' ')}`, `2 24 ${[...e, ...a].join(' ')}`,
   ].join('\n');
