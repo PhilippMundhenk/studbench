@@ -160,7 +160,7 @@ Read 2026-12-08.
 ## AI and MCP
 
 Decided 2026-12-10 (#147). The MCP server ([MCP.md](MCP.md)) gives an AI client the LDraw parts library
-(names, sizes, colours: CC BY 4.0, LDraw.org, credited in the app and in MCP.md) and the user's own models,
+(names, sizes, colours: CC BY 2.0 and CC BY 4.0, LDraw.org, credited in the app and in MCP.md) and the user's own models,
 and nothing else. Rebrickable's Terms of Service §5.4 (read 2026-12-08) do not allow Rebrickable content to be
 used for AI/ML training. Handing data to an AI client for one task is not training, but to stay clearly on
 the safe side no Rebrickable content goes through the MCP server: not the id map (`public/data/id-map.json`),

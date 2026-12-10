@@ -199,3 +199,18 @@ test('modelText writes an .mpd only when there are groups', () => {
   assert.match(modelText([{ ...p, group: 'G' }], { name: 'a' }), /0 FILE/);
   assert.ok(new BuildError('x') instanceof Error);
 });
+
+test("somebody else's model keeps its header and licence, and says it was modified", async () => {
+  const { builder, workspace, file } = setup();
+  await workspace.write('main', 'Theirs', '0 Their house\n0 Name: theirs.ldr\n0 Author: Someone Else\n0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt\n\n1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat\n');
+  await builder.openModel({ name: 'Theirs' });
+  await builder.placePart({ part: '3003', colour: 1, on_top_of: { part: 1 } });
+  const text = readFileSync(file('Theirs'), 'utf8');
+  assert.match(text, /0 Author: Someone Else/);
+  assert.match(text, /0 !LICENSE Licensed under CC BY 4\.0/);
+  assert.match(text, /0 !HISTORY \d{4}-\d\d-\d\d \{Test\} Modified with Studbench/);
+  assert.equal((await builder.snapshot()).origin.author, 'Someone Else');
+  const d = await builder.describeModel();
+  assert.equal(d.author, 'Someone Else');
+  assert.match(d.licence, /CC BY 4\.0/);
+});

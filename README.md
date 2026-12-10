@@ -227,7 +227,7 @@ are the ones in the shared folder, so with `ai.liveReload` on you watch the AI b
   (`STUDBENCH_MCP_TOKEN`), streamable HTTP on port 8090.
 * All AI features are for grown-ups: kids profiles do not follow AI changes unless `ai.kids` allows it
   (a grown-up can switch it per browser in the menu; with a kids PIN this needs the PIN).
-* Only LDraw data (CC BY 4.0) and your own models go to the AI client, never Rebrickable content
+* Only LDraw data (CC BY 2.0 and CC BY 4.0) and your own models go to the AI client, never Rebrickable content
   ([docs/SOURCES.md](docs/SOURCES.md)). The server writes only inside the models folder and makes no
   network requests.
 

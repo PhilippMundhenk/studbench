@@ -32,7 +32,7 @@ test('textExport writes LDraw files the app reads back, and says what an .ldr lo
   assert.equal(ldr.fileName, 'Red-house.ldr');
   assert.equal(parseLdraw(ldr.text).parts.length, 4);
   assert.equal(parseLdraw(ldr.text).baseplate.width, 16);
-  assert.deepEqual(ldr.notes, ['An .ldr has no groups; use mpd to keep them.']);
+  assert.deepEqual(ldr.notes, ['An .ldr has no groups or embedded files; use mpd to keep them.']);
   assert.deepEqual(textExport('ldr', { name: 'x', parts: parts.slice(0, 1) }).notes, []);
   const mpd = textExport('mpd', { name: 'Red house', parts });
   assert.equal(mpd.fileName, 'Red-house.mpd');

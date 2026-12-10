@@ -34,7 +34,7 @@ export const liveAllowed = ({ enabled, kids, aiKids }) => enabled === true && (!
 
 /** Two lists of placed parts are the same model (ids and order aside). */
 export function sameParts(a, b) {
-  const key = (p) => [p.part, p.colour, p.position.x, p.position.y, p.position.z, p.rotation, p.group ?? '', p.step ?? ''].join(' ');
+  const key = (p) => [p.part, p.colour, p.position.x, p.position.y, p.position.z, p.rotation, p.swing ?? 0, p.group ?? '', p.step ?? ''].join(' ');
   const ka = a.map(key).sort();
   const kb = b.map(key).sort();
   return ka.length === kb.length && ka.every((k, i) => k === kb[i]);

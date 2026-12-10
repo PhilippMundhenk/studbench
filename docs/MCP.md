@@ -140,7 +140,7 @@ that change needs the PIN.
   reads only the models folder and the parts library.
 - No network access: pictures and PDFs come from the app running in headless Chromium, and every
   request of that page is answered from disk; anything else is refused.
-- **Only LDraw data and your own models.** The tools expose the LDraw parts library (CC BY 4.0,
+- **Only LDraw data and your own models.** The tools expose the LDraw parts library (CC BY 2.0 and CC BY 4.0, per part file,
   LDraw.org) and the models in the folder, nothing from Rebrickable: no id map, no Rebrickable part or
   colour numbers. Rebrickable's terms (§5.4) keep its content away from AI/ML use; sending it to an AI
   is not training, but Studbench stays clearly on the safe side. See [SOURCES.md](SOURCES.md).

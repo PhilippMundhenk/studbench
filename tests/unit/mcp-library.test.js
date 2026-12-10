@@ -35,7 +35,7 @@ test('without an index file the parts folder is read; a library without parts is
   const dir = mkdtempSync(join(tmpdir(), 'sb-lib-'));
   mkdirSync(join(dir, 'parts', 's'), { recursive: true });
   mkdirSync(join(dir, 'p'));
-  writeFileSync(join(dir, 'parts', '9999.dat'), '0 Brick 1 x 1 Test\n0 !LDRAW_ORG Part\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 s\\9999s01.dat\n2 24 0 0 0 0 x 0\n5 24 0 0 0 0 4 0 1 1 1 2 2 2\n');
+  writeFileSync(join(dir, 'parts', '9999.dat'), '0 Brick 1 x 1 Test\n0 Author: Studbench test\n0 !STUDBENCH FIXTURE\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 s\\9999s01.dat\n2 24 0 0 0 0 x 0\n5 24 0 0 0 0 4 0 1 1 1 2 2 2\n');
   writeFileSync(join(dir, 'parts', 's', '9999s01.dat'), '0 sub\n4 16 -10 0 -10 10 0 -10 10 24 10 -10 24 10\n3 16 -10 -4 -10 10 -4 -10 0 -4 0\n');
   writeFileSync(join(dir, 'parts', '8888.dat'), '0 Broken\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 missing.dat\n');
   writeFileSync(join(dir, 'parts', '7777.dat'), '0 Empty\n0 nothing here\n');

@@ -54,11 +54,11 @@ export function bricklinkXml(parts) {
 }
 
 /** A text export: { fileName, mime, text, notes }; `format` one of ldr, mpd, csv, bricklink. */
-export function textExport(format, { name, author = '', parts, baseplate = null }) {
-  const meta = { name, author, baseplate };
+export function textExport(format, { name, author = '', parts, baseplate = null, origin = null }) {
+  const meta = { name, author, baseplate, origin }; // somebody else's model keeps its header (#149)
   const base = ldrFileName(name).replace(/\.ldr$/, '');
   if (format === 'ldr') {
-    return { fileName: `${base}.ldr`, mime: 'text/plain', text: writeLdr(parts, meta), notes: parts.some((p) => p.group) ? ['An .ldr has no groups; use mpd to keep them.'] : [] };
+    return { fileName: `${base}.ldr`, mime: 'text/plain', text: writeLdr(parts, meta), notes: parts.some((p) => p.group) || origin?.blocks?.length ? ['An .ldr has no groups or embedded files; use mpd to keep them.'] : [] };
   }
   if (format === 'mpd') return { fileName: `${base}.mpd`, mime: 'text/plain', text: writeMpd(parts, meta), notes: [] };
   if (format === 'csv') return { fileName: `${base}-parts.csv`, mime: 'text/csv', text: partsCsv(parts), notes: [] };

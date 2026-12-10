@@ -11,7 +11,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Model, normalizeRotation } from '../../public/js/model.js';
-import { parseLdraw, writeLdr, writeMpd } from '../../public/js/ldraw-io.js';
+import { parseLdraw, rebase, writeLdr, writeMpd } from '../../public/js/ldraw-io.js';
 import { footprint, insideBaseplate, overlaps, partBox, placement, setPlate } from '../../public/js/snap.js';
 import { checkStability } from '../../public/js/stability.js';
 import { fromConfig, normalize as normalizePlate } from '../../public/js/baseplate.js';
@@ -27,8 +27,19 @@ export class BuildError extends Error {}
 const PART_WORDS = resolve(import.meta.dirname, '../../public/i18n/parts');
 const EPS = 0.5;
 
-/** The text of an export or a model: an .mpd when there are groups (as the browser keeps it). */
-export const modelText = (parts, meta) => (parts.some((p) => p.group) ? writeMpd : writeLdr)(parts, meta);
+/** The text of an export or a model: an .mpd when there are groups or the file was one (as the browser keeps it). */
+export const modelText = (parts, meta) => (parts.some((p) => p.group) || meta.origin?.mpd ? writeMpd : writeLdr)(parts, meta);
+
+/**
+ * Somebody else's model keeps its header, embedded files and licence (#149, files.js): its `origin`,
+ * counted as unchanged as it was read. A model made in Studbench or here (no licence or history of its
+ * own, no other author) has none and is written as before.
+ */
+export function originOf(parsed, { name, baseplate, author = '' }) {
+  const o = parsed.origin;
+  const mine = !o || (o.own && !o.licence && !o.history && ['', 'Unknown', author].includes(parsed.author));
+  return mine ? null : rebase(o, parsed.parts, { name, baseplate });
+}
 
 /** Loads a language's word table (#98) for the palette's search; English needs none. */
 async function partWords(language) {
@@ -63,13 +74,14 @@ export function createBuilder({ workspace, library, config = {} }) {
     const before = current.model.parts;
     current.model = Model.fromJSON({ parts: parsed.parts });
     current.baseplate = parsed.baseplate ?? current.baseplate;
+    current.origin = originOf(parsed, { name: current.name, baseplate: current.baseplate, author: config.author });
     current.text = stored.ldr;
     return !sameParts(before, current.model.parts);
   }
 
   async function save() {
     const current = need();
-    const text = modelText(current.model.parts, { name: current.name, author: config.author ?? '', baseplate: current.baseplate });
+    const text = modelText(current.model.parts, { name: current.name, author: config.author ?? '', baseplate: current.baseplate, origin: current.origin });
     await workspace.write(profile, current.name, text);
     current.text = text;
   }
@@ -205,7 +217,7 @@ export function createBuilder({ workspace, library, config = {} }) {
     /** The current model's parts and baseplate (render, export). */
     async snapshot() {
       await refresh();
-      return { name: open.name, parts: open.model.parts, baseplate: open.baseplate, text: open.text, author: config.author ?? '' };
+      return { name: open.name, parts: open.model.parts, baseplate: open.baseplate, text: open.text, author: config.author ?? '', origin: open.origin };
     },
 
     async searchParts({ query = '', language = '', category = '', limit = 20 } = {}) {
@@ -258,7 +270,7 @@ export function createBuilder({ workspace, library, config = {} }) {
       if (baseplate === 'none') plate = { ...plate, none: true };
       else if (baseplate && typeof baseplate === 'object') plate = normalizePlate({ ...baseplate, none: false }, plate);
       profile = id;
-      open = { name: clean, model: new Model(), baseplate: plate, text: '' };
+      open = { name: clean, model: new Model(), baseplate: plate, text: '', origin: null };
       try {
         await save();
       } catch (err) {
@@ -274,7 +286,8 @@ export function createBuilder({ workspace, library, config = {} }) {
       if (!stored) throw new BuildError(`There is no model "${name}" in profile ${id}. list_models shows the models.`);
       const parsed = parseLdraw(stored.ldr);
       profile = id;
-      open = { name: stored.name, model: Model.fromJSON({ parts: parsed.parts }), baseplate: parsed.baseplate ?? fromConfig(config), text: stored.ldr };
+      const baseplate = parsed.baseplate ?? fromConfig(config);
+      open = { name: stored.name, model: Model.fromJSON({ parts: parsed.parts }), baseplate, text: stored.ldr, origin: originOf(parsed, { name: stored.name, baseplate, author: config.author }) };
       return { name: open.name, profile, parts: open.model.size, baseplate: open.baseplate, ...(parsed.skipped.length ? { skipped: parsed.skipped } : {}) };
     },
 
@@ -358,6 +371,8 @@ export function createBuilder({ workspace, library, config = {} }) {
         name: open.name,
         profile,
         baseplate: open.baseplate,
+        // somebody else's model: who made it and under which licence (#149)
+        ...(open.origin ? { author: open.origin.author || null, licence: open.origin.licence || null } : {}),
         count: parts.length,
         parts,
         inventory: open.model.inventory().map((e) => ({ part: e.part.replace(/\.dat$/, ''), colour: e.colour, count: e.count })),
