@@ -55,12 +55,12 @@ test('a model is built through the tools; errors are plain text the AI can act o
   assert.match(refused.content[0].text, /^Cannot go there: it overlaps part 1\./);
   assert.match(await say('place_part', { part: '3001', colour: 4, on_baseplate: { column: 1, row: 0 }, force: true }), /placed anyway/);
   assert.match(await say('remove_part', { id: 3 }), /^Removed part 3\. Now floating: part 2\./);
-  assert.match(await say('move_part', { id: 2, dy: -9 }), /^Moved part 2\.$/);
+  assert.match(await say('move_part', { id: 2, dy: -9 }), /^Moved part 2\.\n/);
   assert.match(await say('move_part', { id: 2, dy: 1 }), /floats/);
   assert.match(await say('move_part', { id: 2, dx: 1, force: true, position: { x: 2000, y: -8, z: 0 } }), /placed anyway/);
   assert.match(await say('remove_part', { id: 1 }), /^Removed part 1\. Now floating: part 2\./);
   assert.match(await say('place_part', { part: '3001', colour: 4, on_baseplate: { column: 8, row: 8 } }), /Placed part 4/);
-  assert.match(await say('turn_part', { id: 4 }), /^Turned part 4\.$/);
+  assert.match(await say('turn_part', { id: 4 }), /^Turned part 4\.\n/);
   assert.match(await say('turn_part', { id: 2, force: true }), /^Turned part 2\. placed anyway/);
   assert.match(await say('describe_model'), /"House": 2 parts, floating: 2\./);
   await say('remove_part', { id: 2 });
@@ -75,9 +75,9 @@ test('a model is built through the tools; errors are plain text the AI can act o
   assert.equal(csv.content[1].resource.mimeType, 'text/csv');
   assert.match(csv.content[1].resource.text, /^Part,Colour,Colour name,Quantity\n3001,4,Red,2\n$/);
   assert.ok(existsSync(join(dir, 'main', 'exports', 'House-parts.csv')));
-  await say('place_part', { part: '3001', colour: 999, on_baseplate: { column: 20, row: 20 } });
+  await say('place_part', { part: '3001', colour: 300, on_baseplate: { column: 20, row: 20 } });
   const xml = await call('export', { format: 'bricklink' });
-  assert.match(xml.content[0].text, /\n1 x 3001 in LDraw colour 999: no BrickLink colour known, left out$/);
+  assert.match(xml.content[0].text, /\n1 x 3001 in LDraw colour 300: no BrickLink colour known, left out$/);
   const pdf = await call('export', { format: 'pdf' });
   assert.equal(pdf.isError, true);
   assert.match(pdf.content[0].text, /need rendering, which is off/);
