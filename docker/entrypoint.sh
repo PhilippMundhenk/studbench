@@ -63,6 +63,7 @@ jq -s --arg pinstate "$pinstate" --arg mode "$mode" '.[0] * .[1] + {mode: $mode}
   + (if env | has("STUDBENCH_BASEPLATE") then {baseplate: env.STUDBENCH_BASEPLATE} else {} end)
   + (if (env.STUDBENCH_BASEPLATE_COLOUR // "" | test("^[0-9]+$")) then {baseplateColour: (env.STUDBENCH_BASEPLATE_COLOUR | tonumber)} else {} end)
   + (if env | has("STUDBENCH_KIDS_ALL_PARTS") then {kidsAllParts: (env.STUDBENCH_KIDS_ALL_PARTS == "true")} else {} end)
+  + (if env | has("STUDBENCH_PICTURE_WARMUP") then {pictureWarmup: env.STUDBENCH_PICTURE_WARMUP} else {} end)
   | .kids = ((.kids | if type == "object" then . else {} end) + {pin: $pinstate})' \
   "$defaults" "$base" > "$run/config.json"
 echo ok > "$run/health"

@@ -77,6 +77,27 @@ parts. It came out of Studstash's proposal
   next 60 when a marker after the last card comes within 600 px of the visible list (IntersectionObserver), so
   pictures are drawn ahead. Without a library, or until the index is there, a built-in list of common parts
   is shown and labelled. `npm run bench` measures a synthetic index of 20,000 parts.
+- **Part pictures** (#154). `preview.js` draws a part's picture (112 px, twice a tile's picture) with one
+  shared renderer and scene, from the part loader's cached geometry. The palette asks only for the tiles
+  within 300 px of the visible list (an IntersectionObserver per tile, with an AbortSignal); the newest
+  request goes first, and a request whose tile scrolled away before its turn is dropped, so after a fast
+  scroll the screen at the end is drawn, not the tiles passed. Until then a tile shows a brick silhouette
+  (`data-preview="waiting"`, then `"drawing"`). A part is drawn once in White and tinted for every other
+  colour on a 2D canvas (multiply, then the outline again); parts with faces in a fixed colour (prints,
+  two-colour parts) and transparent, metallic, glowing or near-black colours (linear luminance below 0.03,
+  where the tint would lose the edges) get their own picture. Pictures are PNG data URLs (the instructions
+  and jsPDF take them as they are), kept in the IndexedDB database `studbench-pictures` per library version
+  (`openPictureCache` in `part-cache.js`; keys `n part` for a neutral picture, `f part` for one with fixed
+  colours, `colour part` for an own picture); a new version empties it, and without IndexedDB it lives in
+  memory. IndexedDB works over plain http; no Cache Storage or service worker is involved. Up to three
+  parts load at once (their files may come over the network), and each picture is drawn in its own task
+  (`scheduler.yield` or `setTimeout` 0), so scrolling goes on between pictures. A worker with an
+  OffscreenCanvas was left out: LDrawLoader and the library sources would have to move into the worker,
+  and a 112 px picture costs a few ms. The warm-up (`pictureWarmup`: `kids` by default, `always`, `off`)
+  queues the neutral pictures of the kids groups, their sub-groups' first parts, the recent and favourite
+  parts and the first parts of every group; they are drawn one at a time only while nothing else is
+  queued and the user is not building (no placing or dragging, no touch, key or wheel for 1.5 s).
+  `tests/bench/pictures.bench.js` measures a generated group of 500 parts on a tablet in kids mode.
 - **Editing.** `model.js` holds the model as a flat list of placed parts (`id`, `part`, `colour`,
   `position` in LDU on LDraw axes, `rotation` in quarter turns, optional `group` name) and reports every change
   (`add`, `update`, `remove`, `clear`, with the part before and after; changes made in one

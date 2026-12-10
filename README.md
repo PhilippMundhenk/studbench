@@ -236,6 +236,7 @@ Every setting has a default; set them in `data/config.json` or as environment va
 | `STUDBENCH_BASEPLATE` | `baseplate` | `32x32` | the baseplate of new models: width x depth in studs (even, 8 to 64), or `none`; each model keeps its own |
 | `STUDBENCH_BASEPLATE_COLOUR` | `baseplateColour` | `71` | its LDraw colour code (71 Light Bluish Grey, 2 Green, 1 Blue, 19 Tan) |
 | `STUDBENCH_KIDS_ALL_PARTS` | `kidsAllParts` | `false` | `true`: kids mode's picture palette offers every part; by default it leaves out stickers, printed variants, very large plates and parts of other systems (Duplo …) |
+| `STUDBENCH_PICTURE_WARMUP` | `pictureWarmup` | `kids` | part pictures drawn ahead in the background while the page is idle (the kids groups and the most used parts), paused while you build: `kids` (in kids mode), `always` or `off` |
 | `STUDBENCH_SHARED_MODELS` | `sharedModels` | `on` | `off`: models and profiles stay in each browser; on: they are files in `/data/models`, shared by every device that opens this address |
 | `STUDBENCH_LOCK_TIMEOUT` | | `120` | seconds after which another device may take over a model that is "being edited" |
 | `STUDBENCH_MODELS_MAX_MB` | | `500` | size limit of `/data/models` |

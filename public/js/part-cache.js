@@ -122,3 +122,86 @@ export function cachedSource(source, cache) {
     },
   };
 }
+
+// The pictures of the parts (#154): every picture drawn for the palette is kept in its own IndexedDB
+// database, per library version, so a group is drawn once per library update and not on every visit.
+// IndexedDB works over plain http too (no Cache Storage, no service worker). The pictures are PNG data
+// URLs: the palette, the instructions and the PDF (jsPDF) all take them as they are.
+const PICTURES_DB = 'studbench-pictures';
+const PICTURES = 'pictures';
+
+function openPicturesDb(idb) {
+  const req = idb.open(PICTURES_DB, 1);
+  req.onupgradeneeded = () => {
+    req.result.createObjectStore(PICTURES);
+    req.result.createObjectStore(META);
+  };
+  return request(req);
+}
+
+/**
+ * Opens the picture cache for a library version: { has(key), get(key), put(key, url), flush(), version, stored }.
+ * Only the keys are read at the start; a picture is read when it is asked for. A different version empties it;
+ * version null (offline) takes what is kept. Without IndexedDB the pictures live in memory only.
+ */
+export async function openPictureCache(version, idb = globalThis.indexedDB) {
+  const keys = new Set();
+  const memory = new Map(); // written this visit and not yet asked from the database
+  let db = null;
+  try {
+    db = await openPicturesDb(idb);
+    const tx = db.transaction([PICTURES, META], 'readwrite');
+    const stored = await request(tx.objectStore(META).get('version'));
+    version ??= stored;
+    if (stored !== version) {
+      tx.objectStore(PICTURES).clear();
+      tx.objectStore(META).put(version, 'version');
+    } else {
+      for (const key of await request(tx.objectStore(PICTURES).getAllKeys())) keys.add(key);
+    }
+  } catch {
+    db = null;
+  }
+
+  let pending = new Map();
+  let timer = 0;
+  let writing = Promise.resolve();
+  function flush() {
+    clearTimeout(timer);
+    if (!db || !pending.size) return writing;
+    const batch = pending;
+    pending = new Map();
+    writing = writing.then(() => new Promise((done) => {
+      const tx = db.transaction(PICTURES, 'readwrite');
+      for (const [key, url] of batch) tx.objectStore(PICTURES).put(url, key);
+      tx.oncomplete = done;
+      tx.onerror = done; // a full disk only costs the cache
+      tx.onabort = done;
+    }));
+    return writing;
+  }
+
+  return {
+    version,
+    has: (key) => keys.has(key),
+    /** The picture, or null when there is none (or the database failed). */
+    async get(key) {
+      if (memory.has(key)) return memory.get(key);
+      if (!db || !keys.has(key)) return null;
+      try {
+        return (await request(db.transaction(PICTURES).objectStore(PICTURES).get(key))) ?? null;
+      } catch {
+        return null;
+      }
+    },
+    put(key, url) {
+      keys.add(key);
+      memory.set(key, url);
+      pending.set(key, url);
+      clearTimeout(timer);
+      timer = setTimeout(flush, FLUSH_MS);
+    },
+    flush,
+    get stored() { return !!db; },
+  };
+}

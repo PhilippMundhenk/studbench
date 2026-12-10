@@ -109,9 +109,10 @@ export function typedByFolder(path, text) {
 
 /**
  * An LDrawLoader that reads from `source`, with the library's colours, and a cache of parts.
- * `three` holds the vendored LDrawLoader and LDrawConditionalLineMaterial classes.
+ * `three` holds the vendored LDrawLoader and LDrawConditionalLineMaterial classes. `version` names this
+ * copy of the library (the key of the kept pictures, #154).
  */
-export async function createPartLoader(source, three, { onFile = () => {} } = {}) {
+export async function createPartLoader(source, three, { onFile = () => {}, version = null } = {}) {
   const config = await source.read('LDConfig.ldr');
   if (config === null) throw new LibraryError(t('library.no_config'));
   const loader = new three.LDrawLoader();
@@ -148,6 +149,7 @@ export async function createPartLoader(source, three, { onFile = () => {} } = {}
   return {
     source,
     loader,
+    version,
     loadPart,
     get files() { return files; },
   };

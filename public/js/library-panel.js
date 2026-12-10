@@ -80,7 +80,7 @@ export function initLibrary(app, { pollMs = 1000, fetchFn = (...args) => globalT
       key = tag === null ? null : await versionOf(`${tag}\n${config}`);
       source = cachedSource(source, await openPartCache(key));
     }
-    app.library = await createPartLoader(source, THREE_LDRAW);
+    app.library = await createPartLoader(source, THREE_LDRAW, { version: source.cache?.version ?? key });
     document.dispatchEvent(new Event('studbench-library'));
     root.dataset.library = source.kind;
     $('library-state').textContent = t(SOURCE_TEXT[source.kind]);
