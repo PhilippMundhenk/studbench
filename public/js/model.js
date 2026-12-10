@@ -7,6 +7,8 @@
 //   position  of the part's origin (the top centre of a brick or plate) in LDraw units, LDraw axes
 //             (-Y is up; the baseplate's top face is y = 0)
 //   rotation  quarter turns around the vertical axis, 0 to 3
+//   swing     optional: 45 when the part is turned by another 45 degrees around the vertical axis
+//             (a door or window pane swung half open in its frame, #153); absent otherwise
 //   group     optional: the name of the group (an LDraw submodel in .mpd files) the part belongs to
 //   step      optional: the building step (1, 2, ...) the part is added in (#44, LDraw `0 STEP`);
 //             parts without one follow in automatic steps (steps.js)
@@ -15,8 +17,17 @@
 // Changes made inside batch(fn, label) carry the same `batch` ({ id, label }), so undo takes them
 // back as one step (pasting, mirroring or deleting several parts).
 
-/** The LDraw rotation matrix (a b c d e f g h i) of a number of quarter turns around Y. */
-export function rotationMatrix(turns) {
+/**
+ * The LDraw rotation matrix (a b c d e f g h i) of a number of quarter turns around Y, plus `swing`
+ * degrees (45: half open, #153).
+ */
+export function rotationMatrix(turns, swing = 0) {
+  if (swing) {
+    const a = ((normalizeRotation(turns) * 90 + swing) * Math.PI) / 180;
+    const c = Math.round(Math.cos(a) * 1e6) / 1e6 + 0;
+    const s = Math.round(Math.sin(a) * 1e6) / 1e6 + 0;
+    return [c, 0, s, 0, 1, 0, -s, 0, c];
+  }
   return [
     [1, 0, 0, 0, 1, 0, 0, 0, 1],
     [0, 0, 1, 0, 1, 0, -1, 0, 0],
@@ -29,10 +40,26 @@ export function normalizeRotation(turns) {
   return ((Math.round(turns) % 4) + 4) % 4;
 }
 
+/**
+ * A turn around the vertical axis by whole eighths as { rotation, swing } (swing 0 or 45), from
+ * degrees (any multiple of 45) or from an LDraw matrix; null when the matrix is not such a turn.
+ */
+export function turnOf(value) {
+  if (typeof value === 'number') {
+    const eighths = ((Math.round(value / 45) % 8) + 8) % 8;
+    return { rotation: Math.floor(eighths / 2), swing: (eighths % 2) * 45 };
+  }
+  for (let eighths = 0; eighths < 8; eighths += 1) {
+    const ref = rotationMatrix(Math.floor(eighths / 2), (eighths % 2) * 45);
+    if (ref.every((v, i) => Math.abs(v - value[i]) < 1e-3)) return { rotation: Math.floor(eighths / 2), swing: (eighths % 2) * 45 };
+  }
+  return null;
+}
+
 const copy = (p) => ({ ...p, position: { ...p.position } });
 
 function checkPart(fields) {
-  const { part, colour, position, rotation = 0, group = null, step = null } = fields;
+  const { part, colour, position, rotation = 0, swing = 0, group = null, step = null } = fields;
   if (typeof part !== 'string' || !/^[\w-]+(\.dat)?$/i.test(part)) throw new TypeError(`not a part name: ${part}`);
   if (!Number.isInteger(colour) || colour < 0) throw new TypeError(`not an LDraw colour code: ${colour}`);
   for (const axis of ['x', 'y', 'z']) {
@@ -40,12 +67,14 @@ function checkPart(fields) {
   }
   if (group !== null && (typeof group !== 'string' || !group.trim())) throw new TypeError(`not a group name: ${group}`);
   if (step !== null && (!Number.isInteger(step) || step < 1)) throw new TypeError(`not a step number: ${step}`);
+  if (swing !== 0 && swing !== 45) throw new TypeError(`not a swing: ${swing}`);
   const name = part.toLowerCase();
   return {
     part: name.endsWith('.dat') ? name : `${name}.dat`,
     colour,
     position: { x: position.x, y: position.y, z: position.z },
     rotation: normalizeRotation(rotation),
+    ...(swing ? { swing } : {}),
     ...(group === null ? {} : { group: group.trim() }),
     ...(step === null ? {} : { step }),
   };
@@ -130,7 +159,7 @@ export class Model {
     return copy(p);
   }
 
-  /** Changes part, colour, position, rotation, group and/or step (null: none) of a part. */
+  /** Changes part, colour, position, rotation, swing (0: none), group and/or step (null: none) of a part. */
   update(id, changes) {
     const old = this._parts.get(id);
     if (!old) throw new Error(`no part ${id}`);

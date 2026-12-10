@@ -10,6 +10,7 @@ checked against. A new source is added here, with its terms quoted and dated, be
 | Rebrickable Downloads (`colors.csv.gz`) | colour ids for the id map | downloaded by hand for `tools/update-id-map.mjs`, at most once a day |
 | Rebrickable API | LDraw / Rebrickable part numbers that differ, for the needed parts only | `tools/update-id-map.mjs` with the user's own key, see [ID-MAPPING.md](ID-MAPPING.md) |
 | BrickLink | nothing is fetched | only BrickLink XML files the user exports or imports |
+| LDraw parts library: door, window and garage door hinge positions (#153) | where a door's hinge pins and its frame's pin holes are, for the table `PIVOTS` in `public/js/connections.js` | read by hand from the part files of the official `complete.zip` (CC BY 2.0 and CC BY 4.0); only the numbers are in the code, with the parts named and credited there; no library file is in the repository; see below |
 | Wiktionary (en.wiktionary.org) | checking the meaning of part-name words for the translation tables (#98) | read by hand; nothing copied, see [TRANSLATIONS.md](TRANSLATIONS.md) |
 
 ## LDraw
@@ -107,6 +108,25 @@ Limits, said plainly: lines between the parts of a changed model (comments, othe
 Studbench cannot place) are not written back, as before; the report after opening names what was left out.
 Line endings of a changed file become `\n`. Saving a changed `.mpd` as `.ldr` cannot keep its embedded files;
 the page says so and offers `.mpd`.
+
+## LDraw parts library: hinge positions of doors and windows (#153)
+
+Read 2026-12-10 from the part files of the official library (`library.ldraw.org/library/updates/complete.zip`,
+downloaded once for reading, outside the repository). The library's `CAreadme.txt`: parts are licensed under
+"CC BY 2.0 and CC BY 4.0" or CC BY 4.0, which allows reuse with credit, a link to the licence and a note of changes.
+Studbench takes no file and no geometry from it, only a few positions (in LDraw units) of pin holes and pins that
+were read from these files; `connections.js` names each part and the primitive the number comes from.
+
+| Family | Frame | Hanging parts | Read from |
+| --- | --- | --- | --- |
+| Door 1 x 4 x 6 | 60596 | 60616a, 60616b, 60621, 60623, 5032, 79730, 92589, 60797c01-c04 | frame: `4-4cyli.dat` pin holes at x = ±32, z = 5; doors: hinge pins (`2-4cylc`, `4-8sphe`, `s\60616s01.dat` …) on the origin's vertical line |
+| Door 1 x 4 x 6 type 1 | 30179 | 30178c01-c05 | frame: `4-4cyli.dat` holes at x = ±32, z = ±6; doors: `bump5000.dat` pins at y 0 and 132 |
+| Window 1 x 4 x 3 | 3853 | panes 3854, shutters 3856, glass 3855a/b | frame: `4-4cyli.dat` pane holes at x = ±34, z = ±4; `bump5000.dat` shutter holes in the tabs at x = ±40, z = -12 |
+| Window 1 x 4 x 3 | 60594 | panes 60607, 60608; sash 60603 / 86210 | frame: hinge sockets (`box3u4a.dat`) at x = ±36, z = 3.5; panes and sash: `bump5000.dat` pins |
+| Window 1 x 2 x 3 / 1 x 2 x 2 | 60593 / 60592 | panes 60607, 60608; glass 60602, 60601 / 86209 | the frame's rebate (x ±17, z -10 to -2.5; the file has no hole primitives there); glass is drawn in the frame's coordinates |
+| Garage door | 821c | 822ac01, 822bc01, 822bc02, 822cc01, 822dc01, 822dc01p01 | frame: `4-4cylo.dat` holes at x = -17.5, y = 33.5, z = ±58; doors: `4-4cylc.dat` pins on their z axis |
+
+Roller doors (4218b, 4219b) slide in grooves and have no pins: they are not in the table.
 
 ## Rebrickable
 

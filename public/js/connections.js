@@ -17,11 +17,17 @@
 //    the top; hinge base 3937 and hinge top 3938 turn about the X axis at (0, 10, 0), so the top
 //    goes on at the base's own place.
 //
+// 3. Doors, window panes, shutters, sashes and glass in their frames (#153): a table (PIVOTS) of
+//    "pivot" connectors, one per hinge line (the door's two pins at the top and bottom of its hinge
+//    edge, the frame's two pin holes). See PIVOTS below for the parts and where the numbers come from.
+//
 // Snapping: when a part with connectors is placed or moved near a connector of a part in the model
 // that fits (a pin or an axle into a round hole, an axle into an axle hole, a hinge top onto a hinge
-// base), the two connectors are put on each other with their axes in line. Parts turn only by
-// quarter turns about the vertical axis, so a connector fits when that makes the axes parallel.
-import { rotationMatrix, normalizeRotation } from './model.js';
+// base, a door into its frame), the two connectors are put on each other with their axes in line.
+// Parts turn by quarter turns about the vertical axis, so a connector fits when that makes the axes
+// parallel; a door also has to face into its frame (`toward`), and it may swing open by 45 or 90
+// degrees about its hinge (`swing` steps 0, 1, 2) towards the frame's open side (`open`).
+import { rotationMatrix, normalizeRotation, turnOf } from './model.js';
 
 const EPS = 0.01;
 export const SEGMENT = 20;
@@ -69,6 +75,86 @@ export const CURATED = Object.freeze({
   '3937.dat': [{ kind: 'hinge', gender: 'F', at: v(0, 10, 0), axis: X }], // hinge brick 1 x 2 base
   '3938.dat': [{ kind: 'hinge', gender: 'M', at: v(0, 10, 0), axis: X }], // hinge brick 1 x 2 top plate
 });
+
+// ---- doors and windows in their frames (#153) ----
+// A pivot connector: { kind: 'pivot', gender, family, at, axis, toward, open?, swings?, span? }. The
+// male one is on the door (or pane, shutter, sash, glass): `at` the middle of its hinge line, `toward`
+// the direction from the hinge to the door's body. The female one is on the frame: `at` the middle
+// between its two pin holes, `toward` the direction into the frame's opening (where the closed door's
+// body goes), `open` the side the door swings to (the other side is the frame's stop), `span` half
+// the hinge line's length (the pointer may be anywhere along it). Only the same `family` fits.
+// Glass, sashes and garage doors have no `swings`: they sit fixed in the frame.
+//
+// The numbers were read from the parts' files in the LDraw parts library (CC BY 2.0 and CC BY 4.0,
+// library.ldraw.org), the hole and pin primitives first:
+// - door frames 1 x 4 x 6 60596: pin holes (4-4cyli, r 2.5) at x = -32 and 32, z = 5, top y 0..4 and
+//   bottom y 136..140; the jambs are deeper on the -z side (the stop), so the door opens to +z.
+//   Its doors 60616a/b, 60621, 60623, 5032, 79730, 92589 and 60797c01..c04 have their hinge pins on
+//   the origin's vertical line, y 2..8 and 132..138, the body along +x: middle y 70.
+// - door frame 1 x 4 x 6 type 1 30179: holes (4-4cyli, r 2) at x = -32 and 32, z = -6 and 6 (the door
+//   hangs in front or behind), y 0..4 and 136..144. Its doors 30178c01..c05: pins (bump5000) at y 0 and
+//   132, body along -z: middle y 66, 4 below the frame's top.
+// - window 1 x 4 x 3 3853: pane holes (4-4cyli, r 2) at x = -34 and 34, z = -4 and 4, y 0..4 and
+//   64..68; shutter holes (bump5000) in the tabs at x = -40 and 40, z = -12, y 4 and 64; panes 3854
+//   (pins at y 0 and 60) and shutters 3856 (pins at y 4 and 64) along -z; glass 3855a/b centred.
+// - window 1 x 4 x 3 60594: hinge sockets (box3u4a) at x = -36 and 36, z = 3.5, top y 0..10 and bottom
+//   60..70; panes 60607 and 60608 (pins, bump5000, at y 0 and 60, body along -z) hang there, or the
+//   sash 60603 / 86210 with its pins (bump5000) along x at its own y 0.
+// - window 1 x 2 x 3 60593: the rebate the pane sits in is x -17..17, z -10..-2.5, y 3..64 (its file
+//   has no hole primitives there); a pane 60607 / 60608 hangs at x = -15 or 15, z = -6.25, opening to
+//   -z. Glass 60602 (1 x 2 x 3) and 60601 / 86209 (1 x 2 x 2, frame 60592) are drawn in the frame's
+//   own coordinates: they go on at the frame's place.
+// - garage door frame 821c: pin holes (4-4cylo, r 2) at x = -17.5, y = 33.5, z = -58 and 58, along z;
+//   garage doors 822ac01, 822bc01, 822bc02, 822cc01, 822dc01 and 822dc01p01 have their pins on the z
+//   axis through their origin. Roller doors slide in grooves and have no pins: they are not here.
+const Z = v(0, 0, 1);
+const NX = v(-1, 0, 0);
+const NZ = v(0, 0, -1);
+const pivot = (gender, family, at, toward, more = {}) => ({ kind: 'pivot', gender, family, at, axis: Y, toward, ...more });
+/** The two hinge sides of a frame, mirrored in x: { x, y, z } is the left one. */
+const sides = (family, x, y, z, open, span) => [
+  pivot('F', family, v(-x, y, z), X, { open, span }),
+  pivot('F', family, v(x, y, z), NX, { open, span }),
+];
+const DOOR = [pivot('M', 'door', v(0, 70, 0), X, { swings: true })];
+const DOOR_T1 = [pivot('M', 'door-t1', v(0, 66, 0), NZ, { swings: true })];
+const PANE = [pivot('M', 'pane', v(0, 30, 0), NZ, { swings: true })];
+const PANE_3853 = [pivot('M', 'pane-3853', v(0, 30, 0), NZ, { swings: true })];
+const GARAGE_DOOR = [pivot('M', 'garage', v(0, 0, 0), X, { axis: Z })];
+const fixed = (family, at) => [pivot('M', family, at, X)];
+
+export const PIVOTS = Object.freeze({
+  '60596.dat': sides('door', 32, 70, 5, Z, 68),
+  '30179.dat': [...sides('door-t1', 32, 70, -6, NZ, 70), ...sides('door-t1', 32, 70, 6, Z, 70)],
+  ...Object.fromEntries(['60616a', '60616b', '60621', '60623', '5032', '79730', '92589', '60797c01', '60797c02', '60797c03', '60797c04']
+    .map((n) => [`${n}.dat`, DOOR])),
+  ...Object.fromEntries(['30178c01', '30178c02', '30178c03', '30178c04', '30178c05'].map((n) => [`${n}.dat`, DOOR_T1])),
+  '3853.dat': [
+    ...sides('pane-3853', 34, 34, -4, NZ, 34), ...sides('pane-3853', 34, 34, 4, Z, 34),
+    ...sides('shutter', 40, 34, -12, NZ, 34), pivot('F', 'glass-3853', v(0, 34, 0), X),
+  ],
+  '3854.dat': PANE_3853,
+  '3856.dat': [pivot('M', 'shutter', v(0, 34, 0), NZ, { swings: true })],
+  '3855a.dat': fixed('glass-3853', v(0, 0, 0)),
+  '3855b.dat': fixed('glass-3853', v(0, 0, 0)),
+  '60594.dat': [...sides('pane', 36, 35, 3.5, Z, 35), pivot('F', 'sash', v(0, 5, 3.5), X)],
+  '60593.dat': [...sides('pane', 15, 33.5, -6.25, NZ, 31), pivot('F', 'glass-123', v(0, 33.5, -5), X)],
+  '60607.dat': PANE,
+  '60608.dat': PANE,
+  '60603.dat': fixed('sash', v(0, 0, 0)),
+  '86210.dat': fixed('sash', v(0, 0, 0)),
+  '60602.dat': fixed('glass-123', v(0, 33.5, -5)),
+  '60592.dat': [pivot('F', 'glass-122', v(0, 21.5, -5), X)],
+  '60601.dat': fixed('glass-122', v(0, 21.5, -5)),
+  '86209.dat': fixed('glass-122', v(0, 21.5, -5)),
+  '821c.dat': [pivot('F', 'garage', v(-17.5, 33.5, 0), X, { axis: Z, span: 58 })],
+  ...Object.fromEntries(['822ac01', '822bc01', '822bc02', '822cc01', '822dc01', '822dc01p01'].map((n) => [`${n}.dat`, GARAGE_DOOR])),
+});
+
+/** True when a part hangs in a frame (a door, pane, shutter, sash, glass): it needs one to be placed. */
+export const needsFrame = (list) => list.some((c) => c.kind === 'pivot' && c.gender === 'M');
+/** True when a part is in the PIVOTS table (its box is measured exactly: its origin is a hinge). */
+export const hinged = (part) => Object.hasOwn(PIVOTS, String(part).toLowerCase());
 
 /** The sub-parts (`s\...`) a part file refers to, for the caller to read. */
 export function subpartNames(text) {
@@ -154,10 +240,11 @@ export function connectorsFromLdraw(text, files = new Map()) {
   return found.map((c) => ({ ...c, at: tidy(c.at), axis: tidy(c.axis) }));
 }
 
-/** The connectors of a part: from its LDraw data, else from the table, else none. */
+/** The connectors of a part: from its LDraw data, else from the table, else none; and its door hinges. */
 export function connectorsOf(part, text, files) {
+  const name = String(part).toLowerCase();
   const own = connectorsFromLdraw(text, files);
-  return own.length ? own : (CURATED[String(part).toLowerCase()] ?? []);
+  return [...(own.length ? own : (CURATED[name] ?? [])), ...(PIVOTS[name] ?? [])];
 }
 
 /** True when the axes are parallel (either way). */
@@ -168,20 +255,31 @@ export function parallel(a, b) {
 /** True when a male and a female connector fit each other. */
 export function fits(a, b) {
   if (a.gender === b.gender) return false;
+  if (a.kind === 'pivot' || b.kind === 'pivot') return a.kind === b.kind && a.family === b.family;
   const [m, f] = a.gender === 'M' ? [a, b] : [b, a];
   if (m.kind === 'hinge' || f.kind === 'hinge') return m.kind === f.kind;
   if (f.kind === 'round') return m.kind === 'round' || m.kind === 'axle';
   return m.kind === 'axle' && f.kind === 'axle';
 }
 
-/** A connector of a part turned by quarter turns about Y and moved to `position`. */
-export function placeConnector(c, rotation, position = v(0, 0, 0)) {
-  const m = rotationMatrix(rotation);
-  return { ...c, at: tidy(add(apply(m, c.at), position)), axis: tidy(apply(m, c.axis)) };
+/** A connector of a part turned by quarter turns (and `swing` degrees) about Y and moved to `position`. */
+export function placeConnector(c, rotation, position = v(0, 0, 0), swing = 0) {
+  const m = rotationMatrix(rotation, swing);
+  const out = { ...c, at: tidy(add(apply(m, c.at), position)), axis: tidy(apply(m, c.axis)) };
+  for (const key of ['toward', 'open']) if (c[key]) out[key] = tidy(apply(m, c[key]));
+  return out;
 }
 
-/** The connectors of a placed part ({ position, rotation }) in model coordinates. */
-export const placedConnectors = (list, p) => list.map((c) => placeConnector(c, p.rotation, p.position));
+/** The connectors of a placed part ({ position, rotation, swing }) in model coordinates. */
+export const placedConnectors = (list, p) => list.map((c) => placeConnector(c, p.rotation, p.position, p.swing ?? 0));
+
+/** The distance from a ray to the line through `at` along `axis`, `span` each way (a door's hinge). */
+export function segmentDistance(ray, at, axis, span) {
+  const n = 16;
+  let best = Infinity;
+  for (let i = -n; i <= n; i += 1) best = Math.min(best, rayDistance(ray, add(at, scale(unit(axis), (span * i) / n))));
+  return best;
+}
 
 /** The distance from a point to a ray { origin, dir }. */
 export function rayDistance(ray, point) {
@@ -192,23 +290,76 @@ export function rayDistance(ray, point) {
 }
 
 export const RADIUS = 16;
+/** How near the pointer must come to a frame's hinge line: two studs, so a tap on the frame finds it. */
+export const PIVOT_RADIUS = 40;
+export const SWINGS = 3; // closed, 45 and 90 degrees open
+
+/**
+ * Where a door goes into a frame: the door's pivot `c` on the frame's pivot `t`, `turn` quarter turns
+ * when closed, then `step` eighths (0 to 2) open towards the frame's open side. { position, rotation,
+ * swing } or null when the door does not face into the frame at that turn.
+ */
+export function pivotPlacement(c, t, turn, step = 0) {
+  const closed = placeConnector(c, turn);
+  if (!parallel(closed.axis, t.axis) || dot(closed.toward, t.toward) < 1 - EPS) return null;
+  let degrees = normalizeRotation(turn) * 90;
+  if (step && c.swings && t.open) {
+    const sign = dot(placeConnector(c, turn, v(0, 0, 0), 45).toward, t.open) > 0 ? 1 : -1;
+    degrees += sign * 45 * Math.min(step, SWINGS - 1);
+  }
+  const { rotation, swing } = turnOf(degrees);
+  const placed = placeConnector(c, rotation, v(0, 0, 0), swing);
+  return { position: tidy(sub(t.at, placed.at)), rotation, swing };
+}
+
+/**
+ * The next swing of a door that is in a frame (closed, 45, 90 degrees open, closed again): the door's
+ * { position, rotation, swing } and the frame's id, or null when the placed part `p` (with its
+ * connectors `own`) hangs in none of the `targets` ([{ id, connectors }] in model coordinates).
+ */
+export function nextSwing({ own, p, targets }) {
+  for (const c of own.filter((o) => o.kind === 'pivot' && o.swings)) {
+    const now = placeConnector(c, p.rotation, p.position, p.swing ?? 0);
+    for (const { id, connectors } of targets) {
+      for (const t of connectors) {
+        if (!fits(c, t) || length(sub(now.at, t.at)) > 1) continue;
+        for (let k = 0; k < 4; k += 1) {
+          if (!pivotPlacement(c, t, k)) continue;
+          const diff = ((normalizeRotation(p.rotation) * 90 + (p.swing ?? 0) - k * 90) % 360 + 540) % 360 - 180;
+          const step = Math.round(Math.abs(diff) / 45);
+          return { ...pivotPlacement(c, t, k, (step + 1) % SWINGS), target: id, step: (step + 1) % SWINGS };
+        }
+      }
+    }
+  }
+  return null;
+}
 
 /**
  * Where a part with the connectors `own` goes to connect to a connector near the pointer's ray:
  * { position, rotation, target, connector } or null. `targets` are [{ id, connectors }] of nearby
  * parts in model coordinates. The turn `rotation` is kept when it fits, else the next one that does;
  * of the two ends of a pin, the one that leaves the rest of the part towards the viewer is used.
+ * A door goes into a frame near the pointer facing into it, `step` eighths open (#153); then the
+ * result also has `swing` (0 or 45 degrees on top of the turn).
  */
-export function connectionPlacement({ own, rotation = 0, targets, ray, radius = RADIUS }) {
+export function connectionPlacement({ own, rotation = 0, step = 0, targets, ray, radius = RADIUS }) {
   let best = null;
   for (const { id, connectors } of targets) {
     for (const t of connectors) {
-      const distance = rayDistance(ray, t.at);
-      if (distance > radius) continue;
+      const door = t.kind === 'pivot';
+      const distance = door ? segmentDistance(ray, t.at, t.axis, t.span ?? 0) : rayDistance(ray, t.at);
+      if (distance > (door ? Math.max(radius, PIVOT_RADIUS) : radius)) continue;
       for (let k = 0; k < 4; k += 1) {
         const turn = normalizeRotation(rotation + k);
         for (const c of own) {
           if (!fits(c, t)) continue;
+          if (door) {
+            const hung = pivotPlacement(c, t, turn, step);
+            const score = [distance, 0, 0];
+            if (hung && (!best || less(score, best.score))) best = { ...hung, target: id, connector: t, score };
+            continue;
+          }
           const placed = placeConnector(c, turn);
           if (!parallel(placed.axis, t.axis)) continue;
           const position = tidy(sub(t.at, placed.at));

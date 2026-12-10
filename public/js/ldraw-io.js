@@ -23,7 +23,7 @@
 // a changed one keeps the header lines and the embedded files as they were and gets one dated
 // `0 !HISTORY` line saying it was modified with Studbench. Without `origin` (a model made here) the
 // header is written as before.
-import { rotationMatrix } from './model.js';
+import { rotationMatrix, turnOf } from './model.js';
 import { hasSteps, stepsOf } from './steps.js';
 import { metaLine, readMeta } from './baseplate.js';
 import { t } from './i18n.js';
@@ -54,7 +54,7 @@ export function ldrFileName(modelName, ext = 'ldr') {
 export function partLines(parts) {
   return parts.map((p) => {
     const { x, y, z } = p.position;
-    return ['1', p.colour, x, y, z, ...rotationMatrix(p.rotation), p.part].map((v) => (typeof v === 'number' ? formatNumber(v) : v)).join(' ');
+    return ['1', p.colour, x, y, z, ...rotationMatrix(p.rotation, p.swing), p.part].map((v) => (typeof v === 'number' ? formatNumber(v) : v)).join(' ');
   });
 }
 
@@ -147,7 +147,7 @@ const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2
 
 /** What "the same model" means for `origin`: the parts with their place, group and step, and the baseplate. */
 export const signature = (parts, baseplate = null) => JSON.stringify([
-  parts.map((p) => [p.part, p.colour, p.position.x, p.position.y, p.position.z, p.rotation ?? 0, p.group ?? '', p.step ?? 0]), baseplate]);
+  parts.map((p) => [p.part, p.colour, p.position.x, p.position.y, p.position.z, p.rotation ?? 0, p.swing ?? 0, p.group ?? '', p.step ?? 0]), baseplate]);
 
 /** Makes the model as it is now the one `origin` counts as unchanged (after opening: what could be placed). */
 export function rebase(origin, parts, { name = '', baseplate = null } = {}) {
@@ -389,7 +389,8 @@ export function parseLdraw(text) {
         part: key(name).endsWith('.dat') ? key(name) : `${key(name)}.dat`,
         colour: effective,
         position: { x: round(at[0]), y: round(at[1]), z: round(at[2]) },
-        rotation: turnsOf(world),
+        rotation: turnOf(world).rotation,
+        ...(turnOf(world).swing ? { swing: 45 } : {}), // a door or pane half open (#153)
         ...(group ? { group } : {}),
       };
       parts.push(placed);
@@ -418,6 +419,6 @@ function problem(name, colour, matrix) {
   if (/\.(ldr|mpd)$/.test(n)) return t('ldraw_io.model_file');
   if (n.includes('/') || !/^[\w-]+(\.dat)?$/.test(n)) return t('ldraw_io.sub_part');
   if (!Number.isInteger(colour) || colour < 0 || colour > 511) return t('ldraw_io.direct_colour');
-  if (turnsOf(matrix) < 0) return t('ldraw_io.turned');
+  if (!turnOf(matrix)) return t('ldraw_io.turned');
   return '';
 }

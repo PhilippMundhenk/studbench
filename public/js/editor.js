@@ -19,7 +19,7 @@ import { footprint, insideBaseplate, moveBy, overlaps, partBox, placement, sizeF
 import { STUD } from './coords.js';
 import { createInstancer } from './instances.js';
 import { SpatialHash } from './spatial.js';
-import { connectionPlacement, connectorsOf, placedConnectors, subpartNames } from './connections.js';
+import { connectionPlacement, connectorsOf, hinged, needsFrame, nextSwing, placedConnectors, subpartNames } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
 import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, orbitBy, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
@@ -62,7 +62,7 @@ export function createEditor(view, getLibrary, ui) {
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null };
+  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, swing: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -105,13 +105,16 @@ export function createEditor(view, getLibrary, ui) {
     const targets = [...near].filter((id) => objects.get(id)?.visible).map((id) => model.get(id)).filter(Boolean)
       .map((p) => ({ id: p.id, connectors: placedConnectors(connectors.get(p.part) ?? [], p) }))
       .filter((t) => t.connectors.length);
-    const found = targets.length ? connectionPlacement({ own, rotation: state.rotation, targets, ray: target.ray }) : null;
+    const found = targets.length ? connectionPlacement({ own, rotation: state.rotation, step: state.swing, targets, ray: target.ray }) : null;
     if (!found) return null;
-    const box = partBox(sizeOf(part), found.position, found.rotation);
+    const swing = found.swing ?? 0;
+    const box = partBox(sizeOf(part), found.position, found.rotation, swing);
     let reason = '';
     if (!insideBaseplate(box)) reason = t('snap.outside_baseplate');
     else if (othersThan(new Set([...skip, found.target]), box).some((other) => overlaps(box, other))) reason = t('snap.overlaps');
-    return { position: found.position, rotation: found.rotation, box, valid: !reason, reason, connected: found.target };
+    // a door in its frame (#153): Turn swings it open instead of turning it
+    const swings = !!found.connector.open && own.some((c) => c.swings);
+    return { position: found.position, rotation: found.rotation, swing, swings, box, valid: !reason, reason, connected: found.target };
   }
 
   const pending = new Set(); // parts (and their connectors) still loading for the scene
@@ -137,14 +140,14 @@ export function createEditor(view, getLibrary, ui) {
     if (!connectors.has(part)) track(readConnectors(library, part));
     if (!sizes.has(part)) {
       const box = new THREE.Box3().setFromObject(group);
-      sizes.set(part, sizeFromBox(box));
+      sizes.set(part, sizeFromBox(box, { exact: hinged(part) })); // a door's origin is its hinge (#153)
     }
     return group;
   }
 
   function place(object, p) {
     object.position.set(p.position.x, p.position.y, p.position.z);
-    object.rotation.set(0, (p.rotation * Math.PI) / 2, 0);
+    object.rotation.set(0, ((p.rotation * 90 + (p.swing ?? 0)) * Math.PI) / 180, 0);
     if (object.userData.partId !== undefined) instancer.update(object.userData.partId);
   }
 
@@ -270,7 +273,7 @@ export function createEditor(view, getLibrary, ui) {
 
   // ---- geometry helpers ----
   const sizeOf = (part) => sizes.get(part);
-  const boxOf = (p) => partBox(sizeOf(p.part), p.position, p.rotation);
+  const boxOf = (p) => partBox(sizeOf(p.part), p.position, p.rotation, p.swing ?? 0);
   /**
    * Boxes of the parts that are not `id` (one id, or a Set of ids) near `area` (a box, or a point
    * { x, z } with the part's size): only those can collide, found through the spatial hash.
@@ -368,10 +371,12 @@ export function createEditor(view, getLibrary, ui) {
     if (snapping) for (const a of ['x', 'z']) { area.min[a] -= SNAP_RADIUS * STUD; area.max[a] += SNAP_RADIUS * STUD; }
     const others = othersThan(state.mode === 'dragging' ? state.selection : null, area);
     const skip = state.mode === 'dragging' ? state.selection : new Set();
-    const result = (state.mode === 'placing' || skip.size === 1 ? connectionResult(target, spec.part, skip) : null)
+    let result = (state.mode === 'placing' || skip.size === 1 ? connectionResult(target, spec.part, skip) : null)
       ?? (snapping ? nearestPlacement : placement)(target, sizeOf(spec.part), state.rotation, others);
+    // a door, pane or glass hangs in a frame: without one it would float or tilt, so it may not go (#153)
+    if (!result.connected && needsFrame(connectors.get(spec.part) ?? [])) result = { ...result, valid: false, reason: t('snap.needs_frame') };
     state.result = result;
-    place(ghost, { position: result.position, rotation: result.rotation ?? state.rotation });
+    place(ghost, { position: result.position, rotation: result.rotation ?? state.rotation, swing: result.swing ?? 0 });
     ghost.visible = true;
     ghostMaterial.color.setHex(result.valid ? GHOST_OK : GHOST_BAD);
     const fits = t(result.connected ? 'editor.connects_here' : 'editor.fits_here');
@@ -458,6 +463,7 @@ export function createEditor(view, getLibrary, ui) {
       select(null);
       state.spec = spec;
       state.rotation = 0;
+      state.swing = 0;
       state.mode = 'placing';
       state.undoAt = null;
       canvas.classList.add('placing');
@@ -480,14 +486,32 @@ export function createEditor(view, getLibrary, ui) {
       say(t('editor.this_cannot_go_here', { part: partName(state.spec.part), reason: state.result.reason }), 'error');
       return;
     }
-    const added = model.add({ ...state.spec, position: state.result.position, rotation: state.result.rotation ?? state.rotation });
+    const added = model.add({ ...state.spec, position: state.result.position, rotation: state.result.rotation ?? state.rotation, swing: state.result.swing ?? 0 });
     say(t('editor.placed', { what: label(added) }));
     showGhost(state.target); // the next one would overlap: shows red until moved
   }
 
+  /** A selected door in its frame swings one step: closed, 45, 90 degrees open, closed (#153). */
+  function swingDoor(p) {
+    const own = connectors.get(p.part) ?? [];
+    if (!own.some((c) => c.swings)) return false;
+    const targets = hash.near(around(p.position.x, p.position.z, { w: 4, d: 4 }), new Set([p.id])).map((id) => model.get(id)).filter(Boolean)
+      .map((q) => ({ id: q.id, connectors: placedConnectors(connectors.get(q.part) ?? [], q) }));
+    const next = nextSwing({ own, p, targets });
+    if (!next) return false;
+    const box = partBox(sizeOf(p.part), next.position, next.rotation, next.swing);
+    if (othersThan(new Set([p.id, next.target]), box).some((other) => overlaps(box, other))) say(t('editor.cannot_turn_it', { reason: t('snap.overlaps') }), 'error');
+    else {
+      model.update(p.id, { position: next.position, rotation: next.rotation, swing: next.swing });
+      say(t('editor.turned', { what: label(p) }));
+    }
+    return true;
+  }
+
   function rotate() {
     if (state.mode === 'placing') {
-      state.rotation = (state.rotation + 1) % 4;
+      if (state.result?.swings) state.swing = (state.swing + 1) % 3; // the door swings open in its frame (#153)
+      else state.rotation = (state.rotation + 1) % 4;
       showGhost(state.target);
       return;
     }
@@ -501,6 +525,7 @@ export function createEditor(view, getLibrary, ui) {
     }
     const p = model.get(state.selected);
     if (!p || !sizeOf(p.part)) return; // still loading
+    if (swingDoor(p)) return;
     const turned = placement({ x: p.position.x, z: p.position.z, surface: p.position.y + sizeOf(p.part).h }, sizeOf(p.part), p.rotation + 1, othersThan(p.id, around(p.position.x, p.position.z, sizeOf(p.part))));
     if (!turned.valid) {
       say(t('editor.cannot_turn_it', { reason: turned.reason }), 'error');
@@ -531,7 +556,7 @@ export function createEditor(view, getLibrary, ui) {
     const parts = selectedParts();
     if (!parts.length) return;
     const c = centreOf(parts, STUD / 2);
-    const mirrored = parts.map((q) => ({ ...q, rotation: 4 - q.rotation, position: { ...q.position, x: 2 * c.x - q.position.x } }));
+    const mirrored = parts.map((q) => ({ ...q, rotation: (q.swing ? 3 : 4) - q.rotation, position: { ...q.position, x: 2 * c.x - q.position.x } }));
     if (applySelection(mirrored, 'mirror')) say(t('editor.mirrored', { what: parts.length === 1 ? label(parts[0]) : many(parts.length) }));
   }
 
@@ -739,6 +764,7 @@ export function createEditor(view, getLibrary, ui) {
     state.mode = 'dragging';
     state.spec = p;
     state.rotation = p.rotation;
+    state.swing = 0;
     state.moved = false;
     state.target = null;
     state.ghostLoad = track(load(p.part, p.colour));
@@ -1109,7 +1135,7 @@ export function createEditor(view, getLibrary, ui) {
           const moved = selectedParts().map((q) => ({ ...q, position: { x: q.position.x + d.x, y: q.position.y + d.y, z: q.position.z + d.z } }));
           if (applySelection(moved, 'move')) say(t('editor.moved', { parts: many(moved.length) }));
         } else {
-          model.update(id, { position: result.position, ...(result.rotation === undefined ? {} : { rotation: result.rotation }) });
+          model.update(id, { position: result.position, ...(result.rotation === undefined ? {} : { rotation: result.rotation, swing: result.swing ?? 0 }) });
         }
       }
       showSelection();

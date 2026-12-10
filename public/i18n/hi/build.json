@@ -71,6 +71,7 @@
   "history.moving": "{what} खिसकाना",
   "history.part_label": "{part}, {colour}",
   "snap.outside_baseplate": "बेसप्लेट के बाहर",
+  "snap.needs_frame": "इसे लटकने के लिए एक फ़्रेम चाहिए",
   "snap.overlaps": "यह किसी दूसरे पार्ट पर चढ़ता है",
   "scene.picture_failed": "ब्राउज़र चित्र नहीं बना सका। 1x साइज़ आज़माएँ।",
   "editor.part_one": "{count} पार्ट",
