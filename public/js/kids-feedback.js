@@ -25,7 +25,7 @@ const FLASH_MS = 1200; // a ✗ without a ghost stays this long
  * whether a part is being placed; screenPoint(position): a part's position on the screen, in client
  * coordinates; signAt(): where a ✗ without a ghost goes (client coordinates) or null for the middle.
  */
-export function initKidsFeedback({ statuses, area, model, placing, screenPoint, signAt = () => null, doc = document }) {
+export function initKidsFeedback({ statuses, area, model, placing, screenPoint, signAt, doc = document }) {
   const win = doc.defaultView;
   const badge = Object.assign(doc.createElement('div'), { className: 'ghost-badge', hidden: true });
   badge.setAttribute('aria-hidden', 'true'); // the status lines say it for screen readers
@@ -58,7 +58,7 @@ export function initKidsFeedback({ statuses, area, model, placing, screenPoint, 
   /** Something could not be done: the sign at the ghost shakes, or a ✗ shows for a moment. */
   function nope() {
     if (!ghost) {
-      const at = signAt();
+      const at = signAt?.();
       const r = area.getBoundingClientRect();
       put(at ? local(at) : { x: r.width / 2, y: r.height / 2 }, 'error');
       win.clearTimeout(flash);
