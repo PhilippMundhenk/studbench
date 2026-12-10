@@ -344,11 +344,11 @@ test.describe('buttons by mode', () => {
     expect(await editor(page, () => [...window.studbench.editor.state.selection])).toEqual([last]);
     await expect(page.locator('#touch-bar')).toBeVisible();
     await looks(page, 'selected', all(['on', 'off', 'on', 'on', 'on'], ['on', 'on', 'on', 'on']));
-    // the bar's Turn turns it, Paint paints it in the chosen colour, the bottom Delete deletes it
+    // the bar's Turn turns it, Paint paints it in the colour picked at the bar, the bottom Delete deletes it
     await tapOn(page, touch, page.locator(bar('rotate')));
     await expect.poll(() => editor(page, (id) => window.studbench.editor.model.get(id).rotation, last)).toBe(1);
-    await page.locator('#colour-swatches [data-colour="1"]').evaluate((s) => s.click());
-    await tapOn(page, touch, page.locator(bar('paint')));
+    await tapOn(page, touch, page.locator(bar('paint'))); // the colour picker at the bar (#152)
+    await tapOn(page, touch, page.locator('#paint-picker [data-colour="1"]'));
     await expect.poll(() => editor(page, (id) => window.studbench.editor.model.get(id).colour, last)).toBe(1);
     await tapOn(page, touch, page.locator('#delete-part'));
     await expect.poll(() => editor(page, (id) => window.studbench.editor.model.get(id) ?? null, last)).toBeNull();
