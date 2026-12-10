@@ -8,8 +8,15 @@ export const LIBRARY = Object.freeze({
   name: 'LDraw parts library',
   home: 'https://library.ldraw.org/',
   download: 'https://library.ldraw.org/library/updates/complete.zip',
-  licence: 'CC BY 4.0',
-  licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  // each part file names its licence in its `0 !LICENSE` line: both, or CC BY 4.0 alone (CAreadme.txt, #149)
+  licence: 'CC BY 2.0 and CC BY 4.0',
+  licences: Object.freeze([
+    Object.freeze({ name: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0/' }),
+    Object.freeze({ name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' }),
+  ]),
+  readme: 'https://library.ldraw.org/library/official/CAreadme.txt',
+  // the licence texts in the library's folder; a server that hands out the library hands these out too
+  texts: Object.freeze(['CAreadme.txt', 'CAlicense.txt', 'CAlicense4.txt']),
   size: 'about 140 MB',
 });
 
@@ -68,13 +75,36 @@ export function candidates(fileName) {
   return [...new Set(all)];
 }
 
-/** The text of a part or primitive, or a LibraryError that says what to do. */
-export async function resolvePart(source, fileName) {
+/** Where a part or primitive was found and its text: { path, text }, or a LibraryError that says what to do. */
+export async function findPart(source, fileName) {
   for (const path of candidates(fileName)) {
     const text = await source.read(path);
-    if (text !== null) return text;
+    if (text !== null) return { path, text };
   }
   throw new LibraryError(t('library.part_missing', { file: fileName }));
+}
+
+/** The text of a part or primitive, or a LibraryError that says what to do. */
+export const resolvePart = async (source, fileName) => (await findPart(source, fileName)).text;
+
+/**
+ * LDrawLoader draws a file as a part (one mesh, cached) or merges it as a primitive only when a
+ * `0 !LDRAW_ORG` line in its header says so. A hand-made library (ours for tests and demos, #149) does not
+ * claim to be LDraw.org's and has no such line; then the folder says what a file is, as in the library's
+ * layout: parts/ parts, parts/s/ sub-parts, p/ primitives. The line is added to the text the loader gets,
+ * as an unofficial file, and never written anywhere.
+ */
+export function typedByFolder(path, text) {
+  if (/^0\s+!LDRAW_ORG\s/im.test(text)) return text;
+  const folder = path.replace(/\\/g, '/').toLowerCase();
+  let type = '';
+  if (folder.startsWith('parts/s/')) type = 'Subpart';
+  else if (folder.startsWith('parts/')) type = 'Unofficial_Part';
+  else if (folder.startsWith('p/')) type = 'Unofficial_Primitive';
+  if (!type) return text;
+  const end = text.search(/\r\n|\r|\n/);
+  const first = end < 0 ? text : text.slice(0, end);
+  return `${first}\n0 !LDRAW_ORG ${type}${end < 0 ? '\n' : text.slice(end)}`;
 }
 
 /**
@@ -95,10 +125,10 @@ export async function createPartLoader(source, three, { onFile = () => {} } = {}
   let files = 0;
   // every sub-file LDrawLoader needs comes from the source instead of its own URL search
   loader.partsCache.parseCache.fetchData = async (fileName) => {
-    const text = await resolvePart(source, fileName);
+    const { path, text } = await findPart(source, fileName);
     files += 1;
     onFile(fileName, files);
-    return text;
+    return typedByFolder(path, text);
   };
 
   const cache = new Map();

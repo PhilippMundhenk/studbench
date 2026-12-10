@@ -1,7 +1,7 @@
 0 Peg Hole End (test fixture: a square ring)
 0 Name: peghole.dat
 0 Author: Studbench demo fixture
-0 !LDRAW_ORG Primitive UPDATE 2026-01
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
 0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
 
 2 24 -6 0 -6 6 0 -6

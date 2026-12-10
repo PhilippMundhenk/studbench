@@ -54,6 +54,18 @@ test('the booklet: a cover, a page per step with its parts, the parts list', () 
   assert.ok(texts(doc.pages[3]).includes('4'));
 });
 
+test('somebody else\'s model: the author, the licence and "modified" are on the cover (#149)', () => {
+  const book = { title: 'Garage', author: 'Ann Builder', cover: pic('cover'), steps: [], parts: [{ count: 2, name: 'Brick', picture: null }] };
+  const licence = 'Licensed under CC BY 4.0 : see CAreadme.txt';
+  const changed = texts(makeInstructionsPdf(FakePdf, { ...book, licence, modified: true }).pages[0]);
+  assert.ok(changed.includes('by Ann Builder · 2 parts in 0 steps'));
+  assert.ok(changed.includes(`Model licence: ${licence}. Modified with Studbench.`));
+  const same = texts(makeInstructionsPdf(FakePdf, { ...book, licence, modified: false }).pages[0]);
+  assert.ok(same.includes(`Model licence: ${licence}.`));
+  assert.ok(texts(makeInstructionsPdf(FakePdf, { ...book, licence: '', modified: true }).pages[0]).includes('Modified with Studbench.'));
+  assert.equal(texts(makeInstructionsPdf(FakePdf, book).pages[0]).some((line) => /licence|Modified/.test(line)), false);
+});
+
 test('a long parts list goes on to more pages; an empty model still has its pages', () => {
   const parts = Array.from({ length: 50 }, (_, i) => ({ count: 1, name: `Part ${i}`, picture: null }));
   const doc = makeInstructionsPdf(FakePdf, { title: '', author: '', cover: null, steps: [], parts });

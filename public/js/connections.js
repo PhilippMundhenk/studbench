@@ -12,7 +12,7 @@
 //    hole; two ends on one line are one hole). These are the primitives LDraw parts are built from.
 // 2. Otherwise a small table (CURATED) for common parts whose files carry no such data: pins, axles,
 //    Technic plates with holes and the 1 x 2 hinge brick. Its numbers were read from the parts' files
-//    in the LDraw parts library (CC BY 4.0, library.ldraw.org): pins and axles lie along X centred on
+//    in the LDraw parts library (CC BY 2.0 and CC BY 4.0, library.ldraw.org): pins and axles lie along X centred on
 //    the origin, 20 LDU per stud; the plates' holes are vertical, between the stud pairs, 4 LDU below
 //    the top; hinge base 3937 and hinge top 3938 turn about the X axis at (0, 10, 0), so the top
 //    goes on at the base's own place.

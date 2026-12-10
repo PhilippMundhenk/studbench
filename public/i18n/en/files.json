@@ -121,5 +121,9 @@
   "gallery_panel.rename_title": "Rename {name}",
   "gallery_panel.delete_ok": "Delete",
   "page.service_models_stay": "Your models stay in this browser. Save them as files to keep them or to use them elsewhere.",
-  "turntable.no_recorder": "This browser cannot record video."
+  "turntable.no_recorder": "This browser cannot record video.",
+  "files.origin": "This model was opened from a file. Author: {author}. Licence: {licence}. Saving keeps the file's own header lines and embedded files; a changed model gets a dated note that it was modified with Studbench.",
+  "files.not_stated": "not stated",
+  "files.saved_ldr_one_file": "Saved {name}. An .ldr file holds one model: the files embedded in the original are not in it. Save as .mpd to keep them.",
+  "exports.model_credit": "Model by {author}, licence: {licence}."
 }

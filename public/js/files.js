@@ -1,6 +1,6 @@
 // Files in the page: New, Open (picker and drag and drop), Save as .ldr or .mpd, the models kept
 // in this browser, and the autosave of the current model. The LDraw text itself is ldraw-io.js.
-import { ldrFileName, parseLdraw, writeLdr, writeMpd } from './ldraw-io.js';
+import { isChanged, ldrFileName, parseLdraw, rebase, writeLdr, writeMpd } from './ldraw-io.js';
 import { decodeText, normaliseDialect, refusedFormat } from './studio-import.js';
 import { deleteModel, freeName, listModels, loadModel, readAuthor, readCurrent, saveModel, writeAuthor, writeCurrent } from './model-store.js';
 import { t } from './i18n.js';
@@ -35,9 +35,23 @@ export function initFiles(app, ui, storage = localStorage) {
     ui.status.textContent = text;
     ui.status.dataset.state = kind;
   };
-  const meta = () => ({ name: ui.name.value.trim(), author: ui.author.value.trim(), baseplate: app.baseplate?.value ?? null });
-  // what is kept in the browser: an .mpd when the model has groups, so they come back (#38)
-  const keptText = () => (model.groups.length ? writeMpd : writeLdr)(model.parts, meta());
+  // the file an opened model came from (ldraw-io.js): its header lines, licence and embedded files are kept
+  // when it is saved, and a changed model says that it was modified (#149); null for a model made here
+  let origin = null;
+  const meta = () => ({ name: ui.name.value.trim(), author: ui.author.value.trim(), baseplate: app.baseplate?.value ?? null, origin });
+  // what is kept in the browser: an .mpd when the model has groups, so they come back (#38), or was one
+  const keptText = () => (model.groups.length || origin?.mpd ? writeMpd : writeLdr)(model.parts, meta());
+  /** The model's info in the menu: whose model it is and under which licence. */
+  function showOrigin() {
+    ui.origin.hidden = !origin;
+    ui.origin.textContent = origin
+      ? t('files.origin', { author: origin.author || t('files.not_stated'), licence: origin.licence || t('files.not_stated') })
+      : '';
+  }
+  const setOrigin = (next) => {
+    origin = next;
+    showOrigin();
+  };
 
   // ---- autosave of the current model ----
   // data-autosave on <html> is "pending" from a change until it is written, then "saved" (tests wait for it)
@@ -115,7 +129,12 @@ export function initFiles(app, ui, storage = localStorage) {
     restored = wasRestored;
     app.baseplate?.set(parsed.baseplate ?? app.baseplate.defaults, { emit: false }); // the file's plate, or the default (#96)
     ui.name.value = parsed.name || fallbackName;
-    if (parsed.author && !ui.author.value) ui.author.value = parsed.author;
+    // a model made here (our header, this author, no licence or history of its own) is written as before;
+    // anybody else's keeps its header
+    const mine = !parsed.origin || (parsed.origin.own && !parsed.origin.licence && !parsed.origin.history
+      && ['', 'Unknown', ui.author.value.trim()].includes(parsed.author));
+    if (mine && parsed.author && !ui.author.value) ui.author.value = parsed.author;
+    setOrigin(mine ? null : rebase(parsed.origin, model.parts, meta())); // unchanged: what could be placed
     saveCurrent();
     await editor.drawn();
     app.view.resetView(); // the camera shows the model it opened (#63)
@@ -155,7 +174,8 @@ export function initFiles(app, ui, storage = localStorage) {
 
   ui.saveLdr.addEventListener('click', () => {
     download(writeLdr(model.parts, meta()), ldrFileName(ui.name.value));
-    if (model.groups.length) say(t('files.saved_ldr_no_groups', { name: ldrFileName(ui.name.value) }));
+    if (origin?.blocks.length) say(t('files.saved_ldr_one_file', { name: ldrFileName(ui.name.value) }));
+    else if (model.groups.length) say(t('files.saved_ldr_no_groups', { name: ldrFileName(ui.name.value) }));
   });
   ui.saveMpd.addEventListener('click', () => download(writeMpd(model.parts, meta()), ldrFileName(ui.name.value, 'mpd')));
   ui.openFile.addEventListener('click', () => ui.file.click());
@@ -167,6 +187,7 @@ export function initFiles(app, ui, storage = localStorage) {
   ui.newModel.addEventListener('click', async () => {
     if (model.size > 0 && !(await app.ask({ title: t('files.new_title'), text: t('files.new_text', { count: model.size }), ok: t('files.new_ok'), cancel: t('ask.cancel'), icon: 'file-plus', picture: await app.snapshot?.(), danger: true }))) return;
     model.clear();
+    setOrigin(null);
     app.shared?.unlock();
     app.baseplate?.set(app.baseplate.defaults, { emit: false });
     ui.name.value = '';
@@ -248,6 +269,7 @@ export function initFiles(app, ui, storage = localStorage) {
     restored = true;
     await openText(current.ldr, current.name);
     ui.name.value = current.name;
+    if (origin) rebase(origin, model.parts, meta());
   }
   new MutationObserver(() => restore().catch((err) => say(err.message, 'error'))).observe(root, { attributes: true, attributeFilter: ['data-library'] });
   restore().catch((err) => say(err.message, 'error'));
@@ -258,11 +280,23 @@ export function initFiles(app, ui, storage = localStorage) {
     restored = false;
     app.shared?.unlock();
     model.clear();
+    setOrigin(null);
     ui.name.value = '';
     ui.report.hidden = true;
     showList();
     await restore();
   }
 
-  return { openText, openKept, restore, reload, keepCurrent, showList, saveCurrent, download, report, say };
+  return {
+    openText, openKept, restore, reload, keepCurrent, showList, saveCurrent, download, report, say,
+    /**
+     * Whose model this is (#149), or null for a model made here: { author, licence, changed, modified } where
+     * `changed` is since it was opened and `modified` since its author made it (its history says so too).
+     */
+    get origin() {
+      if (!origin) return null;
+      const changed = isChanged(origin, model.parts, meta());
+      return { author: origin.author, licence: origin.licence, changed, modified: changed || origin.modified };
+    },
+  };
 }

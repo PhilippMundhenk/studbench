@@ -36,7 +36,7 @@
   "page.cancel": "रद्द करें",
   "page.cancel2": "रद्द करें ✗",
   "page.about_studbench": "Studbench के बारे में",
-  "page.studbench_is_an_independent_open": "Studbench एक स्वतंत्र ओपन-सोर्स परियोजना है। इसका LEGO Group या LDraw.org से कोई संबंध नहीं है, और वे न इसका समर्थन करते हैं न इसे सहयोग देते हैं। LEGO, LEGO Group का ट्रेडमार्क है।",
+  "page.studbench_is_an_independent_open": "Studbench एक स्वतंत्र ओपन-सोर्स परियोजना है। इसका LEGO Group या LDraw.org से कोई संबंध नहीं है, और वे न इसका समर्थन करते हैं न इसे सहयोग देते हैं। LEGO, LEGO Group का ट्रेडमार्क है। LDraw, James Jessiman की संपदा (Estate) के स्वामित्व वाला और उसके द्वारा लाइसेंस किया गया ट्रेडमार्क है।",
   "page.show_this_at_the_bottom": "इसे नीचे फिर से दिखाएँ",
   "page.who_is_building": "कौन बना रहा है?",
   "page.hide_this_note": "यह सूचना छिपाएँ",
@@ -44,7 +44,7 @@
   "page.about_studbench2": "Studbench के बारे में",
   "page.soft_shadows_and_light": "नरम छाया और रोशनी",
   "page.kids_mode": "बच्चों का मोड",
-  "page.parts_ldraw_parts_library_by_html": "पार्ट्स: <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw पार्ट्स लाइब्रेरी</a>, LDraw.org के योगदानकर्ताओं की, <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a> लाइसेंस के तहत।",
+  "page.parts_ldraw_parts_library_by_html": "पार्ट्स: <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw पार्ट्स लाइब्रेरी</a>, LDraw.org के योगदानकर्ताओं की, <a href=\"https://creativecommons.org/licenses/by/2.0/\" target=\"_blank\" rel=\"noopener\">CC BY 2.0</a> और <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a> लाइसेंस के तहत।",
   "page.icons_lucide_isc_licence_html": "आइकन: <a href=\"https://lucide.dev/\" target=\"_blank\" rel=\"noopener\">Lucide</a> (ISC लाइसेंस)।",
   "page.language": "भाषा",
   "page.browser_language": "ब्राउज़र की भाषा",
@@ -96,5 +96,7 @@
   "page.home_store_library": "पार्ट्स लाइब्रेरी सर्वर के डेटा फ़ोल्डर में है या इसी ब्राउज़र में रखी जाती है।",
   "page.privacy": "गोपनीयता",
   "page.service_privacy": "इस सेवा में कोई खाता, कुकी, एनालिटिक्स या अपलोड नहीं है। सर्वर केवल पेज और पार्ट्स लाइब्रेरी देता है; वह यह दर्ज नहीं करता कि आप क्या बनाते हैं, और पेज किसी दूसरी साइट से संपर्क नहीं करता।",
-  "page.vibrate_on_touch": "छूने पर हल्का कंपन"
+  "page.vibrate_on_touch": "छूने पर हल्का कंपन",
+  "page.ldraw_details_html": "हर पार्ट फ़ाइल में उसके लेखक और उसका लाइसेंस लिखा है; <a href=\"https://library.ldraw.org/library/official/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a> में इनकी व्याख्या है। Studbench पार्ट्स को बिना बदले दिखाता है। पार्ट्स की सूची (studbench-parts.tsv) और पार्ट्स के नाम LDraw लाइब्रेरी से लिए गए हैं; दूसरी भाषाओं में नामों का अनुवाद Studbench ने किया है।",
+  "page.service_licence_texts_html": "यह सर्वर पार्ट्स लाइब्रेरी को उसके लाइसेंस पाठों के साथ देता है: <a href=\"ldraw/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a>, <a href=\"ldraw/CAlicense.txt\" target=\"_blank\" rel=\"noopener\">CAlicense.txt</a> (CC BY 2.0) और <a href=\"ldraw/CAlicense4.txt\" target=\"_blank\" rel=\"noopener\">CAlicense4.txt</a> (CC BY 4.0)।"
 }

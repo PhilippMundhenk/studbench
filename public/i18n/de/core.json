@@ -36,7 +36,7 @@
   "page.cancel": "Abbrechen",
   "page.cancel2": "Abbrechen ✗",
   "page.about_studbench": "Über Studbench",
-  "page.studbench_is_an_independent_open": "Studbench ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zur LEGO Gruppe oder zu LDraw.org und wird weder von ihnen empfohlen noch unterstützt. LEGO ist eine Marke der LEGO Gruppe.",
+  "page.studbench_is_an_independent_open": "Studbench ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zur LEGO Gruppe oder zu LDraw.org und wird weder von ihnen empfohlen noch unterstützt. LEGO ist eine Marke der LEGO Gruppe. LDraw ist eine Marke im Eigentum des Nachlasses von James Jessiman und wird von diesem lizenziert.",
   "page.show_this_at_the_bottom": "Das wieder unten anzeigen",
   "page.who_is_building": "Wer baut gerade?",
   "page.hide_this_note": "Hinweis ausblenden",
@@ -44,7 +44,7 @@
   "page.about_studbench2": "Über Studbench",
   "page.soft_shadows_and_light": "Weiche Schatten und Licht",
   "page.kids_mode": "Kindermodus",
-  "page.parts_ldraw_parts_library_by_html": "Teile: <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw-Teilebibliothek</a> von den Mitwirkenden von LDraw.org, lizenziert unter <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>.",
+  "page.parts_ldraw_parts_library_by_html": "Teile: <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw-Teilebibliothek</a> von den Mitwirkenden von LDraw.org, lizenziert unter <a href=\"https://creativecommons.org/licenses/by/2.0/\" target=\"_blank\" rel=\"noopener\">CC BY 2.0</a> und <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>.",
   "page.icons_lucide_isc_licence_html": "Symbole: <a href=\"https://lucide.dev/\" target=\"_blank\" rel=\"noopener\">Lucide</a> (ISC-Lizenz).",
   "page.language": "Sprache",
   "page.browser_language": "Sprache des Browsers",
@@ -96,5 +96,7 @@
   "page.home_store_library": "Die Teilebibliothek liegt im Datenordner des Servers oder in diesem Browser.",
   "page.privacy": "Datenschutz",
   "page.service_privacy": "Dieser Dienst hat keine Konten, keine Cookies, keine Analyse und keine Uploads. Der Server liefert nur die Seite und die Teilebibliothek aus; er protokolliert nicht, was du baust, und die Seite kontaktiert keine andere Website.",
-  "page.vibrate_on_touch": "Kurze Vibration bei Berührung"
+  "page.vibrate_on_touch": "Kurze Vibration bei Berührung",
+  "page.ldraw_details_html": "Jede Teiledatei nennt ihre Autoren und ihre Lizenz; <a href=\"https://library.ldraw.org/library/official/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a> erklärt sie. Studbench zeigt die Teile unverändert. Die Teileliste (studbench-parts.tsv) und die Teilenamen stammen aus der LDraw-Bibliothek; die Namen in anderen Sprachen hat Studbench übersetzt.",
+  "page.service_licence_texts_html": "Dieser Server liefert die Teilebibliothek zusammen mit ihren Lizenztexten aus: <a href=\"ldraw/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a>, <a href=\"ldraw/CAlicense.txt\" target=\"_blank\" rel=\"noopener\">CAlicense.txt</a> (CC BY 2.0) und <a href=\"ldraw/CAlicense4.txt\" target=\"_blank\" rel=\"noopener\">CAlicense4.txt</a> (CC BY 4.0)."
 }

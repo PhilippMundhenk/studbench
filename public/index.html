@@ -67,6 +67,7 @@
         <div class="adult-only menu-block">
         <label for="author-name" data-i18n="page.author_in_saved_files">Author in saved files</label>
         <input id="author-name" type="text" maxlength="80" autocomplete="name">
+        <p id="model-origin" class="menu-text muted" role="note" hidden></p>
         <p class="menu-label" data-i18n="page.models_in_this_browser">Models in this browser</p>
         <select id="model-list" aria-label="Models in this browser" data-i18n-attr="aria-label:page.models_in_this_browser"></select>
         <p id="model-list-hint" class="menu-text muted" data-i18n="page.none_yet_keep_the_current">None yet. Keep the current model here, or save it as a file.</p>
@@ -180,7 +181,7 @@
     </div>
     <section id="library-panel" class="panel-card" aria-labelledby="library-title" hidden>
       <h2 id="library-title" data-i18n="page.no_parts_library_yet">No parts library yet</h2>
-      <p data-i18n-html="page.studbench_draws_every_part_from_html">Studbench draws every part from the <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a> (CC BY 4.0, about 140 MB). Get it once, in one of two ways:</p>
+      <p data-i18n-html="page.studbench_draws_every_part_from_html">Studbench draws every part from the <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a> (<a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a> and <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, about 140 MB). Get it once, in one of two ways:</p>
       <div class="actions">
         <button id="library-download" data-only="home" class="button button-primary" type="button" data-i18n="page.download_to_the_server">Download to the server</button>
         <button id="library-open" class="button" type="button" data-i18n="page.open_complete_zip">Open complete.zip…</button>
@@ -361,9 +362,10 @@
     </section>
     <section id="about-panel" class="panel-card" aria-labelledby="about-title" hidden>
       <h2 id="about-title" data-i18n="page.about_studbench_and_privacy">About Studbench and privacy</h2>
-      <p data-i18n="page.studbench_is_an_independent_open">Studbench is an independent open-source project. It has no relation to the LEGO Group or
-      LDraw.org and is neither endorsed nor supported by them. LEGO is a trademark of the LEGO Group.</p>
-      <p data-i18n-html="page.parts_ldraw_parts_library_by_html">Parts: <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a> by the LDraw.org contributors, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+      <p data-i18n="page.studbench_is_an_independent_open">Studbench is an independent open-source project. It has no relation to the LEGO Group or LDraw.org and is neither endorsed nor supported by them. LEGO is a trademark of the LEGO Group. LDraw is a trademark owned and licensed by the Estate of James Jessiman.</p>
+      <p data-i18n-html="page.parts_ldraw_parts_library_by_html">Parts: <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a> by the LDraw.org contributors, licensed under <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a> and <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+      <p data-i18n-html="page.ldraw_details_html">Each part file names its authors and its licence; <a href="https://library.ldraw.org/library/official/CAreadme.txt" target="_blank" rel="noopener">CAreadme.txt</a> explains them. Studbench shows the parts unchanged. The list of parts (studbench-parts.tsv) and the part names are taken from the LDraw library; the names in other languages were translated by Studbench.</p>
+      <p data-only="service" data-i18n-html="page.service_licence_texts_html">This server hands out the parts library together with its licence texts: <a href="ldraw/CAreadme.txt" target="_blank" rel="noopener">CAreadme.txt</a>, <a href="ldraw/CAlicense.txt" target="_blank" rel="noopener">CAlicense.txt</a> (CC BY 2.0) and <a href="ldraw/CAlicense4.txt" target="_blank" rel="noopener">CAlicense4.txt</a> (CC BY 4.0).</p>
       <p data-i18n-html="page.icons_lucide_isc_licence_html">Icons: <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a> (ISC licence).</p>
       <h3 data-i18n="page.where_things_are_stored">Where things are stored</h3>
         <ul data-only="service">
@@ -440,9 +442,8 @@
   </div>
   <footer id="footer" class="footer">
     <div class="footer-text">
-    <p data-i18n="page.studbench_is_an_independent_open">Studbench is an independent open-source project. It has no relation to the LEGO Group or
-      LDraw.org and is neither endorsed nor supported by them. LEGO is a trademark of the LEGO Group.</p>
-    <p data-i18n-html="page.parts_ldraw_parts_library_by_html">Parts: <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a> by the LDraw.org contributors, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+    <p data-i18n="page.studbench_is_an_independent_open">Studbench is an independent open-source project. It has no relation to the LEGO Group or LDraw.org and is neither endorsed nor supported by them. LEGO is a trademark of the LEGO Group. LDraw is a trademark owned and licensed by the Estate of James Jessiman.</p>
+    <p data-i18n-html="page.parts_ldraw_parts_library_by_html">Parts: <a href="https://library.ldraw.org/" target="_blank" rel="noopener">LDraw parts library</a> by the LDraw.org contributors, licensed under <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a> and <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
     </div>
     <button id="footer-hide" class="button tool bar-toggle" type="button" aria-controls="footer" aria-label="Hide this note" title="Hide this note; the ⓘ button at the top shows it again" data-i18n-attr="aria-label:page.hide_this_note title:page.hide_this_note_the_button"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
   </footer>

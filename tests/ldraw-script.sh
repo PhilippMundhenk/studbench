@@ -12,14 +12,16 @@ trap cleanup EXIT
 fail() { echo "FAIL: $*"; [ ! -f "$work/out" ] || cat "$work/out"; exit 1; }
 
 mkdir -p "$work/www" "$work/lib"
-python3 - "$root/tests/fixtures/ldraw" "$work/good.zip" "$work/other.zip" <<'PY'
+python3 - "$root/tests/fixtures/ldraw" "$work/good.zip" "$work/other.zip" "$work/bare.zip" <<'PY'
 import os, sys, zipfile
-src, good, other = sys.argv[1:]
-with zipfile.ZipFile(good, 'w', zipfile.ZIP_DEFLATED) as z:
+src, good, other, bare = sys.argv[1:]
+with zipfile.ZipFile(good, 'w', zipfile.ZIP_DEFLATED) as z, zipfile.ZipFile(bare, 'w', zipfile.ZIP_DEFLATED) as b:
     for base, _, files in os.walk(src):
         for f in files:
             path = os.path.join(base, f)
             z.write(path, 'ldraw/' + os.path.relpath(path, src))
+            if not f.startswith('CAlicense'):  # a library without its licence texts
+                b.write(path, 'ldraw/' + os.path.relpath(path, src))
 with zipfile.ZipFile(other, 'w') as z:
     z.writestr('readme.txt', 'not a parts library')
 PY
@@ -50,6 +52,8 @@ cp "$work/cut.zip" "$work/www/complete.zip"
 run 3; says "not a complete ZIP"
 cp "$work/other.zip" "$work/www/complete.zip"
 run 3; says "not the LDraw parts library"
+cp "$work/bare.zip" "$work/www/complete.zip"
+run 3; says "no licence texts (missing: CAlicense.txt CAlicense4.txt)"
 [ ! -e "$lib/current" ] || fail "a library appeared after a bad archive"
 [ ! -d "$lib/.lock" ] || fail "lock left behind"
 find "$lib" -maxdepth 1 -name '.tmp.*' | grep -q . && fail "temporary folder left behind"
@@ -60,6 +64,9 @@ run 0; says "done: the parts library is ready"; says "$nparts parts"
 [ -f "$lib/current/LDConfig.ldr" ] || fail "no current/LDConfig.ldr"
 [ -f "$lib/current/parts/3001.dat" ] || fail "no parts"
 [ -s "$lib/current/studbench-parts.tsv" ] || fail "no list of parts for the palette"
+for f in CAreadme.txt CAlicense.txt CAlicense4.txt; do
+  [ -s "$lib/current/$f" ] || fail "the licence text $f was not kept with the library (#149)"
+done
 grep -q "^parts=$nparts$" "$lib/VERSION" || fail "VERSION without the part count"
 grep -q '^library=' "$lib/VERSION" || fail "VERSION without the library line"
 grep -q '^source=' "$lib/VERSION" || fail "VERSION without the source"

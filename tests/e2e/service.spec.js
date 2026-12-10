@@ -80,6 +80,14 @@ test('the About panel says what is stored where and that nothing is logged; axe 
   await expect(about).toContainText('stay in this browser', { useInnerText: true });
   await expect(about).toContainText('does not log what you build', { useInnerText: true });
   await expect(about).not.toContainText('shared folder', { useInnerText: true });
+  // a server that hands out the library hands out its licence texts too, and About links them (#149)
+  for (const name of ['CAreadme.txt', 'CAlicense.txt', 'CAlicense4.txt']) {
+    const link = about.locator('p[data-only="service"]').getByRole('link', { name, exact: true });
+    await expect(link).toHaveAttribute('href', `ldraw/${name}`);
+    expect(await page.evaluate((url) => fetch(url).then((res) => res.status), await link.getAttribute('href')), name).toBe(200);
+  }
+  await expect(about).toContainText('LDraw is a trademark owned and licensed by the Estate of James Jessiman.');
+  await expect(about).toContainText('the names in other languages were translated by Studbench');
   await axe(page);
   await page.keyboard.press('Escape');
   await expect(about).toBeHidden();
@@ -93,6 +101,14 @@ test('home mode keeps the download button and the home texts', async ({ page }) 
   await page.locator('#menu-about').click();
   await expect(page.locator('#about-panel')).toContainText('shared folder', { useInnerText: true });
   await expect(page.locator('#about-panel')).not.toContainText('does not log what you build', { useInnerText: true });
+  await expect(page.locator('#about-panel').getByRole('link', { name: 'CAlicense4.txt' })).toBeHidden();
+});
+
+test('the links to the licence texts follow the place the library is served from', async ({ page }) => {
+  await start(page, { config: { mode: 'service', ldrawLibraryUrl: 'parts-library/' }, library: false });
+  await page.locator('.menu summary').click();
+  await page.locator('#menu-about').click();
+  await expect(page.locator('#about-panel p[data-only="service"]').getByRole('link', { name: 'CAreadme.txt', exact: true })).toHaveAttribute('href', 'parts-library/CAreadme.txt');
 });
 
 test('a wrong mode in config.json is ignored with a warning', async ({ page }) => {

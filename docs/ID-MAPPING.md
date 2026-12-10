@@ -8,7 +8,7 @@ numbers and colour ids. `public/js/id-map.js` maps both ways; the data is `publi
 | Data | Source | Licence / terms |
 | --- | --- | --- |
 | Rebrickable colour ids and names | `colors.csv.gz` from <https://rebrickable.com/downloads/> | Rebrickable's download terms (free for personal and non-commercial use; they ask for attribution) |
-| LDraw colour codes and names | `LDConfig.ldr` from the LDraw library | CC BY 4.0 (LDraw.org) |
+| LDraw colour codes and names | `LDConfig.ldr` from the LDraw library | CC BY 2.0 and CC BY 4.0 (LDraw.org; `LDConfig.ldr` names its licence in its header) |
 | Differing part numbers (optional) | Rebrickable API, `external_ids` of the needed parts only, with the user's own key | Rebrickable API terms ([SOURCES.md](SOURCES.md)); the key never leaves the user's machine |
 
 Findings: `colors.csv` has no LDraw column and the colour list needs no key, but the API's `external_ids` do.

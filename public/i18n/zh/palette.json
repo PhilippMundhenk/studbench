@@ -12,7 +12,7 @@
   "page.category": "分类",
   "page.colour": "颜色",
   "page.only_what_we_have": "只显示已有的",
-  "page.studbench_draws_every_part_from_html": "Studbench 用 <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw 零件库</a>（CC BY 4.0，约 140 MB）来绘制每个零件。只需获取一次，有两种方式：",
+  "page.studbench_draws_every_part_from_html": "Studbench 用 <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw 零件库</a>（<a href=\"https://creativecommons.org/licenses/by/2.0/\" target=\"_blank\" rel=\"noopener\">CC BY 2.0</a> 和 <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>，约 140 MB）来绘制每个零件。只需获取一次，有两种方式：",
   "page.the_download_puts_the_library_html": "下载会把零件库放进 Studbench 容器的数据文件夹，所有浏览器都能用。如果服务器不能上网，请自己下载 <a href=\"https://library.ldraw.org/library/updates/complete.zip\">complete.zip</a> 并在这里打开；它只保存在此浏览器中。",
   "page.service_library_note_html": "此 Studbench 不会在服务器上为你保存任何内容，也不会自行下载零件库。如果运营者没有把零件库放在那里，请下载 <a href=\"https://library.ldraw.org/library/updates/complete.zip\">complete.zip</a> 并在这里打开；它只保存在此浏览器中。",
   "palette_panel.all_categories": "所有分类",

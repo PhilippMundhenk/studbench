@@ -49,7 +49,11 @@ export function initExports(app, ui) {
         say(t('exports.none_written'), 'error');
       } else {
         download(result.csv, result.fileName, 'text/csv');
-        say(t(result.messages.length ? 'exports.saved_some_left_out' : 'exports.saved', { name: result.fileName, pieces: result.pieces, kinds: result.kinds }),
+        // somebody else's model: the CSV has no place for a credit (Studstash and Rebrickable read part lines
+        // only), so the message names the author and the licence (#149)
+        const origin = app.files.origin;
+        const credit = origin ? ` ${t('exports.model_credit', { author: origin.author || t('files.not_stated'), licence: origin.licence || t('files.not_stated') })}` : '';
+        say(t(result.messages.length ? 'exports.saved_some_left_out' : 'exports.saved', { name: result.fileName, pieces: result.pieces, kinds: result.kinds }) + credit,
           result.messages.length ? 'error' : 'info');
       }
       report(t('exports.left_out_title'), result.messages);

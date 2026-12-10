@@ -12,7 +12,7 @@
   "page.category": "Kategorie",
   "page.colour": "Farbe",
   "page.only_what_we_have": "Nur, was wir haben",
-  "page.studbench_draws_every_part_from_html": "Studbench zeichnet jedes Teil aus der <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw-Teilebibliothek</a> (CC BY 4.0, etwa 140 MB). Hole sie einmal, auf einem von zwei Wegen:",
+  "page.studbench_draws_every_part_from_html": "Studbench zeichnet jedes Teil aus der <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">LDraw-Teilebibliothek</a> (<a href=\"https://creativecommons.org/licenses/by/2.0/\" target=\"_blank\" rel=\"noopener\">CC BY 2.0</a> und <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>, etwa 140 MB). Hole sie einmal, auf einem von zwei Wegen:",
   "page.the_download_puts_the_library_html": "Der Download legt die Bibliothek in den Datenordner des Studbench-Containers, für jeden Browser. Hat der Server kein Internet, lade <a href=\"https://library.ldraw.org/library/updates/complete.zip\">complete.zip</a> selbst herunter und öffne es hier. Es bleibt dann nur in diesem Browser.",
   "page.service_library_note_html": "Dieses Studbench speichert nichts für dich auf dem Server und lädt die Bibliothek nicht selbst herunter. Wenn der Betreiber sie dort nicht abgelegt hat, lade <a href=\"https://library.ldraw.org/library/updates/complete.zip\">complete.zip</a> herunter und öffne sie hier; sie bleibt nur in diesem Browser.",
   "palette_panel.all_categories": "Alle Kategorien",

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatNumber, groupFileNames, ldrFileName, parseLdraw, partLines, turnsOf, writeLdr, writeMpd } from '../../public/js/ldraw-io.js';
+import { formatNumber, groupFileNames, historyLine, isChanged, ldrFileName, parseLdraw, partLines, rebase, signature, turnsOf, writeLdr, writeMpd } from '../../public/js/ldraw-io.js';
+import { metaLine } from '../../public/js/baseplate.js';
 import { Model, rotationMatrix } from '../../public/js/model.js';
 
 const sample = () => {
@@ -64,7 +65,7 @@ test('an .mpd round-trips', () => {
 });
 
 test('files of other editors are read: CRLF, BOM, comments, meta lines, upper case, backslash', () => {
-  const text = '﻿0 Model from elsewhere\r\n0 Name: x.ldr\r\n0 Author: A. Builder\r\n0 !LDRAW_ORG Model\r\n0 BFC CERTIFY CCW\r\n'
+  const text = '﻿0 Model from elsewhere\r\n0 Name: x.ldr\r\n0 Author: A. Builder\r\n0 !THEME Town\r\n0 BFC CERTIFY CCW\r\n'
     + '0 // note\r\n0 STEP\r\n1 16 0 -24 0 1 0 0 0 1 0 0 0 1 3001.DAT\r\n0 ROTSTEP 0 0 0 ABS\r\n2 24 0 0 0 1 1 1\r\n\r\n'
     + '1 4  20  -8 40 0 0 -1 0 1 0 1 0 0   3023.dat\r\n';
   const back = parseLdraw(text);
@@ -225,4 +226,259 @@ test('an .mpd keeps the steps of groups in their place in the whole model (#44)'
 test('a file with one step gives parts without step numbers; trailing STEP lines do not count', () => {
   const back = parseLdraw('0 A\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n1 4 40 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n0 STEP\n');
   assert.deepEqual(back.parts.map((p) => p.step), [undefined, undefined]);
+});
+
+// ---- other people's models: the header, the licence and the embedded files stay (#149) ----
+// hand-written files; the names in them are made up
+
+const GARAGE_HEADER = [
+  '0 Garage',
+  '0 Name: garage.ldr',
+  '0 Author: Ann Builder [annb]',
+  '0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt',
+  '0 !KEYWORDS hand-written, test model',
+  '0 !HISTORY 2024-05-01 [annb] First version',
+  '0 // a remark of the author',
+];
+const GARAGE = [
+  ...GARAGE_HEADER,
+  '',
+  '1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat',
+  '0 // the door',
+  '1 1 40 -8 0 1 0 0 0 1 0 0 0 1 3023.dat',
+  '',
+].join('\r\n');
+
+const CUSTOM = [
+  '0 FILE custom.dat',
+  '0 Custom tile (an embedded part, hand-written)',
+  '0 Name: custom.dat',
+  '0 Author: Cleo Part',
+  '0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt',
+  '0 BFC CERTIFY CCW',
+  '',
+  '4 16 -10 0 -10 10 0 -10 10 0 10 -10 0 10',
+  '0 NOFILE',
+];
+const WHEEL_HEADER = [
+  '0 FILE wheel.ldr',
+  '0 Wheel',
+  '0 Name: wheel.ldr',
+  '0 Author: Bob Maker',
+  '0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt',
+];
+const CAR_HEADER = [
+  '0 FILE main.ldr',
+  '0 Car',
+  '0 Name: main.ldr',
+  '0 Author: Ann Builder',
+  '0 !LICENSE Licensed under CC BY 2.0 and CC BY 4.0 : see CAreadme.txt',
+];
+const CAR = [
+  ...CAR_HEADER,
+  '',
+  '1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat',
+  '1 16 0 0 0 1 0 0 0 1 0 0 0 1 wheel.ldr',
+  '1 16 0 -32 0 1 0 0 0 1 0 0 0 1 custom.dat',
+  '0 NOFILE',
+  ...WHEEL_HEADER,
+  '',
+  '1 0 100 -8 0 1 0 0 0 1 0 0 0 1 3023.dat',
+  '0 NOFILE',
+  ...CUSTOM,
+  '',
+].join('\n');
+
+/** Opens a text the way the page does: the parts go through a Model. */
+function open(text) {
+  const read = parseLdraw(text);
+  const model = new Model();
+  for (const p of read.parts) model.add(p);
+  return { read, model, origin: rebase(read.origin, model.parts, { name: read.name, baseplate: read.baseplate }) };
+}
+const BRICK = { part: '3003.dat', colour: 14, position: { x: 80, y: -24, z: 0 } };
+
+test('parseLdraw says what the file was: header, author, licence, history, embedded files', () => {
+  const { origin } = parseLdraw(GARAGE);
+  assert.equal(origin.text, GARAGE);
+  assert.equal(origin.mpd, false);
+  assert.deepEqual(origin.header, GARAGE_HEADER);
+  assert.equal(origin.author, 'Ann Builder [annb]');
+  assert.equal(origin.licence, 'Licensed under CC BY 4.0 : see CAreadme.txt');
+  assert.equal(origin.history, true);
+  assert.equal(origin.own, false);
+  assert.deepEqual(origin.blocks, []);
+
+  const car = parseLdraw(CAR).origin;
+  assert.equal(car.mpd, true);
+  assert.equal(car.name, 'main.ldr');
+  assert.deepEqual(car.header, CAR_HEADER.slice(1));
+  assert.equal(car.licence, 'Licensed under CC BY 2.0 and CC BY 4.0 : see CAreadme.txt');
+  assert.equal(car.history, false);
+  assert.deepEqual(car.blocks.map((b) => [b.name, b.model]), [['wheel.ldr', true], ['custom.dat', false]]);
+  assert.deepEqual(car.blocks[1].lines, CUSTOM.slice(1));
+  assert.equal(car.groups.get('Wheel'), 'wheel.ldr');
+
+  // a model made here says so, and has neither a licence nor a history of its own
+  const own = parseLdraw(writeLdr(sample(), { name: 'Test house', author: 'Tester' })).origin;
+  assert.deepEqual([own.own, own.licence, own.history, own.author], [true, '', false, 'Tester']);
+  assert.equal(parseLdraw('').origin, null);
+  // blank lines before the model, no title, no author
+  const bare = parseLdraw('\n\n0 Name: bare.ldr\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n').origin;
+  assert.deepEqual([bare.mpd, bare.title, bare.author, bare.licence], [false, -1, '', '']);
+  assert.deepEqual(bare.header, ['0 Name: bare.ldr']);
+});
+
+test('an opened model that was not changed is saved exactly as it was read', () => {
+  const garage = open(GARAGE);
+  assert.equal(isChanged(garage.origin, garage.model.parts, { name: 'Garage' }), false);
+  assert.equal(writeLdr(garage.model.parts, { name: 'Garage', author: 'Me', origin: garage.origin }), GARAGE);
+  const car = open(CAR);
+  assert.equal(writeMpd(car.model.parts, { name: 'Car', author: 'Me', origin: car.origin }), CAR);
+  // also straight from parseLdraw, without rebase (the MCP server's path)
+  const read = parseLdraw(GARAGE);
+  assert.equal(writeLdr(read.parts, { name: read.name, origin: read.origin }), GARAGE);
+});
+
+test('a changed .ldr keeps every header line and gets one dated !HISTORY line', () => {
+  const { model, origin } = open(GARAGE);
+  model.add(BRICK);
+  assert.equal(isChanged(origin, model.parts, { name: 'Garage' }), true);
+  const text = writeLdr(model.parts, { name: 'Garage', author: 'Me', origin, today: '2026-12-10' });
+  assert.deepEqual(text.split('\n'), [
+    ...GARAGE_HEADER.slice(0, 6),
+    '0 !HISTORY 2026-12-10 {Me} Modified with Studbench',
+    '0 // a remark of the author',
+    '',
+    '1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat',
+    '1 1 40 -8 0 1 0 0 0 1 0 0 0 1 3023.dat',
+    '1 14 80 -24 0 1 0 0 0 1 0 0 0 1 3003.dat',
+    '',
+  ]);
+
+  // read again: still Ann's model under her licence; unchanged it is written as it is
+  const again = open(text);
+  assert.equal(again.origin.author, 'Ann Builder [annb]');
+  assert.equal(again.origin.licence, 'Licensed under CC BY 4.0 : see CAreadme.txt');
+  assert.equal(again.origin.own, false);
+  assert.deepEqual([origin.modified, again.origin.modified], [false, true]);
+  assert.equal(writeLdr(again.model.parts, { name: 'Garage', author: 'Me', origin: again.origin, today: '2026-12-10' }), text);
+  // another change on the same day: no second line; on another day: one more, after the last
+  again.model.add({ ...BRICK, position: { x: 120, y: -24, z: 0 } });
+  const sameDay = writeLdr(again.model.parts, { name: 'Garage', author: 'Me', origin: again.origin, today: '2026-12-10' });
+  assert.equal(sameDay.split('\n').filter((l) => l.includes('!HISTORY')).length, 2);
+  const nextDay = writeLdr(again.model.parts, { name: 'Garage', author: 'Me', origin: again.origin, today: '2026-12-11' }).split('\n');
+  assert.deepEqual(nextDay.slice(5, 9), [
+    '0 !HISTORY 2024-05-01 [annb] First version',
+    '0 !HISTORY 2026-12-10 {Me} Modified with Studbench',
+    '0 !HISTORY 2026-12-11 {Me} Modified with Studbench',
+    '0 // a remark of the author',
+  ]);
+  // taking the change back makes it the model that was read
+  const { model: undone, origin: first } = open(GARAGE);
+  const added = undone.add(BRICK);
+  undone.remove(added.id);
+  assert.equal(writeLdr(undone.parts, { name: 'Garage', origin: first }), GARAGE);
+});
+
+test('the history line: today by default, the author field, never a broken line', () => {
+  const { model, origin } = open(GARAGE);
+  model.add(BRICK);
+  assert.match(writeLdr(model.parts, { name: 'Garage', origin }), /\n0 !HISTORY \d{4}-\d\d-\d\d \{Studbench user\} Modified with Studbench\n/);
+  assert.equal(historyLine('2026-12-10', ' {A}\n{B} '), '0 !HISTORY 2026-12-10 {A B} Modified with Studbench');
+  assert.equal(historyLine('2026-12-10', null), '0 !HISTORY 2026-12-10 {Studbench user} Modified with Studbench');
+});
+
+test('a new name changes the title line only; a file without a title gets one', () => {
+  const { model, origin } = open(GARAGE);
+  const lines = writeLdr(model.parts, { name: 'My  garage', author: 'Me', origin, today: '2026-12-10' }).split('\n');
+  assert.equal(lines[0], '0 My garage');
+  assert.deepEqual(lines.slice(1, 6), GARAGE_HEADER.slice(1, 6));
+  assert.equal(lines[6], '0 !HISTORY 2026-12-10 {Me} Modified with Studbench');
+  // no name typed: the title stays
+  assert.equal(writeLdr(model.parts, { name: '', origin, today: '2026-12-10' }).split('\n')[0], '0 Garage');
+
+  const bare = open('0 Name: bare.ldr\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n');
+  assert.equal(bare.read.name, 'bare');
+  assert.deepEqual(writeLdr(bare.model.parts, { name: 'Shed', origin: bare.origin, today: '2026-12-10' }).split('\n').slice(0, 3),
+    ['0 Shed', '0 Name: bare.ldr', '0 !HISTORY 2026-12-10 {Studbench user} Modified with Studbench']);
+});
+
+test('a changed .mpd keeps the headers of its files and its embedded files unaltered', () => {
+  const { model, origin } = open(CAR);
+  assert.deepEqual(model.parts.map((p) => [p.part, p.group ?? null]), [['3001.dat', null], ['3023.dat', 'Wheel']]);
+  model.add(BRICK);
+  model.add({ part: '3020.dat', colour: 2, position: { x: 0, y: -32, z: 0 }, group: 'Roof' });
+  const text = writeMpd(model.parts, { name: 'Car', author: 'Me', origin, today: '2026-12-10' });
+  assert.deepEqual(text.split('\n'), [
+    ...CAR_HEADER,
+    '0 !HISTORY 2026-12-10 {Me} Modified with Studbench',
+    '',
+    '1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat',
+    '1 14 80 -24 0 1 0 0 0 1 0 0 0 1 3003.dat',
+    '1 16 0 0 0 1 0 0 0 1 0 0 0 1 wheel.ldr',
+    '1 16 0 0 0 1 0 0 0 1 0 0 0 1 Roof.ldr',
+    '0 NOFILE',
+    ...WHEEL_HEADER, // the submodel a group came from: its own header, its parts as they are now
+    '',
+    '1 0 100 -8 0 1 0 0 0 1 0 0 0 1 3023.dat',
+    '0 NOFILE',
+    ...CUSTOM, // an embedded part: line for line
+    '0 FILE Roof.ldr', // a group made here: a header of ours
+    '0 Roof',
+    '0 Name: Roof.ldr',
+    '0 Author: Me',
+    '',
+    '1 2 0 -32 0 1 0 0 0 1 0 0 0 1 3020.dat',
+    '0 NOFILE',
+    '',
+  ]);
+  // it reads back with the same parts and groups, and is then written as it is
+  const again = open(text);
+  const placed = (parts) => parts.map((p) => [p.part, p.colour, p.group ?? '', p.position.x, p.position.y, p.position.z].join(' ')).sort();
+  assert.deepEqual(placed(again.model.parts), placed(model.parts));
+  assert.equal(writeMpd(again.model.parts, { name: 'Car', author: 'Me', origin: again.origin }), text);
+});
+
+test('a group that no longer belongs to a submodel gets a file of its own; the submodel stays as it was', () => {
+  const { model, origin } = open(CAR);
+  const wheel = model.parts.find((p) => p.group === 'Wheel');
+  model.update(wheel.id, { group: 'wheel' }); // renamed: no longer the submodel "Wheel"
+  const lines = writeMpd(model.parts, { name: 'Car', author: 'Me', origin, today: '2026-12-10' }).split('\n');
+  assert.ok(lines.includes('1 16 0 0 0 1 0 0 0 1 0 0 0 1 wheel-2.ldr'));
+  assert.ok(lines.includes('0 FILE wheel-2.ldr'));
+  const at = lines.indexOf('0 FILE wheel.ldr');
+  assert.deepEqual(lines.slice(at, at + 8), [...WHEEL_HEADER, '', '1 0 100 -8 0 1 0 0 0 1 0 0 0 1 3023.dat', '0 NOFILE']);
+  assert.deepEqual(groupFileNames(['a'], 'main.ldr', ['A.ldr']).get('a'), 'a-2.ldr');
+});
+
+test('another container: an .mpd saved as .ldr keeps the main header and says it was modified; an .ldr with groups becomes an .mpd', () => {
+  const car = open(CAR);
+  assert.deepEqual(writeLdr(car.model.parts, { name: 'Car', author: 'Me', origin: car.origin, today: '2026-12-10' }).split('\n'), [
+    ...CAR_HEADER.slice(1),
+    '0 !HISTORY 2026-12-10 {Me} Modified with Studbench',
+    '',
+    '1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat',
+    '1 0 100 -8 0 1 0 0 0 1 0 0 0 1 3023.dat',
+    '',
+  ]);
+  const garage = open(GARAGE);
+  garage.model.add({ ...BRICK, group: 'Roof' });
+  const lines = writeMpd(garage.model.parts, { name: 'Garage', author: 'Me', origin: garage.origin, today: '2026-12-10' }).split('\n');
+  assert.deepEqual(lines.slice(0, 8), ['0 FILE Garage.ldr', ...GARAGE_HEADER.slice(0, 6), '0 !HISTORY 2026-12-10 {Me} Modified with Studbench']);
+  assert.ok(lines.includes('0 FILE Roof.ldr'));
+  assert.equal(lines.at(-2), '0 NOFILE');
+});
+
+test('the baseplate line is ours: written once, and a new plate is a change', () => {
+  const plate = { width: 16, depth: 16, colour: 71, none: false };
+  const text = [...GARAGE_HEADER, metaLine(plate), '', '1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat', ''].join('\n');
+  const { read, model, origin } = open(text);
+  assert.deepEqual(origin.header, GARAGE_HEADER);
+  assert.equal(writeLdr(model.parts, { name: 'Garage', baseplate: read.baseplate, origin }), text);
+  const other = { ...read.baseplate, width: 32 };
+  assert.equal(signature(model.parts, other) === signature(model.parts, read.baseplate), false);
+  const lines = writeLdr(model.parts, { name: 'Garage', baseplate: other, origin, today: '2026-12-10' }).split('\n');
+  assert.deepEqual(lines.filter((l) => l.includes('BASEPLATE')), [metaLine(other)]);
+  assert.equal(lines.indexOf(metaLine(other)), GARAGE_HEADER.length + 1);
 });

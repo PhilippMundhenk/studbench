@@ -36,7 +36,7 @@
   "page.cancel": "Cancelar",
   "page.cancel2": "Cancelar ✗",
   "page.about_studbench": "Acerca de Studbench",
-  "page.studbench_is_an_independent_open": "Studbench es un proyecto independiente de código abierto. No tiene relación con el Grupo LEGO ni con LDraw.org, y no cuenta con su respaldo ni su apoyo. LEGO es una marca del Grupo LEGO.",
+  "page.studbench_is_an_independent_open": "Studbench es un proyecto independiente de código abierto. No tiene relación con el Grupo LEGO ni con LDraw.org, y no cuenta con su respaldo ni su apoyo. LEGO es una marca del Grupo LEGO. LDraw es una marca propiedad de los herederos de James Jessiman, que conceden su licencia.",
   "page.show_this_at_the_bottom": "Mostrar esto otra vez abajo",
   "page.who_is_building": "¿Quién construye?",
   "page.hide_this_note": "Ocultar esta nota",
@@ -44,7 +44,7 @@
   "page.about_studbench2": "Acerca de Studbench",
   "page.soft_shadows_and_light": "Sombras suaves y luz",
   "page.kids_mode": "Modo infantil",
-  "page.parts_ldraw_parts_library_by_html": "Piezas: <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">biblioteca de piezas LDraw</a> de los colaboradores de LDraw.org, con licencia <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>.",
+  "page.parts_ldraw_parts_library_by_html": "Piezas: <a href=\"https://library.ldraw.org/\" target=\"_blank\" rel=\"noopener\">biblioteca de piezas LDraw</a> de los colaboradores de LDraw.org, con licencia <a href=\"https://creativecommons.org/licenses/by/2.0/\" target=\"_blank\" rel=\"noopener\">CC BY 2.0</a> y <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>.",
   "page.icons_lucide_isc_licence_html": "Iconos: <a href=\"https://lucide.dev/\" target=\"_blank\" rel=\"noopener\">Lucide</a> (licencia ISC).",
   "page.language": "Idioma",
   "page.browser_language": "Idioma del navegador",
@@ -96,5 +96,7 @@
   "page.home_store_library": "La biblioteca de piezas está en la carpeta de datos del servidor o guardada en este navegador.",
   "page.privacy": "Privacidad",
   "page.service_privacy": "Este servicio no tiene cuentas, cookies, analíticas ni subidas. El servidor solo entrega la página y la biblioteca de piezas; no registra lo que construyes y la página no contacta con ningún otro sitio.",
-  "page.vibrate_on_touch": "Vibración corta al tocar"
+  "page.vibrate_on_touch": "Vibración corta al tocar",
+  "page.ldraw_details_html": "Cada archivo de pieza indica sus autores y su licencia; <a href=\"https://library.ldraw.org/library/official/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a> las explica. Studbench muestra las piezas sin cambios. La lista de piezas (studbench-parts.tsv) y los nombres de las piezas proceden de la biblioteca LDraw; los nombres en otros idiomas los tradujo Studbench.",
+  "page.service_licence_texts_html": "Este servidor entrega la biblioteca de piezas junto con sus textos de licencia: <a href=\"ldraw/CAreadme.txt\" target=\"_blank\" rel=\"noopener\">CAreadme.txt</a>, <a href=\"ldraw/CAlicense.txt\" target=\"_blank\" rel=\"noopener\">CAlicense.txt</a> (CC BY 2.0) y <a href=\"ldraw/CAlicense4.txt\" target=\"_blank\" rel=\"noopener\">CAlicense4.txt</a> (CC BY 4.0)."
 }

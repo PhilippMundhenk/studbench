@@ -144,6 +144,13 @@ log "unpacking"
 unzip -qq "$zip" 'ldraw/*' -d "$tmp/new" || die 4 "the library could not be unpacked (is the disk full?)."
 rm -f "$zip"
 
+# the library's licence texts stay with it: whoever hands out the parts hands these out too (#149)
+missing=
+for f in CAreadme.txt CAlicense.txt CAlicense4.txt; do
+  [ -s "$tmp/new/ldraw/$f" ] || missing="$missing $f"
+done
+[ -z "$missing" ] || die 3 "the downloaded library has no licence texts (missing:$missing). The library in use was not touched."
+
 # the palette's list of parts (studbench-parts.tsv in the library), made by the same script the container uses
 indexer=$(command -v studbench-ldraw-index 2>/dev/null || true)
 [ -n "$indexer" ] || { here=$(dirname "$0"); [ -f "$here/../docker/ldraw-index.sh" ] && indexer=$here/../docker/ldraw-index.sh; }

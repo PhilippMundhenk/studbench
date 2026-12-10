@@ -65,6 +65,12 @@ curl -fsS "$url/config.json" | grep -qi 'studstash\|pin\|shared' && fail "config
 curl -fsS "$url/ldraw/LDConfig.ldr" | grep -q '!COLOUR' || fail "library not served from the read-only volume"
 curl -fsS "$url/ldraw/parts/3001.dat" | grep -q 'Brick' || fail "parts not served"
 curl -fsS "$url/ldraw/studbench-parts.tsv" | grep -q '^3001.dat' || fail "palette list not served"
+# whoever hands out the library hands out its licence texts, and About links them (#149)
+for f in CAreadme.txt CAlicense.txt CAlicense4.txt; do
+  [ "$(code_of "$url/ldraw/$f")" = 200 ] || fail "the licence text $f is not served with the library"
+  curl -fsS "$url/ldraw/$f" | grep -q . || fail "the licence text $f is served empty"
+  curl -fsS "$url/" | grep -q "href=\"ldraw/$f\"" || fail "About does not link ldraw/$f"
+done
 [ "$(docker exec "$name" id -u)" = 1000 ] || fail "not running as uid 1000"
 docker logs "$name" 2>&1 | grep -q 'public service' || fail "start message"
 if docker logs "$name" 2>&1 | grep -i 'warning'; then fail "warning in the start log"; fi

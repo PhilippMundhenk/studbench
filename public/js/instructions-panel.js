@@ -187,9 +187,12 @@ export function initInstructions(app, ui) {
         showUpTo(all, i);
         pages.push({ picture: await shot(), items: await withPictures(stepInventory(all[i])) });
       }
+      const origin = app.files.origin; // somebody else's model: their name and licence go on the cover (#149)
       const doc = makeInstructionsPdf(JsPdf, {
         title: ui.name.value.trim(),
-        author: ui.author.value.trim(),
+        author: origin ? origin.author : ui.author.value.trim(),
+        licence: origin?.licence ?? '',
+        modified: origin?.modified ?? false,
         cover,
         steps: pages,
         parts: await withPictures(model.inventory()),

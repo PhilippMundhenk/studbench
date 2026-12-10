@@ -8,9 +8,14 @@ look like one family, but its own name and icon. Code references: the CSS variab
 
 > Studbench is an independent open-source project. It has no relation to the LEGO Group or
 > LDraw.org and is neither endorsed nor supported by them. "LEGO" is a trademark of the LEGO Group
-> and only says which bricks Studbench can describe. The LDraw parts library is the work of the
-> LDraw.org community, used under its licence (CC BY 4.0). The icon uses a generic toy-brick shape
+> and only says which bricks Studbench can describe. LDraw™ is a trademark owned and licensed by the
+> Estate of James Jessiman. The LDraw parts library is the work of the LDraw.org contributors, used
+> under its licences (CC BY 2.0 and CC BY 4.0, per part file). The icon uses a generic toy-brick shape
 > and imitates no brand's logo.
+
+Both trademark notices (LEGO, LDraw) and the disclaimer are in the README, in the page's footer and in
+About, in every interface language. The credit for the parts library always names both licences, each with
+its link, and links the library (wording and reasons: [SOURCES.md](SOURCES.md#ldraw)).
 
 ## 1. Name
 

@@ -175,7 +175,12 @@ with zipfile.ZipFile(good, 'w', zipfile.ZIP_DEFLATED) as z:
     for base, _, files in os.walk(src):
         for f in files:
             path = os.path.join(base, f)
-            z.write(path, 'ldraw/' + os.path.relpath(path, src))
+            data = open(path, 'rb').read()
+            if f == 'LDConfig.ldr':
+                # LDraw.org's archive states its version in this line and the container reads it; the files in
+                # the repository do not carry it, because they are not LDraw.org's (#149)
+                data = data.replace(b'\n', b'\n0 !LDRAW_ORG Configuration UPDATE 2099-01\n', 1)
+            z.writestr('ldraw/' + os.path.relpath(path, src), data)
 with zipfile.ZipFile(other, 'w') as z:
     z.writestr('readme.txt', 'not a parts library')
 PY
