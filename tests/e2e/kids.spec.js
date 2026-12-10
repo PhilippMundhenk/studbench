@@ -180,11 +180,14 @@ test('kids mode shows signs instead of sentences: ✓ while the part fits, a sha
   await expect.poll(() => page.evaluate(() => window.studbench.editor.state.ghost !== null)).toBe(true);
   const fits = await page.evaluate(() => window.studbench.editor.screenPoint({ x: 0, y: 0, z: 0 }));
   await page.mouse.move(fits.x, fits.y, { steps: 2 });
-  // the words stay for screen readers; on screen a green ✓
+  // the words stay for screen readers; on screen a green ✓ at the ghost (#151)
   const ghost = page.locator('#ghost-status');
+  const sign = page.locator('.ghost-badge');
   await expect(ghost).toHaveText('fits here');
   await expect(ghost).toHaveAttribute('data-state', 'ok');
-  expect((await ghost.boundingBox()).width).toBeGreaterThanOrEqual(56);
+  expect((await ghost.boundingBox()).width).toBeLessThanOrEqual(1);
+  await expect(sign).toBeVisible();
+  await expect(sign).toHaveAttribute('data-state', 'ok');
   await noWords(page, 'placing');
   await page.mouse.down();
   await page.mouse.up();
@@ -193,18 +196,23 @@ test('kids mode shows signs instead of sentences: ✓ while the part fits, a sha
   await expect(page.locator('.pop')).toHaveCount(0);
   await expect(page.locator('#edit-status')).toContainText('Placed');
   expect((await page.locator('#edit-status').boundingBox()).width).toBeLessThanOrEqual(1); // for screen readers only
-  // off the baseplate: a red ✗ that shakes, also when the child taps there
+  // off the baseplate: the ghost waits at the plate's edge, red, and its ✗ shakes, also when the child taps there
   const view = await page.locator('#scene').boundingBox();
   await page.mouse.move(view.x + view.width / 2, view.y + 12, { steps: 2 });
   await expect(ghost).toHaveAttribute('data-state', 'error');
-  await expect(ghost).toHaveClass(/shake/);
+  await expect(sign).toHaveAttribute('data-state', 'error');
+  await expect(sign).toHaveClass(/shake/);
+  const edge = await page.evaluate(() => window.studbench.editor.state.result.position);
+  expect(Math.max(Math.abs(edge.x), Math.abs(edge.z))).toBeLessThanOrEqual(330); // not hanging far away
+  await page.evaluate(() => document.querySelector('.ghost-badge').classList.remove('shake'));
   await page.mouse.down();
   await page.mouse.up();
   const status = page.locator('#edit-status');
   await expect(status).toHaveAttribute('data-state', 'error');
-  await expect(status).toHaveClass(/shake/);
   await expect(status).toContainText('cannot go here');
-  expect((await status.boundingBox()).width).toBeGreaterThanOrEqual(56);
+  await expect(sign).toHaveClass(/shake/);
+  expect((await status.boundingBox()).width).toBeLessThanOrEqual(1); // one sign, not a second one in the corner
+  await expect(page.locator('.ghost-badge')).toHaveCount(1);
   expect(await size(page)).toBe(1);
   await noWords(page, 'cannot go here');
   for (const theme of ['light', 'dark']) {
@@ -217,6 +225,7 @@ test('kids mode shows signs instead of sentences: ✓ while the part fits, a sha
   await page.getByLabel('Kids mode').uncheck();
   await menu(page).click();
   await expect(page.locator('#mirror-part')).toBeVisible();
+  await expect(sign).toBeHidden();
   await page.evaluate(() => { const s = document.getElementById('edit-status'); s.classList.remove('shake'); s.dataset.state = 'error'; s.textContent = 'Something went wrong.'; });
   await expect(status).not.toHaveClass(/shake/);
   expect((await status.boundingBox()).width).toBeGreaterThan(56);
