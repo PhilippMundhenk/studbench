@@ -135,6 +135,12 @@ export function initFiles(app, ui, storage = localStorage) {
       && ['', 'Unknown', ui.author.value.trim()].includes(parsed.author));
     if (mine && parsed.author && !ui.author.value) ui.author.value = parsed.author;
     setOrigin(mine ? null : rebase(parsed.origin, model.parts, meta())); // unchanged: what could be placed
+    if (origin && dialect.text !== text) {
+      // the file's own bytes when only its line endings were smoothed; a real conversion (colours, decimal
+      // commas, other programs' metas) is a change of the author's work and says so when saved
+      if (dialect.text === String(text).replace(/^\u{FEFF}/u, '').split(/\r\n|\r|\n/).join('\n')) origin.text = text;
+      else origin.signature = '';
+    }
     saveCurrent();
     await editor.drawn();
     app.view.resetView(); // the camera shows the model it opened (#63)
