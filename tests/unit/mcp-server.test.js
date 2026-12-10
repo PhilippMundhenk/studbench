@@ -57,7 +57,7 @@ test('a model is built through the tools; errors are plain text the AI can act o
   assert.match(await say('remove_part', { id: 3 }), /^Removed part 3\. Now floating: part 2\./);
   assert.match(await say('move_part', { id: 2, dy: -9 }), /^Moved part 2\.\n/);
   assert.match(await say('move_part', { id: 2, dy: 1 }), /floats/);
-  assert.match(await say('move_part', { id: 2, dx: 1, force: true, position: { x: 2000, y: -8, z: 0 } }), /placed anyway/);
+  assert.match(await say('move_part', { id: 2, dx: 1, force: true, position: { x: 2000, y: -16, z: 0 } }), /placed anyway/);
   assert.match(await say('remove_part', { id: 1 }), /^Removed part 1\. Now floating: part 2\./);
   assert.match(await say('place_part', { part: '3001', colour: 4, on_baseplate: { column: 8, row: 8 } }), /Placed part 4/);
   assert.match(await say('turn_part', { id: 4 }), /^Turned part 4\.\n/);
