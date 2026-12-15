@@ -40,7 +40,7 @@ ENTRYPOINT ["/usr/local/bin/studbench"]
 # Chromium (Playwright's) for pictures and PDF instructions. It uses the app's own modules and works on the
 # same /data as the home image (models and the parts library). Not the default target: the home image
 # above stays the small static one.
-FROM node:24-bookworm-slim AS mcp
+FROM node:26-bookworm-slim AS mcp
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright \
     NODE_ENV=production
 WORKDIR /opt/studbench
