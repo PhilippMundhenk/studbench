@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, ready, axe, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
+import { DOUBLE_TAP_MS } from '../../public/js/touch.js';
 
 const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
 
@@ -86,10 +87,14 @@ async function platePx(page, p) {
 /** A finger that comes down, wobbles by up to 4 px and lifts again. */
 async function wobble(touch, p) {
   expect(await onView(touch.page, p), `nothing covers the view at ${Math.round(p.x)}, ${Math.round(p.y)}`).toBe(true);
-  await touch.down([[p.x, p.y]]);
-  for (const [dx, dy] of [[3, 2], [-2, 3], [4, 0], [1, -3]]) await touch.move([[p.x + dx, p.y + dy]]);
-  await touch.up();
+  // one quick tap that wanders a little, as a finger does: the events go out together, so a slow
+  // runner (one frame per touchmove) does not stretch it past LONG_PRESS_MS into a long press
+  const moves = [[3, 2], [-2, 3], [4, 0], [1, -3]].map(([dx, dy]) => touch.move([[p.x + dx, p.y + dy]]));
+  await Promise.all([touch.down([[p.x, p.y]]), ...moves, touch.up()]);
 }
+
+/** Waits (in page time) past DOUBLE_TAP_MS, so the next tap is a tap of its own and not the second of a double-tap. */
+const pastDoubleTap = (page) => page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), DOUBLE_TAP_MS + 100);
 
 // a tap right after scripted fingers may be swallowed (double-tap detection): tap again until it worked
 async function tapUntil(button, read, wanted) {
@@ -336,6 +341,7 @@ for (const [where, viewport] of SCREENS) {
         const before = await parts(page);
         const steps = await editor(page, () => window.studbench.history.size);
         for (let i = 0; i < 2; i += 1) {
+          await pastDoubleTap(page); // two wobbles, not a double-tap (that zooms, tested below)
           await wobble(touch, await partAt(page, third.id));
           await expect.poll(() => selection(page)).toEqual([third.id]);
           expect(await parts(page)).toEqual(before);

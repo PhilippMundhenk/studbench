@@ -158,6 +158,9 @@ export function createEditor(view, getLibrary, ui) {
   function place(object, p) {
     object.position.set(p.position.x, p.position.y, p.position.z);
     object.rotation.set(0, ((p.rotation * 90 + (p.swing ?? 0)) * Math.PI) / 180, 0);
+    // pick() casts its ray against the world matrices, and a render (a task later) is what would
+    // update them: a click or tap that comes before it would find the part where it was
+    object.updateMatrixWorld(true);
     if (object.userData.partId !== undefined) instancer.update(object.userData.partId);
   }
 
