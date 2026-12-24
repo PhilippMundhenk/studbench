@@ -189,10 +189,17 @@ test('kids mode shows signs instead of sentences: ✓ while the part fits, a sha
   await expect(sign).toBeVisible();
   await expect(sign).toHaveAttribute('data-state', 'ok');
   await noWords(page, 'placing');
+  // the pop lives 0.45 s: count it when it is added, so a slow runner cannot miss it between two polls
+  await page.evaluate(() => {
+    window.pops = 0;
+    new MutationObserver((changes) => {
+      for (const c of changes) for (const n of c.addedNodes) if (n.classList?.contains('pop')) window.pops += 1;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
   await page.mouse.down();
   await page.mouse.up();
   await expect.poll(() => size(page)).toBe(1);
-  await expect(page.locator('.pop')).toHaveCount(1); // a small pop where the part landed
+  await expect.poll(() => page.evaluate(() => window.pops)).toBe(1); // a small pop where the part landed
   await expect(page.locator('.pop')).toHaveCount(0);
   await expect(page.locator('#edit-status')).toContainText('Placed');
   expect((await page.locator('#edit-status').boundingBox()).width).toBeLessThanOrEqual(1); // for screen readers only

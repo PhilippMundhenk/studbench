@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, ready, axe, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
+import { DOUBLE_TAP_MS } from '../../public/js/touch.js';
 
 const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
 
@@ -86,10 +87,17 @@ async function platePx(page, p) {
 /** A finger that comes down, wobbles by up to 4 px and lifts again. */
 async function wobble(touch, p) {
   expect(await onView(touch.page, p), `nothing covers the view at ${Math.round(p.x)}, ${Math.round(p.y)}`).toBe(true);
-  await touch.down([[p.x, p.y]]);
-  for (const [dx, dy] of [[3, 2], [-2, 3], [4, 0], [1, -3]]) await touch.move([[p.x + dx, p.y + dy]]);
-  await touch.up();
+  // one quick tap that wanders a little, as a finger does: the events go out together, so a slow
+  // runner (one frame per touchmove) does not stretch it past LONG_PRESS_MS into a long press
+  // (sent in the order the calls are made: down first, then the moves, then up)
+  const sent = [touch.down([[p.x, p.y]])];
+  for (const [dx, dy] of [[3, 2], [-2, 3], [4, 0], [1, -3]]) sent.push(touch.move([[p.x + dx, p.y + dy]]));
+  sent.push(touch.up());
+  await Promise.all(sent);
 }
+
+/** Waits (in page time) past DOUBLE_TAP_MS, so the next tap is a tap of its own and not the second of a double-tap. */
+const pastDoubleTap = (page) => page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), DOUBLE_TAP_MS + 100);
 
 // a tap right after scripted fingers may be swallowed (double-tap detection): tap again until it worked
 async function tapUntil(button, read, wanted) {
@@ -336,6 +344,7 @@ for (const [where, viewport] of SCREENS) {
         const before = await parts(page);
         const steps = await editor(page, () => window.studbench.history.size);
         for (let i = 0; i < 2; i += 1) {
+          await pastDoubleTap(page); // two wobbles, not a double-tap (that zooms, tested below)
           await wobble(touch, await partAt(page, third.id));
           await expect.poll(() => selection(page)).toEqual([third.id]);
           expect(await parts(page)).toEqual(before);
@@ -346,10 +355,19 @@ for (const [where, viewport] of SCREENS) {
         // two fingers moving together pan: the point the view turns around moves, the angle and distance stay
         const view = await page.locator('#scene').boundingBox();
         const { height } = page.viewportSize();
-        const middle = { x: view.x + view.width / 2, y: (Math.max(view.y, 0) + Math.min(view.y + view.height, height)) / 2 };
-        const pa = { x: middle.x - 50, y: middle.y };
-        const pb = { x: middle.x + 50, y: middle.y };
-        for (const q of [pa, pb, { x: pa.x + 40, y: pa.y + 30 }, { x: pb.x + 40, y: pb.y + 30 }]) expect(await onView(page, q)).toBe(true);
+        // the fingers go where the view is free, as a user's would: on a short screen the selection's
+        // context bar can cover the middle of the view, so look up and down from the middle
+        const top = Math.max(view.y, 0) + 20;
+        const bottom = Math.min(view.y + view.height, height) - 50;
+        const middle = { x: view.x + view.width / 2, y: (top + bottom) / 2 };
+        const fingersAt = (y) => [{ x: middle.x - 50, y }, { x: middle.x + 50, y }, { x: middle.x - 10, y: y + 30 }, { x: middle.x + 90, y: y + 30 }];
+        const free = async (y) => (await Promise.all(fingersAt(y).map((q) => onView(page, q)))).every(Boolean);
+        let freeY = null;
+        for (let d = 0; freeY === null && d <= (bottom - top) / 2; d += 10) {
+          for (const y of [middle.y - d, middle.y + d]) if (freeY === null && y >= top && y <= bottom && await free(y)) freeY = y;
+        }
+        expect(freeY, 'a free place on the view for two fingers').not.toBeNull();
+        const [pa, pb] = fingersAt(freeY);
         const [t0, a0, d0] = [await target(page), await azimuth(page), await distance(page)];
         await touch.down([[pa.x, pa.y], [pb.x, pb.y]]);
         for (let i = 1; i <= 6; i += 1) await touch.move([[pa.x + (40 * i) / 6, pa.y + (30 * i) / 6], [pb.x + (40 * i) / 6, pb.y + (30 * i) / 6]]);
