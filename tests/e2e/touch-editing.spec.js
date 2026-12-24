@@ -355,10 +355,19 @@ for (const [where, viewport] of SCREENS) {
         // two fingers moving together pan: the point the view turns around moves, the angle and distance stay
         const view = await page.locator('#scene').boundingBox();
         const { height } = page.viewportSize();
-        const middle = { x: view.x + view.width / 2, y: (Math.max(view.y, 0) + Math.min(view.y + view.height, height)) / 2 };
-        const pa = { x: middle.x - 50, y: middle.y };
-        const pb = { x: middle.x + 50, y: middle.y };
-        for (const q of [pa, pb, { x: pa.x + 40, y: pa.y + 30 }, { x: pb.x + 40, y: pb.y + 30 }]) expect(await onView(page, q)).toBe(true);
+        // the fingers go where the view is free, as a user's would: on a short screen the selection's
+        // context bar can cover the middle of the view, so look up and down from the middle
+        const top = Math.max(view.y, 0) + 20;
+        const bottom = Math.min(view.y + view.height, height) - 50;
+        const middle = { x: view.x + view.width / 2, y: (top + bottom) / 2 };
+        const fingersAt = (y) => [{ x: middle.x - 50, y }, { x: middle.x + 50, y }, { x: middle.x - 10, y: y + 30 }, { x: middle.x + 90, y: y + 30 }];
+        const free = async (y) => (await Promise.all(fingersAt(y).map((q) => onView(page, q)))).every(Boolean);
+        let freeY = null;
+        for (let d = 0; freeY === null && d <= (bottom - top) / 2; d += 10) {
+          for (const y of [middle.y - d, middle.y + d]) if (freeY === null && y >= top && y <= bottom && await free(y)) freeY = y;
+        }
+        expect(freeY, 'a free place on the view for two fingers').not.toBeNull();
+        const [pa, pb] = fingersAt(freeY);
         const [t0, a0, d0] = [await target(page), await azimuth(page), await distance(page)];
         await touch.down([[pa.x, pa.y], [pb.x, pb.y]]);
         for (let i = 1; i <= 6; i += 1) await touch.move([[pa.x + (40 * i) / 6, pa.y + (30 * i) / 6], [pb.x + (40 * i) / 6, pb.y + (30 * i) / 6]]);
