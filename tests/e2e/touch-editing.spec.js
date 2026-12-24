@@ -89,8 +89,11 @@ async function wobble(touch, p) {
   expect(await onView(touch.page, p), `nothing covers the view at ${Math.round(p.x)}, ${Math.round(p.y)}`).toBe(true);
   // one quick tap that wanders a little, as a finger does: the events go out together, so a slow
   // runner (one frame per touchmove) does not stretch it past LONG_PRESS_MS into a long press
-  const moves = [[3, 2], [-2, 3], [4, 0], [1, -3]].map(([dx, dy]) => touch.move([[p.x + dx, p.y + dy]]));
-  await Promise.all([touch.down([[p.x, p.y]]), ...moves, touch.up()]);
+  // (sent in the order the calls are made: down first, then the moves, then up)
+  const sent = [touch.down([[p.x, p.y]])];
+  for (const [dx, dy] of [[3, 2], [-2, 3], [4, 0], [1, -3]]) sent.push(touch.move([[p.x + dx, p.y + dy]]));
+  sent.push(touch.up());
+  await Promise.all(sent);
 }
 
 /** Waits (in page time) past DOUBLE_TAP_MS, so the next tap is a tap of its own and not the second of a double-tap. */
