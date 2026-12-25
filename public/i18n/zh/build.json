@@ -38,6 +38,8 @@
   "page.delete_the_selected_parts_delete": "删除选中的零件 (Delete)",
   "page.mirror": "镜像",
   "page.mirror_the_selected_parts_left": "把选中的零件左右翻转 (M)",
+  "page.paint_parts": "上色",
+  "page.paint_the_selected_parts": "给选中的零件换一种颜色 (P)",
   "page.copy": "复制",
   "page.copy_the_selected_parts_ctrl": "复制选中的零件 (Ctrl+C)",
   "page.paste": "粘贴",

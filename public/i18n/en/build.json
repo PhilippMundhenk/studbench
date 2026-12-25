@@ -38,6 +38,8 @@
   "page.delete_the_selected_parts_delete": "Delete the selected parts (Delete)",
   "page.mirror": "Mirror",
   "page.mirror_the_selected_parts_left": "Mirror the selected parts left to right (M)",
+  "page.paint_parts": "Paint",
+  "page.paint_the_selected_parts": "Paint the selected parts in another colour (P)",
   "page.copy": "Copy",
   "page.copy_the_selected_parts_ctrl": "Copy the selected parts (Ctrl+C)",
   "page.paste": "Paste",

@@ -38,6 +38,8 @@
   "page.delete_the_selected_parts_delete": "Borrar las piezas seleccionadas (Delete)",
   "page.mirror": "Reflejar",
   "page.mirror_the_selected_parts_left": "Reflejar las piezas seleccionadas de izquierda a derecha (M)",
+  "page.paint_parts": "Pintar",
+  "page.paint_the_selected_parts": "Pintar las piezas seleccionadas de otro color (P)",
   "page.copy": "Copiar",
   "page.copy_the_selected_parts_ctrl": "Copiar las piezas seleccionadas (Ctrl+C)",
   "page.paste": "Pegar",

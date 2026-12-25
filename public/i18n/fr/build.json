@@ -38,6 +38,8 @@
   "page.delete_the_selected_parts_delete": "Supprimer les pièces choisies (Suppr)",
   "page.mirror": "Miroir",
   "page.mirror_the_selected_parts_left": "Retourner les pièces choisies de gauche à droite (M)",
+  "page.paint_parts": "Peindre",
+  "page.paint_the_selected_parts": "Peindre les pièces sélectionnées d'une autre couleur (P)",
   "page.copy": "Copier",
   "page.copy_the_selected_parts_ctrl": "Copier les pièces choisies (Ctrl+C)",
   "page.paste": "Coller",

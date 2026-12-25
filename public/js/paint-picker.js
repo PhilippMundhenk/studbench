@@ -14,13 +14,26 @@ export function colourOrder(colours, used = new Map()) {
 
 export const FIRST = 6; // grown-ups: swatches shown before "More colours"
 
+const STEPS = { ArrowLeft: -1, ArrowRight: 1 };
+/**
+ * The button an arrow key moves to (#178): left and right one button, up and down one row of
+ * `columns`, staying inside the `count` buttons; from none (-1) the first. -1 for any other key.
+ */
+export function stepIndex(index, key, count, columns) {
+  const step = STEPS[key] ?? (key === 'ArrowUp' ? -columns : key === 'ArrowDown' ? columns : 0);
+  if (!step || !count) return -1;
+  if (index < 0) return 0;
+  return Math.min(count - 1, Math.max(0, index + step));
+}
+
 /**
  * area: the view's container; options: colours() the colours to offer ({ code, name, rgb }, in order),
  * kids() kids mode, current() the selection's colour or null, label / more texts, onPick(code),
  * back: createBack() of menus.js (optional), avoid(): rects (area coordinates) to keep free,
- * owner(): the Paint button (a tap on it toggles the picker; it is not a tap outside).
+ * owner(): the Paint button (a tap on it toggles the picker; it is not a tap outside),
+ * returnFocus(): where the keyboard goes when the picker closes with the focus in it (#178).
  */
-export function createPaintPicker(area, { colours, kids, current, label, more, onPick, back = null, avoid, owner }) {
+export function createPaintPicker(area, { colours, kids, current, label, more, onPick, back = null, avoid, owner, returnFocus = null }) {
   const doc = area.ownerDocument;
   const box = doc.createElement('div');
   box.className = 'paint-picker';
@@ -90,11 +103,28 @@ export function createPaintPicker(area, { colours, kids, current, label, more, o
       close();
     }
   }
+  // the keyboard (#178): arrows move between the swatches, Enter paints, Escape closes; these keys
+  // stay in the picker (an arrow must not move the selected part behind it)
   function key(event) {
     if (event.key === 'Escape') {
       event.stopPropagation();
       close();
+      return;
     }
+    const buttons = [...box.querySelectorAll('button')];
+    const at = buttons.indexOf(doc.activeElement);
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.stopPropagation();
+      buttons[Math.max(0, at)]?.click();
+      return;
+    }
+    const columns = buttons.filter((b) => b.offsetTop === buttons[0].offsetTop).length;
+    const next = stepIndex(at, event.key, buttons.length, columns);
+    if (next < 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    buttons[next].focus();
   }
 
   function open(anchor) {
@@ -111,7 +141,9 @@ export function createPaintPicker(area, { colours, kids, current, label, more, o
 
   function close() {
     if (box.hidden) return;
+    const inside = box.contains(doc.activeElement);
     box.hidden = true;
+    if (inside) returnFocus?.()?.focus(); // the keyboard goes back to where it came from
     doc.removeEventListener('pointerdown', outside, true);
     doc.removeEventListener('keydown', key, true);
     back?.closed(close);
