@@ -19,7 +19,14 @@
 //   axis through (30, 4, 0) (`2-4cylc.dat` at x = 30), the plate's body towards -x;
 // - click hinges: the `clh*.dat` primitives (Click Lock Hinge) mark the finger's axis: single fingers
 //   (clh1, clh2, clh3, clh6, clh8) are male, dual fingers (clh4, clh5, clh7) female; only those whose
-//   axis stands upright are used here (44301a, 44302a, 60471, 30383, 30389b), in steps of 22.5 degrees.
+//   axis stands upright are used here (44301a, 44302a, 60471, 30383, 30389b), in steps of 22.5 degrees;
+// - ball joints (#169): a ball and its socket turn freely; here, like a swivel, about the vertical line
+//   through the ball in steps of 22.5 degrees, the two parts facing each other. Joint-8 balls and sockets
+//   come from their primitives (`joint8ball.dat`, `joint8socket*.dat`: the ball's middle is the
+//   primitive's origin); tow balls from the table: the balls of 3184 (0, 4, -28), 3731 (0, 4, -40), 6628
+//   (-10, 0, 0) and 2736 (-12, 0, 0) are their sphere primitives' middles (`8-8sphe.dat`, radius 8); the
+//   sockets of 3183a (0, 4, -22.5), 3183b (0, 4, -22.25) and 3183c (0, 4, -18.25) have no primitive: their
+//   middles are where most points of the files' socket faces lie 8 LDU (the ball's radius) away.
 
 const v = (x, y, z) => ({ x, y, z });
 const X = v(1, 0, 0);
@@ -29,6 +36,9 @@ const BACK = v(-1, 0, 0);
 
 const swivel = (gender, family, at, step = 15, more = {}) => ({ kind: 'swivel', gender, family, at, axis: Y, step, ...more });
 const hinge = (gender, family, at, axis, more = {}) => ({ kind: 'hinge', gender, family, at, axis, step: 22.5, ...more });
+
+const FRONT_BACK = v(0, 0, 1);
+const ball = (gender, family, at, toward) => swivel(gender, family, at, 22.5, { toward, opposite: true });
 
 /** Parts with hinge and turntable joints that their files do not mark. */
 export const HINGES = Object.freeze({
@@ -45,6 +55,13 @@ export const HINGES = Object.freeze({
   '6134.dat': [hinge('M', 'hinge-1x2', v(0, 10, 0), X)],
   '4275b.dat': [hinge('F', 'finger-1x2', v(30, 4, 0), Z, { toward: BACK, opposite: true })], // finger hinge plates
   '4276b.dat': [hinge('M', 'finger-1x2', v(30, 4, 0), Z, { toward: BACK, opposite: true })],
+  '3184.dat': [ball('M', 'towball', v(0, 4, -28), FRONT_BACK)], // plate 1 x 4 with tow ball
+  '3731.dat': [ball('M', 'towball', v(0, 4, -40), FRONT_BACK)], // plate 2 x 2 with tow ball
+  '6628.dat': [ball('M', 'towball', v(-10, 0, 0), X)], // Technic pin with tow ball
+  '2736.dat': [ball('M', 'towball', v(-12, 0, 0), X)], // Technic axle with tow ball
+  '3183a.dat': [ball('F', 'towball', v(0, 4, -22.5), FRONT_BACK)], // plates 1 x 4 with tow ball socket
+  '3183b.dat': [ball('F', 'towball', v(0, 4, -22.25), FRONT_BACK)],
+  '3183c.dat': [ball('F', 'towball', v(0, 4, -18.25), FRONT_BACK)],
 });
 
 const SINGLE = new Set([1, 2, 3, 6, 8]);
@@ -68,6 +85,17 @@ export function clickJoint(gender, at, axis) {
   const out = Math.hypot(at.x, at.z);
   const toward = out > 0.5 ? v(Math.round((-at.x / out) * 1000) / 1000 + 0, 0, Math.round((-at.z / out) * 1000) / 1000 + 0) : undefined;
   return swivel(gender, 'click', at, 22.5, { ...(toward ? { toward, opposite: true } : {}) });
+}
+
+/**
+ * A Joint-8 ball or socket from its primitive (#169): `gender` 'M' for the ball, 'F' for a socket, at the
+ * ball's middle; it faces away from the part's origin (towards the part's body), or turns freely
+ * without a direction when it sits on the origin.
+ */
+export function ballJoint(gender, at) {
+  const out = Math.hypot(at.x, at.z);
+  const toward = out > 0.5 ? v(Math.round((-at.x / out) * 1000) / 1000 + 0, 0, Math.round((-at.z / out) * 1000) / 1000 + 0) : undefined;
+  return swivel(gender, 'joint8', at, 22.5, toward ? { toward, opposite: true } : {});
 }
 
 /** The next angle of a joint after one more step: a swivel turns on round; a hinge bends up to 90 degrees each way. */
