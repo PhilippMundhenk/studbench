@@ -72,6 +72,8 @@ export const GROUP_SUBGROUPS = Object.freeze({
     { id: 'special', icon: '✨', test: rest },
   ],
   figures: [
+    // assembled hips and legs, torsos with arms and hands (LDraw shortcuts): a figure in three taps (#184)
+    { id: 'assembled', icon: '🧍', test: has(/^minifig (hips and legs|torso with (\w+ )?(dual mould )?arms and)\b/i) },
     { id: 'hats', icon: '🎩', test: (name, category) => /headwear/.test(category) || /\b(hair|hat|helmet|cap|crown|hood|headdress)\b/i.test(name) },
     { id: 'heads', icon: '🙂', test: has(/\bhead\b/i) },
     { id: 'legs', icon: '👖', test: has(/\b(legs?|hips)\b/i) },
@@ -109,7 +111,7 @@ export const FAVOURITES = Object.freeze([...new Set([
   '3062b.dat', '4073.dat', '6143.dat', '3941.dat', '4589.dat', '98138.dat',
   '4624.dat', '3641.dat', '6014.dat', '55981.dat',
   '60592.dat', '60594.dat', '60593.dat', '60596.dat', '60623.dat', '60616.dat',
-  '3626c.dat', '973.dat', '970.dat', '3624.dat', '3833.dat',
+  '73200b-f1.dat', '76382p00.dat', '3626c.dat', '973.dat', '970.dat', '3624.dat', '3833.dat',
   '3700.dat', '3701.dat', '3702.dat', '3673.dat', '2780.dat', '3704.dat', '3705.dat', '3706.dat', '3713.dat',
   '3937.dat', '3938.dat', '3659.dat', '3455.dat',
 ])]);

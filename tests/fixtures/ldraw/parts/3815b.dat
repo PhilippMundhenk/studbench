@@ -1,0 +1,15 @@
+0 Minifig Hips
+0 Name: 3815b.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+4 16 -18 0 -10 18 0 -10 18 0 10 -18 0 10
+4 16 -18 12 -10 -18 12 10 18 12 10 18 12 -10
+4 16 -18 0 -10 -18 12 -10 18 12 -10 18 0 -10
+4 16 -18 0 10 18 0 10 18 12 10 -18 12 10
+4 16 -18 0 -10 -18 0 10 -18 12 10 -18 12 -10
+4 16 18 0 -10 18 12 -10 18 12 10 18 0 10
+1 16 10 0 0 1 0 0 0 1 0 0 0 1 hipstud.dat
+1 16 -10 0 0 -1 0 0 0 1 0 0 0 -1 hipstud.dat

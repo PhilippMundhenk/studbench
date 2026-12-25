@@ -1,11 +1,13 @@
 // Kids mode's catalogue sizes (#156): which parts a child's palette offers. Pure, tested in node.
 //
 // - small (the default for kids): the hand-picked list public/data/kids-parts.json, about 300 common parts;
-// - medium: the small list plus the simplest parts of every group (the shortest names, up to MEDIUM_EXTRA
-//   per group): plain bricks and beams come before their special variants;
+// - medium: the small list, the parts a group lists as `medium` (the single Minifig body parts, #184) and
+//   the simplest parts of every group (the shortest names, up to MEDIUM_EXTRA per group): plain bricks and
+//   beams come before their special variants;
 // - all: every part kids mode offers today (#98), every part of the library with config.kidsAllParts.
 // Small and medium leave out tiny technical parts that do nothing alone (bushes, half pins, axle joiners)
 // and moved or alias files. "Only what we have" keeps the parts the family owns (Studstash, #39/#97).
+// A part picked by hand is offered although kids mode leaves its kind out otherwise (a printed torso, #184).
 import { groupOf, hiddenForKids } from './part-groups.js';
 import { ldrawPartNumber } from './id-map.js';
 
@@ -21,12 +23,16 @@ export function tiny(entry) {
   return /^technic (bush|pin 1\/2|axle joiner|axle connector|axle nut|washer|spacer)\b|\bhalf pin\b/i.test(name.replace(/\s+/g, ' '));
 }
 
-/** The part files of the small catalogue from kids-parts.json ({ groups: { id: { parts } } }); bad data gives none. */
-export function smallParts(json) {
+/** The part files of a list of every group of kids-parts.json ({ groups: { id: { parts, medium } } }); bad data gives none. */
+function listed(json, key) {
   const groups = json && typeof json === 'object' ? json.groups : null;
   if (!groups || typeof groups !== 'object') return new Set();
-  return new Set(Object.values(groups).flatMap((g) => (Array.isArray(g?.parts) ? g.parts : [])).filter((p) => typeof p === 'string' && /^[\w-]+\.dat$/.test(p)));
+  return new Set(Object.values(groups).flatMap((g) => (Array.isArray(g?.[key]) ? g[key] : [])).filter((p) => typeof p === 'string' && /^[\w-]+\.dat$/.test(p)));
 }
+/** The part files of the small catalogue (every group's `parts`). */
+export const smallParts = (json) => listed(json, 'parts');
+/** The part files the medium size adds by hand (every group's `medium`, #184). */
+export const mediumParts = (json) => listed(json, 'medium');
 
 /** A part's number without its variant letter: 3023b.dat -> 3023. */
 export const baseOf = (part) => String(part).replace(/\.dat$/i, '').replace(/(?<=\d)[a-z]$/i, '').toLowerCase();
@@ -43,20 +49,21 @@ export function ownsPart(owned, part) {
 
 /**
  * The entries a kids profile is offered: size 'small', 'medium' or 'all'; small: Set of part files;
- * allParts: config.kidsAllParts; owned: null or the owned counts, to keep only owned parts.
+ * medium: Set of the part files medium adds by hand; allParts: config.kidsAllParts; owned: null or the
+ * owned counts, to keep only owned parts.
  */
-export function catalogue(entries, { size = DEFAULT_SIZE, small = new Set(), allParts = false, owned = null } = {}) {
-  let list = allParts && size === 'all' ? entries : entries.filter((e) => !hiddenForKids(e));
+export function catalogue(entries, { size = DEFAULT_SIZE, small = new Set(), medium = new Set(), allParts = false, owned = null } = {}) {
+  let list = allParts && size === 'all' ? entries : entries.filter((e) => !hiddenForKids(e) || small.has(e.part));
   if (size !== 'all') {
     const plain = list.filter((e) => !tiny(e));
     // a listed file this library does not have (an older or newer library: 3023.dat for 3023b.dat) is
     // matched by its number without the variant letter
     const files = new Set(entries.map((e) => e.part));
     const bases = new Set([...small].filter((p) => !files.has(p)).map(baseOf));
-    const picked = plain.filter((e) => small.has(e.part) || bases.has(baseOf(e.part)));
+    const picked = plain.filter((e) => small.has(e.part) || bases.has(baseOf(e.part)) || (size === 'medium' && medium.has(e.part)));
     if (size === 'medium') {
       const extra = new Map();
-      const simplest = plain.filter((e) => !small.has(e.part)).sort((a, b) => String(a.name).length - String(b.name).length);
+      const simplest = plain.filter((e) => !small.has(e.part) && !medium.has(e.part)).sort((a, b) => String(a.name).length - String(b.name).length);
       for (const e of simplest) {
         const group = groupOf(e);
         const n = extra.get(group) ?? 0;

@@ -1,0 +1,14 @@
+0 Minifig Arm Knob
+0 Name: knob1.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // the arm's knob that goes into the shoulder
+4 16 -3 -3 -3 3 -3 -3 3 -3 3 -3 -3 3
+4 16 -3 3 -3 -3 3 3 3 3 3 3 3 -3
+4 16 -3 -3 -3 -3 3 -3 3 3 -3 3 -3 -3
+4 16 -3 -3 3 3 -3 3 3 3 3 -3 3 3
+4 16 -3 -3 -3 -3 -3 3 -3 3 3 -3 3 -3
+4 16 3 -3 -3 3 3 -3 3 3 3 3 -3 3

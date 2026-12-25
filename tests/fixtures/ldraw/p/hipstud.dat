@@ -1,0 +1,14 @@
+0 Minifig Hip Stud
+0 Name: hipstud.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // a short peg on the hips' top, y -6..0
+4 16 -3 -6 -3 3 -6 -3 3 -6 3 -3 -6 3
+4 16 -3 0 -3 -3 0 3 3 0 3 3 0 -3
+4 16 -3 -6 -3 -3 0 -3 3 0 -3 3 -6 -3
+4 16 -3 -6 3 3 -6 3 3 0 3 -3 0 3
+4 16 -3 -6 -3 -3 -6 3 -3 0 3 -3 0 -3
+4 16 3 -6 -3 3 0 -3 3 0 3 3 -6 3
