@@ -85,7 +85,7 @@ test('a part goes on studs: a plate on a jumper sits half a stud over; nothing g
 test('kids snapping keeps to the studs; on top of something in the way the box rule applies', () => {
   const plate = { w: 2, d: 1, h: 8 };
   const studs = [{ x: 0, z: 10 }];
-  const blocked = [{ min: { x: 0, y: -16, z: 0 }, max: { x: 20, y: -8, z: 20 } }]; // something on the right half
+  const blocked = [{ min: { x: 10, y: -16, z: 0 }, max: { x: 50, y: -8, z: 20 } }]; // something on the right
   const p = nearestPlacement({ x: 3, z: 12, surface: -8, studs }, plate, 0, blocked);
   assert.equal(p.valid, true);
   assert.deepEqual(p.position, { x: -10, y: -16, z: 10 });
