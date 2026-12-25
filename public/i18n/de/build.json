@@ -38,6 +38,8 @@
   "page.delete_the_selected_parts_delete": "Die gewählten Teile löschen (Entf)",
   "page.mirror": "Spiegeln",
   "page.mirror_the_selected_parts_left": "Die gewählten Teile von links nach rechts spiegeln (M)",
+  "page.paint_parts": "Färben",
+  "page.paint_the_selected_parts": "Die gewählten Teile in einer anderen Farbe färben (P)",
   "page.copy": "Kopieren",
   "page.copy_the_selected_parts_ctrl": "Die gewählten Teile kopieren (Strg+C)",
   "page.paste": "Einfügen",

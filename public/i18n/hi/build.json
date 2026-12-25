@@ -38,6 +38,8 @@
   "page.delete_the_selected_parts_delete": "चुने हुए पार्ट्स मिटाएँ (Delete)",
   "page.mirror": "उलटा करें",
   "page.mirror_the_selected_parts_left": "चुने हुए पार्ट्स को बाएँ से दाएँ उलटा करें (M)",
+  "page.paint_parts": "रंगें",
+  "page.paint_the_selected_parts": "चुने हुए हिस्सों को दूसरे रंग में रंगें (P)",
   "page.copy": "कॉपी",
   "page.copy_the_selected_parts_ctrl": "चुने हुए पार्ट्स कॉपी करें (Ctrl+C)",
   "page.paste": "चिपकाएँ",

@@ -440,7 +440,7 @@ export function createEditor(view, getLibrary, ui) {
   function syncButtons() {
     const none = state.selection.size === 0;
     const placing = state.mode === 'placing';
-    for (const name of ['copy', 'mirror', 'group']) if (ui[name]) ui[name].disabled = none;
+    for (const name of ['copy', 'mirror', 'group', 'paint', 'paintMenu']) if (ui[name]) ui[name].disabled = none;
     // while placing (#151) Turn turns the ghost and Delete takes back the part placed last
     if (ui.rotate) ui.rotate.disabled = none && !placing;
     if (ui.remove) ui.remove.disabled = placing ? !model.get(state.last) : none;
@@ -718,6 +718,10 @@ export function createEditor(view, getLibrary, ui) {
     }
     if (event.key === 'Enter' && state.mode === 'placing') {
       commitPlacing();
+      return true;
+    }
+    if ((event.key === 'p' || event.key === 'P') && state.mode === 'idle' && state.selection.size) {
+      openPaint(); // the colour picker for the keyboard (#178)
       return true;
     }
     if ((event.key === 'm' || event.key === 'M') && state.mode === 'idle') {
@@ -1256,6 +1260,8 @@ export function createEditor(view, getLibrary, ui) {
   ui.remove.addEventListener('click', () => remove());
   const buttons = { copy: copySelection, paste, mirror, group, ungroup };
   for (const [name, fn] of Object.entries(buttons)) ui[name]?.addEventListener('click', () => fn());
+  // Paint for mouse and keyboard (#178): the build bar's button and the Tools menu open the same picker
+  for (const name of ['paint', 'paintMenu']) ui[name]?.addEventListener('click', () => openPaint(ui[name]));
 
   const kidsIcon = (icon) => ({ icon, kid: icon });
   const bar = createContextBar(area, [
@@ -1286,7 +1292,8 @@ export function createEditor(view, getLibrary, ui) {
     },
     onPick: (code) => paint(code),
     back: { opened: (close) => ui.back?.()?.opened(close), closed: (close) => ui.back?.()?.closed(close) }, // main makes Back later
-    owner: () => bar.buttons.get('paint'),
+    owner: () => opener,
+    returnFocus: () => (opener?.isConnected && opener.offsetParent ? opener : canvas),
     avoid: () => [anchor(), rectIn(bar.element)].filter(Boolean),
   });
   /** An element's rect in the view's coordinates, or null when it is not shown. */
@@ -1296,12 +1303,21 @@ export function createEditor(view, getLibrary, ui) {
     const r = el.getBoundingClientRect();
     return { left: r.left - a.left, top: r.top - a.top, right: r.right - a.left, bottom: r.bottom - a.top };
   }
-  function openPaint() {
+  let opener = null; // the Paint button that opened the picker (a second click on it closes it)
+  /**
+   * Opens the colour picker or closes it: at the context bar's Paint (touch, #152), or, from the build
+   * bar, the Tools menu or the P key (#178), at the selection in the view.
+   */
+  function openPaint(from = null) {
     if (picker.isOpen) {
       picker.close();
       return;
     }
-    picker.open(rectIn(bar.buttons.get('paint')));
+    if (!state.selection.size) return;
+    const own = bar.buttons.get('paint');
+    opener = from ?? own;
+    const at = from === null && !bar.element.hidden ? rectIn(own) : anchor();
+    picker.open(at ?? { left: 0, top: 0, right: canvas.clientWidth, bottom: 0 });
   }
   const hideBar = bar.hide;
   bar.hide = () => { // the picker belongs to the bar

@@ -113,7 +113,8 @@ to do next.
   `Shift`+arrows move it, `+` and `-` zoom and `Home` resets it (also the *Reset view* button), framed on the model so it
   fills the view (the whole baseplate when the model is empty; opening a model frames it too);
   with a selection the arrows move the selection by one stud, `R` rotates
-  by 90°, `M` mirrors, `Delete` removes, `Ctrl+C` / `Ctrl+V` copy and paste, `Ctrl+G` /
+  by 90°, `M` mirrors, `P` opens Paint's colour picker (arrows move between the swatches, `Enter`
+  paints, `Esc` closes; also *Paint* in the build bar and the *Tools* menu, #178), `Delete` removes, `Ctrl+C` / `Ctrl+V` copy and paste, `Ctrl+G` /
   `Ctrl+Shift+G` group and ungroup, `Ctrl+A` selects all, `Ctrl+Z` / `Ctrl+Shift+Z` undo and redo.
   `Shift`+click adds a part to the selection or takes it away, `Shift`+drag from an empty spot
   selects with a box (the view then moves with right-drag only). A click on a part of a group

@@ -116,6 +116,7 @@ part under the pointer. Press `Esc` when you are done.
 | move them | drag one of them | arrows (one stud) |
 | turn them by 90° | *Turn* | `R` |
 | mirror them left to right | *Mirror* | `M` |
+| paint them in another colour | *Paint* (build bar, *Tools* menu, touch bar), then a swatch | `P`, arrows, `Enter` (`Esc` closes) |
 | delete them | *Delete* | `Delete` |
 | copy, paste next to the originals | *Copy*, *Paste* | `Ctrl+C`, `Ctrl+V` |
 | make them a group, undo a group | *Group*, *Ungroup* | `Ctrl+G`, `Ctrl+Shift+G` |

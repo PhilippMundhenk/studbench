@@ -142,6 +142,8 @@ if (hasWebGL()) {
     rotate: $('rotate-part'),
     remove: $('delete-part'),
     mirror: $('mirror-part'),
+    paint: $('paint-part'),
+    paintMenu: $('paint-menu'),
     copy: $('copy-part'),
     paste: $('paste-part'),
     group: $('group-part'),
