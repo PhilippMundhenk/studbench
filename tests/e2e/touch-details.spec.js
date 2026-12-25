@@ -3,7 +3,7 @@
 // only in kids mode, again from the menu), and the kids PIN's OK stays above the on-screen keyboard.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action, LOAD } from './fixtures.js';
+import { test, expect, SIZE_TOLERANCE, atLeast, ready, axe, action, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { noWords } from './guard.js';
 
@@ -32,17 +32,17 @@ async function start(page, { kids = false, fresh = false, pin = false } = {}) {
 }
 
 /** Every visible control smaller than `min` px (a checkbox or radio counts with its label). */
-const small = (page, min) => page.evaluate((least) => {
+const small = (page, min) => page.evaluate(({ least, tolerance }) => {
   const out = [];
   for (const el of document.querySelectorAll('button, a[href], input:not([type="hidden"]), select, summary')) {
     if (el.closest('.skip-link') || el.matches('p a, li a') || !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
     const target = el.matches('input[type="checkbox"], input[type="radio"]') ? (el.closest('label') ?? document.querySelector(`label[for="${el.id}"]`) ?? el) : el;
     const r = target.getBoundingClientRect();
     if (r.width <= 2 || r.height <= 2) continue; // words for screen readers only
-    if (r.width < least - 0.5 || r.height < least - 0.5) out.push(`${el.id || (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 30)}: ${Math.round(r.width)} x ${Math.round(r.height)}`);
+    if (r.width < least - tolerance || r.height < least - tolerance) out.push(`${el.id || (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 30)}: ${Math.round(r.width)} x ${Math.round(r.height)}`);
   }
   return out;
-}, min);
+}, { least: min, tolerance: SIZE_TOLERANCE });
 
 for (const [name, device] of [['phone', PHONE], ['tablet', TABLET]]) {
   test.describe(`on a ${name}`, () => {
@@ -168,7 +168,7 @@ test.describe('the gesture help', () => {
     await expect(help.locator('.gesture-picture')).toHaveCount(5);
     for (const picture of await help.locator('.gesture-picture').all()) await expect(picture).toBeVisible();
     await noWords(page, 'gesture help');
-    expect((await page.locator('#gesture-close').boundingBox()).height).toBeGreaterThanOrEqual(56);
+    atLeast((await page.locator('#gesture-close').boundingBox()).height, 56);
     await axe(page);
     await page.locator('#gesture-close').tap();
     await expect(help).toBeHidden();

@@ -91,6 +91,15 @@ export const frames = (page, n = 10) => page.evaluate((count) => new Promise((do
 /** Waits until the parts cache has written every file it read to IndexedDB (#140). */
 export const cacheWritten = (page) => page.evaluate(() => window.studbench.library.source.cache.flush());
 
+/**
+ * Target sizes (#176): sub-pixel layout can make a 56 px box measure 55.99997 px, so every size check
+ * allows this much less than the minimum. Fix the checks, not the buttons.
+ */
+export const SIZE_TOLERANCE = 0.5;
+
+/** Expects a size in px of at least `min` (kids 56, touch 48), within SIZE_TOLERANCE (#176). */
+export const atLeast = (value, min, message) => expect(value, message).toBeGreaterThanOrEqual(min - SIZE_TOLERANCE);
+
 /** Runs axe on the page and expects no violations. */
 export async function axe(page) {
   const results = await new AxeBuilder({ page }).analyze();

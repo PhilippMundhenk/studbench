@@ -3,7 +3,7 @@
 // sign or beyond the plate places nothing, the ghost never hangs off the plate, icons are centred, the
 // palette's highlight means "being placed now", and Turn, Delete, Undo, Redo, Paint and + look the way
 // they work in every mode.
-import { test, expect, frames, LOAD } from './fixtures.js';
+import { test, expect, frames, LOAD, SIZE_TOLERANCE } from './fixtures.js';
 import { start } from './guard.js';
 
 const SIZES = { 'tablet portrait': [820, 1180], 'tablet landscape': [1180, 820], foldable: [884, 904], phone: [390, 844] };
@@ -116,14 +116,14 @@ async function inkCentre(page, box) {
 
 /** No element that is not a button looks like one: a 56 px circle with a shadow (#151). */
 async function noFakeButtons(page, screen) {
-  const fakes = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => {
+  const fakes = await page.evaluate((least) => [...document.querySelectorAll('body *')].filter((e) => {
     if (!e.checkVisibility()) return false;
     const r = e.getBoundingClientRect();
     const s = getComputedStyle(e);
     const round = parseFloat(s.borderTopLeftRadius) >= Math.min(r.width, r.height) / 2 - 1 || s.borderTopLeftRadius.endsWith('%');
-    // 0.5 px tolerance: a 56 px box can measure 55.99997 (#176)
-    return r.width >= 55.5 && r.height >= 55.5 && round && s.boxShadow !== 'none' && !e.closest('button, [role="button"], a[href], summary, label');
-  }).map((e) => e.id || e.className));
+    // the size tolerance: a 56 px box can measure 55.99997 (#176)
+    return r.width >= least && r.height >= least && round && s.boxShadow !== 'none' && !e.closest('button, [role="button"], a[href], summary, label');
+  }).map((e) => e.id || e.className), 56 - SIZE_TOLERANCE);
   expect(fakes, `${screen}: round, shadowed things are buttons`).toEqual([]);
 }
 

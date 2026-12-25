@@ -1,7 +1,7 @@
 // The compact bar, the hideable toolbar, palette and footer, full-screen building, icons and the
 // profile pictures (#92, #100, #104): with a mouse on a desktop, and with real taps on a phone and
 // a tablet, in normal and kids mode.
-import { test, expect, ready, axe, action, menuItem } from './fixtures.js';
+import { test, expect, atLeast, ready, axe, action, menuItem } from './fixtures.js';
 import { start } from './guard.js';
 
 const html = (page) => page.locator('html');
@@ -152,7 +152,7 @@ test('the bar shows the profile as a picture with its name as tooltip; a tap on 
   await expect(grid).toBeVisible();
   await expect(grid.getByRole('button', { name: 'Mia' })).toBeFocused();
   await expect(grid.getByRole('button', { name: 'Mia' })).toHaveAttribute('aria-pressed', 'true');
-  for (const choice of await grid.locator('.avatar-choice').all()) expect((await choice.boundingBox()).height).toBeGreaterThanOrEqual(56);
+  for (const choice of await grid.locator('.avatar-choice').all()) atLeast((await choice.boundingBox()).height, 56);
   await axe(page);
   await grid.getByRole('button', { name: 'Mia' }).click(); // the same profile: nothing changes
   await expect(grid).toBeHidden();
@@ -182,8 +182,8 @@ test('kids mode: the actions are big colourful icons in the bar, no menus to ope
     const button = page.getByRole('button', { name, exact: true });
     await expect(button).toBeVisible();
     const box = await button.boundingBox();
-    expect(box.height).toBeGreaterThanOrEqual(56);
-    expect(box.width).toBeGreaterThanOrEqual(56);
+    atLeast(box.height, 56);
+    atLeast(box.width, 56);
     expect(await button.locator('.label').evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
   }
   const colours = await page.locator('#file-new, #gallery-open, #undo, #delete-part').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
@@ -209,13 +209,13 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet
       await start(page); // with the parts library: on a phone its first-start panel takes the parts' place (#137)
       for (const button of await page.locator('#file-menu-button, #tools-menu-button, #build-bar .tool, .view-button:visible, #profile-badge').all()) {
         const box = await button.boundingBox();
-        expect(box.height).toBeGreaterThanOrEqual(48);
-        expect(box.width).toBeGreaterThanOrEqual(44);
+        atLeast(box.height, 48);
+        atLeast(box.width, 44);
       }
       await page.locator('#file-menu-button').tap();
       const gallery = menuItem(page, 'Gallery');
       await expect(gallery).toBeInViewport();
-      expect((await gallery.boundingBox()).height).toBeGreaterThanOrEqual(48);
+      atLeast((await gallery.boundingBox()).height, 48);
       await gallery.tap();
       await expect(page.locator('#gallery-panel')).toBeVisible();
       await page.locator('#gallery-close').tap();
@@ -239,8 +239,8 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet
       await ready(page);
       for (const button of await page.locator('.toolbars .tool:visible').all()) {
         const box = await button.boundingBox();
-        expect(box.height).toBeGreaterThanOrEqual(56);
-        expect(box.width).toBeGreaterThanOrEqual(56);
+        atLeast(box.height, 56);
+        atLeast(box.width, 56);
       }
       await page.locator('#profile-badge').tap();
       await expect(page.locator('#profiles-panel')).toBeVisible();

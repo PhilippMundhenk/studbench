@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, answer, LOAD } from './fixtures.js';
+import { test, expect, atLeast, ready, axe, answer, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { noWords } from './guard.js';
 
@@ -47,7 +47,7 @@ test('a profile for a child turns on kids mode: starter palette, big buttons, no
   await expect(page.getByRole('button', { name: 'Used vs. owned' })).toBeHidden();
   for (const name of ['Add part', 'Turn', 'Undo']) {
     const box = await page.getByRole('button', { name, exact: true }).boundingBox();
-    expect(box.height).toBeGreaterThanOrEqual(56);
+    atLeast(box.height, 56);
   }
   await expect(page.locator('#part-count')).toHaveText('8 parts');
   for (const theme of ['light', 'dark']) {
@@ -156,7 +156,7 @@ test('in kids mode a file does not replace the model without asking', async ({ p
   await expect(page.locator('#ask .ask-picture:visible, #ask .ask-icon:visible')).toHaveCount(1); // a picture of the model, or a big icon
   for (const id of ['#ask-ok', '#ask-cancel']) {
     const box = await page.locator(id).boundingBox();
-    expect(box.height).toBeGreaterThanOrEqual(56);
+    atLeast(box.height, 56);
     expect(await page.locator(`${id} .label`).evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
   }
   expect(await page.locator('#ask-text').evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);

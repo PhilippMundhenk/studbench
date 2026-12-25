@@ -9,7 +9,7 @@
 // the kids' panels, seven big actions with the build buttons in one row.
 // Phones held upright (#137): no page scroll, the kids' first colour and tile without scrolling, and
 // every panel a sheet at the bottom that leaves the view above it free.
-import { test, expect, axe, action, frames } from './fixtures.js';
+import { test, expect, atLeast, axe, action, frames } from './fixtures.js';
 import { start, guard, noWords, openMenu, closeMenu } from './guard.js';
 
 /** Opens a panel by its action, guards it and closes it again. */
@@ -154,7 +154,7 @@ for (const [where, viewport, touch] of SCREENS) {
       }
       for (const control of await page.locator('.toolbars .tool:visible, .kids-crumb:visible, .swatch:visible, .group-tile, .view-button:visible, #about-open').all()) {
         const box = await control.boundingBox();
-        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(56);
+        atLeast(Math.min(box.width, box.height), 56);
       }
       await axeBoth(page);
       await page.locator('.group-tile[data-group="bricks"]').click();

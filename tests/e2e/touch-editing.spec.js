@@ -9,7 +9,7 @@
 // double-tap zooms to a part, and the framing keeps a 1 × 1 plate at 32 px or more.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, LOAD, drawn } from './fixtures.js';
+import { test, expect, atLeast, ready, axe, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { DOUBLE_TAP_MS } from '../../public/js/touch.js';
 
@@ -134,7 +134,7 @@ async function choosePart(page, kids) {
 async function bigEnough(page, kids) {
   for (const b of await page.locator('#touch-bar .touch-button:visible, #place-done:visible').all()) {
     const box = await b.boundingBox();
-    expect(Math.min(box.width, box.height), await b.getAttribute('aria-label')).toBeGreaterThanOrEqual(kids ? 56 : 48);
+    atLeast(Math.min(box.width, box.height), kids ? 56 : 48, await b.getAttribute('aria-label'));
     const label = await b.locator('.touch-label').boundingBox();
     if (kids) expect(label === null || label.width <= 1, 'kids mode: no words').toBe(true);
   }

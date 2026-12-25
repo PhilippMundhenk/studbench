@@ -3,7 +3,7 @@
 // same groups as a filter next to the search. By mouse and by touch on phones and tablets.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, LOAD } from './fixtures.js';
+import { test, expect, atLeast, ready, axe, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
@@ -180,8 +180,8 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet
       await start(page);
       for (const target of await page.locator('.group-tile, #kids-crumbs button:visible, #colour-swatches .swatch').all()) {
         const box = await target.boundingBox();
-        expect(box.width).toBeGreaterThanOrEqual(56);
-        expect(box.height).toBeGreaterThanOrEqual(56);
+        atLeast(box.width, 56);
+        atLeast(box.height, 56);
       }
       await page.locator('#colour-swatches .swatch[data-colour="14"]').tap();
       await expect(page.locator('#colour-select')).toHaveValue('14');
@@ -189,8 +189,8 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet
       await sub(page, '2xn').tap();
       const tile = page.locator('.part-tile[data-part="3001.dat"]'); // a part the fixture library has
       const box = await tile.boundingBox();
-      expect(box.width).toBeGreaterThanOrEqual(56);
-      expect(box.height).toBeGreaterThanOrEqual(56);
+      atLeast(box.width, 56);
+      atLeast(box.height, 56);
       await tile.tap();
       await expect.poll(() => page.evaluate(() => window.studbench.editor.state.mode), LOAD).toBe('placing');
       await page.locator('#kids-group').tap();
