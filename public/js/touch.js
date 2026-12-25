@@ -153,3 +153,34 @@ export function sideTarget({ point, normal, bottom }, foot, stud = 20) {
   const out = (axis, studs) => point[axis] + Math.sign(normal[axis]) * (studs * stud) / 2;
   return { x: alongX ? out('x', foot.w) : point.x, z: alongX ? point.z : out('z', foot.d), surface: bottom };
 }
+
+// ---- #174: picking by the part's shape, within the finger's tolerance, and cycling ----
+
+/**
+ * Points around p on rings every `step` px out to `radius` px, `count` per ring, nearest rings first:
+ * where rays are cast when none hit a part right under the finger, so the part whose surface is
+ * nearest to the finger wins (not the one whose box is nearest).
+ */
+export function ringPoints(p, radius = PICK_RADIUS, step = 8, count = 8) {
+  const out = [];
+  for (let r = step; r <= radius; r += step) {
+    for (let i = 0; i < count; i += 1) {
+      const a = (2 * Math.PI * i) / count;
+      out.push({ x: p.x + r * Math.cos(a), y: p.y + r * Math.sin(a) });
+    }
+  }
+  return out;
+}
+
+/** True when tap `now` ({ x, y }) is on the same spot as the tap before (a second tap there cycles). */
+export const sameSpot = (before, now) => !!before && !travelled(before, now);
+
+/**
+ * The part a second tap on the same spot selects: the one after `current` in `under` (the parts
+ * under the finger, nearest first), round again after the last; null when there is nothing else.
+ */
+export function nextUnder(under, current) {
+  const i = under.indexOf(current);
+  if (i < 0 || under.length < 2) return null;
+  return under[(i + 1) % under.length];
+}

@@ -35,3 +35,32 @@ test('moving, deleting and clearing keep the cells right; a box on a cell edge i
   hash.clear();
   assert.deepEqual(hash.near(box(0, 0, 10, 10)), []);
 });
+
+test('a ray finds the parts in the cells it crosses, nearest cells first, and no others (#174)', () => {
+  const hash = new SpatialHash(80);
+  assert.deepEqual(hash.alongRay({ x: 0, y: -100, z: 0 }, { x: 1, y: 0, z: 0 }), []); // nothing filed
+  hash.set(1, box(0, 0, 40, 40));
+  hash.set(2, box(400, 0, 440, 40));
+  hash.set(3, box(0, 400, 40, 440));
+  hash.set(4, box(800, 800, 840, 840));
+  assert.deepEqual(hash.extent(), { x0: 0, x1: 10, z0: 0, z1: 10 });
+  // along X from the left, and back from the right: nearest first
+  assert.deepEqual(hash.alongRay({ x: -500, y: -100, z: 20 }, { x: 1, y: 0, z: 0 }), [1, 2]);
+  assert.deepEqual(hash.alongRay({ x: 1000, y: -100, z: 20 }, { x: -1, y: 0.2, z: 0 }), [2, 1]);
+  // straight down: only the cell under it and the cells around it
+  assert.deepEqual(hash.alongRay({ x: 20, y: -500, z: 20 }, { x: 0, y: 1, z: 0 }), [1]);
+  assert.deepEqual(hash.alongRay({ x: 20, y: -500, z: 20 }, { x: 0, y: 1, z: 0 }, 0), [1]);
+  // a diagonal across the model
+  assert.deepEqual(hash.alongRay({ x: -500, y: -100, z: -500 }, { x: 1, y: 0.5, z: 1 }), [1, 4]);
+  // beside the cells in use, or pointing away from them
+  assert.deepEqual(hash.alongRay({ x: -500, y: -100, z: 5000 }, { x: 1, y: 0, z: 0 }), []);
+  assert.deepEqual(hash.alongRay({ x: 5000, y: -100, z: 5000 }, { x: 0, y: 1, z: 0 }), []);
+  assert.deepEqual(hash.alongRay({ x: -500, y: -100, z: 20 }, { x: -1, y: 0, z: 0 }), []);
+  // from inside the model, one way only
+  assert.deepEqual(hash.alongRay({ x: 20, y: -100, z: 20 }, { x: -1, y: 0, z: 0 }), [1]);
+  // the extent follows changes
+  hash.delete(4);
+  assert.deepEqual(hash.extent(), { x0: 0, x1: 5, z0: 0, z1: 5 });
+  hash.clear();
+  assert.equal(hash.extent(), null);
+});

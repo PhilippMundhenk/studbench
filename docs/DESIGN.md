@@ -109,9 +109,16 @@ parts. It came out of Studstash's proposal
   (baseplate or a part's top), and it may go there only inside the baseplate and without
   overlapping another part's box. `editor.js` turns Pointer Events and keys into these actions and
   shows a ghost, green where the part fits and red where not, with the reason as text.
+- **Picking by shape** (#174). `pick()` casts the pointer's ray against the parts' triangles, not
+  their boxes (a frame's box covers its door): `SpatialHash.alongRay` walks the grid cells the ray
+  crosses (a cell around them for parts that stick out), the proxy box of each of those parts is the
+  next filter, and only then the part's meshes (the instancer's template with the proxy's matrix)
+  are tried, nearest box first, stopping once no box left can be nearer. A pick looks at a handful
+  of parts, also in a 5,000-part model (the benchmark measures it).
 - **Touch editing** (#132). `touch.js` (pure) holds the touch rules in one place: the tap slop, the
-  long-press time, the hit tolerance (`nearestWithin`: the nearest part within 24 px when the ray
-  misses), what a press may do (`pressKind`: drag a selected part, draw a box, or turn the camera),
+  long-press time, the hit tolerance (`ringPoints`: rays on rings out to 24 px when the ray misses,
+  then `nearestWithin` on the screen boxes for a tiny part), the cycling of a second tap (`sameSpot`,
+  `nextUnder`), what a press may do (`pressKind`: drag a selected part, draw a box, or turn the camera),
   what a tap does (`tapAction`) and where the context bar goes (`placeBar`). `context-bar.js` is the
   component for the floating bars inside the view (the context bar and the Done button while
   placing); `editor.js` keeps the mode (`state.mode`, shown as `data-edit-mode` on the view) and

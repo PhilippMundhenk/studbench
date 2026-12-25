@@ -24,7 +24,7 @@ import { SpatialHash } from './spatial.js';
 import { connectionPlacement, connectorsOf, hinged, isFigure, jointsOf, needsFrame, nextSwing, placedConnectors } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
-import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, onAny, orbitBy, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
+import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, nextUnder, onAny, orbitBy, pressKind, rectDistance, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
 import { SHEET_QUERY } from './sheet.js';
 
@@ -32,6 +32,9 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
 const GHOST_OK = 0x2e7d32;
 const GHOST_BAD = 0xc62828;
 const UNDO_SHOWN_MS = 8000; // the floating Undo after a delete by touch
+const SELECTION_COLOUR = 0x2a6fdb;
+const FLASH_COLOUR = 0xffb300; // the short highlight when a second tap picks the next part (#174)
+const FLASH_MS = 600;
 
 /**
  * view: the scene from scene.js; getLibrary(): the current part loader or null; ui: the toolbar's
@@ -54,8 +57,15 @@ export function createEditor(view, getLibrary, ui) {
   const studs = new Map(); // part file → the studs on its top from its file (#161), once read
   const connectors = new Map(); // part file → its pin, axle, hole and hinge connectors (#45), once read
   const raycaster = new THREE.Raycaster();
+  // picking by the part's shape (#174): its triangles, not its box (a frame's box covers its door)
+  const shapes = new Map(); // id → the loaded part the instances draw for it
+  const shapeMeshes = new WeakMap(); // loaded part → its meshes [{ geometry, local }]
+  const probe = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const localRay = new THREE.Ray();
+  const inverse = new THREE.Matrix4();
+  const boxPoint = new THREE.Vector3();
   const ghostMaterial = new THREE.MeshStandardMaterial({ color: GHOST_OK, transparent: true, opacity: 0.55, depthWrite: false });
-  const selectionBox = new THREE.Box3Helper(new THREE.Box3(), 0x2a6fdb);
+  const selectionBox = new THREE.Box3Helper(new THREE.Box3(), SELECTION_COLOUR);
   selectionBox.visible = false;
   // a clear outline (#132): drawn over the parts, never hidden behind them
   selectionBox.material.depthTest = false;
@@ -66,7 +76,7 @@ export function createEditor(view, getLibrary, ui) {
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, swing: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null };
+  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, swing: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -250,6 +260,7 @@ export function createEditor(view, getLibrary, ui) {
   function putInScene(id, now, { proxy, shape }) {
     proxy.userData.partId = id;
     objects.set(id, proxy);
+    shapes.set(id, shape);
     view.model.add(proxy);
     instancer.add(id, `${now.part} ${now.colour}`, shape, proxy);
     place(proxy, now);
@@ -259,6 +270,7 @@ export function createEditor(view, getLibrary, ui) {
   function takeOut(id) {
     view.model.remove(objects.get(id));
     objects.delete(id);
+    shapes.delete(id);
     instancer.remove(id);
     hash.delete(id);
   }
@@ -374,26 +386,104 @@ export function createEditor(view, getLibrary, ui) {
     return true;
   }
 
+  /** Points the ray from the camera through a point of the view (client px). */
+  function aim(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    raycaster.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1), camera);
+  }
+
+  /** A loaded part's meshes with their place inside it (as the instances draw them), worked out once. */
+  function meshesOf(shape) {
+    if (!shapeMeshes.has(shape)) {
+      shape.updateMatrixWorld(true);
+      const root = shape.matrixWorld.clone().invert();
+      const list = [];
+      shape.traverse((o) => { if (o.isMesh) list.push({ geometry: o.geometry, local: root.clone().multiply(o.matrixWorld) }); });
+      shapeMeshes.set(shape, list);
+    }
+    return shapeMeshes.get(shape);
+  }
+
+  /** How far along the ray it meets a placed part's box (its proxy), or null when it misses it. */
+  function boxDistance(proxy) {
+    const { geometry } = proxy.children[0];
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    localRay.copy(raycaster.ray).applyMatrix4(inverse.copy(proxy.matrixWorld).invert());
+    if (!localRay.intersectBox(geometry.boundingBox, boxPoint)) return null;
+    return boxPoint.applyMatrix4(proxy.matrixWorld).distanceTo(raycaster.ray.origin);
+  }
+
+  /** The nearest place where the ray meets part `id`'s triangles: { id, distance, point, normal } (three.js), or null. */
+  function shapeHit(id) {
+    const proxy = objects.get(id);
+    let best = null;
+    for (const { geometry, local } of meshesOf(shapes.get(id))) {
+      probe.geometry = geometry;
+      probe.matrixWorld.multiplyMatrices(proxy.matrixWorld, local);
+      const hits = [];
+      probe.raycast(raycaster, hits);
+      for (const h of hits) {
+        if (best && h.distance >= best.distance) continue;
+        best = { id, distance: h.distance, point: h.point, normal: h.face ? h.face.normal.clone().transformDirection(probe.matrixWorld) : null };
+      }
+    }
+    return best;
+  }
+
+  /**
+   * The parts the ray meets (#174), nearest first: [{ id, distance, point, normal }]. Fast with
+   * thousands of parts: only the parts the spatial hash finds along the ray are looked at, only those
+   * whose box the ray meets are tried against their triangles, nearest box first, and it stops once
+   * no box left is nearer than the nearest hit. With `all` it tries every one and adds the parts
+   * whose box only is hit at the end (the frame around a door): the parts under the finger.
+   */
+  function partsAlong(ignore = null, all = false) {
+    const ray = { origin: threeToLdraw(raycaster.ray.origin), dir: threeToLdraw(raycaster.ray.direction) };
+    const boxes = [];
+    for (const id of hash.alongRay(ray.origin, ray.dir)) {
+      const proxy = objects.get(id);
+      if (!proxy?.visible || id === ignore || !shapes.has(id)) continue;
+      const distance = boxDistance(proxy);
+      if (distance !== null) boxes.push({ id, distance });
+    }
+    boxes.sort((a, b) => a.distance - b.distance);
+    const hits = [];
+    const missed = [];
+    for (const box of boxes) {
+      if (!all && hits.length && box.distance > hits[0].distance) break;
+      const hit = shapeHit(box.id);
+      if (hit) {
+        hits.push(hit);
+        hits.sort((a, b) => a.distance - b.distance);
+      } else missed.push(box);
+    }
+    return all ? [...hits, ...missed] : hits;
+  }
+
+  /** The ids of the parts under a finger, nearest surface first, then those whose box only is there. */
+  function underFinger(clientX, clientY) {
+    aim(clientX, clientY);
+    return partsAlong(null, true).map((h) => h.id);
+  }
+
   /**
    * The part and point under a pointer: { x, z, surface, id } in LDraw units, or null. With `sides`
    * (a finger placing, #136) a hit on the side face of a part gives the place right next to that face.
    */
   function pick(clientX, clientY, ignore = null, { sides = false } = {}) {
-    const rect = canvas.getBoundingClientRect();
-    raycaster.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1), camera);
-    const targets = [view.scene.getObjectByName('baseplate'), ...[...objects.values()].filter((o) => o.visible && o.userData.partId !== ignore)];
-    const hit = raycaster.intersectObjects(targets, true).find((h) => h.object.isMesh);
+    aim(clientX, clientY);
+    const plate = raycaster.intersectObject(view.scene.getObjectByName('baseplate'), true).find((h) => h.object.isMesh);
+    let hit = partsAlong(ignore)[0] ?? null;
+    if (plate && (!hit || plate.distance < hit.distance)) hit = { id: null, point: plate.point, normal: null };
     if (!hit) return null;
-    let object = hit.object;
-    while (object && object.userData.partId === undefined) object = object.parent;
-    const id = object ? object.userData.partId : null;
+    const id = hit.id;
     // a part's top is its position.y, the baseplate's 0; the point under the pointer on that top
     // face, so a stud in the way does not shift it
     const surface = id === null ? 0 : model.get(id).position.y;
     const ray = { origin: threeToLdraw(raycaster.ray.origin), dir: threeToLdraw(raycaster.ray.direction) };
-    if (sides && id !== null && hit.face) {
+    if (sides && id !== null && hit.normal) {
       const at = threeToLdraw(hit.point);
-      const normal = threeToLdraw(hit.face.normal.clone().transformDirection(hit.object.matrixWorld));
+      const normal = threeToLdraw(hit.normal);
       const tapped = model.get(id);
       const side = at.y > surface + 1 && sideTarget({ point: at, normal, bottom: surface + sizeOf(tapped.part).h }, footprint(sizeOf(state.spec.part), state.rotation));
       if (side) return { ...side, id, ray };
@@ -793,6 +883,8 @@ export function createEditor(view, getLibrary, ui) {
   let pair = null; // two fingers on the view: { ids, last: [a, b], twist }
   let spent = false; // after a two-finger gesture the last finger does nothing until all are up
   let lastTap = null; // { id, x, y, t } for the double-tap
+  let lastSpot = null; // { x, y, selected } the tap before, for a second tap on the same spot (#174)
+  let flashTimer = 0;
 
   function abortGesture() {
     endPress();
@@ -909,10 +1001,19 @@ export function createEditor(view, getLibrary, ui) {
     return r;
   }
 
-  /** The part under a finger: the one the ray hits, else the nearest within the tolerance (touch.js), else null. */
+  /**
+   * The part under a finger: the one whose surface the ray hits; else, within the tolerance
+   * (touch.js), the part whose surface is nearest to the finger (rays on rings around it, #174); else
+   * the nearest part's box on the screen (a tiny part between those rays); else null.
+   */
   function pickPart(clientX, clientY) {
     const hit = pick(clientX, clientY);
     if (hit?.id != null) return hit.id;
+    for (const p of ringPoints({ x: clientX, y: clientY })) {
+      aim(p.x, p.y);
+      const near = partsAlong()[0];
+      if (near) return near.id;
+    }
     const candidates = [...objects.values()].filter((o) => o.visible).map((o) => ({ id: o.userData.partId, rect: screenRect(new THREE.Box3().setFromObject(o)) })).filter((c) => c.rect);
     return nearestWithin({ x: clientX, y: clientY }, candidates);
   }
@@ -1029,6 +1130,7 @@ export function createEditor(view, getLibrary, ui) {
     if (!press.moved) {
       if (!travelled(press, point)) return true; // within the slop: still a tap, nothing moves
       press.moved = true;
+      lastSpot = null; // the view or a part moves: the next tap is not on the same spot any more (#174)
       // the view turns from where the finger left the slop, so only the travel beyond it counts
       const k = TAP_SLOP / Math.hypot(point.x - press.x, point.y - press.y);
       press.last = { x: press.x + (point.x - press.x) * k, y: press.y + (point.y - press.y) * k };
@@ -1060,6 +1162,39 @@ export function createEditor(view, getLibrary, ui) {
     const now = { id: press.id, x: press.x, y: press.y, t: performance.now() };
     const double = isDoubleTap(lastTap, now);
     lastTap = double ? null : now;
+    const spot = lastSpot;
+    if (double || !cycle(press, spot)) tapSelect(press, double);
+    lastSpot = { x: press.x, y: press.y, selected: state.selected };
+  }
+
+  /**
+   * A second tap on the same spot picks the next part under the finger (#174): frame, door, frame
+   * again; the selection outline lights up for a moment. False when there is no other part there.
+   */
+  function cycle(press, spot) {
+    if (state.more || press.id === null || state.selected === null || !sameSpot(spot, press) || spot.selected !== state.selected) return false;
+    const next = nextUnder(underFinger(press.x, press.y), state.selected);
+    if (next === null) return false;
+    state.via = 'touch';
+    select(next);
+    flash();
+    buzz();
+    return true;
+  }
+
+  /** Lights up the selection outline for a moment (#174). */
+  function flash() {
+    state.flashes += 1;
+    selectionBox.material.color.setHex(FLASH_COLOUR);
+    view.render();
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => {
+      selectionBox.material.color.setHex(SELECTION_COLOUR);
+      view.render();
+    }, FLASH_MS);
+  }
+
+  function tapSelect(press, double) {
     const any = state.selection.size > 0;
     const action = tapAction({ hit: press.id !== null, selected: state.selection.has(press.id), more: state.more, any });
     if (action === 'none') return;
