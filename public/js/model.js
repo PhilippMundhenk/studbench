@@ -62,7 +62,8 @@ export function normalizeRotation(turns) {
 /**
  * A turn around the vertical axis by whole eighths as { rotation, swing } (swing 0 or 45), from
  * degrees (any multiple of 45); or from an LDraw matrix { rotation, swing, tilt } (#164: any of the 24
- * axis-aligned orientations, each also half turned by 45 degrees about the vertical axis); null when
+ * axis-aligned orientations, each also half turned by 45 degrees about the vertical axis; `tilt` only when
+ * not upright); null when
  * the matrix is none of these.
  */
 export function turnOf(value) {
@@ -73,7 +74,7 @@ export function turnOf(value) {
   for (let tilt = 0; tilt < TILTS.length; tilt += 1) {
     for (let eighths = 0; eighths < 8; eighths += 1) {
       const ref = rotationMatrix(Math.floor(eighths / 2), (eighths % 2) * 45, tilt);
-      if (ref.every((v, i) => Math.abs(v - value[i]) < 1e-3)) return { rotation: Math.floor(eighths / 2), swing: (eighths % 2) * 45, tilt };
+      if (ref.every((v, i) => Math.abs(v - value[i]) < 1e-3)) return { rotation: Math.floor(eighths / 2), swing: (eighths % 2) * 45, ...(tilt ? { tilt } : {}) };
     }
   }
   return null;
@@ -86,14 +87,14 @@ export function turnOf(value) {
  */
 export function tipped({ rotation = 0, swing = 0, tilt = 0 }) {
   const next = turnOf(multiplyMatrix(TIP, rotationMatrix(rotation, swing, tilt)));
-  return next && { rotation: next.rotation, swing: next.swing, tilt: next.tilt };
+  return next && { rotation: next.rotation, swing: next.swing, tilt: next.tilt ?? 0 };
 }
 
 /** A part's orientation mirrored left to right (x -> -x), as the same part: S M S with S = diag(-1, 1, 1). */
 export function mirroredTurn({ rotation = 0, swing = 0, tilt = 0 }) {
   const m = rotationMatrix(rotation, swing, tilt);
   const next = turnOf([m[0], -m[1], -m[2], -m[3], m[4], m[5], -m[6], m[7], m[8]]);
-  return next && { rotation: next.rotation, swing: next.swing, tilt: next.tilt };
+  return next && { rotation: next.rotation, swing: next.swing, tilt: next.tilt ?? 0 };
 }
 
 const copy = (p) => ({ ...p, position: { ...p.position } });

@@ -20,9 +20,9 @@ test('24 orientations: turns about Y times six tilts, every one a different prop
     assert.deepEqual(multiplyMatrix(m, transpose(m)), [1, 0, 0, 0, 1, 0, 0, 0, 1]);
     assert.ok(m.every((v) => [-1, 0, 1].includes(v)), 'axis-aligned');
     seen.add(m.join(' '));
-    assert.deepEqual(turnOf(m), { rotation, swing: 0, tilt });
+    assert.deepEqual(turnOf(m), { rotation, swing: 0, ...(tilt ? { tilt } : {}) });
     // also half turned by 45 degrees about the vertical axis
-    assert.deepEqual(turnOf(rotationMatrix(rotation, 45, tilt)), { rotation, swing: 45, tilt });
+    assert.deepEqual(turnOf(rotationMatrix(rotation, 45, tilt)), { rotation, swing: 45, ...(tilt ? { tilt } : {}) });
   }
   assert.equal(seen.size, 24);
   // the tilts: upside down, and on its side with its top (-y) to the front (-z)

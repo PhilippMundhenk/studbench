@@ -39,9 +39,9 @@ test('Tip over lays a brick on its side from the toolbar; undo, save and open ke
   await expect.poll(() => parts(page)).toEqual([{ part: '3001.dat', position: { x: 0, y: -20, z: 10 }, rotation: 0, tilt: 2 }]);
   await expect(page.locator('#edit-status')).toContainText('Tipped');
   // undo puts it upright again, redo lays it down
-  await page.keyboard.press('Control+z');
+  await page.locator('#undo').click();
   await expect.poll(async () => (await parts(page))[0].tilt).toBe(0);
-  await page.keyboard.press('Control+Shift+z');
+  await page.locator('#redo').click();
   await expect.poll(async () => (await parts(page))[0].tilt).toBe(2);
   for (const theme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: theme });
