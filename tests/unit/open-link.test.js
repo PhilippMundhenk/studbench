@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchModel, fileNameOf, initOpenLink, openRequest, withoutOpen } from '../../public/js/open-link.js';
+import { currentConfig, fetchModel, fileNameOf, initOpenLink, openRequest, withoutOpen } from '../../public/js/open-link.js';
 
 const PAGE = 'http://studbench.lan:8080/';
 const STUDSTASH = 'http://studstash.lan:8081/';
@@ -141,4 +141,19 @@ test('a refused address or a failed fetch ends in a message and a report', async
   assert.equal(await initOpenLink(down.app, { href: link(FILE), history: down.history, doc: down.doc, fetchFn: answer(404) }), 'failed');
   assert.equal(down.log.some((l) => l[0] === 'restore'), false); // no library yet: nothing is restored that could cover the message
   assert.match(down.log.at(-2)[1], /has no such model/);
+});
+
+test('the Studstash address saved in the page counts, not only the one of config.json (#185)', async () => {
+  const saved = { mode: 'home', studstashUrl: '' };
+  assert.deepEqual(await currentConfig(saved, async () => ({ url: STUDSTASH, locked: false, pin: false })), { mode: 'home', studstashUrl: STUDSTASH });
+  assert.deepEqual(await currentConfig(home, async () => ({ url: '', locked: false, pin: false })), { mode: 'home', studstashUrl: '' }); // removed in the page
+  assert.equal(await currentConfig(home, async () => null), home); // no such setting on the server
+  const service = { mode: 'service', studstashUrl: '' };
+  assert.equal(await currentConfig(service, async () => { throw new Error('not asked'); }), service);
+  assert.equal(await currentConfig(home), home); // without a server (node): config.json's
+  // the page opens from the saved address although config.json had none
+  const { app, doc, history } = fakeApp({ config: saved });
+  assert.equal(await initOpenLink(app, { href: link(FILE), history, doc, fetchFn: answer(200, '0 x\n'), address: async () => ({ url: STUDSTASH }) }), 'opened');
+  const before = fakeApp({ config: saved });
+  assert.equal(await initOpenLink(before.app, { href: link(FILE), history: before.history, doc: before.doc, address: async () => null }), 'failed');
 });

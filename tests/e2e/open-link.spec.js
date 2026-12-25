@@ -135,7 +135,7 @@ test('a link that cannot be opened says why in plain words (#146)', async ({ pag
   // an address that is neither this page nor the Studstash of the settings
   await page.goto(link('http://models.example.invalid/castle.mpd'));
   await opened(page, 'failed');
-  await expect(status(page)).toHaveText(`Studbench opens models only from its own address and from the Studstash in its settings (127.0.0.1:${STUDSTASH_PORT}), not from models.example.invalid. If models.example.invalid is your Studstash, set it as the Studstash address (STUDBENCH_STUDSTASH_URL).`);
+  await expect(status(page)).toHaveText(`Studbench opens models only from its own address and from the Studstash in its settings (127.0.0.1:${STUDSTASH_PORT}), not from models.example.invalid. If models.example.invalid is your Studstash, set it as the Studstash address (Used vs. owned / STUDBENCH_STUDSTASH_URL).`);
   await page.goto(link('javascript:alert(1)'));
   await opened(page, 'failed');
   await expect(status(page)).toHaveText('Studbench opens models only from http or https addresses, not from javascript:alert(1).');
@@ -164,4 +164,18 @@ test('service mode opens only from its own address (#146, #111)', async ({ page 
   await opened(page);
   await expect.poll(() => drawn(page), LOAD).toBe(5);
   await expect(page.locator('#model-name')).toHaveValue('Little Castle');
+});
+
+test('the Studstash address saved in the page is the one that counts after a reload (#146, #185)', async ({ page }) => {
+  // config.json still has no address; the server's setting (api/studstash-url) has the one saved in the page
+  await setup(page, { config: { studstashUrl: '' } });
+  await page.route('**/api/studstash-url', (route) => route.fulfill({ json: { url: `${SIM}/`, locked: false, pin: false } }));
+  await ready(page, link());
+  await opened(page);
+  await expect.poll(() => drawn(page), LOAD).toBe(5);
+  // removed in the page: the same link is refused in plain words
+  await page.route('**/api/studstash-url', (route) => route.fulfill({ json: { url: '', locked: false, pin: false } }));
+  await page.goto(link());
+  await opened(page, 'failed');
+  await expect(status(page)).toHaveText(`Studbench opens models only from its own address, not from 127.0.0.1:${STUDSTASH_PORT}. If 127.0.0.1:${STUDSTASH_PORT} is your Studstash, set it as the Studstash address (Used vs. owned / STUDBENCH_STUDSTASH_URL).`);
 });

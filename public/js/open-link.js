@@ -4,13 +4,16 @@
 //
 // Which addresses may be opened follows the page's Content-Security-Policy, which only lets the page
 // connect to itself and to the Studstash of `studstashUrl` (tools/serve.js, docker/entrypoint.sh):
-// - home mode: the page's own address and the origin of `studstashUrl`;
+// - home mode: the page's own address and the origin of the Studstash address. That is the one the server
+//   has now (api/studstash-url, #185: saved in the page's settings, it also rewrites the page's CSP), else
+//   `studstashUrl` of config.json;
 // - service mode (#111): the page's own address only. A public service promises not to connect anywhere
 //   else (docs/SERVICE.md), and it runs behind https, where a browser refuses http addresses anyway.
 // An https page cannot load an http address (mixed content): that is said in plain words before trying.
 // Everything that can go wrong (CORS, a refusal, a missing model, a file too large) ends in a plain-words
 // message. The address leaves the address bar, so a reload shows the model kept in the browser.
 import { isService } from './mode.js';
+import { loadAddress } from './studstash-address.js';
 import { safeUrl } from './config.js';
 import { t } from './i18n.js';
 
@@ -93,6 +96,17 @@ export function withoutOpen(href) {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+/**
+ * The settings with the Studstash address the server has now (#185): an address saved in the page since
+ * config.json was read counts; without the server's setting (a plain static host) config.json's. Never in
+ * the service mode, which has no Studstash.
+ */
+export async function currentConfig(config, address = () => loadAddress()) {
+  if (isService(config)) return config;
+  const state = await address();
+  return state ? { ...config, studstashUrl: state.url } : config;
+}
+
 /** Resolves once the parts library is there (library-panel.js sends `studbench-library`). */
 const libraryReady = (app, doc) => (app.library ? Promise.resolve() : new Promise((done) => doc.addEventListener('studbench-library', () => done(), { once: true })));
 
@@ -101,9 +115,9 @@ const libraryReady = (app, doc) => (app.library ? Promise.resolve() : new Promis
  * parts library is there and the model kept in the browser is back, after asking when that one would be
  * lost. Resolves 'opened', 'kept' (the user said no), 'failed' or null (no `open` in the address).
  */
-export async function initOpenLink(app, { href = location.href, history = window.history, doc = document, fetchFn, max = Infinity, decode } = {}) {
-  const request = openRequest(href, app.config);
-  if (!request) return null;
+export async function initOpenLink(app, { href = location.href, history = window.history, doc = document, fetchFn, max = Infinity, decode, address } = {}) {
+  if (new URL(href).searchParams.get(PARAM) === null) return null;
+  const request = openRequest(href, await currentConfig(app.config, address));
   history.replaceState(history.state, '', withoutOpen(href));
   const files = app.files;
   const fail = async (message) => {
