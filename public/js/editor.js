@@ -192,7 +192,8 @@ export function createEditor(view, getLibrary, ui) {
       .map((p) => ({ id: p.id, connectors: placedConnectors(connectors.get(p.part), p) }));
     // and parts on side studs (#166)
     const parts = (ids ? ids.map((id) => model.get(id)) : model.parts).filter(Boolean);
-    return [...jointsOf(list), ...barJoints(list), ...sideJoints(parts, (part) => sideStuds.get(part), sizeOf)];
+    const all = [...jointsOf(list), ...barJoints(list), ...sideJoints(parts, (part) => sideStuds.get(part), sizeOf)];
+    return [...new Map(all.map((j) => [`${j.a} ${j.b}`, j])).values()]; // a bar in a clip is found by both (#167)
   }
 
   /**
