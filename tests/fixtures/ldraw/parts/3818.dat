@@ -1,0 +1,14 @@
+0 Minifig Arm Right
+0 Name: 3818.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+4 16 -7 -6 -6 7 -6 -6 7 -6 6 -7 -6 6
+4 16 -7 22 -6 -7 22 6 7 22 6 7 22 -6
+4 16 -7 -6 -6 -7 22 -6 7 22 -6 7 -6 -6
+4 16 -7 -6 6 7 -6 6 7 22 6 -7 22 6
+4 16 -7 -6 -6 -7 -6 6 -7 22 6 -7 22 -6
+4 16 7 -6 -6 7 22 -6 7 22 6 7 -6 6
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 knob1.dat

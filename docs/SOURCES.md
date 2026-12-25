@@ -7,6 +7,7 @@ checked against. A new source is added here, with its terms quoted and dated, be
 | --- | --- | --- |
 | LDraw parts library (library.ldraw.org) | part shapes, part names, `LDConfig.ldr` colours | downloaded by the user or the container on request; CC BY 2.0 and CC BY 4.0 (per part file), credited in the footer, About, the library panel and the PDF; see [LDraw](#ldraw) |
 | LDraw parts library: wheel hubs, tyre and rim radii, train wheel seats (#160) | the tables `RIM_HUBS`, `RIM_RADIUS`, `TYRES` and `WHEELS` in `public/js/connections.js` | read by hand from the part files of the official `complete.zip`; only numbers, with the parts named there; no library file in the repository; see [Wheels](#ldraw-parts-library-wheels-160) |
+| LDraw parts library: Minifig joint offsets and tool grips (#162) | the tables `FIGURE` and `GRIPS` in `public/js/minifig.js` | read by hand from the part files and the shortcut files 73200b-f1 and 76382 of the official `complete.zip`; only numbers, with the parts named there; no library file in the repository; see [Minifigures](#ldraw-parts-library-minifigures-162) |
 | LDraw model files the user opens (own, other people's, the Official Model Repository) | the model being edited | never fetched by Studbench; header lines, licence and embedded files are kept when saving, see [LDraw](#ldraw) |
 | Rebrickable Downloads (`colors.csv.gz`) | colour ids for the id map | downloaded by hand for `tools/update-id-map.mjs`, at most once a day |
 | Rebrickable API | LDraw / Rebrickable part numbers that differ, for the needed parts only | `tools/update-id-map.mjs` with the user's own key, see [ID-MAPPING.md](ID-MAPPING.md) |
@@ -142,6 +143,23 @@ the repository; parts under CC BY 2.0 and CC BY 4.0 as above). Wheel holder pins
 | Outer radius of rims (LDU) | 4624, 34337, 30027a-d, 74967: 10; 6014a/b: 13; 93593-93595, 50944, 30838: 14 | the largest distance of the rim's points from its Z axis |
 | Inner radius of tyres and their rims | 3641 (8), 87414 (8.7), 51011 (10) on 4624/34337; 30028b (8) on 30027a-d/74967; 6015, 87697 (12) on 6014a/b; 50951 (12) on 93593-93595/50944/30838 | the smallest distance of the tyre's points from its Z axis; pairs from the LDraw names (`Tyre d/ a x w`, `Wheel Rim d x w`), kept when the rim is 0 to 3 LDU bigger than the tyre's inside |
 | Train wheels on bogies | 57878 and 38340 on 2878 and 38339 at x = ±50, y = 34 | the assembled files 2878c02, 57877c01 and 38339c02 |
+
+## LDraw parts library: minifigures (#162)
+
+Read 2026-12-25 from the part files of the official library (`complete.zip`, downloaded once for reading, outside
+the repository; parts under CC BY 2.0 and CC BY 4.0 as above). Hip studs (`hipstud.dat`, a pair at x = ±10: the
+hips' top between them), arm knobs (`knob1.dat`) and the tube under hair, hats and helmets (`stud4*.dat` at
+(0, -4, 0) pointing down, in 310 headwear moulds) are read from the files at run time. The tables hold only
+positions in LDraw units, in the part's own coordinates:
+
+| What | Parts | Read from |
+| --- | --- | --- |
+| Torso: neck (0, 0, 0), hips (0, 32, 0), shoulders (∓15.552, 9, 0) | 973 and its prints | the shortcuts 73200b-f1 (hips at the torso's 0, 32, 0 in LDraw's Minifig convention) and 76382 (arms at x = ∓15.552, y = 9) |
+| Hips: top (0, 0, 0), legs on the axle (0, 12, 0) | 3815b and its prints; legs 3816c (right), 3817c (left) | 73200b-f1 (`3816c.dat` and `3817c.dat` at 0, 12, 0); `hipstud.dat` at x = ±10 in `s\3815bs01.dat` |
+| Arms: knob (0, 0, 0), hand socket (-4.994, 18.891, -9.898), left arm x = 4.994 | 3818, 3819, dual mould 16000, 16001 | `knob1.dat` in `s\3818s01.dat`; the hand's place in 76382 (-23.69, 26.774, -9.898) turned back by the arm's 10° tilt there; 3819 is 3818 mirrored in x |
+| Hand: wrist (0, 0, 0), grip (0, -0.823, -9.895) | 3820 | the middle of the C-shaped hole, `2-4cylo.dat` at (0, 4.502, -8.518) over (0, -10.65, -2.754) |
+| Heads: neck socket (0, 24, 0), top stud (0, 0, 0) | 3626a, 3626b, 3626c and their prints | the head's box (y -4 to 24) and its stud (`stud2.dat` at the origin); headwear goes on at the head's origin |
+| Tool grips: the middle of the handle a hand holds | 3837, 3841 (0, 30, 0); 4332, 3836 (0, 20, 0); 95330, 3962b (0, 0, 0); 3959 (0, 10, 0); 3899 (0, 11, 20); 3852a (0, 11, 0); 55295, 55298, 55300 (0, 9, 0); 3849 (0, 8, 0); 3846 (0, 9, 0); 4499 (0, -6, 0) | the handle's cylinder (`4-4cyli.dat` with radius 4 LDU, the size of a Minifig bar) in each file |
 
 ## Rebrickable
 

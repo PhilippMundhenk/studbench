@@ -58,8 +58,8 @@ test('kids mode opens with picture groups; a group, a sub-group, the breadcrumbs
   await expect(parts(page)).toHaveCount(0);
   await expect(group(page, 'bricks')).toHaveAttribute('aria-label', 'Bricks');
   await expect(group(page, 'bricks')).toHaveAttribute('data-preview', 'ready', LOAD); // the picture of a brick from the library
-  await expect(group(page, 'figures')).toHaveAttribute('data-preview', 'missing', LOAD); // not in the library: the emoji stays
-  await expect(group(page, 'figures').locator('.group-icon')).toHaveText('🙂');
+  await expect(group(page, 'windows')).toHaveAttribute('data-preview', 'missing', LOAD); // not in the library: the emoji stays
+  await expect(group(page, 'windows').locator('.group-icon')).toHaveText('🚪');
   await expect(page.locator('#part-count')).toHaveText('');
   // no words on the tiles or the breadcrumbs: names only as accessible names and tooltips
   expect(await page.locator('#part-grid').evaluate((g) => g.innerText.replace(/\p{Extended_Pictographic}|️|\s/gu, ''))).toBe('');

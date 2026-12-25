@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DEFAULT_SIZE, MEDIUM_EXTRA, SIZES, baseOf, catalogue, ownsPart, readKidsSettings, smallParts, tiny, wider, writeKidsSettings } from '../../public/js/kids-catalogue.js';
+import { DEFAULT_SIZE, MEDIUM_EXTRA, SIZES, baseOf, catalogue, mediumParts, ownsPart, readKidsSettings, smallParts, tiny, wider, writeKidsSettings } from '../../public/js/kids-catalogue.js';
 import { GROUPS, GROUP_SUBGROUPS, MAX_TILES, SPLIT_FROM, groupParts } from '../../public/js/part-groups.js';
 
 const e = (part, name, category = '') => ({ part, name, category });
@@ -86,4 +86,28 @@ test('sizes go from small to all; the settings are kept per profile', () => {
   assert.deepEqual(readKidsSettings(storage, 'p1'), { size: 'all', owned: false });
   const refusing = { getItem: () => null, setItem: () => { throw new Error('full'); } };
   assert.equal(writeKidsSettings(refusing, 'p1', { size: 'all' }), false);
+});
+
+test('figures (#184): assembled hips and legs and torsos first, printed ones picked with a reason, single parts in medium', () => {
+  const figures = LIST.groups.figures;
+  assert.deepEqual(figures.parts.slice(0, 2), ['73200b-f1.dat', '76382p00.dat']);
+  for (const [part, why] of Object.entries(figures.picked)) {
+    assert.ok(figures.parts.includes(part), part);
+    assert.match(why, /\w{3}/, part);
+  }
+  const medium = mediumParts(LIST);
+  assert.deepEqual([...medium].sort(), ['3815b.dat', '3816c.dat', '3817c.dat', '3818.dat', '3819.dat', '3820.dat', '76382.dat', '973.dat']);
+  for (const part of medium) assert.ok(!smallParts(LIST).has(part), `${part} is not in small`);
+  assert.equal(mediumParts(null).size, 0);
+  // a printed torso kids get only because it is picked; the single parts only from medium on
+  const entries = [
+    e('76382p1f.dat', 'Minifig Torso with Arms and Hands with Buttons and Police Badge Plain Pattern', 'Minifig'),
+    e('76382p99.dat', 'Minifig Torso with Arms and Hands with Hoodie Pattern', 'Minifig'),
+    e('3818.dat', 'Minifig Arm Right', 'Minifig'), e('3001.dat', 'Brick 2 x 4'),
+  ];
+  const small = new Set(['76382p1f.dat', '3001.dat']);
+  const parts = (list) => list.map((x) => x.part).sort();
+  assert.deepEqual(parts(catalogue(entries, { size: 'small', small, medium: new Set(['3818.dat']) })), ['3001.dat', '76382p1f.dat']);
+  assert.deepEqual(parts(catalogue(entries, { size: 'medium', small, medium: new Set(['3818.dat']) })), ['3001.dat', '3818.dat', '76382p1f.dat']);
+  assert.deepEqual(parts(catalogue(entries, { size: 'all', small })), ['3001.dat', '3818.dat', '76382p1f.dat']); // no unpicked print
 });

@@ -20,7 +20,7 @@ import { footprint, insideBaseplate, moveBy, ontoPlate, overlaps, partBox, place
 import { STUD } from './coords.js';
 import { createInstancer } from './instances.js';
 import { SpatialHash } from './spatial.js';
-import { connectionPlacement, connectorsOf, hinged, jointsOf, needsFrame, nextSwing, placedConnectors, subpartNames } from './connections.js';
+import { connectionPlacement, connectorsOf, hinged, isFigure, jointsOf, needsFrame, nextSwing, placedConnectors, subpartNames } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
 import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, onAny, orbitBy, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
@@ -49,6 +49,7 @@ export function createEditor(view, getLibrary, ui) {
   const proxyMaterial = new THREE.MeshBasicMaterial();
   const hash = new SpatialHash(); // part boxes for collisions and snapping
   const sizes = new Map(); // part file → { w, d, h }
+  const boxes = new Map(); // part file → its bounding box, for an exact size once its connectors are read (#162)
   const connectors = new Map(); // part file → its pin, axle, hole and hinge connectors (#45), once read
   const raycaster = new THREE.Raycaster();
   const ghostMaterial = new THREE.MeshStandardMaterial({ color: GHOST_OK, transparent: true, opacity: 0.55, depthWrite: false });
@@ -92,6 +93,11 @@ export function createEditor(view, getLibrary, ui) {
     } catch {
       connectors.set(part, connectorsOf(part, '', new Map()));
     }
+    // a Minifig part's origin is a joint, not its middle (#162): its box is measured exactly
+    if (isFigure(connectors.get(part)) && boxes.has(part) && sizes.get(part)?.hx === undefined) {
+      sizes.set(part, sizeFromBox(boxes.get(part), { exact: true }));
+      for (const p of model.parts) if (p.part === part && objects.has(p.id)) hash.set(p.id, boxOf(p));
+    }
   }
 
   /**
@@ -110,14 +116,44 @@ export function createEditor(view, getLibrary, ui) {
     if (!found) return null;
     const swing = found.swing ?? 0;
     const box = partBox(sizeOf(part), found.position, found.rotation, swing);
-    // it may overlap the part it connects to and what that part hangs on (a tyre the wheel holder, #160)
-    const holding = joints([...near]).flatMap((j) => (j.a === found.target ? [j.b] : j.b === found.target ? [j.a] : []));
+    // it may overlap the part it connects to and what that part hangs on (a tyre the wheel holder, #160);
+    // a Minifig part the whole figure (a tool in a hand reaches past the legs, #162)
+    const holding = found.connector.kind === 'fig' ? figureOf(found.target, joints([...near]))
+      : joints([...near]).flatMap((j) => (j.a === found.target ? [j.b] : j.b === found.target ? [j.a] : []));
     let reason = '';
     if (!insideBaseplate(box)) reason = t('snap.outside_baseplate');
     else if (othersThan(new Set([...skip, found.target, ...holding]), box).some((other) => overlaps(box, other))) reason = t('snap.overlaps');
     // a door in its frame (#153): Turn swings it open instead of turning it
     const swings = !!found.connector.open && own.some((c) => c.swings);
     return { position: found.position, rotation: found.rotation, swing, swings, box, valid: !reason, reason, connected: found.target };
+  }
+
+  /** The parts joined to `id` through `links` ([{ a, b }]), one after the other: a whole figure (#162). */
+  function figureOf(id, links) {
+    const seen = new Set([id]);
+    const todo = [id];
+    while (todo.length) {
+      const now = todo.pop();
+      for (const { a, b } of links) {
+        const other = a === now ? b : b === now ? a : null;
+        if (other !== null && !seen.has(other)) { seen.add(other); todo.push(other); }
+      }
+    }
+    return [...seen];
+  }
+
+  /**
+   * The LDraw colours a placed part is drawn in, sorted: its own and the fixed colours of its file (a
+   * torso with arms keeps its yellow hands when it is painted, #184). For the tests and the MCP tools.
+   */
+  async function coloursOf(id) {
+    const p = model.get(id);
+    if (!p) return [];
+    const codes = new Set();
+    (await template(p.part, p.colour)).traverse((o) => {
+      if (o.isMesh) for (const m of [o.material].flat()) if (m?.userData?.code !== undefined) codes.add(String(m.userData.code));
+    });
+    return [...codes].sort((a, b) => Number(a) - Number(b));
   }
 
   /** Parts held to each other by pins, hubs, tyre seats or frames (#160): [{ a, b }] of `ids` or of all. */
@@ -150,7 +186,9 @@ export function createEditor(view, getLibrary, ui) {
     if (!connectors.has(part)) track(readConnectors(library, part));
     if (!sizes.has(part)) {
       const box = new THREE.Box3().setFromObject(group);
-      sizes.set(part, sizeFromBox(box, { exact: hinged(part) })); // a door's origin is its hinge (#153)
+      boxes.set(part, box);
+      // a door's origin is its hinge (#153), a Minifig part's a joint (#162)
+      sizes.set(part, sizeFromBox(box, { exact: hinged(part) || isFigure(connectors.get(part) ?? []) }));
     }
     return group;
   }
@@ -1336,5 +1374,5 @@ export function createEditor(view, getLibrary, ui) {
   select(null);
   updateList();
 
-  return { picker, model, state, objects, sizes, connectors, joints, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost, donePlacing, paint, pickPart, bar };
+  return { picker, model, state, objects, sizes, connectors, joints, coloursOf, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost, donePlacing, paint, pickPart, bar };
 }

@@ -1,5 +1,5 @@
 {
-  "about": "Kids mode's small catalogue (#156): about 300 common parts, picked by hand from the LDraw categories (library of 2026-11). Numbers only; names come from the library. A part missing from the library is left out.",
+  "about": "Kids mode's small catalogue (#156): about 300 common parts, picked by hand from the LDraw categories (library of 2026-11). Numbers only; names come from the library. A part missing from the library is left out. A group may list \"medium\" parts that only the medium size adds (#184) and \"picked\" reasons for printed parts kids get although prints are left out otherwise.",
   "groups": {
     "bricks": {
       "reason": "the basic bricks every set has: 1 x n and 2 x n, corners, round bricks, a few tall and side-stud bricks",
@@ -189,18 +189,18 @@
       ]
     },
     "figures": {
-      "reason": "a minifigure from its pieces, hair and hats, and things to hold",
+      "reason": "a minifigure in three taps: assembled hips and legs and torsos with arms and hands (LDraw shortcuts), heads, hair and hats, and things to hold; the single body parts are in the medium size",
       "parts": [
+        "73200b-f1.dat",
+        "76382p00.dat",
+        "76382p1f.dat",
+        "76382p21.dat",
+        "76382p97.dat",
+        "76382p42.dat",
+        "76382p2a.dat",
+        "76382p8i.dat",
         "3626c.dat",
-        "973.dat",
-        "76382.dat",
-        "3815b.dat",
-        "3816c.dat",
-        "3817c.dat",
         "41879a.dat",
-        "3818.dat",
-        "3819.dat",
-        "3820.dat",
         "3901.dat",
         "40251.dat",
         "62696.dat",
@@ -218,6 +218,26 @@
         "95330.dat",
         "3959.dat",
         "33054.dat"
+      ],
+      "picked": {
+        "73200b-f1.dat": "plain hips and legs in one piece, painted in the chosen colour",
+        "76382p00.dat": "plain torso with arms and yellow hands: the torso and arms take the colour, the hands stay yellow",
+        "76382p1f.dat": "police: buttons and badge",
+        "76382p21.dat": "fire fighter",
+        "76382p97.dat": "space: classic space shirt",
+        "76382p42.dat": "knight: castle crossed pikes",
+        "76382p2a.dat": "chef",
+        "76382p8i.dat": "construction worker: safety vest"
+      },
+      "medium": [
+        "973.dat",
+        "76382.dat",
+        "3815b.dat",
+        "3816c.dat",
+        "3817c.dat",
+        "3818.dat",
+        "3819.dat",
+        "3820.dat"
       ]
     },
     "nature": {

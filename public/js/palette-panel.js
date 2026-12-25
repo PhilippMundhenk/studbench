@@ -5,7 +5,7 @@
 // Part names are shown in the interface language where the word table covers it, the English name below.
 import { CATEGORIES, COLOURS, PARTS, STARTER_COLOURS, colourName, partName, searchParts } from './palette.js';
 import { FAVOURITES, GROUPS, MAX_TILES, groupOf, groupParts } from './part-groups.js';
-import { catalogue, smallParts, wider } from './kids-catalogue.js';
+import { catalogue, mediumParts, smallParts, wider } from './kids-catalogue.js';
 import { localise } from './part-names.js';
 import { leftColours, leftIn, limitToOwned, nearestColour } from './owned-limits.js';
 import { createPreviewer } from './preview.js';
@@ -52,6 +52,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   // kids get the catalogue of their profile (#156): small (hand-picked, the default), medium or all (#98),
   // optionally only what the family owns; "more" widens a search for the moment (`wide`)
   let small = null; // Set of the small catalogue's parts, once public/data/kids-parts.json is read
+  let medium = new Set(); // the parts the medium size adds by hand (#184)
   let wide = null;
   const settings = () => app.profiles?.catalogue?.(app.config) ?? { size: 'all', owned: false };
   const sizeNow = () => {
@@ -65,7 +66,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     const own = settings().owned ? owned() : null;
     const key = [from, allParts, own, small, sizeNow()];
     if (!kidsCache.key || kidsCache.key.some((k, i) => k !== key[i])) {
-      const list = catalogue(from, { size: key[4], small: small ?? new Set(), allParts, owned: own });
+      const list = catalogue(from, { size: key[4], small: small ?? new Set(), medium, allParts, owned: own });
       kidsCache = { key, list, groups: groupParts(list) };
     }
     return kidsCache;
@@ -74,6 +75,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     .then((res) => (res.ok ? res.json() : null))
     .catch(() => null)
     .then((json) => {
+      medium = mediumParts(json);
       small = smallParts(json);
       if (!small.size) console.warn('The kids catalogue (data/kids-parts.json) could not be read: kids see every part');
       if (kids()) render();

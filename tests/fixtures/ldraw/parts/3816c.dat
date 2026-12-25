@@ -1,0 +1,13 @@
+0 Minifig Leg Right
+0 Name: 3816c.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+4 16 -19 0 -10 -1 0 -10 -1 0 10 -19 0 10
+4 16 -19 28 -10 -19 28 10 -1 28 10 -1 28 -10
+4 16 -19 0 -10 -19 28 -10 -1 28 -10 -1 0 -10
+4 16 -19 0 10 -1 0 10 -1 28 10 -19 28 10
+4 16 -19 0 -10 -19 0 10 -19 28 10 -19 28 -10
+4 16 -1 0 -10 -1 28 -10 -1 28 10 -1 0 10

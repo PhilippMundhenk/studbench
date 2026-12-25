@@ -25,6 +25,9 @@
 // 4. Doors, window panes, shutters, sashes and glass in their frames (#153): a table (PIVOTS) of
 //    "pivot" connectors, one per hinge line (the door's two pins at the top and bottom of its hinge
 //    edge, the frame's two pin holes). See PIVOTS below for the parts and where the numbers come from.
+// 5. Minifigures (#162): the body joints by LDraw's fixed Minifig offsets, hip studs (`hipstud.dat`),
+//    arm knobs (`knob1.dat`) and the tube under hair and hats from the files, tools in hands; see
+//    minifig.js.
 //
 // Snapping: when a part with connectors is placed or moved near a connector of a part in the model
 // that fits (a pin or an axle into a round hole, an axle into an axle hole, a hinge top onto a hinge
@@ -34,6 +37,7 @@
 // and a door may swing open by 45 or 90
 // degrees about its hinge (`swing` steps 0, 1, 2) towards the frame's open side (`open`).
 import { rotationMatrix, normalizeRotation, turnOf } from './model.js';
+import { FIG_RADIUS, figureConnectors, figureFromPrimitives, slotFits } from './minifig.js';
 
 const EPS = 0.01;
 export const SEGMENT = 20;
@@ -217,6 +221,7 @@ const WHEEL_HUBS = new Set(['wpinhole.dat', 'wpinhol2.dat']); // notched hubs, -
 export function connectorsFromLdraw(text, files = new Map()) {
   const found = [];
   const ends = [];
+  const figure = { hips: [], knobs: [], tubes: [] }; // Minifig primitives (#162)
   function walk(source, matrix, offset, depth) {
     for (const raw of String(source ?? '').split(/\r\n|\r|\n/)) {
       const line = raw.trim();
@@ -243,10 +248,14 @@ export function connectorsFromLdraw(text, files = new Map()) {
         found.push({ kind: 'wheel', gender: 'M', at: sub(at, scale(column, WHEEL_PINS.get(name) / 2)), axis, toward: scale(axis, -1) });
       } else if (WHEEL_HUBS.has(name)) found.push({ kind: 'wheel', gender: 'F', at: sub(at, scale(column, 0.5)), axis });
       else if (name === 'peghole.dat') ends.push({ at, axis });
+      else if (name === 'hipstud.dat') figure.hips.push(at);
+      else if (name === 'knob1.dat') figure.knobs.push(at);
+      else if (/^stud4[a-z\d]*\.dat$/.test(name)) figure.tubes.push({ at, axis });
       else if (files.has(name) && depth < 8) walk(files.get(name), m, at, depth + 1);
     }
   }
   walk(text, IDENTITY, v(0, 0, 0), 0);
+  found.push(...figureFromPrimitives(figure));
   // two ends of a peg hole on one line, at most a stud apart, are one hole between them
   const used = new Set();
   ends.forEach((a, i) => {
@@ -265,12 +274,24 @@ export function connectorsFromLdraw(text, files = new Map()) {
     });
 }
 
-/** The connectors of a part: from its LDraw data, else from the tables, else none; and its door hinges, tyre and train wheel seats. */
+/**
+ * The connectors of a part: from its LDraw data, else from the tables, else none; and its door hinges,
+ * tyre and train wheel seats, and its Minifig joints (the table and the parts it is made of first, else
+ * the Minifig primitives in its file).
+ */
 export function connectorsOf(part, text, files) {
   const name = String(part).toLowerCase();
   const own = connectorsFromLdraw(text, files);
-  return [...(own.length ? own : (CURATED[name] ?? RIM_HUBS[name] ?? [])), ...(PIVOTS[name] ?? []), ...(WHEELS[name] ?? [])];
+  const plain = own.filter((c) => c.kind !== 'fig');
+  const figure = figureConnectors(name, text);
+  return [
+    ...(plain.length ? plain : (CURATED[name] ?? RIM_HUBS[name] ?? [])), ...(PIVOTS[name] ?? []), ...(WHEELS[name] ?? []),
+    ...(figure.length ? figure : own.filter((c) => c.kind === 'fig')),
+  ];
 }
+
+/** True when a part has Minifig joints (#162): its origin is a joint, so its box is measured exactly. */
+export const isFigure = (list) => list.some((c) => c.kind === 'fig');
 
 /** True when the axes are parallel (either way). */
 export function parallel(a, b) {
@@ -280,6 +301,7 @@ export function parallel(a, b) {
 /** True when a male and a female connector fit each other. */
 export function fits(a, b) {
   if (a.gender === b.gender) return false;
+  if (a.kind === 'fig' || b.kind === 'fig') return a.kind === b.kind && slotFits(a.slot, b.slot);
   if (a.kind === 'pivot' || b.kind === 'pivot') return a.kind === b.kind && a.family === b.family;
   const [m, f] = a.gender === 'M' ? [a, b] : [b, a];
   if (m.kind === 'hinge' || f.kind === 'hinge') return m.kind === f.kind;
@@ -379,7 +401,8 @@ export function connectionPlacement({ own, rotation = 0, step = 0, targets, ray,
     for (const t of connectors) {
       const door = t.kind === 'pivot';
       const distance = door ? segmentDistance(ray, t.at, t.axis, t.span ?? 0) : rayDistance(ray, t.at);
-      if (distance > (door ? Math.max(radius, PIVOT_RADIUS) : radius)) continue;
+      const reach = door ? PIVOT_RADIUS : t.kind === 'fig' ? FIG_RADIUS : 0;
+      if (distance > Math.max(radius, reach)) continue;
       for (let k = 0; k < 4; k += 1) {
         const turn = normalizeRotation(rotation + k);
         for (const c of own) {
@@ -391,8 +414,13 @@ export function connectionPlacement({ own, rotation = 0, step = 0, targets, ray,
             continue;
           }
           const placed = placeConnector(c, turn);
-          if (!parallel(placed.axis, t.axis)) continue;
-          if (placed.toward && t.toward && dot(placed.toward, t.toward) < 1 - EPS) continue; // a tyre faces like its rim
+          if (t.kind === 'fig') {
+            // a figure part faces the way the figure faces; a shortcut's hand may be tilted (#162)
+            if (dot(placed.toward, t.toward) < 0.5) continue;
+          } else {
+            if (!parallel(placed.axis, t.axis)) continue;
+            if (placed.toward && t.toward && dot(placed.toward, t.toward) < 1 - EPS) continue; // a tyre faces like its rim
+          }
           const position = tidy(sub(t.at, placed.at));
           const score = [distance, k, length(sub(position, ray.origin))];
           if (!best || less(score, best.score)) best = { position, rotation: turn, target: id, connector: t, score };
@@ -482,21 +510,28 @@ export const WHEELS = Object.freeze({
  * place with their axes in line. The stability check counts them like studs.
  */
 export function jointsOf(placed) {
-  const key = (p) => `${Math.round(p.x)} ${Math.round(p.y)} ${Math.round(p.z)}`;
+  const key = (x, y, z) => `${x} ${y} ${z}`;
   const females = new Map();
   for (const { id, connectors } of placed) {
     for (const c of connectors) {
       if (c.gender !== 'F') continue;
-      if (!females.has(key(c.at))) females.set(key(c.at), []);
-      females.get(key(c.at)).push({ id, c });
+      const k = key(Math.round(c.at.x), Math.round(c.at.y), Math.round(c.at.z));
+      if (!females.has(k)) females.set(k, []);
+      females.get(k).push({ id, c });
     }
   }
+  // the places a male connector may meet a female one less than 1 LDU away: both roundings of each axis
+  const near = (p) => {
+    const [xs, ys, zs] = [p.x, p.y, p.z].map((n) => [...new Set([Math.floor(n), Math.ceil(n)])]);
+    return xs.flatMap((x) => ys.flatMap((y) => zs.map((z) => key(x, y, z))));
+  };
   const joints = new Map();
   for (const { id, connectors } of placed) {
     for (const m of connectors) {
       if (m.gender !== 'M') continue;
-      for (const { id: other, c } of females.get(key(m.at)) ?? []) {
-        if (other === id || !fits(m, c) || !parallel(m.axis, c.axis) || length(sub(m.at, c.at)) > 1) continue;
+      for (const { id: other, c } of near(m.at).flatMap((k) => females.get(k) ?? [])) {
+        if (other === id || !fits(m, c) || length(sub(m.at, c.at)) > 1) continue;
+        if (m.kind !== 'fig' && !parallel(m.axis, c.axis)) continue;
         const [a, b] = id < other ? [id, other] : [other, id];
         joints.set(`${a} ${b}`, { a, b });
       }

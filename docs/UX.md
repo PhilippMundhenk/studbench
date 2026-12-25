@@ -204,7 +204,7 @@ to do next.
   until (or when no) picture is there; every big group splits into sub-groups a child recognises (#156:
   bricks, plates and tiles by 1 × n, 2 × n and round; Technic into gears, panels, connectors, pins and
   axles, beams; wheels into wheels and tyres, holders, vehicle parts; windows into panes, doors, frames;
-  figures into hats and hair, heads, legs, bodies, tools; slopes, plants and animals, arches and hinges,
+  figures into assembled figures, hats and hair, heads, legs, bodies, tools; slopes, plants and animals, arches and hinges,
   cones and dishes likewise); a sub-group shows at most 24 parts, the common ones first, and a ➕ tile
   for the rest. A house icon
   goes back to all groups, the group's emoji back to its sub-groups, a magnifier opens the search;
@@ -214,11 +214,19 @@ to do next.
 - Kids catalogue (#156), a setting of each kids profile in the menu (*Parts for this child*), changed
   only with the grown-up PIN when one is set: *Small* (the default) is a hand-picked list of about 300
   common parts (`public/data/kids-parts.json`, numbers per group with the reason for the choice);
-  *Medium* adds the simplest parts of every group (the shortest names, up to 48 per group); *All* is
+  *Medium* adds the parts a group lists for it (the single Minifig body parts) and the simplest parts of
+  every group (the shortest names, up to 48 per group); *All* is
   everything above. Small and medium leave out tiny technical parts that do nothing alone (bushes, half
   pins, axle joiners) and moved or alias files. A search looks in the chosen size; the ➕ tile at the
   end of the results widens it to the next size until the child goes home. *Only parts the family owns* (shown once
   the family's parts are known from Studstash or its export file) keeps the parts owned in any colour.
+- Minifigures in three taps (#162, #184): the Figures group starts with assembled hips and legs and torsos
+  with arms and hands (a plain one of each first, then a few printed bodies picked by hand); legs on the
+  plate, then the body on the hips, then the head on the neck, then hair or a hat on the head and a tool
+  in a hand: a tap near the joint is enough (32 LDU), the part turns to face the way the figure faces, and
+  the ghost is green. Paint and the colour swatches change only a part's main colour: a torso's hands keep
+  their fixed colour. Single arms and hands hang straight down (LDraw's default pose) and do not swing
+  until parts turn in every direction (#164).
 - Part and colour names follow the interface language (#98, [TRANSLATIONS.md](TRANSLATIONS.md)): the
   translated short name on the card, the English name below it and as tooltip; a word without a
   translation stays English. The search takes words of the language and English alike.
