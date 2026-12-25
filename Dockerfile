@@ -76,6 +76,7 @@ COPY --chmod=755 docker/ldraw-download.sh /usr/local/bin/studbench-ldraw-downloa
 COPY --chmod=755 docker/ldraw-index.sh /usr/local/bin/studbench-ldraw-index
 COPY --chmod=755 docker/api/ /usr/libexec/studbench/api/
 COPY docker/pin-lib.sh /usr/libexec/studbench/pin-lib.sh
+COPY docker/studstash-lib.sh /usr/libexec/studbench/studstash-lib.sh
 ENV STUDBENCH_DATA=/data
 VOLUME ["/data"]
 USER 1000:1000

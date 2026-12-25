@@ -279,6 +279,19 @@
         <button id="owned-close" class="button" type="button" data-i18n="page.close">Close</button>
       </div>
       <p id="owned-status" class="status" role="status" aria-live="polite"></p>
+      <div id="studstash-address-box" hidden>
+        <h3 data-i18n="page.studstash_address">Studstash address</h3>
+        <p class="muted" data-i18n="page.studstash_address_help">The address of your Studstash, for example http://192.168.1.20:8080/. It is saved on the server, so every device uses it. Reload the page after saving.</p>
+        <p id="studstash-address-locked" class="muted" data-i18n="page.studstash_address_locked" hidden>The address is set by the server's environment (STUDBENCH_STUDSTASH_URL) and cannot be changed here.</p>
+        <div class="actions">
+          <label class="field"><span data-i18n="page.studstash_address">Studstash address</span>
+            <input id="studstash-address" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="200" placeholder="http://192.168.1.20:8080/"></label>
+          <button id="studstash-address-save" class="button button-primary" type="button" data-i18n="page.save_address">Save address</button>
+          <button id="studstash-address-test" class="button" type="button" data-i18n="page.test_connection">Test connection</button>
+          <button id="studstash-address-reload" class="button" type="button" data-i18n="page.reload" hidden>Reload</button>
+        </div>
+        <p id="studstash-address-status" class="status" role="status" aria-live="polite"></p>
+      </div>
       <div id="studstash-box" hidden>
         <h3 data-i18n="page.studstash_connection">Studstash connection</h3>
         <p id="studstash-where" class="muted"></p>

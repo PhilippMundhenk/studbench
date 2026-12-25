@@ -78,9 +78,12 @@ echo ok > "$run/health"
 # allows requests to itself, so the origin of studstashUrl is added to connect-src in the copy of
 # index.html that lighttpd serves. Only a plain http(s) host[:port] is taken over; with no address
 # the copy is identical to the original.
-origin=$(jq -r '.studstashUrl | if type == "string" then (capture("^(?<o>https?://[A-Za-z0-9.\\-\\[\\]:]+)([/?#]|$)") | .o) // "" else "" end' "$run/config.json")
+. "${STUDBENCH_STUDSTASH_LIB:-/usr/libexec/studbench/studstash-lib.sh}"
+origin=$(studstash_origin "$(jq -r '.studstashUrl | if type == "string" then . else "" end' "$run/config.json")")
 [ "$mode" != service ] || origin=   # the service mode has no Studstash connection
-sed "s#connect-src 'self' blob:#connect-src 'self' blob: $origin#" /srv/studbench/index.html > "$run/index.html"
+studstash_write_index /srv/studbench/index.html "$run/index.html" "$origin"
+# the address can be changed in the page's settings (#185, api/studstash-url) unless the environment sets it
+if [ -n "${STUDBENCH_STUDSTASH_URL+x}" ]; then echo "STUDBENCH_STUDSTASH_LOCKED=1" > "$run/studstash.env"; else : > "$run/studstash.env"; fi
 
 # the parts library download (ADR 0002): settings for the CGI scripts, which do not get this
 # environment, and a clean state after a restart that interrupted a download
