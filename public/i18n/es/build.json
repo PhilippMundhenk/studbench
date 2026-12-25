@@ -74,6 +74,7 @@
   "history.part_label": "{part}, {colour}",
   "snap.outside_baseplate": "queda fuera de la placa base",
   "snap.needs_frame": "necesita un marco donde colgar",
+  "snap.no_studs": "ahí no hay espigas que lo sujeten",
   "snap.overlaps": "se solapa con otra pieza",
   "scene.picture_failed": "El navegador no pudo hacer la imagen. Prueba con el tamaño 1x.",
   "editor.part_one": "{count} pieza",

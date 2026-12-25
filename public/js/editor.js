@@ -16,11 +16,12 @@ import { Model } from './model.js';
 import { COLOURS, STARTER_COLOURS, colourName, partName } from './palette.js';
 import { colourOrder, createPaintPicker } from './paint-picker.js';
 import { RADIUS as SNAP_RADIUS, nearestPlacement } from './autosnap.js';
-import { footprint, insideBaseplate, moveBy, ontoPlate, overlaps, partBox, placement, sizeFromBox } from './snap.js';
+import { footprint, insideBaseplate, moveBy, ontoPlate, overlaps, partBox, placedStuds, placement, sizeFromBox } from './snap.js';
+import { partNames, studsFromLdraw } from './studs.js';
 import { STUD } from './coords.js';
 import { createInstancer } from './instances.js';
 import { SpatialHash } from './spatial.js';
-import { connectionPlacement, connectorsOf, hinged, isFigure, jointsOf, needsFrame, nextSwing, placedConnectors, subpartNames } from './connections.js';
+import { connectionPlacement, connectorsOf, hinged, isFigure, jointsOf, needsFrame, nextSwing, placedConnectors } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
 import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, onAny, orbitBy, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
@@ -48,8 +49,9 @@ export function createEditor(view, getLibrary, ui) {
   const proxyGeometry = new Map(); // part file → box geometry
   const proxyMaterial = new THREE.MeshBasicMaterial();
   const hash = new SpatialHash(); // part boxes for collisions and snapping
-  const sizes = new Map(); // part file → { w, d, h }
+  const sizes = new Map(); // part file → { w, d, h, studs? }
   const boxes = new Map(); // part file → its bounding box, for an exact size once its connectors are read (#162)
+  const studs = new Map(); // part file → the studs on its top from its file (#161), once read
   const connectors = new Map(); // part file → its pin, axle, hole and hinge connectors (#45), once read
   const raycaster = new THREE.Raycaster();
   const ghostMaterial = new THREE.MeshStandardMaterial({ color: GHOST_OK, transparent: true, opacity: 0.55, depthWrite: false });
@@ -74,28 +76,36 @@ export function createEditor(view, getLibrary, ui) {
 
   const label = (p) => t('editor.part_label', { part: partName(p.part), colour: colourName(p.colour) });
 
-  /** Reads a part's connectors from its file and sub-parts (connections.js); none when they cannot be read. */
+  /**
+   * Reads a part's connectors from its file and sub-parts (connections.js) and its studs (studs.js, #161,
+   * also from the parts it is drawn with); none when they cannot be read.
+   */
   async function readConnectors(library, part) {
     connectors.set(part, []);
     try {
       const text = await resolvePart(library.source, part);
       const files = new Map();
-      let next = subpartNames(text);
+      let next = partNames(text);
       for (let depth = 0; next.length && depth < 4; depth += 1) {
         const found = [];
         for (const name of next.filter((n) => !files.has(n))) {
-          files.set(name, await resolvePart(library.source, name));
-          found.push(...subpartNames(files.get(name)));
+          // a sub-part is needed; a part it refers to that is not there leaves only its studs out
+          files.set(name, name.startsWith('s/') ? await resolvePart(library.source, name) : await resolvePart(library.source, name).catch(() => ''));
+          found.push(...partNames(files.get(name)));
         }
         next = found;
       }
-      connectors.set(part, connectorsOf(part, text, files));
+      const subparts = new Map([...files].filter(([name]) => name.startsWith('s/')));
+      connectors.set(part, connectorsOf(part, text, subparts));
+      // the studs on its top: a part whose file was read and has none takes nothing on top (a tile)
+      studs.set(part, studsFromLdraw(text, files).top);
+      if (sizes.has(part)) sizes.set(part, { ...sizes.get(part), studs: studs.get(part) });
     } catch {
       connectors.set(part, connectorsOf(part, '', new Map()));
     }
     // a Minifig part's origin is a joint, not its middle (#162): its box is measured exactly
     if (isFigure(connectors.get(part)) && boxes.has(part) && sizes.get(part)?.hx === undefined) {
-      sizes.set(part, sizeFromBox(boxes.get(part), { exact: true }));
+      sizes.set(part, { ...sizeFromBox(boxes.get(part), { exact: true }), ...(studs.has(part) ? { studs: studs.get(part) } : {}) });
       for (const p of model.parts) if (p.part === part && objects.has(p.id)) hash.set(p.id, boxOf(p));
     }
   }
@@ -187,8 +197,8 @@ export function createEditor(view, getLibrary, ui) {
     if (!sizes.has(part)) {
       const box = new THREE.Box3().setFromObject(group);
       boxes.set(part, box);
-      // a door's origin is its hinge (#153), a Minifig part's a joint (#162)
-      sizes.set(part, sizeFromBox(box, { exact: hinged(part) || isFigure(connectors.get(part) ?? []) }));
+      // a door's origin is its hinge (#153), a Minifig part's a joint (#162); the studs on its top (#161)
+      sizes.set(part, { ...sizeFromBox(box, { exact: hinged(part) || isFigure(connectors.get(part) ?? []) }), ...(studs.has(part) ? { studs: studs.get(part) } : {}) });
     }
     return group;
   }
@@ -390,7 +400,8 @@ export function createEditor(view, getLibrary, ui) {
     }
     const onTop = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), surface), new THREE.Vector3());
     const point = threeToLdraw(onTop ?? hit.point);
-    if (id !== null) return { x: point.x, z: point.z, surface, id, ray };
+    // on a part whose studs are known (#161) the part goes on its studs, and not on a tile
+    if (id !== null) return { x: point.x, z: point.z, surface, id, ray, studs: placedStuds(sizeOf(model.get(id).part), model.get(id)) };
     // the ground reaches far beyond the plate (#151): there the part shows at the plate's edge, red
     const on = ontoPlate(point.x, point.z);
     return { x: on.x, z: on.z, surface, id, ray, ...(on.off ? { off: true } : {}) };

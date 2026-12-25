@@ -74,6 +74,7 @@
   "history.part_label": "{part}，{colour}",
   "snap.outside_baseplate": "在底板之外",
   "snap.needs_frame": "需要装在框架里",
+  "snap.no_studs": "那里没有凸点可以固定它",
   "snap.overlaps": "它和另一个零件重叠了",
   "scene.picture_failed": "浏览器无法生成图片。请试试 1x 大小。",
   "editor.part_one": "{count} 个零件",
