@@ -42,6 +42,12 @@ test('Tip over lays a brick on its side from the toolbar Tools menu; undo, save 
   await expect.poll(async () => (await parts(page))[0].tilt).toBe(0);
   await page.locator('#redo').click();
   await expect.poll(async () => (await parts(page))[0].tilt).toBe(2);
+  // picked by its real shape (#187): a click on top of the brick on its side, 40 high, where the upright
+  // brick (24 high) never reached
+  await run(page, () => window.studbench.editor.select(null));
+  const top = await run(page, (q) => window.studbench.editor.screenPoint(q), { x: 20, y: -40, z: 22 });
+  await page.mouse.click(top.x, top.y);
+  await expect.poll(() => run(page, () => [...window.studbench.editor.state.selection])).toEqual([1]);
   for (const theme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: theme });
     await axe(page);
