@@ -1,0 +1,64 @@
+#!/bin/sh
+# api/studstash-url: the address of Studstash, editable in the page's settings (#185).
+#   GET                   {"url": "...", "locked": false, "pin": false}   locked: the environment sets it
+#   POST body {"url": ""} sets it ("" = none); header X-Studbench: studstash-url; with a grown-ups' PIN set
+#                         (kids.pin) the header X-Studbench-Pin must carry it.
+# It writes studstashUrl into the data folder's config.json (atomic), into the config.json that the page gets,
+# and rewrites the served index.html so that connect-src of the Content-Security-Policy names the new origin:
+# no restart needed (reload the page). Not part of the -service image.
+PATH=/usr/local/bin:/usr/bin:/bin
+. "${STUDBENCH_PIN_LIB:-/usr/libexec/studbench/pin-lib.sh}"
+. "${STUDBENCH_STUDSTASH_LIB:-/usr/libexec/studbench/studstash-lib.sh}"
+run=${STUDBENCH_RUN:-/tmp/studbench}
+[ -f "$run/studstash.env" ] && . "$run/studstash.env"
+[ -f "$run/models.env" ] && . "$run/models.env"
+data=${STUDBENCH_DATA:-/data}
+tmp=
+
+reply() {
+  printf 'Status: %s\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n\r\n%s\n' "$1" "$2"
+  exit 0
+}
+fail() { reply "$1" "$(jq -nc --arg e "$2" --arg m "$3" '{error: $e, message: $m}')"; }
+trap '[ -z "$tmp" ] || rm -rf "$tmp"' EXIT
+
+locked=false
+[ "${STUDBENCH_STUDSTASH_LOCKED:-}" != 1 ] || locked=true
+pin=false
+pin_set && pin=true
+
+if [ "${REQUEST_METHOD:-}" = GET ]; then
+  url=$(jq -r '.studstashUrl | if type == "string" then . else "" end' "$run/config.json" 2>/dev/null)
+  reply "200 OK" "$(jq -nc --arg url "$url" --argjson locked "$locked" --argjson pin "$pin" '{url: $url, locked: $locked, pin: $pin}')"
+fi
+[ "${REQUEST_METHOD:-}" = POST ] || fail "405 Method Not Allowed" method "Use GET or POST."
+[ "${HTTP_X_STUDBENCH:-}" = studstash-url ] || fail "403 Forbidden" header "The request is missing the X-Studbench header."
+[ "$locked" = false ] || fail "409 Conflict" locked "The address is set by the environment of the container (STUDBENCH_STUDSTASH_URL)."
+len=${CONTENT_LENGTH:-0}
+case $len in ''|*[!0-9]*) len=0 ;; esac
+[ "$len" -gt 0 ] && [ "$len" -le 1000 ] || fail "400 Bad Request" body "The request is not valid."
+body=$(head -c "$len")
+url=$(printf '%s' "$body" | jq -er 'if (.url | type) == "string" then .url else empty end' 2>/dev/null) \
+  || fail "400 Bad Request" body "The request is not valid."
+if pin_set; then
+  pin_delay
+  if ! pin_ok "${HTTP_X_STUDBENCH_PIN:-}"; then
+    pin_failed
+    fail "403 Forbidden" pin "That change needs the grown-ups' PIN."
+  fi
+  pin_succeeded
+fi
+studstash_valid "$url" || fail "400 Bad Request" url "The address must start with http:// or https://, for example http://192.168.1.20:8080/."
+[ -w "$data" ] && [ -f "$data/config.json" ] || fail "500 Internal Server Error" storage "The data folder cannot be written, so the address cannot be saved."
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/studbench-url.XXXXXX") || fail "500 Internal Server Error" tmp "No temporary space."
+jq --arg url "$url" 'if type == "object" then .studstashUrl = $url else error("not an object") end' "$data/config.json" > "$tmp/data.json" 2>/dev/null \
+  || fail "500 Internal Server Error" storage "The config.json in the data folder is not a JSON object."
+jq --arg url "$url" '.studstashUrl = $url' "$run/config.json" > "$tmp/page.json" 2>/dev/null \
+  || fail "500 Internal Server Error" storage "The page's settings cannot be updated."
+# same folder, then rename: readers never see half a file
+cat "$tmp/data.json" > "$data/config.json.new" && mv "$data/config.json.new" "$data/config.json" \
+  || fail "500 Internal Server Error" storage "The data folder cannot be written, so the address cannot be saved."
+cat "$tmp/page.json" > "$run/config.json.new" && mv "$run/config.json.new" "$run/config.json"
+studstash_write_index /srv/studbench/index.html "$run/index.html" "$(studstash_origin "$url")"
+reply "200 OK" "$(jq -nc --arg url "$url" '{ok: true, url: $url}')"

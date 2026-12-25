@@ -20,6 +20,9 @@ integration off completely.
 - The page's Content-Security-Policy is a `<meta>` tag and cannot be relaxed later, so the origin of `studstashUrl` is added
   to `connect-src` where the page is served: the container entrypoint writes a copy of `index.html` that lighttpd
   serves, `tools/serve.js` does the same for development and tests. Only a plain `http(s)://host[:port]` is taken over.
+- Editing the address in the page (#185): `api/studstash-url` (same pattern as `api/models` and `api/kids-pin`) writes `studstashUrl`
+  into the data folder's `config.json`, into the page's `config.json` and regenerates the served `index.html`, so the policy
+  follows after a reload without a restart. The PIN (`kids.pin`) guards it; the environment variable locks it.
 - The integration token is a secret of the person, not of the server: it is typed into the panel and kept in this browser's
   storage, never in `config.json` (which every page can read).
 - Errors are `StudstashError`s with a kind and a message in plain words that says what to change.

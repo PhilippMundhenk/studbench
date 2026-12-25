@@ -214,8 +214,12 @@ Set `studstashUrl` (for example `http://192.168.1.20:8080/`) and Studbench talks
   token in the *Studstash connection* box of the Used vs. owned panel (the token stays in this browser only).
 * If anything is wrong the page says in plain words what to change. The file import (*Import Studstash export*) and
   the CSV download always work without a connection.
+* The address is edited in the *Studstash address* box at the top of the Used vs. owned panel (grown-ups; the PIN when
+  one is set), with *Test connection*. The container saves it in `/data/config.json` and updates the page's
+  Content-Security-Policy at once; reload the page to use it. When `STUDBENCH_STUDSTASH_URL` is set the box shows the
+  address read-only. It does not exist in the service mode or on a plain static host.
 * Plain `http` on the home network works. A page on `https` cannot reach a Studstash on `http` (the browser blocks it).
-* The container allows requests to the origin of `studstashUrl` in the page's Content-Security-Policy; on a plain static
+* The container allows requests to the origin of `studstashUrl` in the page's Content-Security-Policy (also after you changed it in the page); on a plain static
   host add it to `connect-src` in `index.html` yourself. With `studstashUrl` empty (or in the service mode) none of this is
   shown and no request is made.
 
@@ -257,7 +261,7 @@ Every setting has a default; set them in `data/config.json` or as environment va
 | Variable | `config.json` key | Default | Meaning |
 | --- | --- | --- | --- |
 | `STUDBENCH_MODE` | `mode` | `home` | `service`: a public, stateless deployment, see [docs/SERVICE.md](docs/SERVICE.md) (use the `-service` image) |
-| `STUDBENCH_STUDSTASH_URL` | `studstashUrl` | empty | address of your Studstash, shown as a link in the bar; also switches on the connection below |
+| `STUDBENCH_STUDSTASH_URL` | `studstashUrl` | empty | address of your Studstash, shown as a link in the bar; also switches on the connection below. Without the variable it is edited in the *Studstash address* box of the Used vs. owned panel (saved in `/data/config.json`; with the variable the box shows it read-only) |
 | `STUDBENCH_LDRAW_LIBRARY_URL` | `ldrawLibraryUrl` | `ldraw/` | where the browser loads the parts library from |
 | `STUDBENCH_KIDS_PIN` | `kids.pin` (only in `/data/config.json`; the page is told just "set") | empty | a PIN for leaving kids mode, removing profiles and similar grown-up actions, also enforced for the shared folder's profile list; secret: never logged or served |
 | `STUDBENCH_BASEPLATE` | `baseplate` | `32x32` | the baseplate of new models: width x depth in studs (even, 8 to 64), or `none`; each model keeps its own |

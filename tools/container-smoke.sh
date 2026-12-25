@@ -51,6 +51,9 @@ curl -fsSI "$url/vendor/three/three.module.js" | grep -qi '^content-type: text/j
 curl -fsS "$url/config.json" | grep -q '"studstashUrl": *"http://studstash.example/"' || fail "env override in config.json"
 curl -fsS "$url/config.json" | grep -q '"ldrawLibraryUrl": *"ldraw/"' || fail "default in config.json"
 curl -fsS "$url/" | grep -q "connect-src 'self' blob: http://studstash.example;" || fail "Studstash origin in the page's CSP"
+# the address set by the environment cannot be changed in the settings (#185)
+curl -fsS "$url/api/studstash-url" | grep -q '"locked":true' || fail "studstash-url: locked by the environment"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Studbench: studstash-url' -d '{"url":"http://x.example/"}' "$url/api/studstash-url")" = 409 ] || fail "studstash-url: the environment's address was changed"
 curl -fsSI "$url/" | grep -qi '^x-content-type-options: nosniff' || fail "security headers"
 code=$(curl -s -o /dev/null -w '%{http_code}' --path-as-is "$url/../../etc/passwd")
 [ "$code" != 200 ] || fail "path traversal answered 200"
@@ -144,6 +147,31 @@ km() { b=$1; shift; kpost models "$b" "models?op=profiles" "$@"; }
 [ "$(km '{"profiles":[{"id":"main","name":"Grown-ups","kids":false},{"id":"p1","name":"Mia","kids":false}]}' -H 'X-Studbench-Pin: 4711')" = 200 ] || fail "the right PIN for the profile list"
 docker exec "$name-pin" sh -c 'ls -l /tmp/studbench/kids.env' | grep -q '^-rw-------' || fail "kids.env is not private"
 docker exec "$name-pin" grep -q 4711 /tmp/studbench/kids.env && fail "the PIN is stored in clear"
+# the Studstash address in the settings (#185): needs the PIN, is saved in the data folder and in the page's
+# config.json and Content-Security-Policy at once (no restart), validated, and survives a restart
+sp=studstash-url
+upost() { b=$1; shift; kpost "$sp" "$b" "$sp" "$@"; }
+curl -fsS "$kp/api/$sp" | grep -q '"locked":false' || fail "studstash-url: not locked without the environment"
+curl -fsS "$kp/api/$sp" | grep -q '"pin":true' || fail "studstash-url: the PIN is not reported"
+[ "$(upost '{"url":"http://bench-studstash.example:8081/"}')" = 403 ] || fail "studstash-url: saved without the PIN"
+[ "$(upost '{"url":"http://bench-studstash.example:8081/"}' -H 'X-Studbench-Pin: 0000')" = 403 ] || fail "studstash-url: saved with a wrong PIN"
+[ "$(upost '{"url":"http://bench-studstash.example:8081/"}' -H 'X-Studbench-Pin: 4711')" = 200 ] || fail "studstash-url: the right PIN"
+curl -fsS "$kp/api/$sp" | grep -q '"url":"http://bench-studstash.example:8081/"' || fail "studstash-url: not read back"
+curl -fsS "$kp/config.json" | grep -q '"studstashUrl": *"http://bench-studstash.example:8081/"' || fail "studstash-url: not in config.json"
+curl -fsS "$kp/" | grep -q "connect-src 'self' blob: http://bench-studstash.example:8081;" || fail "studstash-url: the CSP did not follow"
+[ "$(docker exec "$name-pin" jq -r .studstashUrl /data/config.json)" = "http://bench-studstash.example:8081/" ] || fail "studstash-url: not saved in the data folder"
+[ "$(docker exec "$name-pin" jq -r .kids.pin /data/config.json)" = "" ] || fail "studstash-url: the data folder's config.json lost a key"
+[ "$(upost '{"url":"ftp://x.example/"}' -H 'X-Studbench-Pin: 4711')" = 400 ] || fail "studstash-url: a non-http address"
+[ "$(upost '{"url":"http://x y/"}' -H 'X-Studbench-Pin: 4711')" = 400 ] || fail "studstash-url: an address with a space"
+[ "$(upost '{"url":5}' -H 'X-Studbench-Pin: 4711')" = 400 ] || fail "studstash-url: a number as address"
+[ "$(kpost wrong '{"url":""}' "$sp" -H 'X-Studbench-Pin: 4711')" = 403 ] || fail "studstash-url: without the header"
+[ "$(code_of "$kp/api/$sp" -X PUT)" = 405 ] || fail "studstash-url: PUT"
+docker restart "$name-pin" >/dev/null
+kp=http://127.0.0.1:$(docker port "$name-pin" 8080 | head -n 1 | sed 's/.*://')
+for _ in $(seq 1 50); do curl -fsS "$kp/health" >/dev/null 2>&1 && break; sleep 0.2; done
+curl -fsS "$kp/" | grep -q "connect-src 'self' blob: http://bench-studstash.example:8081;" || fail "studstash-url: the CSP after a restart"
+[ "$(upost '{"url":""}' -H 'X-Studbench-Pin: 4711')" = 200 ] || fail "studstash-url: removing the address"
+curl -fsS "$kp/" | grep -q "connect-src 'self' blob: ;" || fail "studstash-url: the CSP still names the old origin"
 # kids.pin in the data folder's config.json works too, and the environment wins over it
 docker exec "$name-pin" sh -c 'jq ".kids.pin = \"9999\"" /data/config.json > /tmp/c.json && cat /tmp/c.json > /data/config.json'
 docker restart "$name-pin" >/dev/null
@@ -157,6 +185,8 @@ kp=http://127.0.0.1:$(docker port "$name-nopin" 8080 | head -n 1 | sed 's/.*://'
 for _ in $(seq 1 50); do curl -fsS "$kp/health" >/dev/null 2>&1 && break; sleep 0.2; done
 curl -fsS "$kp/config.json" | grep -q '"pin": *""' || fail "no PIN by default"
 [ "$(kpost kids-pin '{"pin":"x"}' kids-pin)" = 200 ] && grep -q '"required":false' "$work/kbody" || fail "no PIN set: nothing is required"
+[ "$(kpost studstash-url '{"url":"http://s.example/"}' studstash-url)" = 200 ] || fail "studstash-url: no PIN set, nothing is required"
+curl -fsS "$kp/" | grep -q "connect-src 'self' blob: http://s.example;" || fail "studstash-url: the CSP without a PIN"
 docker exec "$name-nopin" sh -c 'jq ".kids.pin = \"2468\"" /data/config.json > /tmp/c.json && cat /tmp/c.json > /data/config.json'
 docker restart "$name-nopin" >/dev/null
 kp=http://127.0.0.1:$(docker port "$name-nopin" 8080 | head -n 1 | sed 's/.*://')

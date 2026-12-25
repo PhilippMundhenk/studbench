@@ -387,6 +387,8 @@ input[type="search"] {
 }
 
 .panel-card[hidden] { display: none; }
+/* the PIN question comes from any panel (#185) and must be above it */
+#pin-panel { z-index: 8; }
 
 /* Stability check (#40): the problems as a list; each entry selects its part */
 /* at the side, below Reset view, so the framed parts stay in sight */
@@ -428,6 +430,8 @@ html[data-kids="true"] .plate-size, html[data-kids="true"] #baseplate-none { min
 .panel-card p { margin: 8px 0; }
 .panel-card progress { width: 100%; height: 12px; accent-color: var(--primary); }
 
+#studstash-address-box .field { display: grid; gap: 2px; color: var(--muted); font-size: 13px; }
+#studstash-address-box .field input { color: var(--fg); font-size: 15px; min-height: var(--target); min-width: 18em; }
 #studstash-box .field { display: grid; gap: 2px; color: var(--muted); font-size: 13px; }
 #studstash-box .field input { color: var(--fg); font-size: 15px; min-height: var(--target); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }

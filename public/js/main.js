@@ -10,6 +10,7 @@ import { initFiles } from './files.js';
 import { initExports } from './exports.js';
 import { initUsedOwned } from './used-owned.js';
 import { initStudstashLive } from './studstash-live.js';
+import { initStudstashAddress } from './studstash-address.js';
 import { initPicture } from './picture.js';
 import { initTurntable } from './turntable.js';
 import { qualityFor, readNicer, writeNicer } from './lighting.js';
@@ -337,6 +338,16 @@ if (hasWebGL()) {
     subsRest: $('owned-subs-rest'),
     subsApply: $('owned-subs-apply'),
     name: $('model-name'),
+  });
+  // the address itself can be edited when the server offers it (#185); not in the service mode
+  initStudstashAddress(app, {
+    box: $('studstash-address-box'),
+    input: $('studstash-address'),
+    locked: $('studstash-address-locked'),
+    save: $('studstash-address-save'),
+    test: $('studstash-address-test'),
+    reload: $('studstash-address-reload'),
+    status: $('studstash-address-status'),
   });
   // Studstash by address (#97): nothing happens without studstashUrl (or in the service mode)
   initStudstashLive(app, {
