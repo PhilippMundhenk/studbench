@@ -13,7 +13,7 @@ export function validAddress(text) {
 }
 
 /** The server's state { url, locked, pin }, or null when the server offers no such setting. */
-export async function loadAddress(fetchFn = (...args) => globalThis.fetch(...args)) {
+export async function loadAddress(fetchFn = globalThis.fetch.bind(globalThis)) {
   try {
     const res = await fetchFn(ENDPOINT, { cache: 'no-store' });
     if (!res.ok) return null;
@@ -25,7 +25,7 @@ export async function loadAddress(fetchFn = (...args) => globalThis.fetch(...arg
 }
 
 /** Saves the address; { ok, message } with the reason in plain words when it is refused. */
-export async function saveAddress(url, { pinHeader = '', fetchFn = (...args) => globalThis.fetch(...args) } = {}) {
+export async function saveAddress(url, { pinHeader = '', fetchFn = globalThis.fetch.bind(globalThis) } = {}) {
   try {
     const res = await fetchFn(ENDPOINT, {
       method: 'POST',
@@ -46,7 +46,7 @@ export async function saveAddress(url, { pinHeader = '', fetchFn = (...args) => 
  * Wires the box. `ui`: box, input, locked (note), save, test, reload, status. Returns null (and keeps the box
  * hidden) when there is nothing to edit.
  */
-export async function initStudstashAddress(app, ui, { fetchFn = (...args) => globalThis.fetch(...args), reload = () => globalThis.location.reload() } = {}) {
+export async function initStudstashAddress(app, ui, { fetchFn = globalThis.fetch.bind(globalThis), win = globalThis } = {}) {
   if (app.config.mode === 'service') return null;
   const state = await loadAddress(fetchFn);
   if (!state) return null;
@@ -60,7 +60,7 @@ export async function initStudstashAddress(app, ui, { fetchFn = (...args) => glo
   ui.save.hidden = state.locked;
   ui.locked.hidden = !state.locked;
   ui.test.disabled = !studstashEnabled(app.config);
-  ui.reload.addEventListener('click', reload);
+  ui.reload.addEventListener('click', () => win.location.reload());
   ui.save.addEventListener('click', async () => {
     const url = ui.input.value.trim();
     if (!validAddress(url)) {

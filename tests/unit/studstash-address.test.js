@@ -64,7 +64,7 @@ test('saving: checks the address, asks for the PIN, saves and offers the reload'
   const reloads = [];
   await initStudstashAddress(app, ui, {
     fetchFn: async (url, init) => (init?.method === 'POST' ? answer(result.status, result.data)() : answer(200, { url: '', pin: true })()),
-    reload: () => reloads.push(1),
+    win: { location: { reload: () => reloads.push(1) } },
   });
   assert.equal(ui.test.disabled, true, 'nothing to test without an address');
   ui.input.value = 'studstash';
