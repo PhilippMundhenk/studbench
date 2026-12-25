@@ -74,6 +74,7 @@
   "history.part_label": "{part}, {colour}",
   "snap.outside_baseplate": "hors de la plaque de base",
   "snap.needs_frame": "il lui faut un cadre où se fixer",
+  "snap.no_studs": "il n’y a pas de tenons pour le tenir",
   "snap.overlaps": "elle chevauche une autre pièce",
   "scene.picture_failed": "Le navigateur n'a pas pu créer l'image. Essayez la taille 1x.",
   "editor.part_one": "{count} pièce",

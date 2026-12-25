@@ -3,11 +3,13 @@
 // off if it came loose). Pure: parts from model.js and their sizes, no DOM and no three.js.
 //
 // Two parts are connected when one stands directly on the other (the upper part's bottom is the
-// lower part's top) and their footprints share at least one stud; a part whose bottom is the
+// lower part's top) and their footprints share at least one stud; when the lower part's studs are
+// known from its file (#161), the studs of it under the upper part count (a tile has none, a slope
+// only where its studs are); a part whose bottom is the
 // baseplate's top (y = 0) is connected to the baseplate by every stud of its footprint. Parts held by a
 // pin, a hub, a tyre seat or a frame (connections.js jointsOf, #160) are connected too, never weakly.
 import { STUD } from './coords.js';
-import { partBox } from './snap.js';
+import { partBox, placedStuds } from './snap.js';
 
 const EPS = 0.5;
 const PLATE = 0; // the baseplate's id in the graph
@@ -19,6 +21,11 @@ export function sharedStuds(a, b) {
   return x > EPS && z > EPS ? Math.round(x / STUD) * Math.round(z / STUD) : 0;
 }
 
+/** How many of `studs` ({ x, z }) are under a box's footprint. */
+export function studsUnder(box, studs) {
+  return studs.filter((s) => s.x > box.min.x + EPS && s.x < box.max.x - EPS && s.z > box.min.z + EPS && s.z < box.max.z - EPS).length;
+}
+
 /**
  * The stud connections of the parts: [{ a, b, studs }] where a is the lower part's id (0 for the
  * baseplate) and b the upper part's. `sizeOf(part)` gives { w, d, h } or undefined (not loaded:
@@ -26,7 +33,7 @@ export function sharedStuds(a, b) {
  * pairs on the same level.
  */
 export function connections(parts, sizeOf) {
-  const items = parts.filter((p) => sizeOf(p.part)).map((p) => ({ id: p.id, box: partBox(sizeOf(p.part), p.position, p.rotation) }));
+  const items = parts.filter((p) => sizeOf(p.part)).map((p) => ({ id: p.id, box: partBox(sizeOf(p.part), p.position, p.rotation), studs: placedStuds(sizeOf(p.part), p) }));
   const byTop = new Map(); // rounded top y -> parts whose top is there
   for (const item of items) {
     const key = Math.round(item.box.min.y);
@@ -42,7 +49,7 @@ export function connections(parts, sizeOf) {
     }
     for (const lower of byTop.get(Math.round(bottom)) ?? []) {
       if (lower === upper || Math.abs(lower.box.min.y - bottom) > EPS) continue;
-      const studs = sharedStuds(upper.box, lower.box);
+      const studs = lower.studs ? studsUnder(upper.box, lower.studs) : sharedStuds(upper.box, lower.box);
       if (studs > 0) edges.push({ a: lower.id, b: upper.id, studs });
     }
   }

@@ -83,6 +83,37 @@ export function partBox(size, position, rotation, swing = 0) {
   };
 }
 
+/**
+ * The studs on a placed part's top in model coordinates ({ x, z }), from its size's `studs` (the studs
+ * read from its file, #161); undefined when they are not known (the box rule applies).
+ */
+export function placedStuds(size, p) {
+  if (!Array.isArray(size?.studs)) return undefined;
+  const m = rotationMatrix(p.rotation ?? 0, p.swing ?? 0);
+  const r = (n) => Math.round(n * 1000) / 1000 + 0;
+  return size.studs.map((s) => ({ x: r(p.position.x + m[0] * s.x + m[2] * s.z), z: r(p.position.z + m[6] * s.x + m[8] * s.z) }));
+}
+
+/**
+ * The centre for a footprint whose underside takes one of `studs` (#161): of the places where one of its
+ * stud holes is on one of the studs, the nearest to (x, z). A jumper's stud is half a stud off the grid,
+ * so a part on it is too.
+ */
+export function studCentre(x, z, size, rotation, studs) {
+  const f = footprint(size, rotation);
+  let best = null;
+  for (const s of studs) {
+    for (let i = 0; i < f.w; i += 1) {
+      for (let j = 0; j < f.d; j += 1) {
+        const c = { x: s.x - (i - (f.w - 1) / 2) * STUD + 0, z: s.z - (j - (f.d - 1) / 2) * STUD + 0 };
+        const d = Math.hypot(c.x - x, c.z - z);
+        if (!best || d < best.d - 1e-6) best = { ...c, d };
+      }
+    }
+  }
+  return { x: best.x, z: best.z };
+}
+
 /** True when two boxes share volume (touching faces do not count). */
 export function overlaps(a, b) {
   return ['x', 'y', 'z'].every((axis) => a.min[axis] < b.max[axis] - EPSILON && b.min[axis] < a.max[axis] - EPSILON);
@@ -111,14 +142,17 @@ export function insideBaseplate(box) {
 /**
  * Where a part goes when it is put at (x, z) on a surface at height `surface` (LDraw y of the top
  * face it stands on: 0 for the baseplate, a part's position.y for its top), and whether it may:
- * { position, box, valid, reason }. `others` are the boxes of the parts already there.
+ * { position, box, valid, reason }. `others` are the boxes of the parts already there. `studs` are
+ * the studs of the part below in model coordinates, when its file says where they are (#161): the
+ * part goes on them, and on a part without studs on top (a tile) it may not go.
  */
-export function placement({ x, z, surface = 0 }, size, rotation, others = []) {
-  const centre = snapCentre(x, z, size, rotation);
+export function placement({ x, z, surface = 0, studs }, size, rotation, others = []) {
+  const centre = studs?.length ? studCentre(x, z, size, rotation, studs) : snapCentre(x, z, size, rotation);
   const position = { x: centre.x, y: surface - size.h, z: centre.z };
   const box = partBox(size, position, rotation);
   let reason = '';
-  if (!insideBaseplate(box)) reason = t('snap.outside_baseplate');
+  if (studs && !studs.length) reason = t('snap.no_studs');
+  else if (!insideBaseplate(box)) reason = t('snap.outside_baseplate');
   else if (others.some((other) => overlaps(box, other))) reason = t('snap.overlaps');
   return { position, box, valid: reason === '', reason };
 }

@@ -107,6 +107,9 @@ to do next.
 
 ## 4. Input
 
+- Parts go on studs (#161): on a part whose studs are known from its file the ghost sits on its real
+  studs (half a stud over on a jumper, only on the studs of a slope); over a tile it is red with "there
+  are no studs there to hold it". The arrow keys still move by whole studs on the grid.
 - Mouse: left-drag turns the view, right-drag moves it, the wheel zooms; on a part, left-drag moves
   the part.
 - Keyboard: every action has a key and a button. With nothing selected the arrows turn the view,

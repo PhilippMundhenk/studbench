@@ -131,6 +131,14 @@ were read from these files; `connections.js` names each part and the primitive t
 
 Roller doors (4218b, 4219b) slide in grooves and have no pins: they are not in the table.
 
+## LDraw parts library: studs (#161)
+
+Nothing is copied: the studs on a part's top and the tubes underneath are read at run time from the
+primitives the part files are built with (`stud.dat`, `stud2.dat`, `stud-logo*.dat` and the other stud
+primitives; the groups `stug-AxB.dat`, `stug2-AxB.dat` with A rows along z and B columns along x, 20 LDU
+apart; tubes `stud3.dat`, `stud4*.dat`, `stud12.dat`, `stud16*.dat`, `stud18a.dat`, `stug3/4-AxB.dat`), as
+the library's primitive reference describes them (read 2026-12-25 from the `p/` folder of `complete.zip`).
+
 ## LDraw parts library: wheels (#160)
 
 Read 2026-12-10 from the part files of the official library (`complete.zip`, downloaded once for reading, outside
