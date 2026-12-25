@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { HINGES } from '../../public/js/hinges.js';
 import {
   CURATED, connectionPlacement, connectorsFromLdraw, connectorsOf, fits, parallel, placeConnector, placedConnectors,
   rayDistance, snapCylinder, subpartNames,
@@ -80,13 +81,13 @@ test('a pin goes into the hole near the pointer, turned to line up, sticking out
   assert.equal(connectionPlacement({ own: CURATED['3673.dat'], rotation: 3, targets: [brick], ray }).rotation, 3);
   // too far from the pointer, or nothing that fits: no connection
   assert.equal(connectionPlacement({ own: CURATED['3673.dat'], targets: [brick], ray: { origin: { x: 100, y: 0, z: -500 }, dir: { x: 0, y: 0, z: 1 } } }), null);
-  assert.equal(connectionPlacement({ own: CURATED['3937.dat'], targets: [brick], ray }), null);
+  assert.equal(connectionPlacement({ own: HINGES['3937.dat'], targets: [brick], ray }), null);
 });
 
 test('a hinge top goes onto a hinge base at its place; vertical holes take a pin in any turn', () => {
-  const base = { id: 1, connectors: placedConnectors(CURATED['3937.dat'], { position: { x: 20, y: -24, z: 0 }, rotation: 1 }) };
+  const base = { id: 1, connectors: placedConnectors(HINGES['3937.dat'], { position: { x: 20, y: -24, z: 0 }, rotation: 1 }) };
   const ray = { origin: { x: 20, y: -500, z: 0 }, dir: { x: 0, y: 1, z: 0 } };
-  assert.deepEqual(connectionPlacement({ own: CURATED['3938.dat'], rotation: 0, targets: [base], ray }).position, { x: 20, y: -24, z: 0 });
+  assert.deepEqual(connectionPlacement({ own: HINGES['3938.dat'], rotation: 0, targets: [base], ray }).position, { x: 20, y: -24, z: 0 });
   const plate = { id: 2, connectors: placedConnectors(CURATED['3709b.dat'], { position: { x: 0, y: -8, z: 0 }, rotation: 0 }) };
   const axle = connectionPlacement({ own: [{ kind: 'axle', gender: 'M', at: { x: 0, y: 0, z: 0 }, axis: { x: 0, y: 1, z: 0 } }], rotation: 2, targets: [plate], ray: { origin: { x: 0, y: -500, z: 0 }, dir: { x: 0, y: 1, z: 0 } } });
   assert.deepEqual([axle.position, axle.rotation], [{ x: 0, y: -4, z: 0 }, 2]);

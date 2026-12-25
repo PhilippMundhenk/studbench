@@ -132,6 +132,20 @@ were read from these files; `connections.js` names each part and the primitive t
 
 Roller doors (4218b, 4219b) slide in grooves and have no pins: they are not in the table.
 
+## LDraw parts library: hinges and turntables (#165)
+
+Read 2026-12-25 from the part files of the official library (`complete.zip`, downloaded once for reading, outside
+the repository; parts under CC BY 2.0 and CC BY 4.0 as above). Click hinges are read at run time from the `clh*.dat`
+primitives (single fingers clh1, clh2, clh3, clh6, clh8; dual fingers clh4, clh5, clh7; only those standing upright).
+The table `HINGES` in `public/js/hinges.js` holds only:
+
+| What | Parts | Read from |
+| --- | --- | --- |
+| Turntables, turning about the vertical axis through the joint | 3403 + 3404, 3680 + 3679 at the same place; 60474 8 LDU above 61485 | the assembled files 3403c01, 3680c01 and 61485c01 |
+| Swivel hinge plate 1 x 4 | 2429 + 2430 at the same place | the assembled file 73983 |
+| Hinge brick 1 x 2 and its tops, bending about X through (0, 10, 0) | 3937 with 3938 or 6134 | their pin cylinders (`2-4cyli.dat`, `4-4cyli.dat`) at y = 10 along x |
+| Finger hinge plates, bending about Z through (30, 4, 0), end to end | 4275b (3 fingers) with 4276b (2 fingers) | the rounded finger ends (`2-4cylc.dat` at x = 30) and the `h1.dat` / `h2.dat` primitives at the plate's end |
+
 ## LDraw parts library: studs (#161)
 
 Nothing is copied: the studs on a part's top and the tubes underneath are read at run time from the

@@ -1,0 +1,22 @@
+0 Hinge  1 x  2 Top
+0 Name: 3938.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // a plate 1 x 2 on the hinge axis (y = 10), studs on top
+4 16 -20 0 -10 20 0 -10 20 0 10 -20 0 10
+4 16 -20 8 -10 -20 8 10 20 8 10 20 8 -10
+4 16 -20 0 -10 -20 8 -10 20 8 -10 20 0 -10
+4 16 -20 0 10 20 0 10 20 8 10 -20 8 10
+4 16 -20 0 -10 -20 0 10 -20 8 10 -20 8 -10
+4 16 20 0 -10 20 8 -10 20 8 10 20 0 10
+4 16 -12 8 -4 12 8 -4 12 8 4 -12 8 4
+4 16 -12 16 -4 -12 16 4 12 16 4 12 16 -4
+4 16 -12 8 -4 -12 16 -4 12 16 -4 12 8 -4
+4 16 -12 8 4 12 8 4 12 16 4 -12 16 4
+4 16 -12 8 -4 -12 8 4 -12 16 4 -12 16 -4
+4 16 12 8 -4 12 16 -4 12 16 4 12 8 4
+1 16 -10 0 0 1 0 0 0 1 0 0 0 1 stud.dat
+1 16 10 0 0 1 0 0 0 1 0 0 0 1 stud.dat

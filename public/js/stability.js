@@ -35,8 +35,8 @@ export function studsUnder(box, studs) {
  */
 export function connections(parts, sizeOf) {
   const items = parts.filter((p) => sizeOf(p.part)).map((p) => {
-    const size = orientedSize(sizeOf(p.part), p.tilt ?? 0); // a part on its side has no studs on top and no holes below (#164)
-    return { id: p.id, box: partBox(size, p.position, p.rotation), studs: placedStuds(size, p), tilted: !!p.tilt };
+    const size = orientedSize(sizeOf(p.part), p.tilt ?? 0, p.bend ?? 0, p.bendAxis ?? 'x'); // a part on its side or bent has no studs on top and no holes below (#164, #165)
+    return { id: p.id, box: partBox(size, p.position, p.rotation), studs: placedStuds(size, p), tilted: !!p.tilt || !!p.bend };
   });
   const byTop = new Map(); // rounded top y -> parts whose top is there
   for (const item of items) {
