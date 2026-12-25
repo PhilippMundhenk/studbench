@@ -110,6 +110,8 @@ to do next.
 - Parts go on studs (#161): on a part whose studs are known from its file the ghost sits on its real
   studs (half a stud over on a jumper, only on the studs of a slope); over a tile it is red with "there
   are no studs there to hold it". The arrow keys still move by whole studs on the grid.
+- Side studs (#166): over a stud on the side of a part (a headlight brick, a bracket) the part being
+  placed goes on it on its side, its bottom against the stud; *Turn* rolls it round the stud.
 - Hinges and turntables (#165): a hinge top, a finger hinge plate, a click hinge or a turntable top
   snaps onto its partner near the pointer; then *Turn* (also in kids mode) steps its angle instead of
   turning it: hinges bend by 22.5° up to 90° each way, turntables and swivel hinges turn by 15° (click

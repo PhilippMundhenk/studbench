@@ -31,7 +31,7 @@ test('a brick 2 x 4: eight studs on top from stud groups in a sub-part, three tu
 });
 
 test('a tile has no studs on top; a jumper one in the middle; a slope only on its flat top', () => {
-  assert.deepEqual(studsFromLdraw(TILE, new Map([['s/3069bs01.dat', TILE_SUB]])), { top: [], tubes: [], known: false });
+  assert.deepEqual(studsFromLdraw(TILE, new Map([['s/3069bs01.dat', TILE_SUB]])), { top: [], side: [], tubes: [], known: false });
   const jumper = studsFromLdraw(JUMPER);
   assert.deepEqual(pt(jumper.top), [[0, 0]]);
   assert.deepEqual(jumper.tubes, [{ x: 0, y: 4, z: 0 }]);
@@ -49,7 +49,7 @@ test('studs that do not stand up on the top face are no studs on top: lower, ups
   const studs = studsFromLdraw(text);
   assert.equal(studs.known, true);
   assert.deepEqual(pt(studs.top), [[-10, -10], [10, -10], [-10, 10], [10, 10]]);
-  assert.deepEqual(studsFromLdraw(null), { top: [], tubes: [], known: false });
+  assert.deepEqual(studsFromLdraw(null), { top: [], side: [], tubes: [], known: false });
 });
 
 test('the files that may hold a part\'s studs: sub-parts and parts, not primitives', () => {

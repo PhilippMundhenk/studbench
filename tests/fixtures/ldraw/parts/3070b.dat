@@ -1,0 +1,14 @@
+0 Tile  1 x  1 with Groove
+0 Name: 3070b.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // smooth on top: no stud primitives
+4 16 -10 0 -10 10 0 -10 10 0 10 -10 0 10
+4 16 -10 8 -10 -10 8 10 10 8 10 10 8 -10
+4 16 -10 0 -10 -10 8 -10 10 8 -10 10 0 -10
+4 16 -10 0 10 10 0 10 10 8 10 -10 8 10
+4 16 -10 0 -10 -10 0 10 -10 8 10 -10 8 -10
+4 16 10 0 -10 10 8 -10 10 8 10 10 0 10

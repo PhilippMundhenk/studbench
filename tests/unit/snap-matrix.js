@@ -3,7 +3,7 @@
 // runFamily(); docs/CONNECTIONS.md is made from this table (tools/connections-doc.mjs).
 //
 // A row: { family, id, issue, source ('primitives' | 'table'), male, female, fit, wrong, range, turn?,
-// sizes, place?, joints?, options?, stack? }
+// sizes, place?, joints?, targetAt?, options?, stack? }
 // - male / female: { part, text } (the part and the lines of its file that matter, hand-written like the
 //   fixtures) and for the female where it stands ({ position, rotation, ... }); `at` picks the female's
 //   connector the male goes on (its index, default 0);
@@ -28,9 +28,10 @@ import { parseLdraw, writeLdr } from '../../public/js/ldraw-io.js';
 import { Model } from '../../public/js/model.js';
 import { checkStability } from '../../public/js/stability.js';
 import { HINGE_ROWS } from './snap-rows/hinges.js';
+import { SIDE_STUD_ROWS } from './snap-rows/side-studs.js';
 
 /** Every row of the matrix; each family's rows live in tests/unit/snap-rows/. */
-export const MATRIX = [...HINGE_ROWS];
+export const MATRIX = [...HINGE_ROWS, ...SIDE_STUD_ROWS];
 
 const ray = (at, offset = 2) => ({ origin: { x: at.x + offset, y: at.y - 300, z: at.z }, dir: { x: 0, y: 1, z: 0 } });
 const placeWith = (row) => row.place ?? ((own, targets, r, options) => connectionPlacement({ own, targets, ray: r, ...options }));
@@ -42,7 +43,8 @@ function setUp(row) {
   const female = { id: 1, part: row.female.part, position: row.female.position, rotation: row.female.rotation ?? 0, ...(row.female.tilt ? { tilt: row.female.tilt } : {}) };
   const targets = [{ id: 1, connectors: placedConnectors(connectorsOf(row.female.part, row.female.text ?? '', new Map()), female) }];
   const own = connectorsOf(row.male.part, row.male.text ?? '', new Map());
-  const target = targets[0].connectors.filter((c) => !row.female.kind || c.kind === row.female.kind)[row.female.at ?? 0];
+  const point = row.targetAt?.(female); // a row's own target point (side studs, studs), else the female's connector
+  const target = point ? { at: point } : targets[0].connectors.filter((c) => !row.female.kind || c.kind === row.female.kind)[row.female.at ?? 0];
   return { female, targets, own, target };
 }
 
@@ -75,7 +77,7 @@ export function runRow(row) {
       const turned = place(own, targets, ray(target.at), { ...(row.options ?? {}), ...row.turn.options });
       assert.deepEqual(pick(turned), row.turn.expect);
       const male = { id: 2, part: row.male.part, ...pick(turned) };
-      assert.deepEqual(joints(row, [targets[0], { id: 2, connectors: placedConnectors(own, male) }]), [{ a: 1, b: 2 }]);
+      assert.deepEqual(joints(row, [targets[0], { id: 2, connectors: placedConnectors(own, male) }], [setUp(row).female, male]), [{ a: 1, b: 2 }]);
     });
   }
   test(`${row.id}: held by the connection alone in the stability check`, () => {
@@ -83,7 +85,7 @@ export function runRow(row) {
     const placed = place(own, targets, ray(setUp(row).target.at), row.options ?? {});
     const male = { id: 2, part: row.male.part, ...pick(placed) };
     const list = [targets[0], { id: 2, connectors: placedConnectors(own, male) }];
-    const found = joints(row, list);
+    const found = joints(row, list, [female, male]);
     assert.deepEqual(found, [{ a: 1, b: 2 }]);
     const sizeOf = (p) => row.sizes[p];
     // lifted off whatever it might stand on: only the joint holds it
@@ -119,9 +121,9 @@ export function runRow(row) {
   if (row.stack) test(`${row.id}: several connections at once`, row.stack);
 }
 
-/** The joints of placed parts by the row's rule (jointsOf unless the row has its own). */
-function joints(row, list) {
-  const found = (row.joints ?? jointsOf)(list);
+/** The joints of placed parts by the row's rule (jointsOf unless the row has its own: `joints(list, parts)`). */
+function joints(row, list, parts) {
+  const found = row.joints ? row.joints(list, parts) : jointsOf(list);
   return [...new Map(found.map((j) => [`${j.a} ${j.b}`, j])).values()];
 }
 

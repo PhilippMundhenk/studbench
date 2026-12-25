@@ -17,7 +17,7 @@ import { COLOURS, STARTER_COLOURS, colourName, partName } from './palette.js';
 import { colourOrder, createPaintPicker } from './paint-picker.js';
 import { RADIUS as SNAP_RADIUS, nearestPlacement } from './autosnap.js';
 import { footprint, insideBaseplate, moveBy, ontoPlate, orientedSize, overlaps, partBox, placedStuds, placement, sizeFromBox } from './snap.js';
-import { partNames, studsFromLdraw } from './studs.js';
+import { onSideStud, partNames, placedSideStuds, sideJoints, studsFromLdraw } from './studs.js';
 import { nextAngle } from './hinges.js';
 import { STUD } from './coords.js';
 import { createInstancer } from './instances.js';
@@ -56,6 +56,7 @@ export function createEditor(view, getLibrary, ui) {
   const sizes = new Map(); // part file → { w, d, h, studs? }
   const boxes = new Map(); // part file → its bounding box, for an exact size once its connectors are read (#162)
   const studs = new Map(); // part file → the studs on its top from its file (#161), once read
+  const sideStuds = new Map(); // part file → its side studs (#166)
   const connectors = new Map(); // part file → its pin, axle, hole and hinge connectors (#45), once read
   const raycaster = new THREE.Raycaster();
   // picking by the part's shape (#174): its triangles, not its box (a frame's box covers its door)
@@ -110,7 +111,9 @@ export function createEditor(view, getLibrary, ui) {
       const subparts = new Map([...files].filter(([name]) => name.startsWith('s/')));
       connectors.set(part, connectorsOf(part, text, subparts));
       // the studs on its top: a part whose file was read and has none takes nothing on top (a tile)
-      studs.set(part, studsFromLdraw(text, files).top);
+      const found = studsFromLdraw(text, files);
+      studs.set(part, found.top);
+      sideStuds.set(part, found.side);
       if (sizes.has(part)) sizes.set(part, { ...sizes.get(part), studs: studs.get(part) });
     } catch {
       connectors.set(part, connectorsOf(part, '', new Map()));
@@ -184,7 +187,35 @@ export function createEditor(view, getLibrary, ui) {
   function joints(ids = null) {
     const list = (ids ? ids.map((id) => model.get(id)) : model.parts).filter((p) => p && connectors.get(p.part)?.length)
       .map((p) => ({ id: p.id, connectors: placedConnectors(connectors.get(p.part), p) }));
-    return jointsOf(list);
+    // and parts on side studs (#166)
+    const parts = (ids ? ids.map((id) => model.get(id)) : model.parts).filter(Boolean);
+    return [...jointsOf(list), ...sideJoints(parts, (part) => sideStuds.get(part), sizeOf)];
+  }
+
+  /**
+   * A place on a side stud of the part under the pointer (#166): the part on its side, a stud hole on
+   * the stud nearest the pointer's ray, Turn rolling it; with the same checks as placement(), or null.
+   */
+  function sideStudResult(target, part, skip) {
+    if (target.id === null || skip.has(target.id) || !target.ray || !sizeOf(part)) return null;
+    const below = model.get(target.id);
+    const studsThere = placedSideStuds(sideStuds.get(below?.part), below ?? {});
+    if (!studsThere.length) return null;
+    const { origin, dir } = target.ray;
+    const len = Math.hypot(dir.x, dir.y, dir.z) || 1;
+    const nearOnRay = (s) => {
+      const t = ((s.x - origin.x) * dir.x + (s.y - origin.y) * dir.y + (s.z - origin.z) * dir.z) / len;
+      return { x: origin.x + (dir.x / len) * t, y: origin.y + (dir.y / len) * t, z: origin.z + (dir.z / len) * t };
+    };
+    const away = (s) => { const q = nearOnRay(s); return Math.hypot(q.x - s.x, q.y - s.y, q.z - s.z); };
+    const stud = studsThere.reduce((a, b) => (away(b) < away(a) ? b : a));
+    if (away(stud) > 16) return null;
+    const on = onSideStud(stud, sizeOf(part), state.rotation, nearOnRay(stud));
+    const box = partBox(sizeAs(part, on.tilt), on.position, on.rotation);
+    let reason = '';
+    if (!insideBaseplate(box)) reason = t('snap.outside_baseplate');
+    else if (othersThan(new Set([...skip, target.id]), box).some((other) => overlaps(box, other))) reason = t('snap.overlaps');
+    return { position: on.position, rotation: on.rotation, tilt: on.tilt, box, valid: !reason, reason, connected: target.id, side: true };
   }
 
   const pending = new Set(); // parts (and their connectors) still loading for the scene
@@ -552,13 +583,13 @@ export function createEditor(view, getLibrary, ui) {
     const others = othersThan(state.mode === 'dragging' ? state.selection : null, area);
     const skip = state.mode === 'dragging' ? state.selection : new Set();
     // a tilted part (#164) goes by its box; connections are made upright
-    let result = ((state.mode === 'placing' || skip.size === 1) && !state.tilt ? connectionResult(target, spec.part, skip) : null)
+    let result = ((state.mode === 'placing' || skip.size === 1) && !state.tilt ? connectionResult(target, spec.part, skip) ?? sideStudResult(target, spec.part, skip) : null)
       ?? (snapping ? nearestPlacement : placement)(target, sizeAs(spec.part, state.tilt), state.rotation, others);
     // a door, pane or glass hangs in a frame: without one it would float or tilt, so it may not go (#153)
     if (!result.connected && needsFrame(connectors.get(spec.part) ?? [])) result = { ...result, valid: false, reason: t('snap.needs_frame') };
     if (target.off) result = { ...result, valid: false, reason: t('snap.outside_baseplate') }; // beyond the plate (#151)
     state.result = result;
-    place(ghost, { position: result.position, rotation: result.rotation ?? state.rotation, swing: result.swing ?? 0, tilt: state.tilt, bend: result.bend ?? 0, bendAxis: result.bendAxis ?? 'x' });
+    place(ghost, { position: result.position, rotation: result.rotation ?? state.rotation, swing: result.swing ?? 0, tilt: result.tilt ?? state.tilt, bend: result.bend ?? 0, bendAxis: result.bendAxis ?? 'x' });
     ghost.visible = true;
     ghostMaterial.color.setHex(result.valid ? GHOST_OK : GHOST_BAD);
     const fits = t(result.connected ? 'editor.connects_here' : 'editor.fits_here');
@@ -690,7 +721,7 @@ export function createEditor(view, getLibrary, ui) {
       return;
     }
     const r = state.result;
-    const added = model.add({ ...state.spec, position: r.position, rotation: r.rotation ?? state.rotation, swing: r.swing ?? 0, tilt: state.tilt, bend: r.bend ?? 0, bendAxis: r.bendAxis ?? 'x' });
+    const added = model.add({ ...state.spec, position: r.position, rotation: r.rotation ?? state.rotation, swing: r.swing ?? 0, tilt: r.tilt ?? state.tilt, bend: r.bend ?? 0, bendAxis: r.bendAxis ?? 'x' });
     state.last = added.id;
     state.lastVia = via;
     syncButtons();
@@ -1510,7 +1541,7 @@ export function createEditor(view, getLibrary, ui) {
           const moved = selectedParts().map((q) => ({ ...q, position: { x: q.position.x + d.x, y: q.position.y + d.y, z: q.position.z + d.z } }));
           if (applySelection(moved, 'move')) say(t('editor.moved', { parts: many(moved.length) }));
         } else {
-          model.update(id, { position: result.position, ...(result.rotation === undefined ? {} : { rotation: result.rotation, swing: result.swing ?? 0 }) });
+          model.update(id, { position: result.position, ...(result.rotation === undefined ? {} : { rotation: result.rotation, swing: result.swing ?? 0 }), ...(result.tilt === undefined ? {} : { tilt: result.tilt }) });
         }
       }
       showSelection();
