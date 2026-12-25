@@ -15,6 +15,7 @@ export const WHEEL_ROWS = [
     female: { part: '4624.dat', position: { x: 28, y: -3, z: 10 }, rotation: 1, kind: 'tyre' }, male: { part: '3641.dat' },
     fit: { position: { x: 28, y: -3, z: 10 }, rotation: 1 },
     wrong: [{ part: '6015.dat', why: 'a tyre too big for this rim (the radius check)' }, { part: '4624.dat', why: 'a rim on a rim' }],
-    range, sizes: { '4624.dat': { w: 1, d: 1, h: 8 }, '3641.dat': { w: 1, d: 1, h: 8 } },
+    // the rim stands in for its holder: its box reaches the baseplate
+    range, sizes: { '4624.dat': { w: 1, d: 1, h: 3 }, '3641.dat': { w: 1, d: 1, h: 8 } },
   },
 ];
