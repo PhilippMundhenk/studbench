@@ -168,6 +168,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   const watcher = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver((seen) => {
       for (const e of seen) {
+        e.target.dataset.near = String(e.isIntersecting); // seen by the observer: tests wait for it (#208)
         if (e.isIntersecting) { near.add(e.target); fill(e.target); } else { near.delete(e.target); withdraw(e.target); }
       }
     }, { root: scroller, rootMargin: '300px 0px' })
@@ -183,6 +184,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     if (!watcher || !app.library) { list.forEach(fill); return; } // no library: every card says so at once
     for (const tile of list) {
       tile.dataset.preview = 'waiting'; // the silhouette until the tile comes near the view
+      delete tile.dataset.near; // until the observer has seen it
       watcher.observe(tile);
     }
   }

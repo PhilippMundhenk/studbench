@@ -96,9 +96,13 @@ test('the parts library is kept in the browser: opening the page again fetches n
   expect(log.some((l) => l.startsWith('HEAD LDConfig.ldr'))).toBe(true);
   // the app's signals instead of a fixed wait (#140): the palette pictures are drawn, the model is
   // kept (autosave) and every file read so far is written to the cache
-  await page.waitForFunction(() => !document.querySelector('.part-tile[data-preview="drawing"]'));
+  // (#208) every tile was seen by the palette's observer (data-near), and the ones near the view have
+  // their pictures: a tile still `waiting` for its first report would ask for its part after the reload
+  await page.waitForFunction(() => [...document.querySelectorAll('.part-tile')].every((tile) => tile.dataset.preview !== 'drawing'
+    && !(tile.dataset.preview === 'waiting' && tile.dataset.near !== 'false')), null, LOAD);
   await expect(page.locator('html')).toHaveAttribute('data-autosave', 'saved', LOAD);
   await drawn(page);
+  await page.evaluate(() => window.studbench.palette.previewer.flush());
   await cacheWritten(page);
   log.length = 0;
   await page.reload();

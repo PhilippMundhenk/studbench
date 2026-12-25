@@ -26,7 +26,7 @@ import { SpatialHash } from './spatial.js';
 import { connectionPlacement, connectorsOf, hinged, isFigure, isJoint, jointsOf, needsFrame, nextJointStep, nextSwing, placedConnectors } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
-import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, nextUnder, onAny, orbitBy, pressKind, rectDistance, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
+import { PICK_RADIUS, TAP_SLOP, TWIST_START, holdTimer, isDoubleTap, liftOffset, nearestWithin, nextUnder, onAny, orbitBy, pressKind, rectDistance, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
 import { SHEET_QUERY } from './sheet.js';
 
@@ -1145,13 +1145,13 @@ export function createEditor(view, getLibrary, ui) {
     endPress();
     const id = pickPart(event.clientX, event.clientY);
     const kind = pressKind({ hit: id !== null, selected: id !== null && state.selection.has(id), more: state.more });
-    state.press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, id, kind, moved: false, long: false, timer: 0 };
+    state.press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, id, kind, moved: false, long: false, timer: null };
     // a selected part or a box: the finger belongs to the editor; anything else turns the camera
     if (kind !== 'camera') {
       controls.enabled = false;
       canvas.setPointerCapture?.(event.pointerId);
     }
-    if (id !== null) state.press.timer = setTimeout(longPress, LONG_PRESS_MS);
+    if (id !== null) state.press.timer = holdTimer(longPress);
   }
 
   /** A finger held still on a part adds it to the selection and turns on "Select more". */
@@ -1169,7 +1169,7 @@ export function createEditor(view, getLibrary, ui) {
   function endPress(event) {
     const press = state.press;
     if (!press || (event && press.pointerId !== event.pointerId)) return null;
-    clearTimeout(press.timer);
+    press.timer?.();
     state.press = null;
     return press;
   }
@@ -1184,11 +1184,11 @@ export function createEditor(view, getLibrary, ui) {
     const rect = ghostRect();
     const kind = rect && rectDistance(point, rect) <= PICK_RADIUS ? 'ghost' : 'camera';
     // where a tap puts the part: under the finger, next to a side face it touches
-    state.press = { pointerId: event.pointerId, ...point, id: null, kind, moved: false, long: false, timer: 0, target: pick(point.x, point.y, null, { sides: true }) };
+    state.press = { pointerId: event.pointerId, ...point, id: null, kind, moved: false, long: false, timer: null, target: pick(point.x, point.y, null, { sides: true }) };
     canvas.setPointerCapture?.(event.pointerId);
     // a finger held still on a part already placed ends placing and selects that part (#151); a
     // tap on it still stacks (#136)
-    if (kind === 'camera' && state.press.target?.id != null) state.press.timer = setTimeout(placingLongPress, LONG_PRESS_MS);
+    if (kind === 'camera' && state.press.target?.id != null) state.press.timer = holdTimer(placingLongPress);
   }
 
   function placingLongPress() {
@@ -1257,7 +1257,7 @@ export function createEditor(view, getLibrary, ui) {
       // the view turns from where the finger left the slop, so only the travel beyond it counts
       const k = TAP_SLOP / Math.hypot(point.x - press.x, point.y - press.y);
       press.last = { x: press.x + (point.x - press.x) * k, y: press.y + (point.y - press.y) * k };
-      clearTimeout(press.timer);
+      press.timer?.();
       if (press.kind === 'part' && !press.long) {
         selectIds([...state.selection], press.id);
         startDrag(press.id, press);
