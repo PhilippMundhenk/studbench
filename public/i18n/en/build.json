@@ -173,5 +173,15 @@
   "gestures.pinch": "Pinch to zoom, twist two fingers to turn",
   "gestures.close": "Got it",
   "gestures.show": "Finger gestures",
-  "gestures.show_title": "Show again how to build with your fingers"
+  "gestures.show_title": "Show again how to build with your fingers",
+  "page.build_it_yourself": "Build it yourself",
+  "page.build_it_yourself_title": "Build this model yourself, step by step: the parts of each step show where they go",
+  "page.build_hint": "Take a part below and put it where its see-through copy is. A part in the wrong place goes away again.",
+  "page.stop_building": "Stop building",
+  "page.stop_building_title": "Stop building: the model comes back as it was",
+  "build_yourself.step_of": "Step {n} of {total}",
+  "build_yourself.all_done": "All steps built",
+  "build_yourself.finished": "Finished: you built {name}!",
+  "build_yourself.take": "{count} × {part}, {colour}",
+  "build_yourself.not_there": "That part does not go there: put it where its see-through copy is."
 }

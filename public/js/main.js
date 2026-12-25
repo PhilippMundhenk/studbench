@@ -6,7 +6,7 @@ import { createScene, hasWebGL } from './scene.js';
 import { cameraAction } from './keys.js';
 import { initLibrary } from './library-panel.js';
 import { createEditor } from './editor.js';
-import { initFiles } from './files.js';
+import { MAX_FILE_BYTES, initFiles } from './files.js';
 import { initExports } from './exports.js';
 import { initUsedOwned } from './used-owned.js';
 import { initStudstashLive } from './studstash-live.js';
@@ -18,6 +18,9 @@ import { readHaptics, tick, writeHaptics } from './haptics.js';
 import { initStability } from './stability-panel.js';
 import { initBaseplate } from './baseplate-panel.js';
 import { initInstructions } from './instructions-panel.js';
+import { initBuildYourself } from './build-yourself.js';
+import { initOpenLink } from './open-link.js';
+import { decodeText } from './studio-import.js';
 import { createPalette } from './palette-panel.js';
 import { createHistory, historyAction } from './history.js';
 import { createProfiles } from './profiles-panel.js';
@@ -184,7 +187,7 @@ if (hasWebGL()) {
   });
   // kids mode without words (#138): the ✗ shakes, a placed part pops
   initKidsFeedback({
-    statuses: [$('edit-status'), $('ghost-status'), $('gallery-status'), $('pin-status')],
+    statuses: [$('edit-status'), $('ghost-status'), $('gallery-status'), $('pin-status'), $('build-status')],
     area: $('workspace'),
     model: app.editor.model,
     placing: () => app.editor.state.mode === 'placing',
@@ -229,6 +232,8 @@ if (hasWebGL()) {
     reportTitle: $('file-report-title'),
     reportList: $('file-report-list'),
     reportClose: $('file-report-close'),
+    reportCredit: $('file-report-credit'),
+    reportLibrary: $('file-report-library'),
     dropArea: $('workspace'),
   }, app.profiles.storage);
   initGallery(app, {
@@ -326,6 +331,16 @@ if (hasWebGL()) {
     close: $('steps-close'),
     name: $('model-name'),
     author: $('author-name'),
+  });
+  // build a model with steps yourself (#146), also in kids mode
+  app.build = initBuildYourself(app, {
+    open: $('build-open'),
+    panel: $('build-panel'),
+    progress: $('build-progress'),
+    list: $('build-parts'),
+    done: $('build-done'),
+    status: $('build-status'),
+    close: $('build-close'),
   });
   initUsedOwned(app, {
     open: $('owned-open'),
@@ -470,4 +485,9 @@ app.pwa = initPwa(app, { banner: document.getElementById('update-banner'), reloa
 initA11y();
 app.ready = true;
 root.dataset.ready = 'true';
+// a model named by the address, `?open=<file>` (#146): Studstash's "Open in Studbench"
+if (app.files) {
+  app.opening = initOpenLink(app, { fetchFn: (...args) => globalThis.fetch(...args), max: MAX_FILE_BYTES, decode: decodeText })
+    .then((result) => { if (result) root.dataset.opened = result; return result; }, (err) => { console.error(err); root.dataset.opened = 'failed'; });
+}
 await initLibrary(app);

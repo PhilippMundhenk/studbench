@@ -173,5 +173,15 @@
   "gestures.pinch": "ज़ूम के लिए दो उंगलियाँ पास-दूर करें, घुमाने के लिए उन्हें मोड़ें",
   "gestures.close": "समझ गए",
   "gestures.show": "उंगली के इशारे",
-  "gestures.show_title": "फिर से दिखाएँ कि उंगलियों से कैसे बनाते हैं"
+  "gestures.show_title": "फिर से दिखाएँ कि उंगलियों से कैसे बनाते हैं",
+  "page.build_it_yourself": "खुद बनाएँ",
+  "page.build_it_yourself_title": "यह मॉडल खुद बनाएँ, चरण दर चरण: हर चरण के पार्ट्स दिखाते हैं कि वे कहाँ लगेंगे",
+  "page.build_hint": "नीचे से एक पार्ट लें और उसे वहाँ रखें जहाँ उसकी पारदर्शी कॉपी है। गलत जगह रखा पार्ट फिर से हट जाता है।",
+  "page.stop_building": "बनाना रोकें",
+  "page.stop_building_title": "बनाना रोकें: मॉडल जैसा था वैसा वापस आ जाएगा",
+  "build_yourself.step_of": "चरण {n} / {total}",
+  "build_yourself.all_done": "सभी चरण बन गए",
+  "build_yourself.finished": "पूरा हुआ: आपने {name} बना लिया!",
+  "build_yourself.take": "{count} × {part}, {colour}",
+  "build_yourself.not_there": "वह पार्ट वहाँ नहीं लगता: उसे वहाँ रखें जहाँ उसकी पारदर्शी कॉपी है।"
 }

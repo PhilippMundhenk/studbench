@@ -1,5 +1,8 @@
 // Files in the page: New, Open (picker and drag and drop), Save as .ldr or .mpd, the models kept
 // in this browser, and the autosave of the current model. The LDraw text itself is ldraw-io.js.
+// A model opened by a link (`?open=`, open-link.js, #146) keeps where it came from (`source`) and its
+// credit (credit.js) shows in the menu and in the report after opening.
+import { licenceLinks } from './credit.js';
 import { isChanged, ldrFileName, parseLdraw, rebase, writeLdr, writeMpd } from './ldraw-io.js';
 import { decodeText, normaliseDialect, refusedFormat } from './studio-import.js';
 import { deleteModel, freeName, listModels, loadModel, readAuthor, readCurrent, saveModel, writeAuthor, writeCurrent } from './model-store.js';
@@ -29,6 +32,8 @@ export function initFiles(app, ui, storage = localStorage) {
   const model = editor.model;
   const root = document.documentElement;
   let restored = false;
+  let restoreRun = null; // the running or finished restore() (open-link.js waits for it)
+  let held = false; // "build it yourself" (#146) builds in the model: the autosave keeps the real one
   let timer = 0;
 
   const say = (text, kind = 'info') => {
@@ -41,12 +46,23 @@ export function initFiles(app, ui, storage = localStorage) {
   const meta = () => ({ name: ui.name.value.trim(), author: ui.author.value.trim(), baseplate: app.baseplate?.value ?? null, origin });
   // what is kept in the browser: an .mpd when the model has groups, so they come back (#38), or was one
   const keptText = () => (model.groups.length || origin?.mpd ? writeMpd : writeLdr)(model.parts, meta());
+  /** Links to the licence texts and to where the model came from (#146): [] when there are none. */
+  function creditLinks() {
+    const link = (text, href) => Object.assign(document.createElement('a'), { textContent: text, href, target: '_blank', rel: 'noopener' });
+    const nodes = [];
+    const licences = licenceLinks(origin?.licence);
+    if (licences.length) nodes.push(` ${t('files.licence_texts')} `, ...licences.flatMap((l, i) => [...(i ? [', '] : []), link(l.name, l.url)]), '.');
+    if (origin?.source) nodes.push(` ${t('files.source')} `, link(new URL(origin.source).host, origin.source), '.');
+    return nodes;
+  }
   /** The model's info in the menu: whose model it is and under which licence. */
   function showOrigin() {
     ui.origin.hidden = !origin;
-    ui.origin.textContent = origin
-      ? t('files.origin', { author: origin.author || t('files.not_stated'), licence: origin.licence || t('files.not_stated') })
-      : '';
+    if (!origin) {
+      ui.origin.textContent = '';
+      return;
+    }
+    ui.origin.replaceChildren(t('files.origin', { author: origin.author || t('files.not_stated'), licence: origin.licence || t('files.not_stated') }), ...creditLinks());
   }
   const setOrigin = (next) => {
     origin = next;
@@ -58,7 +74,7 @@ export function initFiles(app, ui, storage = localStorage) {
   const mark = (state) => { document.documentElement.dataset.autosave = state; };
   function saveCurrent() {
     clearTimeout(timer);
-    if (!restored) return;
+    if (!restored || held) return;
     const err = writeCurrent(storage, ui.name.value.trim(), keptText());
     if (err) say(err, 'error');
     mark('saved');
@@ -86,9 +102,19 @@ export function initFiles(app, ui, storage = localStorage) {
   }
 
   // ---- report of a file that was opened ----
-  function report(title, lines) {
-    ui.report.hidden = lines.length === 0;
-    if (!lines.length) return;
+  /**
+   * `missing`: parts the library does not have, so the report offers the library download (#146);
+   * `credit`: the opened model's author and licence with links (a model opened by a link).
+   */
+  function report(title, lines, { missing = 0, credit = false } = {}) {
+    const credited = credit && Boolean(origin);
+    ui.report.hidden = lines.length === 0 && !credited;
+    if (ui.reportLibrary) ui.reportLibrary.hidden = missing === 0;
+    if (ui.reportCredit) {
+      ui.reportCredit.hidden = !credited;
+      if (credited) ui.reportCredit.replaceChildren(t('exports.model_credit', { author: origin.author || t('files.not_stated'), licence: origin.licence || t('files.not_stated') }), ...creditLinks());
+    }
+    if (ui.report.hidden) return;
     ui.reportTitle.textContent = title;
     const shown = lines.slice(0, SHOWN).map((text) => Object.assign(document.createElement('li'), { textContent: text }));
     if (lines.length > SHOWN) shown.push(Object.assign(document.createElement('li'), { textContent: t('files.and_more', { count: lines.length - SHOWN }) }));
@@ -100,8 +126,8 @@ export function initFiles(app, ui, storage = localStorage) {
    * Replaces the model by the LDraw text; parts the library does not have are reported. `live` (#147):
    * a new version of the open model from the shared folder, shown without a question, keeping the view.
    */
-  async function openText(text, fallbackName, { imported = false, live = false } = {}) {
-    if (!live && model.size > 0 && app.profiles?.kids && !(await app.ask({ title: t('files.open_replace_title'), text: t('files.open_replace_text'), ok: t('files.open_ok'), cancel: t('ask.cancel'), icon: 'folder-open', picture: await app.snapshot?.() }))) return false;
+  async function openText(text, fallbackName, { imported = false, live = false, asked = false, source = '' } = {}) {
+    if (!live && !asked && model.size > 0 && app.profiles?.kids && !(await app.ask({ title: t('files.open_replace_title'), text: t('files.open_replace_text'), ok: t('files.open_ok'), cancel: t('ask.cancel'), icon: 'folder-open', picture: await app.snapshot?.() }))) return false;
     if (!app.library) {
       say(t('files.library_first'), 'error');
       return false;
@@ -110,12 +136,14 @@ export function initFiles(app, ui, storage = localStorage) {
     const parsed = parseLdraw(dialect.text);
     const problems = [...parsed.skipped];
     const missing = new Map();
+    let notInLibrary = 0;
     const good = [];
     for (const p of parsed.parts) {
       const k = `${p.part} ${p.colour}`;
       if (!missing.has(k)) {
         missing.set(k, await app.library.loadPart(p.part, p.colour).then(() => '', (err) => err.message));
       }
+      if (missing.get(k)) notInLibrary += 1;
       if (missing.get(k)) problems.push({ line: 0, part: p.part, reason: dialect.source ? t('files.not_in_library_source', { source: dialect.source }) : t('files.not_in_library') });
       else good.push(p);
     }
@@ -138,6 +166,10 @@ export function initFiles(app, ui, storage = localStorage) {
       && ['', 'Unknown', ui.author.value.trim()].includes(parsed.author));
     if (mine && parsed.author && !ui.author.value) ui.author.value = parsed.author;
     setOrigin(mine ? null : rebase(parsed.origin, model.parts, meta())); // unchanged: what could be placed
+    if (origin && source) {
+      origin.source = source; // where it came from (#146): the credit links there
+      showOrigin();
+    }
     if (origin && dialect.text !== text) {
       // the file's own bytes when only its line endings were smoothed; a real conversion (colours, decimal
       // commas, other programs' metas) is a change of the author's work and says so when saved
@@ -156,7 +188,9 @@ export function initFiles(app, ui, storage = localStorage) {
     say(model.size === 0 && total === 0
       ? t('files.no_parts', { name: ui.name.value || t('files.the_file') })
       : t(problems.length ? 'files.opened_some_left_out' : 'files.opened', { name: ui.name.value, count: model.size }), problems.length ? 'error' : 'info');
-    report(problems.length ? t('files.left_out_title', { name: ui.name.value }) : t('files.about_title', { name: ui.name.value }), [...dialect.notes, ...problemLines(problems)]);
+    const lines = [...dialect.notes, ...problemLines(problems)];
+    if (notInLibrary) lines.unshift(t('files.missing_parts', { count: notInLibrary }));
+    report(problems.length ? t('files.left_out_title', { name: ui.name.value }) : t('files.about_title', { name: ui.name.value }), lines, { missing: notInLibrary, credit: Boolean(source) });
     return true;
   }
 
@@ -209,6 +243,11 @@ export function initFiles(app, ui, storage = localStorage) {
     saveCurrent();
   });
   ui.reportClose.addEventListener('click', () => { ui.report.hidden = true; });
+  // parts that are not in the library (#146): a newer or complete library may have them
+  ui.reportLibrary?.addEventListener('click', () => {
+    ui.report.hidden = true;
+    document.getElementById('library-change')?.click();
+  });
 
   const shared = () => app.shared?.state === 'on';
   const configured = () => (app.shared?.state ?? 'off') !== 'off';
@@ -271,18 +310,21 @@ export function initFiles(app, ui, storage = localStorage) {
   });
 
   // the model open last comes back once the parts library is there
-  async function restore() {
-    if (restored) return;
+  function restore() {
+    if (restored) return restoreRun ?? Promise.resolve();
     const current = readCurrent(storage);
     if (!current) {
       restored = true;
-      return;
+      return Promise.resolve();
     }
-    if (!app.library) return;
+    if (!app.library) return Promise.resolve();
     restored = true;
-    await openText(current.ldr, current.name);
-    ui.name.value = current.name;
-    if (origin) rebase(origin, model.parts, meta());
+    restoreRun = (async () => {
+      await openText(current.ldr, current.name);
+      ui.name.value = current.name;
+      if (origin) rebase(origin, model.parts, meta());
+    })();
+    return restoreRun;
   }
   new MutationObserver(() => restore().catch((err) => say(err.message, 'error'))).observe(root, { attributes: true, attributeFilter: ['data-library'] });
   restore().catch((err) => say(err.message, 'error'));
@@ -291,6 +333,7 @@ export function initFiles(app, ui, storage = localStorage) {
   async function reload() {
     clearTimeout(timer);
     restored = false;
+    restoreRun = null;
     app.shared?.unlock();
     model.clear();
     setOrigin(null);
@@ -300,8 +343,34 @@ export function initFiles(app, ui, storage = localStorage) {
     await restore();
   }
 
+  /** True when the model is kept in this browser as it is now (nothing would be lost by opening another, #146). */
+  function isSaved() {
+    const name = ui.name.value.trim();
+    return listModels(storage).includes(name) && loadModel(storage, name) === keptText();
+  }
+
+  /**
+   * "Build it yourself" (#146): `hold()` stops the autosave and returns the model as it is ({ text, name,
+   * origin }); `release(snapshot)` puts that model back, with its origin as it was, and saves again.
+   */
+  function hold() {
+    const snapshot = { text: keptText(), name: ui.name.value, origin };
+    held = true;
+    clearTimeout(timer);
+    return snapshot;
+  }
+  async function release(snapshot) {
+    held = false;
+    if (!snapshot) return;
+    await openText(snapshot.text, snapshot.name, { live: true });
+    ui.name.value = snapshot.name;
+    setOrigin(snapshot.origin);
+    saveCurrent();
+  }
+
   return {
-    openText, openKept, restore, reload, keepCurrent, showList, saveCurrent, download, report, say,
+    openText, openKept, restore, reload, keepCurrent, showList, saveCurrent, download, report, say, isSaved, hold, release,
+    get held() { return held; },
     /**
      * Whose model this is (#149), or null for a model made here: { author, licence, changed, modified } where
      * `changed` is since it was opened and `modified` since its author made it (its history says so too).

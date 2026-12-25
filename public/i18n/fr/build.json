@@ -173,5 +173,15 @@
   "gestures.pinch": "Pincez pour zoomer, tournez deux doigts pour pivoter",
   "gestures.close": "Compris",
   "gestures.show": "Gestes des doigts",
-  "gestures.show_title": "Montrer à nouveau comment construire avec les doigts"
+  "gestures.show_title": "Montrer à nouveau comment construire avec les doigts",
+  "page.build_it_yourself": "Construis-le toi-même",
+  "page.build_it_yourself_title": "Construis ce modèle toi-même, étape par étape : les pièces de chaque étape montrent où elles vont",
+  "page.build_hint": "Prends une pièce ci-dessous et pose-la là où se trouve sa copie transparente. Une pièce mal placée disparaît.",
+  "page.stop_building": "Arrêter de construire",
+  "page.stop_building_title": "Arrêter de construire : le modèle revient tel qu'il était",
+  "build_yourself.step_of": "Étape {n} sur {total}",
+  "build_yourself.all_done": "Toutes les étapes construites",
+  "build_yourself.finished": "Terminé : tu as construit {name} !",
+  "build_yourself.take": "{count} × {part}, {colour}",
+  "build_yourself.not_there": "Cette pièce ne va pas là : pose-la là où se trouve sa copie transparente."
 }

@@ -173,5 +173,15 @@
   "gestures.pinch": "Pellizca para acercar, gira dos dedos para girar",
   "gestures.close": "Entendido",
   "gestures.show": "Gestos con los dedos",
-  "gestures.show_title": "Mostrar otra vez cómo construir con los dedos"
+  "gestures.show_title": "Mostrar otra vez cómo construir con los dedos",
+  "page.build_it_yourself": "Constrúyelo tú",
+  "page.build_it_yourself_title": "Construye este modelo tú mismo, paso a paso: las piezas de cada paso muestran adónde van",
+  "page.build_hint": "Toma una pieza de abajo y ponla donde está su copia transparente. Una pieza en el lugar equivocado desaparece.",
+  "page.stop_building": "Dejar de construir",
+  "page.stop_building_title": "Dejar de construir: el modelo vuelve como estaba",
+  "build_yourself.step_of": "Paso {n} de {total}",
+  "build_yourself.all_done": "Todos los pasos construidos",
+  "build_yourself.finished": "¡Terminado: has construido {name}!",
+  "build_yourself.take": "{count} × {part}, {colour}",
+  "build_yourself.not_there": "Esa pieza no va ahí: ponla donde está su copia transparente."
 }

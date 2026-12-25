@@ -98,6 +98,11 @@ footer and About, and `tools/service-smoke.sh` checks that the texts are served 
 * Any request other than GET, HEAD or OPTIONS answers 403; `/api/` does not exist (404).
 * The page makes no request to the server's `/api/` in service mode; Rebrickable lookups stay off
   (the page may not connect anywhere else, and the part-number table ships with the app).
+* A link `?open=<address>` (#146) opens a model only from the service's own address (which is https behind
+  the proxy). Other addresses, also https ones, are refused with a plain-words note: the page promises not to
+  connect anywhere else and its Content-Security-Policy (`connect-src 'self'`) would block them anyway; a
+  Studstash at home is usually on plain http, which an https page may not load (mixed content). Save the model
+  as a file and open it instead.
 
 ## Reverse proxy and HTTPS
 

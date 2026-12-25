@@ -3,11 +3,12 @@
 //   node tests/helpers/studstash-sim.js --port 8124
 // GET  /parts-export.php?format=json[&tag=]  the owned parts as JSON
 // POST /parts-api.php?action=moc_import      a multipart MOC import, needs the token
-// POST /__setup {origins, token, parts, tagParts, mode}  configures it ("error" = HTTP 500 with CORS headers); a refusal has no CORS headers, as in Studstash, so a browser sees no answer
+// GET  /model-api.php?action=file&id=&n=      a set's model file as it was imported (#146, Studstash #203)
+// POST /__setup {origins, token, parts, tagParts, mode, models: {"<id> <n>": {text, name}}}  configures it ("error" = HTTP 500 with CORS headers); a refusal has no CORS headers, as in Studstash, so a browser sees no answer
 // GET  /__imports                             what was imported: [{name, source, fileName, csv, token}]
 import { createServer } from 'node:http';
 
-const state = { origins: [], token: '', parts: [], tagParts: {}, mode: '', imports: [] };
+const state = { origins: [], token: '', parts: [], tagParts: {}, mode: '', imports: [], models: {} };
 
 const json = (res, status, data, headers = {}) => {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers });
@@ -47,13 +48,27 @@ const server = createServer((req, res) => {
     const buffer = Buffer.concat(chunks);
     if (url.pathname === '/health') return json(res, 200, { ok: true });
     if (url.pathname === '/__setup') {
-      Object.assign(state, { origins: [], token: '', parts: [], tagParts: {}, mode: '', imports: [] }, JSON.parse(buffer.toString() || '{}'));
+      Object.assign(state, { origins: [], token: '', parts: [], tagParts: {}, mode: '', imports: [], models: {} }, JSON.parse(buffer.toString() || '{}'));
       return json(res, 200, { ok: true });
     }
     if (url.pathname === '/__imports') return json(res, 200, state.imports);
     if (state.mode === 'error') return json(res, 500, { ok: false, error: 'boom' }, cors(origin, 'GET') ?? {});
     const isExport = url.pathname === '/parts-export.php';
     const isImport = url.pathname === '/parts-api.php' && url.searchParams.get('action') === 'moc_import';
+    if (url.pathname === '/model-api.php' && url.searchParams.get('action') === 'file') {
+      // the model file (Studstash ModelApi::file): byte for byte, CORS only for the allowed origins
+      const headers = cors(origin, 'GET');
+      if (req.method === 'OPTIONS') {
+        if (!headers) return denied(res);
+        res.writeHead(204, headers);
+        return res.end();
+      }
+      if (origin && !headers) return denied(res);
+      const model = state.models[`${url.searchParams.get('id')} ${url.searchParams.get('n') ?? '1'}`];
+      if (!model) return json(res, 404, { ok: false, error: 'This set has no 3D model' }, headers ?? {});
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `inline; filename="${model.name}"`, ...(headers ?? {}) });
+      return res.end(model.text);
+    }
     if (!isExport && !isImport) return json(res, 404, { ok: false, error: 'No such page' });
     const headers = cors(origin, isExport ? 'GET' : 'POST');
     if (req.method === 'OPTIONS') {
