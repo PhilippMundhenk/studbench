@@ -131,7 +131,7 @@ export function tipped({ rotation = 0, swing = 0, tilt = 0, bend = 0 }) {
 export function mirroredTurn({ rotation = 0, swing = 0, tilt = 0, bend = 0, bendAxis = 'x' }) {
   const m = rotationMatrix(rotation, swing, tilt, bend, bendAxis);
   const next = turnOf([m[0], -m[1], -m[2], -m[3], m[4], m[5], -m[6], m[7], m[8]]);
-  return next && { rotation: next.rotation, swing: next.swing, tilt: next.tilt ?? 0, bend: next.bend ?? 0, bendAxis: next.bendAxis ?? 'x' };
+  return next && { rotation: next.rotation, swing: next.swing, tilt: next.tilt ?? 0, ...(next.bend ? { bend: next.bend, bendAxis: next.bendAxis ?? 'x' } : {}) };
 }
 
 const copy = (p) => ({ ...p, position: { ...p.position } });
