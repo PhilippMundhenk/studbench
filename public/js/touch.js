@@ -15,6 +15,7 @@
 
 export const TAP_SLOP = 10; // px a finger may wander and still be a tap
 export const LONG_PRESS_MS = 500;
+export const LATE_MS = 50; // a hold timer that fires later than this was held up by a busy page (#200, #206)
 export const PICK_RADIUS = 24; // px around the finger that still hit a part
 
 /** True when the finger went further than `slop` px from where it came down. */
@@ -183,4 +184,21 @@ export function nextUnder(under, current) {
   const i = under.indexOf(current);
   if (i < 0 || under.length < 2) return null;
   return under[(i + 1) % under.length];
+}
+
+/**
+ * Calls `fn` once a finger was held `ms` (a long press) and returns the function that cancels it.
+ * A timer that fires late (the page was busy: a part loading, a picture drawing) may run before
+ * the finger's lift or move that is already waiting to be handled, and a quick tap would become a
+ * long press (#200, #206). So a late timer waits once more, briefly: only a tick that comes on time
+ * decides, and by then every waiting lift or move has ended the press and cancelled the timer.
+ */
+export function holdTimer(fn, ms = LONG_PRESS_MS, { now = () => performance.now(), later = setTimeout, cancel = clearTimeout } = {}) {
+  let id = 0;
+  const arm = (delay) => {
+    const due = now() + delay;
+    id = later(() => (now() - due > LATE_MS ? arm(LATE_MS) : fn()), delay);
+  };
+  arm(ms);
+  return () => cancel(id);
 }

@@ -72,12 +72,19 @@ export async function ready(page, path = '/') {
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', LOAD);
 }
 
-/** The number of parts in the scene once every part the model holds is drawn (the editor's drawn(), #140). */
-export const drawn = (page) => page.evaluate(async () => {
-  const { editor } = window.studbench;
-  await editor.drawn();
-  return editor.objects.size;
-});
+/**
+ * The number of parts in the scene once every part the model holds is drawn (the editor's drawn(), #140).
+ * Right after a goto() or reload() main.js may still be starting (its awaits: language, config) and
+ * there is no editor yet (#207): it waits for the app's own signal that it has started first.
+ */
+export const drawn = async (page) => {
+  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true', null, LOAD);
+  return page.evaluate(async () => {
+    const { editor } = window.studbench;
+    await editor.drawn();
+    return editor.objects.size;
+  });
+};
 
 /**
  * Waits for n frames of the page: for a check that something did NOT change (a stopped spin, a kept

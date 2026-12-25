@@ -89,6 +89,8 @@ test('a set model opens from Studstash with its groups, steps and credit; missin
   let fetched = 0;
   page.on('request', (r) => { if (r.url().startsWith(SIM)) fetched += 1; });
   await page.reload();
+  // the page starts again: the editor is there once main.js says so (#207)
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', LOAD);
   await expect.poll(() => drawn(page), LOAD).toBe(5);
   expect(fetched).toBe(0);
 });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DOUBLE_TAP_MS, FINGER_LIFT, LIFT_EASE, LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, nextUnder, onAny, orbitBy, placeBar, pressKind, rectDistance, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from '../../public/js/touch.js';
+import { DOUBLE_TAP_MS, FINGER_LIFT, LATE_MS, LIFT_EASE, LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, holdTimer, isDoubleTap, liftOffset, nearestWithin, nextUnder, onAny, orbitBy, placeBar, pressKind, rectDistance, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from '../../public/js/touch.js';
 
 test('a finger is still a tap within the slop, a drag beyond it', () => {
   assert.equal(TAP_SLOP, 10);
@@ -163,4 +163,42 @@ test('a second tap on the same spot picks the next part under the finger, round 
   assert.equal(nextUnder([1, 2, 3], 3), 1);
   assert.equal(nextUnder([7], 7), null); // nothing else there
   assert.equal(nextUnder([7, 3], 9), null); // the selected part is not under the finger
+});
+
+test('a long press fires on a timer that comes on time; a late one waits once more for a waiting lift (#200, #206)', () => {
+  let clock = 0;
+  const timers = new Map();
+  let next = 1;
+  const later = (fn, ms) => { timers.set(next, { fn, at: clock + ms }); return next++; };
+  const cancel = (id) => timers.delete(id);
+  const run = (at) => { // the page is free again at `at`: the due timers run
+    clock = at;
+    for (const [id, t] of [...timers]) if (t.at <= clock) { timers.delete(id); t.fn(); }
+  };
+  const opts = { now: () => clock, later, cancel };
+  let fired = 0;
+  // on time: fires
+  holdTimer(() => { fired += 1; }, LONG_PRESS_MS, opts);
+  run(LONG_PRESS_MS + 10);
+  assert.equal(fired, 1);
+  // late (a busy page): waits LATE_MS more, the lift that was waiting cancels it
+  clock = 0;
+  const stop = holdTimer(() => { fired += 1; }, LONG_PRESS_MS, opts);
+  run(LONG_PRESS_MS + 400);
+  assert.equal(fired, 1);
+  assert.equal(timers.size, 1);
+  stop();
+  run(LONG_PRESS_MS + 400 + LATE_MS);
+  assert.equal(fired, 1);
+  // late, and the finger is still down: fires once a tick comes on time
+  clock = 0;
+  holdTimer(() => { fired += 1; }, LONG_PRESS_MS, opts);
+  run(LONG_PRESS_MS + 400);
+  run(LONG_PRESS_MS + 400 + LATE_MS * 3); // late again
+  assert.equal(fired, 1);
+  run(LONG_PRESS_MS + 400 + LATE_MS * 4);
+  assert.equal(fired, 2);
+  // the defaults: the real clock and timers
+  const real = holdTimer(() => {});
+  real();
 });

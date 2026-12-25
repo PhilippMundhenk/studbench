@@ -44,18 +44,25 @@ const door = async (page) => (await parts(page)).find((p) => p.part === '60623.d
 const onView = (page, point) => page.evaluate((p) => document.elementFromPoint(p.x, p.y)?.id === 'scene', point);
 const ghost = (page) => page.locator('#ghost-status');
 
-async function tapUntil(button, read, wanted) {
-  await expect(async () => {
-    if (JSON.stringify(await read()) !== JSON.stringify(wanted)) await button.tap();
-    expect(await read()).toEqual(wanted);
-  }).toPass({ timeout: 15000 });
+const picked = (page, point) => run(page, (q) => window.studbench.editor.pickPart(q.x, q.y), point);
+
+/**
+ * One tap on a button, then waits for what it does (#200): no second tap. A tap that came too early
+ * would hide a bug; the waits are on the app's own state.
+ */
+async function tapOnce(button, read, wanted) {
+  await button.tap();
+  await expect.poll(read, LOAD).toEqual(wanted);
 }
-async function tapViewUntil(page, touch, point, read, wanted) {
+/**
+ * One tap on the view at `point`, checked right before the tap: nothing covers the view there and
+ * the finger finds part `on` (null: no part, the baseplate); then waits for `read` to give `wanted`.
+ */
+async function tapView(page, touch, point, on, read, wanted) {
   expect(await onView(page, point), 'nothing covers the view there').toBe(true);
-  await expect(async () => {
-    if (JSON.stringify(await read()) !== JSON.stringify(wanted)) await touch.tap(point.x, point.y);
-    expect(await read()).toEqual(wanted);
-  }).toPass({ timeout: 15000 });
+  expect(await picked(page, point), `the finger at ${Math.round(point.x)}, ${Math.round(point.y)} is on the expected part`).toBe(on);
+  await touch.tap(point.x, point.y);
+  await expect.poll(read, LOAD).toEqual(wanted);
 }
 async function choose(page, part) {
   await page.getByLabel('Search').fill('door');
@@ -78,14 +85,15 @@ test.describe('doors in frames by touch on a tablet', () => {
 
     // the frame goes on the baseplate
     await choose(page, '60596.dat');
-    await tapViewUntil(page, touch, await at(page, 0, 0, 10), () => size(page), 1);
+    await tapView(page, touch, await at(page, 0, 0, 10), null, () => size(page), 1);
     expect(await parts(page)).toEqual([{ part: '60596.dat', position: { x: 0, y: -144, z: 10 }, rotation: 0 }]);
-    await tapUntil(page.locator('#place-done'), () => mode(page), 'idle');
+    await tapOnce(page.locator('#place-done'), () => mode(page), 'idle');
     expect(await drawn(page)).toBe(1);
+    const frame = await run(page, () => window.studbench.editor.model.parts[0].id);
 
     // the door: a tap on the frame's left post hangs it on that post's hinge holes
     await choose(page, '60623.dat');
-    await tapViewUntil(page, touch, await at(page, -36, -144, 10), () => size(page), 2);
+    await tapView(page, touch, await at(page, -36, -144, 10), frame, () => size(page), 2);
     expect(await door(page)).toEqual({ part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 0 });
 
     // a door with no frame near it would float: red, and a tap places nothing
@@ -95,18 +103,19 @@ test.describe('doors in frames by touch on a tablet', () => {
     await expect(ghost(page)).toHaveAttribute('data-state', 'error');
     await expect(ghost(page)).toContainText('frame');
     expect(await size(page)).toBe(2);
-    await tapUntil(page.locator('#place-done'), () => mode(page), 'idle');
+    await tapOnce(page.locator('#place-done'), () => mode(page), 'idle');
+    await drawn(page);
 
     // Turn opens the door: 45 degrees, 90 degrees, then shut again; the hinge stays in the frame
     const id = await run(page, () => window.studbench.editor.model.parts.find((p) => p.part === '60623.dat').id);
     // a tap on the door selects the door, not the frame whose box covers it (#174)
-    await tapViewUntil(page, touch, await at(page, 0, -74, 13), () => selection(page), [id]);
+    await tapView(page, touch, await at(page, 0, -74, 13), id, () => selection(page), [id]);
     const turn = page.locator('#rotate-part');
     await expect(turn).toBeVisible();
-    await tapUntil(turn, () => door(page), { part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 3, swing: 45 });
-    await tapUntil(turn, () => door(page), { part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 3 });
-    await tapUntil(turn, () => door(page), { part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 0 });
-    await tapUntil(turn, () => door(page), { part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 3, swing: 45 });
+    await tapOnce(turn, () => door(page), { part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 3, swing: 45 });
+    await tapOnce(turn, () => door(page), { part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 3 });
+    await tapOnce(turn, () => door(page), { part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 0 });
+    await tapOnce(turn, () => door(page), { part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 3, swing: 45 });
 
     // saved and opened again, the half open door is where it was
     const before = await parts(page);

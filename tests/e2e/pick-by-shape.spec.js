@@ -117,9 +117,14 @@ async function freeOn(page, centre, axis, half, offsets) {
 const grid = (a, as, b, bs) => as.flatMap((u) => bs.map((v) => ({ [a]: u, [b]: v })));
 const DOOR_FACE = grid('x', [0, -15, 15, -24], 'y', [0, -30, 30, -50, 50]);
 
-async function tapOn(page, touch, point) {
+/**
+ * A tap at `point`, checked right before it (#206): nothing covers the view there and the finger
+ * finds part `on` (the part on top; a second tap on the same spot then cycles to the next one).
+ */
+async function tapOn(page, touch, point, on) {
   const top = await page.evaluate((p) => { const e = document.elementFromPoint(p.x, p.y); return e ? e.id || e.className : 'outside the screen'; }, point);
   expect(top, `nothing covers the view at ${Math.round(point.x)}, ${Math.round(point.y)}`).toBe('scene');
+  expect(await run(page, (p) => window.studbench.editor.pickPart(p.x, p.y), point), `the finger at ${Math.round(point.x)}, ${Math.round(point.y)} is on the expected part`).toBe(on);
   await touch.tap(point.x, point.y);
 }
 
@@ -141,7 +146,7 @@ for (const [screen, [width, height]] of Object.entries(SCREENS)) {
         const frame = await idOf(page, '60596.dat');
         const door = await idOf(page, '60623.dat');
         const doorCentre = { x: 0, y: -74, z: 15 };
-        await tapOn(page, touch, await facing(page, doorCentre, 'z', 2));
+        await tapOn(page, touch, await facing(page, doorCentre, 'z', 2), door);
         await expect.poll(() => selection(page)).toEqual([door]);
 
         // a second tap on the same spot: the frame, lit up for a moment; a third: the door again
@@ -149,27 +154,27 @@ for (const [screen, [width, height]] of Object.entries(SCREENS)) {
         const spot = await freeOn(page, doorCentre, 'z', 2, DOOR_FACE.slice(1)); // not where the first tap was
         expect(spot, 'a free spot on the door').not.toBeNull();
         await afterDoubleTap(page);
-        await tapOn(page, touch, spot);
+        await tapOn(page, touch, spot, door);
         await expect.poll(() => selection(page)).toEqual([door]);
         const before = await flashes(page);
         await afterDoubleTap(page);
-        await tapOn(page, touch, spot);
+        await tapOn(page, touch, spot, door);
         await expect.poll(() => selection(page)).toEqual([frame]);
         expect(await flashes(page)).toBe(before + 1);
         await afterDoubleTap(page);
         if (await onView(page, spot)) {
-          await tapOn(page, touch, spot);
+          await tapOn(page, touch, spot, door);
           await expect.poll(() => selection(page)).toEqual([door]);
           expect(await flashes(page)).toBe(before + 2);
         } else {
           // the frame's bar covers the spot now: a tap elsewhere on the door picks the door
-          await tapOn(page, touch, await freeOn(page, doorCentre, 'z', 2, DOOR_FACE));
+          await tapOn(page, touch, await freeOn(page, doorCentre, 'z', 2, DOOR_FACE), door);
           await expect.poll(() => selection(page)).toEqual([door]);
         }
 
         // the frame's side: the frame
         await run(page, () => window.studbench.editor.select(null));
-        await tapOn(page, touch, await facing(page, { x: 37, y: -74, z: 10 }, 'z', 10));
+        await tapOn(page, touch, await facing(page, { x: 37, y: -74, z: 10 }, 'z', 10), frame);
         await expect.poll(() => selection(page)).toEqual([frame]);
 
         // a tyre on a rim: the hub is the rim, the tread the tyre; a second tap on the hub, the tyre
@@ -178,18 +183,18 @@ for (const [screen, [width, height]] of Object.entries(SCREENS)) {
         const tyre = await idOf(page, '3641.dat');
         const axis = await axle(page, rim);
         const wheel = { x: 0, y: -40, z: 0 };
-        await tapOn(page, touch, await facing(page, wheel, axis, 8));
+        await tapOn(page, touch, await facing(page, wheel, axis, 8), rim);
         await expect.poll(() => selection(page)).toEqual([rim]);
         const hub = await freeOn(page, wheel, axis, 8, grid(axis === 'x' ? 'z' : 'x', [0, -4, 4], 'y', [0, -4, 4]).slice(1));
         expect(hub, 'a free spot on the hub').not.toBeNull();
         await afterDoubleTap(page);
-        await tapOn(page, touch, hub);
+        await tapOn(page, touch, hub, rim);
         await expect.poll(() => selection(page)).toEqual([rim]);
         await afterDoubleTap(page);
-        await tapOn(page, touch, hub);
+        await tapOn(page, touch, hub, rim);
         await expect.poll(() => selection(page)).toEqual([tyre]);
         await run(page, () => window.studbench.editor.select(null));
-        await tapOn(page, touch, await facing(page, { x: 0, y: -40, z: 0 }, axis, 8, { y: -13 }));
+        await tapOn(page, touch, await facing(page, { x: 0, y: -40, z: 0 }, axis, 8, { y: -13 }), tyre);
         await expect.poll(() => selection(page)).toEqual([tyre]);
       });
     }
