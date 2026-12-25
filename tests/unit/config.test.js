@@ -92,7 +92,7 @@ test('pictureWarmup takes kids, always or off (#154)', () => {
 });
 
 test('the ai section (#147) is checked key by key', () => {
-  assert.deepEqual(parseConfig({ ai: { liveReload: true, pollSeconds: 10 } }).config.ai, { liveReload: true, kids: false, pollSeconds: 10 });
+  assert.deepEqual(parseConfig({ ai: { liveReload: true, pollSeconds: 10 } }).config.ai, { liveReload: true, kids: false, pollSeconds: 10, chat: false });
   const wrong = parseConfig({ ai: { liveReload: 'yes', kids: 1, pollSeconds: 0, colour: 3 } });
   assert.deepEqual(wrong.config.ai, DEFAULTS.ai);
   assert.equal(wrong.warnings.length, 4);
@@ -103,4 +103,6 @@ test('the ai section (#147) is checked key by key', () => {
     assert.match(r.warnings[0], /"ai" must be an object/);
   }
   assert.equal(parseConfig({ mode: 'service', ai: { liveReload: true } }).config.ai.liveReload, false, 'the service mode has no shared folder');
+  assert.equal(parseConfig({ mode: 'service', ai: { chat: true } }).config.ai.chat, false, 'no AI chat in the service mode (#148)');
+  assert.equal(parseConfig({ ai: { chat: true } }).config.ai.chat, true);
 });

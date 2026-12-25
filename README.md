@@ -242,6 +242,16 @@ are the ones in the shared folder, so with `ai.liveReload` on you watch the AI b
 
 Client set-up and every setting: [docs/MCP.md](docs/MCP.md).
 
+### Design with AI (chat)
+
+*Tools → Design with AI* (#148) is a chat in the app: write "build a small red house with a door" and an AI
+builds it with the same tools while you watch. It runs in the `-mcp` image, which calls the provider you
+choose: the Anthropic API or any OpenAI-compatible endpoint (a local model through Ollama, for example).
+Provider, endpoint, model and key are settings; the key stays on the server and never reaches the browser.
+Off by default: set `STUDBENCH_CHAT_SERVER` (and the MCP token) on the app's container. Grown-ups only
+unless `ai.kids` allows it; changing the settings in the app needs the kids PIN when one is set. What is
+sent where, and every setting: [docs/AI.md](docs/AI.md).
+
 ## Languages
 
 Studbench speaks English, German (Deutsch), Spanish (Español), French (Français), Hindi (हिन्दी) and
@@ -269,8 +279,9 @@ Every setting has a default; set them in `data/config.json` or as environment va
 | `STUDBENCH_KIDS_ALL_PARTS` | `kidsAllParts` | `false` | `true`: kids mode's picture palette offers every part; by default it leaves out stickers, printed variants, very large plates and parts of other systems (Duplo …) |
 | `STUDBENCH_PICTURE_WARMUP` | `pictureWarmup` | `kids` | part pictures drawn ahead in the background while the page is idle (the kids groups and the most used parts), paused while you build: `kids` (in kids mode), `always` or `off` |
 | `STUDBENCH_AI_LIVE_RELOAD` | `ai.liveReload` | `false` | `true`: the model open in the app shows changes made elsewhere by itself, above all an AI building through the MCP server ([docs/MCP.md](docs/MCP.md)); needs the shared folder |
-| `STUDBENCH_AI_KIDS` | `ai.kids` | `false` | `true`: kids profiles follow AI changes live too (all AI features are for grown-ups by default); a grown-up can change it per browser in the menu, with the kids PIN when one is set |
+| `STUDBENCH_AI_KIDS` | `ai.kids` | `false` | `true`: kids profiles follow AI changes live and get *Design with AI* too (all AI features are for grown-ups by default); a grown-up can change it per browser in the menu, with the kids PIN when one is set |
 | `STUDBENCH_AI_POLL_SECONDS` | `ai.pollSeconds` | `3` | how often (seconds) the app looks for changes to the open model |
+| `STUDBENCH_CHAT_SERVER` | `chat.server` | empty | the AI chat (#148): the address of the `-mcp` container as this container reaches it (e.g. `http://studbench-mcp:8090`); with `STUDBENCH_MCP_TOKEN` / `mcp.token` it shows *Design with AI*. Provider, model and key are set on the `-mcp` container or in the app: [docs/AI.md](docs/AI.md) |
 | `STUDBENCH_SHARED_MODELS` | `sharedModels` | `on` | `off`: models and profiles stay in each browser; on: they are files in `/data/models`, shared by every device that opens this address |
 | `STUDBENCH_LOCK_TIMEOUT` | | `120` | seconds after which another device may take over a model that is "being edited" |
 | `STUDBENCH_MODELS_MAX_MB` | | `500` | size limit of `/data/models` |
@@ -296,6 +307,7 @@ More in [docs/screenshots.md](docs/screenshots.md).
 * [docs/DESIGN.md](docs/DESIGN.md): what Studbench is, how it works, and the open questions
 * [docs/SERVICE.md](docs/SERVICE.md): run Studbench as a public service (stateless, read-only)
 * [docs/MCP.md](docs/MCP.md): the MCP server for AI clients (tools, set-up, settings, safety)
+* [docs/AI.md](docs/AI.md): *Design with AI*, the chat assistant (providers, settings, what is sent where)
 * [docs/UX.md](docs/UX.md): how the app behaves (shared rules with Studstash)
 * [docs/BRANDING.md](docs/BRANDING.md): names, colours, icon
 * [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): building, tests and coverage, CI, releases

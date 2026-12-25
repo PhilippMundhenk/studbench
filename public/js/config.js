@@ -26,8 +26,10 @@ export const DEFAULTS = Object.freeze({
   pictureWarmup: 'kids',
   // AI support (#147): `liveReload` shows changes to the open model made elsewhere (an AI through the MCP
   // server, tools/studbench-mcp.js) by themselves, checking every `pollSeconds`; all AI features are for
-  // grown-ups, so kids profiles get them only with `kids` (a browser may change it with the PIN)
-  ai: Object.freeze({ liveReload: false, kids: false, pollSeconds: 3 }),
+  // grown-ups, so kids profiles get them only with `kids` (a browser may change it with the PIN).
+  // `chat` (#148): the container can reach the AI chat of the MCP server ("Design with AI"); the
+  // container sets it from `chat.server`, the page never gets the chat's settings or key
+  ai: Object.freeze({ liveReload: false, kids: false, pollSeconds: 3, chat: false }),
 });
 export const WARMUP = Object.freeze(['kids', 'always', 'off']);
 
@@ -88,7 +90,7 @@ export function parseConfig(raw) {
     config.sharedModels = false;
     config.studstashUrl = '';
     config.kids = { pin: '' };
-    config.ai = { ...config.ai, liveReload: false };
+    config.ai = { ...config.ai, liveReload: false, chat: false };
   }
   return { config, warnings };
 }

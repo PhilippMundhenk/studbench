@@ -26,6 +26,7 @@ import { createShared } from './shared.js';
 import { readProfiles, writeProfiles } from './profiles.js';
 import { initGallery } from './gallery-panel.js';
 import { initLiveReload } from './live-reload.js';
+import { initAiChat } from './ai-chat.js';
 import { initPwa } from './pwa.js';
 import { initA11y } from './a11y.js';
 import { createBack, initMenus } from './menus.js';
@@ -258,6 +259,13 @@ if (hasWebGL()) {
   });
   // live reload of the open model (#147): an AI building through the MCP server shows up here by itself
   app.live = initLiveReload(app, { row: $('ai-kids-row'), box: $('ai-kids'), status: $('profile-status'), name: $('model-name'), notice: $('edit-status') });
+  // "Design with AI" (#148): nothing shows unless config.json's ai.chat says the container has a chat server
+  initAiChat(app, {
+    open: $('ai-open'), panel: $('ai-panel'), log: $('ai-log'), form: $('ai-form'), input: $('ai-input'), send: $('ai-send'),
+    stop: $('ai-stop'), fresh: $('ai-new'), status: $('ai-status'), where: $('ai-where'), settings: $('ai-settings'), env: $('ai-env'),
+    provider: $('ai-provider'), endpoint: $('ai-endpoint'), model: $('ai-model'), key: $('ai-key'), keyClear: $('ai-key-clear'),
+    save: $('ai-save'), settingsStatus: $('ai-settings-status'), note: $('ai-note'), close: $('ai-close'), name: $('model-name'),
+  }).then((chat) => { app.aiChat = chat; });
   initTurntable(app, {
     open: $('turntable-open'),
     panel: $('turntable-panel'),

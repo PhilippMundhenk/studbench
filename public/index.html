@@ -122,6 +122,7 @@
           <button id="stability-open" class="button tool adult-only" type="button" data-kid="shield-check" aria-label="Check stability" title="Find parts that float and joints held by a single stud" aria-controls="stability-panel" data-i18n-attr="aria-label:page.check_stability title:page.find_parts_that_float_and"><span class="icon" data-icon="shield-check" aria-hidden="true"></span><span class="label" data-i18n="page.check_stability">Check stability</span></button>
           <button id="turntable-open" class="button tool adult-only" type="button" data-kid="rotate-3d" aria-label="Spin and video…" title="Spin the view around the model, or save one turn as a short video" aria-controls="turntable-panel" data-i18n-attr="aria-label:page.spin_and_video title:page.spin_the_view_around_the"><span class="icon" data-icon="rotate-3d" aria-hidden="true"></span><span class="label" data-i18n="page.spin_and_video">Spin and video…</span></button>
           <button id="owned-open" class="button tool adult-only" type="button" data-kid="list-checks" aria-label="Used vs. owned" title="Compare the parts this model uses with the parts you own, from a Studstash export" aria-controls="owned-panel" data-i18n-attr="aria-label:page.used_vs_owned title:page.compare_the_parts_this_model"><span class="icon" data-icon="list-checks" aria-hidden="true"></span><span class="label" data-i18n="page.used_vs_owned">Used vs. owned</span></button>
+          <button id="ai-open" class="button tool" type="button" data-kid="sparkles" aria-label="Design with AI" title="Build or change the model by chatting with an AI" aria-controls="ai-panel" data-i18n-attr="aria-label:page.design_with_ai title:page.design_with_ai_title" hidden><span class="icon" data-icon="sparkles" aria-hidden="true"></span><span class="label" data-i18n="page.design_with_ai">Design with AI</span></button>
         </div>
       </div>
   </section>
@@ -330,6 +331,45 @@
       <ul id="stability-list" class="stability-list"></ul>
       <div class="actions">
         <button id="stability-close" class="button tool" type="button" data-kid="x"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" data-i18n="page.close">Close</span></button>
+      </div>
+    </section>
+    <section id="ai-panel" class="panel-card panel-side ai-panel" aria-labelledby="ai-title" hidden>
+      <h2 id="ai-title" data-i18n="page.design_with_ai">Design with AI</h2>
+      <p id="ai-where" class="muted ai-where"></p>
+      <ol id="ai-log" class="ai-log" role="log" aria-live="polite" aria-label="Chat" data-i18n-attr="aria-label:page.ai_chat"></ol>
+      <form id="ai-form" class="ai-form">
+        <label for="ai-input" data-i18n="page.ai_wish">Your wish</label>
+        <textarea id="ai-input" rows="3" maxlength="4000" placeholder="Build a small red house with a door" data-i18n-attr="placeholder:page.ai_wish_example"></textarea>
+        <div class="actions">
+          <button id="ai-send" class="button tool" type="submit" data-kid="send"><span class="icon" data-icon="send" aria-hidden="true"></span><span class="label" data-i18n="page.ai_send">Send</span></button>
+          <button id="ai-stop" class="button tool" type="button" data-kid="square" hidden><span class="icon" data-icon="square" aria-hidden="true"></span><span class="label" data-i18n="page.ai_stop">Stop</span></button>
+          <button id="ai-new" class="button tool" type="button" data-kid="file-plus"><span class="icon" data-icon="file-plus" aria-hidden="true"></span><span class="label" data-i18n="page.ai_new_chat">New chat</span></button>
+        </div>
+      </form>
+      <p id="ai-status" class="muted" role="status" aria-live="polite"></p>
+      <details id="ai-settings" class="ai-settings">
+        <summary><span class="icon" data-icon="settings" aria-hidden="true"></span> <span data-i18n="page.ai_settings">Settings</span></summary>
+        <p id="ai-env" class="muted" data-i18n="page.ai_env" hidden>Some settings come from the server's environment and cannot be changed here.</p>
+        <label for="ai-provider" data-i18n="page.ai_provider">Provider</label>
+        <select id="ai-provider">
+          <option value="anthropic" data-i18n="page.ai_provider_anthropic">Anthropic (Claude)</option>
+          <option value="openai" data-i18n="page.ai_provider_openai">OpenAI-compatible (for example Ollama)</option>
+        </select>
+        <label for="ai-endpoint" data-i18n="page.ai_endpoint">Address of the API</label>
+        <input id="ai-endpoint" type="url" autocomplete="off">
+        <label for="ai-model" data-i18n="page.ai_model">Model</label>
+        <input id="ai-model" type="text" autocomplete="off">
+        <label for="ai-key" data-i18n="page.ai_key">API key</label>
+        <input id="ai-key" type="password" autocomplete="off">
+        <label class="check"><input id="ai-key-clear" type="checkbox"> <span data-i18n="page.ai_key_clear">Remove the saved key</span></label>
+        <div class="actions">
+          <button id="ai-save" class="button" type="button" data-i18n="page.ai_save">Save settings</button>
+        </div>
+        <p id="ai-settings-status" role="status" aria-live="polite"></p>
+        <p id="ai-note" class="muted"></p>
+      </details>
+      <div class="actions">
+        <button id="ai-close" class="button tool" type="button" data-kid="x"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" data-i18n="page.close">Close</span></button>
       </div>
     </section>
     <section id="steps-panel" class="panel-card panel-side" aria-labelledby="steps-title" hidden>

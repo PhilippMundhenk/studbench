@@ -40,7 +40,7 @@ function typed(key, value, warnings, where) {
 }
 
 /**
- * The settings: { mcp, app: { baseplate, baseplateColour }, data, warnings }.
+ * The settings: { mcp, app: { baseplate, baseplateColour }, data, file, raw (the parsed file), warnings }.
  * `argv` the command line options, `env` the environment, `read` reads a file (tests).
  */
 export async function loadMcpConfig({ argv = [], env = process.env, read = (f) => readFile(f, 'utf8') } = {}) {
@@ -88,5 +88,5 @@ export async function loadMcpConfig({ argv = [], env = process.env, read = (f) =
     baseplate: env.STUDBENCH_BASEPLATE ?? (typeof raw.baseplate === 'string' ? raw.baseplate : '32x32'),
     baseplateColour: /^\d+$/.test(env.STUDBENCH_BASEPLATE_COLOUR ?? '') ? Number(env.STUDBENCH_BASEPLATE_COLOUR) : (Number.isInteger(raw.baseplateColour) ? raw.baseplateColour : 71),
   };
-  return { mcp, app, data, file, warnings };
+  return { mcp, app, data, file, raw, warnings };
 }

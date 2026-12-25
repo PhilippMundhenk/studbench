@@ -55,9 +55,46 @@ rm -f "$run/pin-fails"
 unset pin salt
 umask 022
 
-# defaults, then the data folder's file, then the environment; the MCP server's section (`mcp`, with its
-# token) belongs to the -mcp image and never goes to the page
-jq -s --arg pinstate "$pinstate" --arg mode "$mode" '.[0] * .[1] + {mode: $mode}
+quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+
+# the AI chat (#148): the address of the MCP server's chat as this container reaches it (chat.server or
+# STUDBENCH_CHAT_SERVER) and the MCP token (mcp.token or STUDBENCH_MCP_TOKEN). Both stay here, for
+# api/ai-chat (chat.env, chat-auth mode 600); the page only gets ai.chat true or false.
+if [ -n "${STUDBENCH_CHAT_SERVER+x}" ]; then
+  chatserver=$STUDBENCH_CHAT_SERVER
+else
+  chatserver=$(jq -r 'if (.chat.server | type) == "string" then .chat.server else "" end' "$base")
+fi
+if [ -n "${STUDBENCH_MCP_TOKEN+x}" ]; then
+  token=$STUDBENCH_MCP_TOKEN
+else
+  token=$(jq -r 'if (.mcp.token | type) == "string" then .mcp.token else "" end' "$base")
+fi
+[ "$mode" = home ] || chatserver=
+case $chatserver in
+  ''|http://*|https://*) ;;
+  *) echo "warning: chat.server must be an http(s) address; the AI chat is off" >&2; chatserver= ;;
+esac
+if [ -n "$chatserver" ] && [ -z "$token" ]; then
+  echo "warning: the AI chat needs the MCP server's token (mcp.token or STUDBENCH_MCP_TOKEN); it is off" >&2
+  chatserver=
+fi
+umask 077
+if [ -n "$chatserver" ]; then
+  printf 'Authorization: Bearer %s\n' "$token" > "$run/chat-auth"
+  echo "STUDBENCH_CHAT_SERVER=$(quote "${chatserver%/}")" > "$run/chat.env"
+  chat=true
+else
+  : > "$run/chat-auth"
+  : > "$run/chat.env"
+  chat=false
+fi
+unset token
+umask 022
+
+# defaults, then the data folder's file, then the environment; the MCP server's sections (`mcp` with its
+# token, `chat` with the AI provider's key) belong to the -mcp image and never go to the page
+jq -s --arg pinstate "$pinstate" --arg mode "$mode" --arg chat "$chat" '.[0] * .[1] + {mode: $mode}
   + (if env | has("STUDBENCH_LDRAW_LIBRARY_URL") then {ldrawLibraryUrl: env.STUDBENCH_LDRAW_LIBRARY_URL} else {} end)
   + (if env | has("STUDBENCH_SHARED_MODELS") then {sharedModels: (env.STUDBENCH_SHARED_MODELS != "off")} else {} end)
   + (if env | has("STUDBENCH_STUDSTASH_URL") then {studstashUrl: env.STUDBENCH_STUDSTASH_URL} else {} end)
@@ -69,8 +106,9 @@ jq -s --arg pinstate "$pinstate" --arg mode "$mode" '.[0] * .[1] + {mode: $mode}
   | .ai = ((.ai | if type == "object" then . else {} end)
       + (if env | has("STUDBENCH_AI_LIVE_RELOAD") then {liveReload: (env.STUDBENCH_AI_LIVE_RELOAD == "true")} else {} end)
       + (if env | has("STUDBENCH_AI_KIDS") then {kids: (env.STUDBENCH_AI_KIDS == "true")} else {} end)
-      + (if (env.STUDBENCH_AI_POLL_SECONDS // "" | test("^[0-9]+$")) then {pollSeconds: (env.STUDBENCH_AI_POLL_SECONDS | tonumber)} else {} end))
-  | del(.mcp)' \
+      + (if (env.STUDBENCH_AI_POLL_SECONDS // "" | test("^[0-9]+$")) then {pollSeconds: (env.STUDBENCH_AI_POLL_SECONDS | tonumber)} else {} end)
+      + {chat: ($chat == "true")})
+  | del(.mcp, .chat)' \
   "$defaults" "$base" > "$run/config.json"
 echo ok > "$run/health"
 
@@ -88,7 +126,6 @@ if [ -n "${STUDBENCH_STUDSTASH_URL+x}" ]; then echo "STUDBENCH_STUDSTASH_LOCKED=
 
 # the parts library download (ADR 0002): settings for the CGI scripts, which do not get this
 # environment, and a clean state after a restart that interrupted a download
-quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 {
   echo "STUDBENCH_DATA=$(quote "$data")"
   echo "STUDBENCH_LDRAW_SOURCE=$(quote "${STUDBENCH_LDRAW_SOURCE:-https://library.ldraw.org/library/updates/complete.zip}")"

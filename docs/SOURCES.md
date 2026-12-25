@@ -14,6 +14,7 @@ checked against. A new source is added here, with its terms quoted and dated, be
 | BrickLink | nothing is fetched | only BrickLink XML files the user exports or imports |
 | LDraw parts library: door, window and garage door hinge positions (#153) | where a door's hinge pins and its frame's pin holes are, for the table `PIVOTS` in `public/js/connections.js` | read by hand from the part files of the official `complete.zip` (CC BY 2.0 and CC BY 4.0); only the numbers are in the code, with the parts named and credited there; no library file is in the repository; see below |
 | AI clients through the MCP server (#147) | nothing is fetched; the server hands LDraw data and the user's own models to the AI client the user connects | only the LDraw parts library and the models folder, never Rebrickable content; see [AI and MCP](#ai-and-mcp) |
+| The AI provider of *Design with AI* (#148): Anthropic API or an OpenAI-compatible endpoint the user chooses | nothing is fetched as data; the `-mcp` container sends the user's messages, LDraw data and the user's own model to the provider the user set up, with the user's own key | only LDraw data and the user's own models, never Rebrickable content; the provider's terms bind the user's own account; see [AI and MCP](#ai-and-mcp) and [AI.md](AI.md) |
 | Wiktionary (en.wiktionary.org) | checking the meaning of part-name words for the translation tables (#98) | read by hand; nothing copied, see [TRANSLATIONS.md](TRANSLATIONS.md) |
 
 ## LDraw
@@ -192,9 +193,17 @@ used for AI/ML training. Handing data to an AI client for one task is not traini
 the safe side no Rebrickable content goes through the MCP server: not the id map (`public/data/id-map.json`),
 not Rebrickable part or colour numbers. Its parts list export uses LDraw numbers; its BrickLink wanted list
 uses LDraw part numbers and BrickLink colour numbers for twelve common colours, typed in by hand (public
-facts, not taken from Rebrickable), and is a file for the user, nothing is sent to BrickLink. The future chat
-assistant (#148) follows the same rule. The AI client the user connects decides what it sends to its model
-provider; Studbench sends nothing anywhere by itself.
+facts, not taken from Rebrickable), and is a file for the user, nothing is sent to BrickLink. The AI client the
+user connects decides what it sends to its model provider; the MCP server itself sends nothing anywhere.
+
+The chat assistant (#148, [AI.md](AI.md)) is the one part of Studbench that sends data to an AI provider: the
+provider, endpoint, model and key the user sets up (off by default). It follows the same rule: its tools are
+the MCP server's, so a request holds the user's messages, the tools' descriptions and answers (LDraw parts
+library data and the user's own model, pictures of it) and nothing from Rebrickable. The browser sends only
+the message, the profile id and the open model's name. A unit test and a browser test check every request
+to the (fake) provider for Rebrickable content, and the `-mcp` image's smoke test checks the requests that
+reach a stand-in provider. The provider is the user's choice under the user's own account and terms;
+Studbench fetches nothing from it but the answers to these requests.
 
 ## Wiktionary
 

@@ -651,6 +651,10 @@ html[data-kids="true"] #pin-input { font-size: 32px; text-align: center; letter-
 .icon[data-icon="file-code"] { --icon: url("../vendor/lucide/file-code.svg"); }
 .icon[data-icon="rotate-3d"] { --icon: url("../vendor/lucide/rotate-3d.svg"); }
 .icon[data-icon="image"] { --icon: url("../vendor/lucide/image.svg"); }
+.icon[data-icon="sparkles"] { --icon: url("../vendor/lucide/sparkles.svg"); }
+.icon[data-icon="send"] { --icon: url("../vendor/lucide/send.svg"); }
+.icon[data-icon="square"] { --icon: url("../vendor/lucide/square.svg"); }
+.icon[data-icon="settings"] { --icon: url("../vendor/lucide/settings.svg"); }
 .icon[data-icon="list-checks"] { --icon: url("../vendor/lucide/list-checks.svg"); }
 .icon[data-icon="shield-check"] { --icon: url("../vendor/lucide/shield-check.svg"); }
 .icon[data-icon="grid-2x2"] { --icon: url("../vendor/lucide/grid-2x2.svg"); }
@@ -1312,3 +1316,23 @@ html[data-kids="true"] .gallery-thumb:not(:has(img))::before {
      first start's parts library is about no model: they stay; the PIN question covers them) */
   body:has(> .work > .workspace > .panel-card:not([hidden]):not(#library-panel)) #build-bar { display: none; }
 }
+
+/* "Design with AI" (#148): the chat as a list of lines, the wish below it, the settings folded away */
+.ai-panel { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.ai-panel[hidden] { display: none; }
+.ai-where { margin: 0; font-size: 0.85em; }
+.ai-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow-y: auto; }
+.ai-log:empty { display: none; }
+.ai-line { padding: 6px 10px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-you { align-self: flex-end; background: var(--field); border: 1px solid var(--line); }
+.ai-ai { background: var(--field); }
+.ai-tool { font-size: 0.85em; color: var(--muted); }
+.ai-tool[data-ok="false"], .ai-error { color: var(--bad); }
+#ai-status[data-state="error"], #ai-settings-status[data-state="error"] { color: var(--bad); font-weight: 600; }
+#ai-settings-status[data-state="ok"] { color: var(--ok); font-weight: 600; }
+.ai-form { display: flex; flex-direction: column; gap: 4px; }
+.ai-form textarea { width: 100%; box-sizing: border-box; font: inherit; min-height: 48px; }
+.ai-settings { display: flex; flex-direction: column; gap: 4px; }
+.ai-settings[open] { padding-bottom: 4px; }
+.ai-settings summary { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 48px; }
+.ai-settings input[type="url"], .ai-settings input[type="text"], .ai-settings input[type="password"], .ai-settings select { display: block; width: 100%; box-sizing: border-box; min-height: 40px; }
