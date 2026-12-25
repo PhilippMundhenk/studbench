@@ -65,11 +65,8 @@ test.describe('Paint with mouse and keyboard', () => {
     expect(right).not.toBe('14');
     await page.keyboard.press('ArrowLeft');
     await expect.poll(() => focused(page)).toBe('14');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => focused(page)).toBe(right);
-    expect(await placeOf(page, 5), 'the arrows stay in the picker').toEqual(where);
     await page.keyboard.press('Enter');
     await expect(picker).toBeHidden();
     await expect.poll(() => colourOf(page, 5)).toBe(Number(right));
@@ -78,9 +75,14 @@ test.describe('Paint with mouse and keyboard', () => {
     await expect.poll(() => colourOf(page, 5)).toBe(14);
 
     // Escape closes it without a change and keeps the selection; P twice opens and closes it
+    // (up and down move by a row and stay in the picker, also on its last row)
     await page.keyboard.press('p');
     await expect(picker).toBeVisible();
-    await page.keyboard.press('ArrowRight');
+    for (const key of ['ArrowRight', 'ArrowDown', 'ArrowUp', 'ArrowDown']) {
+      await page.keyboard.press(key);
+      expect(await focused(page), key).not.toBeNull();
+    }
+    expect(await placeOf(page, 5), 'the arrows stay in the picker').toEqual(where);
     await page.keyboard.press('Escape');
     await expect(picker).toBeHidden();
     expect(await colourOf(page, 5)).toBe(14);
