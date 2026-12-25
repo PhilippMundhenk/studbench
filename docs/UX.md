@@ -178,7 +178,7 @@ to do next.
     (`public/js/touch.js`: the hit tolerance, the tap slop and the long-press time in one place).
   - A tap picks the part whose shape is under the finger, not the one whose box is (#174): a door in its
     frame, a pane in a window, a tyre on a rim. Within the 24 px the part whose surface is nearest to the
-    finger wins. A second tap on the same spot picks the next part under the finger (frame, door, frame)
+    finger wins. A second tap on the same spot picks the next part there, one whose box holds that spot (frame, door, frame; a brick behind is not "there")
     and the outline lights up for a moment; two quick taps still zoom to the part.
   - A context bar floats next to the selection, where the finger is: *Turn*, *Delete* (red bin),
     *Copy* (a copy next to it), *Paint* (a colour picker at the bar, #152), *Select more*, *Done*. It never covers

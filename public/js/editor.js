@@ -64,6 +64,7 @@ export function createEditor(view, getLibrary, ui) {
   const localRay = new THREE.Ray();
   const inverse = new THREE.Matrix4();
   const boxPoint = new THREE.Vector3();
+  const holder = new THREE.Box3();
   const ghostMaterial = new THREE.MeshStandardMaterial({ color: GHOST_OK, transparent: true, opacity: 0.55, depthWrite: false });
   const selectionBox = new THREE.Box3Helper(new THREE.Box3(), SELECTION_COLOUR);
   selectionBox.visible = false;
@@ -460,10 +461,24 @@ export function createEditor(view, getLibrary, ui) {
     return all ? [...hits, ...missed] : hits;
   }
 
-  /** The ids of the parts under a finger, nearest surface first, then those whose box only is there. */
+  /** True when a placed part's box (its proxy, a little bigger) holds a point (three.js). */
+  function boxHolds(proxy, point) {
+    const { geometry } = proxy.children[0];
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    boxPoint.copy(point).applyMatrix4(inverse.copy(proxy.matrixWorld).invert());
+    return holder.copy(geometry.boundingBox).expandByScalar(0.5).containsPoint(boxPoint);
+  }
+
+  /**
+   * The ids of the parts at a finger's spot (#174): the part whose surface is nearest, then the parts
+   * along the ray whose box holds that point (the frame around a door, the tyre around a rim), not
+   * the parts merely behind it (a second tap on a brick of a wall keeps that brick).
+   */
   function underFinger(clientX, clientY) {
     aim(clientX, clientY);
-    return partsAlong(null, true).map((h) => h.id);
+    const [first, ...rest] = partsAlong(null, true);
+    if (!first?.point) return [];
+    return [first.id, ...rest.filter((h) => boxHolds(objects.get(h.id), first.point)).map((h) => h.id)];
   }
 
   /**
