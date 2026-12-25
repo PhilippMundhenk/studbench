@@ -47,6 +47,23 @@ import { BARS, clipOf } from './bars.js';
 const EPS = 0.01;
 export const SEGMENT = 20;
 
+/**
+ * The families of connections (#201): each with the connector kinds it uses and its issue. The snap test
+ * matrix (tests/unit/snap-matrix.js) has rows for every family, docs/CONNECTIONS.md lists them, and a
+ * test fails when a family or a kind has no rows.
+ */
+export const FAMILIES = Object.freeze([
+  { name: 'studs', kinds: [], issue: 161, how: 'stud and tube primitives (studs.js); the box for unreadable files' },
+  { name: 'side studs', kinds: [], issue: 166, how: 'stud primitives pointing sideways (studs.js)' },
+  { name: 'Technic', kinds: ['round', 'axle', 'gear'], issue: 168, how: 'hole, pin, axle and tooth primitives; a table for parts without them' },
+  { name: 'hinges', kinds: ['hinge', 'swivel'], issue: 165, how: 'click hinge primitives; a table (hinges.js)' },
+  { name: 'ball joints', kinds: ['swivel'], issue: 169, how: 'Joint-8 primitives; a table for tow balls (hinges.js)' },
+  { name: 'bars and clips', kinds: ['bar', 'clip'], issue: 167, how: 'clip primitives; a table for bars (bars.js)' },
+  { name: 'doors and windows', kinds: ['pivot'], issue: 153, how: 'a table (PIVOTS)' },
+  { name: 'wheels', kinds: ['wheel', 'tyre', 'train'], issue: 160, how: 'wheel pin and hub primitives; tables for rims, tyres and train wheels' },
+  { name: 'minifigures', kinds: ['fig'], issue: 162, how: 'hip stud, arm knob and tube primitives; a table of Minifig offsets (minifig.js)' },
+]);
+
 const v = (x, y, z) => ({ x, y, z });
 const add = (a, b) => v(a.x + b.x, a.y + b.y, a.z + b.z);
 const sub = (a, b) => v(a.x - b.x, a.y - b.y, a.z - b.z);

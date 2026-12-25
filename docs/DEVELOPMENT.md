@@ -58,6 +58,20 @@ Measured on 2026-12-08: 100 % lines in all four modules (`config.js`, `main.js`,
   not see requests a worker handles; `tests/e2e/pwa.spec.js` allows them.
 - Every page error fails the test (fixture), and `axe(page)` must find nothing.
 
+## The snap test matrix (#201)
+
+Every kind of connection has rows in one table, `tests/unit/snap-matrix.js` (the rows per family are in
+`tests/unit/snap-rows/`). The runner checks each row for: fits (exact place and turn), what does not fit,
+the snap range, Turn, the stability check, the LDraw round trip and undo/redo, and some rows for several
+connections at once. Each family has its test file, `tests/unit/snap-<family>.test.js`, and one mouse and
+one touch scenario in `tests/e2e/snap-families.spec.js`. A new family goes into `FAMILIES` in
+`connections.js`, gets rows, and `node tools/connections-doc.mjs` writes `docs/CONNECTIONS.md` again;
+`tests/unit/snap-coverage.test.js` fails when a family has no rows or the doc is not current.
+
+The weekly job `.github/workflows/library-check.yml` reads the official library (downloaded at most once a
+week, cached) with `tools/library-check.mjs` and keeps one issue "Parts without connections" up to date. It
+never fails the build.
+
 ## CI
 
 - `ci.yml` (pull requests, and called by `release.yml` on main and tags): lint (ESLint, shellcheck),

@@ -1,5 +1,7 @@
 // The snap matrix's rows for Technic (#168, and #45 for the holes): an axle and a pin into a Technic brick's
 // hole, a gear onto an axle. Male pins and axles are read from their primitives. Hand-written stand-ins.
+import { studsAndPin } from './stacks.js';
+
 const I = '1 0 0 0 1 0 0 0 1';
 const ALONG_X = '0 1 0 -1 0 0 0 0 1';
 const BACK_X = '0 -1 0 1 0 0 0 0 1';
@@ -21,6 +23,7 @@ export const TECHNIC_ROWS = [
     family: 'Technic', id: 'a pin into a Technic brick\'s hole', issue: 168, source: 'primitives',
     female: { part: '3700.dat', text: BRICK, position: { x: 0, y: -24, z: 0 } }, male: { part: '3673.dat', text: PIN },
     fit: { position: { x: 0, y: -14, z: -10 }, rotation: 1 },
+    stack: studsAndPin,
     wrong: [{ part: '3647.dat', text: GEAR, why: 'a hole into a hole' }, { part: '3001.dat', why: 'nothing to put in' }],
     range, sizes: { '3700.dat': { w: 2, d: 1, h: 24 }, '3673.dat': { w: 2, d: 1, h: 8 } },
   },

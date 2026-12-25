@@ -132,6 +132,13 @@ were read from these files; `connections.js` names each part and the primitive t
 
 Roller doors (4218b, 4219b) slide in grooves and have no pins: they are not in the table.
 
+## The weekly library check (#201)
+
+`.github/workflows/library-check.yml` downloads the official `complete.zip` from LDraw's download page
+(`https://library.ldraw.org/library/updates/complete.zip`, the address the app's own download uses) at most once a
+week (cached for the ISO week), reads it in the job and publishes only part numbers, names and counts in the job
+summary and in one issue. No library file is kept, committed or handed out; the use is reading, as in the app.
+
 ## LDraw parts library: ball joints and tow balls (#169)
 
 Read 2026-12-25 from the part files of the official library (`complete.zip`, downloaded once for reading, outside
