@@ -72,8 +72,13 @@ test('a large set opened by a link', async ({ page }) => {
     const steps = new Set(editor.model.parts.map((p) => p.step)).size;
     const groups = editor.model.groups.length;
 
+    const parts = editor.objects.size;
+    // opening the step view, split: the click's own work, waiting for the loads (drawn()), the first label
     const t2 = performance.now();
     document.getElementById('steps-open').click();
+    const click = performance.now() - t2;
+    await editor.drawn();
+    const loads = performance.now() - t2;
     while (!document.getElementById('step-label').textContent) await new Promise((r) => setTimeout(r, 10));
     const stepView = performance.now() - t2;
     const t3 = performance.now();
@@ -85,7 +90,7 @@ test('a large set opened by a link', async ({ page }) => {
     await build.start();
     while (build.ghosts === 0) await new Promise((r) => setTimeout(r, 10));
     const buildStart = performance.now() - t4;
-    return { parts: editor.objects.size, frame, calls, steps, groups, stepView, nextStep, buildStart };
+    return { parts, frame, calls, steps, groups, click, loads, stepView, nextStep, buildStart };
   });
   result.open = open;
   const round = (n) => Math.round(n * 10) / 10;
@@ -95,6 +100,7 @@ test('a large set opened by a link', async ({ page }) => {
     `| one frame | ${round(result.frame)} ms |`,
     `| draw calls per frame | ${result.calls} |`,
     `| open the step view | ${round(result.stepView)} ms |`,
+    `| of these: the click itself, until the loads settled | ${round(result.click)} ms, ${round(result.loads)} ms |`,
     `| one step further | ${round(result.nextStep)} ms |`,
     `| start "build it yourself" until the ghosts show | ${round(result.buildStart)} ms |`,
   ];
