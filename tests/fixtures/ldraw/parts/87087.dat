@@ -1,0 +1,16 @@
+0 Brick  1 x  1 with Stud on 1 Side
+0 Name: 87087.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // a stud on top and one on the front (-z), pointing out
+4 16 -10 0 -10 10 0 -10 10 0 10 -10 0 10
+4 16 -10 24 -10 -10 24 10 10 24 10 10 24 -10
+4 16 -10 0 -10 -10 24 -10 10 24 -10 10 0 -10
+4 16 -10 0 10 10 0 10 10 24 10 -10 24 10
+4 16 -10 0 -10 -10 0 10 -10 24 10 -10 24 -10
+4 16 10 0 -10 10 24 -10 10 24 10 10 0 10
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 stud.dat
+1 16 0 10 -10 1 0 0 0 0 -1 0 1 0 stud.dat
