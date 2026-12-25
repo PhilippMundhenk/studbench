@@ -8,8 +8,9 @@
 // only where its studs are); a part whose bottom is the
 // baseplate's top (y = 0) is connected to the baseplate by every stud of its footprint. Parts held by a
 // pin, a hub, a tyre seat or a frame (connections.js jointsOf, #160) are connected too, never weakly.
+// A part on its side or upside down (#164) has no studs on top and no stud holes below.
 import { STUD } from './coords.js';
-import { partBox, placedStuds } from './snap.js';
+import { orientedSize, partBox, placedStuds } from './snap.js';
 
 const EPS = 0.5;
 const PLATE = 0; // the baseplate's id in the graph
@@ -33,7 +34,10 @@ export function studsUnder(box, studs) {
  * pairs on the same level.
  */
 export function connections(parts, sizeOf) {
-  const items = parts.filter((p) => sizeOf(p.part)).map((p) => ({ id: p.id, box: partBox(sizeOf(p.part), p.position, p.rotation), studs: placedStuds(sizeOf(p.part), p) }));
+  const items = parts.filter((p) => sizeOf(p.part)).map((p) => {
+    const size = orientedSize(sizeOf(p.part), p.tilt ?? 0); // a part on its side has no studs on top and no holes below (#164)
+    return { id: p.id, box: partBox(size, p.position, p.rotation), studs: placedStuds(size, p), tilted: !!p.tilt };
+  });
   const byTop = new Map(); // rounded top y -> parts whose top is there
   for (const item of items) {
     const key = Math.round(item.box.min.y);
@@ -42,6 +46,7 @@ export function connections(parts, sizeOf) {
   }
   const edges = [];
   for (const upper of items) {
+    if (upper.tilted) continue;
     const bottom = upper.box.max.y;
     if (Math.abs(bottom) < EPS) {
       edges.push({ a: PLATE, b: upper.id, studs: sharedStuds(upper.box, upper.box) });

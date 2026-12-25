@@ -74,7 +74,7 @@
   "ldraw_io.model_file": "es verweist auf eine Modelldatei, die nicht in dieser Datei steckt",
   "ldraw_io.sub_part": "es ist ein Unterteil oder Grundelement, kein Teil zum Setzen",
   "ldraw_io.direct_colour": "es hat eine direkte Farbe, die Studbench noch nicht liest",
-  "ldraw_io.turned": "es ist so gedreht, dass Studbench es noch nicht zeigen kann (nur 90-Grad-Drehungen um die senkrechte Achse)",
+  "ldraw_io.turned": "es ist so gedreht, dass Studbench es noch nicht zeigen kann (nur 90-Grad-Drehungen: stehend, auf der Seite oder kopfüber)",
   "studio_import.io_format": "{name} ist das eigene Format von Studio. Studbench liest oder schreibt es nie. Wähle in Studio Datei, Exportieren als, LDraw (.ldr) und öffne diese Datei hier.",
   "studio_import.lxf_format": "{name} ist das eigene Format von LEGO Digital Designer. Exportiere es zuerst als LDraw (.ldr oder .mpd), zum Beispiel mit einem LXF-zu-LDraw-Konverter, und öffne diese Datei hier.",
   "studio_import.zip_format": "{name} ist eine komprimierte Datei (Studio-.io- und Digital-Designer-.lxf-Dateien sind es). Studbench öffnet LDraw-Dateien: Exportiere eine als .ldr oder .mpd und öffne diese.",

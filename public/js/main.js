@@ -142,6 +142,7 @@ if (hasWebGL()) {
     colour: $('colour-select'),
     add: $('add-part'),
     rotate: $('rotate-part'),
+    tip: $('tip-part'),
     remove: $('delete-part'),
     mirror: $('mirror-part'),
     paint: $('paint-part'),

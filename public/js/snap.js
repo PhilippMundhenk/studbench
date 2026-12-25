@@ -4,7 +4,7 @@
 // odd number of studs along an axis has its centre on a stud, an even one between two studs.
 import { BASEPLATE_STUDS, STUD } from './coords.js';
 import { t } from './i18n.js';
-import { normalizeRotation, rotationMatrix } from './model.js';
+import { TILTS, normalizeRotation, rotationMatrix } from './model.js';
 
 const EPSILON = 0.5;
 // the model's baseplate (#96): parts must stay on it; without one they may stand anywhere on the ground
@@ -36,6 +36,30 @@ export function sizeFromBox(box, { exact = false } = {}) {
     ox: r((box.min.x + box.max.x) / 2), oz: r((box.min.z + box.max.z) / 2),
     hx: r((box.max.x - box.min.x) / 2), hz: r((box.max.z - box.min.z) / 2),
     ...(box.min.y < -STUD / 5 ? { top: r(box.min.y) } : {}),
+  };
+}
+
+/**
+ * The size of a part tilted on its side or upside down (#164), as an exact box in the tilted part's
+ * frame (before its turn about Y): its footprint, height below the origin, `top` above it and the
+ * middle and half sizes; the size itself when upright. A tilted part has no studs on top.
+ */
+export function orientedSize(size, tilt = 0) {
+  if (!tilt || !size) return size;
+  const [cx, cz] = [size.ox ?? 0, size.oz ?? 0];
+  const [hw, hd] = [size.hx ?? (size.w * STUD) / 2, size.hz ?? (size.d * STUD) / 2];
+  const m = TILTS[tilt];
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  for (const x of [cx - hw, cx + hw]) for (const y of [size.top ?? 0, size.h]) for (const z of [cz - hd, cz + hd]) {
+    const p = [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z];
+    for (let i = 0; i < 3; i += 1) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); }
+  }
+  const r = (n) => Math.round(n * 2) / 2 + 0;
+  return {
+    w: Math.max(1, Math.round((hi[0] - lo[0]) / STUD)), d: Math.max(1, Math.round((hi[2] - lo[2]) / STUD)), h: r(hi[1]),
+    ox: r((lo[0] + hi[0]) / 2), oz: r((lo[2] + hi[2]) / 2), hx: r((hi[0] - lo[0]) / 2), hz: r((hi[2] - lo[2]) / 2),
+    top: r(lo[1]), studs: [],
   };
 }
 

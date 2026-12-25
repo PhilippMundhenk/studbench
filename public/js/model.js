@@ -9,6 +9,9 @@
 //   rotation  quarter turns around the vertical axis, 0 to 3
 //   swing     optional: 45 when the part is turned by another 45 degrees around the vertical axis
 //             (a door or window pane swung half open in its frame, #153); absent otherwise
+//   tilt      optional: 1 to 5 when the part does not stand upright (#164, ADR 0009): 1 upside down,
+//             2 to 5 on its side (its top towards -z, rolled by 0 to 3 quarter turns about its own
+//             vertical axis first); with the 4 turns that is all 24 axis-aligned orientations; absent: 0
 //   group     optional: the name of the group (an LDraw submodel in .mpd files) the part belongs to
 //   step      optional: the building step (1, 2, ...) the part is added in (#44, LDraw `0 STEP`);
 //             parts without one follow in automatic steps (steps.js)
@@ -17,23 +20,39 @@
 // Changes made inside batch(fn, label) carry the same `batch` ({ id, label }), so undo takes them
 // back as one step (pasting, mirroring or deleting several parts).
 
+const QUARTERS = [
+  [1, 0, 0, 0, 1, 0, 0, 0, 1],
+  [0, 0, 1, 0, 1, 0, -1, 0, 0],
+  [-1, 0, 0, 0, 1, 0, 0, 0, -1],
+  [0, 0, -1, 0, 1, 0, 1, 0, 0],
+];
+/** The product of two LDraw matrices (a b c d e f g h i, row by row). */
+export function multiplyMatrix(a, b) {
+  const out = [];
+  for (let r = 0; r < 3; r += 1) for (let c = 0; c < 3; c += 1) out.push(a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c] + 0);
+  return out;
+}
+const TIP = [1, 0, 0, 0, 0, -1, 0, 1, 0]; // a quarter turn about X: the top (-y) goes to -z
+/** The six tilts (#164): upright, upside down, and on its side (top towards -z) rolled 0 to 3 quarter turns. */
+export const TILTS = Object.freeze([
+  QUARTERS[0],
+  [1, 0, 0, 0, -1, 0, 0, 0, -1],
+  ...QUARTERS.map((q) => multiplyMatrix(TIP, q)),
+]);
+
 /**
  * The LDraw rotation matrix (a b c d e f g h i) of a number of quarter turns around Y, plus `swing`
- * degrees (45: half open, #153).
+ * degrees (45: half open, #153), of a part tilted by `tilt` first (#164).
  */
-export function rotationMatrix(turns, swing = 0) {
+export function rotationMatrix(turns, swing = 0, tilt = 0) {
+  let m = QUARTERS[normalizeRotation(turns)];
   if (swing) {
     const a = ((normalizeRotation(turns) * 90 + swing) * Math.PI) / 180;
     const c = Math.round(Math.cos(a) * 1e6) / 1e6 + 0;
     const s = Math.round(Math.sin(a) * 1e6) / 1e6 + 0;
-    return [c, 0, s, 0, 1, 0, -s, 0, c];
+    m = [c, 0, s, 0, 1, 0, -s, 0, c];
   }
-  return [
-    [1, 0, 0, 0, 1, 0, 0, 0, 1],
-    [0, 0, 1, 0, 1, 0, -1, 0, 0],
-    [-1, 0, 0, 0, 1, 0, 0, 0, -1],
-    [0, 0, -1, 0, 1, 0, 1, 0, 0],
-  ][normalizeRotation(turns)];
+  return tilt ? multiplyMatrix(m, TILTS[tilt]).map((v) => Math.round(v * 1e6) / 1e6 + 0) : m;
 }
 
 export function normalizeRotation(turns) {
@@ -42,24 +61,45 @@ export function normalizeRotation(turns) {
 
 /**
  * A turn around the vertical axis by whole eighths as { rotation, swing } (swing 0 or 45), from
- * degrees (any multiple of 45) or from an LDraw matrix; null when the matrix is not such a turn.
+ * degrees (any multiple of 45); or from an LDraw matrix { rotation, swing, tilt } (#164: any of the 24
+ * axis-aligned orientations, each also half turned by 45 degrees about the vertical axis); null when
+ * the matrix is none of these.
  */
 export function turnOf(value) {
   if (typeof value === 'number') {
     const eighths = ((Math.round(value / 45) % 8) + 8) % 8;
     return { rotation: Math.floor(eighths / 2), swing: (eighths % 2) * 45 };
   }
-  for (let eighths = 0; eighths < 8; eighths += 1) {
-    const ref = rotationMatrix(Math.floor(eighths / 2), (eighths % 2) * 45);
-    if (ref.every((v, i) => Math.abs(v - value[i]) < 1e-3)) return { rotation: Math.floor(eighths / 2), swing: (eighths % 2) * 45 };
+  for (let tilt = 0; tilt < TILTS.length; tilt += 1) {
+    for (let eighths = 0; eighths < 8; eighths += 1) {
+      const ref = rotationMatrix(Math.floor(eighths / 2), (eighths % 2) * 45, tilt);
+      if (ref.every((v, i) => Math.abs(v - value[i]) < 1e-3)) return { rotation: Math.floor(eighths / 2), swing: (eighths % 2) * 45, tilt };
+    }
   }
   return null;
+}
+
+/**
+ * A part's orientation ({ rotation, swing, tilt }) after a quarter turn about the model's X axis
+ * (#164: "Tip over", the top goes to the front); null when the result is not one the model keeps (a
+ * door swung half open).
+ */
+export function tipped({ rotation = 0, swing = 0, tilt = 0 }) {
+  const next = turnOf(multiplyMatrix(TIP, rotationMatrix(rotation, swing, tilt)));
+  return next && { rotation: next.rotation, swing: next.swing, tilt: next.tilt };
+}
+
+/** A part's orientation mirrored left to right (x -> -x), as the same part: S M S with S = diag(-1, 1, 1). */
+export function mirroredTurn({ rotation = 0, swing = 0, tilt = 0 }) {
+  const m = rotationMatrix(rotation, swing, tilt);
+  const next = turnOf([m[0], -m[1], -m[2], -m[3], m[4], m[5], -m[6], m[7], m[8]]);
+  return next && { rotation: next.rotation, swing: next.swing, tilt: next.tilt };
 }
 
 const copy = (p) => ({ ...p, position: { ...p.position } });
 
 function checkPart(fields) {
-  const { part, colour, position, rotation = 0, swing = 0, group = null, step = null } = fields;
+  const { part, colour, position, rotation = 0, swing = 0, tilt = 0, group = null, step = null } = fields;
   if (typeof part !== 'string' || !/^[\w-]+(\.dat)?$/i.test(part)) throw new TypeError(`not a part name: ${part}`);
   if (!Number.isInteger(colour) || colour < 0) throw new TypeError(`not an LDraw colour code: ${colour}`);
   for (const axis of ['x', 'y', 'z']) {
@@ -68,6 +108,7 @@ function checkPart(fields) {
   if (group !== null && (typeof group !== 'string' || !group.trim())) throw new TypeError(`not a group name: ${group}`);
   if (step !== null && (!Number.isInteger(step) || step < 1)) throw new TypeError(`not a step number: ${step}`);
   if (swing !== 0 && swing !== 45) throw new TypeError(`not a swing: ${swing}`);
+  if (!Number.isInteger(tilt) || tilt < 0 || tilt >= TILTS.length) throw new TypeError(`not a tilt: ${tilt}`);
   const name = part.toLowerCase();
   return {
     part: name.endsWith('.dat') ? name : `${name}.dat`,
@@ -75,6 +116,7 @@ function checkPart(fields) {
     position: { x: position.x, y: position.y, z: position.z },
     rotation: normalizeRotation(rotation),
     ...(swing ? { swing } : {}),
+    ...(tilt ? { tilt } : {}),
     ...(group === null ? {} : { group: group.trim() }),
     ...(step === null ? {} : { step }),
   };
@@ -159,7 +201,7 @@ export class Model {
     return copy(p);
   }
 
-  /** Changes part, colour, position, rotation, swing (0: none), group and/or step (null: none) of a part. */
+  /** Changes part, colour, position, rotation, swing (0: none), tilt (0: upright), group and/or step (null: none) of a part. */
   update(id, changes) {
     const old = this._parts.get(id);
     if (!old) throw new Error(`no part ${id}`);

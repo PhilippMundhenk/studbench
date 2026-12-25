@@ -12,11 +12,11 @@
 // the editor turns, pans and zooms the view for fingers (one finger orbits, two pan, pinch, twist).
 import { ldrawToThree, threeToLdraw } from './coords.js';
 import { isTyping } from './keys.js';
-import { Model } from './model.js';
+import { Model, mirroredTurn, rotationMatrix, tipped } from './model.js';
 import { COLOURS, STARTER_COLOURS, colourName, partName } from './palette.js';
 import { colourOrder, createPaintPicker } from './paint-picker.js';
 import { RADIUS as SNAP_RADIUS, nearestPlacement } from './autosnap.js';
-import { footprint, insideBaseplate, moveBy, ontoPlate, overlaps, partBox, placedStuds, placement, sizeFromBox } from './snap.js';
+import { footprint, insideBaseplate, moveBy, ontoPlate, orientedSize, overlaps, partBox, placedStuds, placement, sizeFromBox } from './snap.js';
 import { partNames, studsFromLdraw } from './studs.js';
 import { STUD } from './coords.js';
 import { createInstancer } from './instances.js';
@@ -77,7 +77,7 @@ export function createEditor(view, getLibrary, ui) {
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, swing: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
+  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, swing: 0, tilt: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -216,7 +216,11 @@ export function createEditor(view, getLibrary, ui) {
 
   function place(object, p) {
     object.position.set(p.position.x, p.position.y, p.position.z);
-    object.rotation.set(0, ((p.rotation * 90 + (p.swing ?? 0)) * Math.PI) / 180, 0);
+    if (p.tilt) {
+      // on its side or upside down (#164): the whole LDraw matrix (the model group is in LDraw axes)
+      const m = rotationMatrix(p.rotation, p.swing ?? 0, p.tilt);
+      object.setRotationFromMatrix(new THREE.Matrix4().set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1));
+    } else object.rotation.set(0, ((p.rotation * 90 + (p.swing ?? 0)) * Math.PI) / 180, 0);
     // pick() casts its ray against the world matrices, and a render (a task later) is what would
     // update them: a click or tap that comes before it would find the part where it was
     object.updateMatrixWorld(true);
@@ -348,7 +352,9 @@ export function createEditor(view, getLibrary, ui) {
 
   // ---- geometry helpers ----
   const sizeOf = (part) => sizes.get(part);
-  const boxOf = (p) => partBox(sizeOf(p.part), p.position, p.rotation, p.swing ?? 0);
+  const boxOf = (p) => partBox(orientedSize(sizeOf(p.part), p.tilt ?? 0), p.position, p.rotation, p.swing ?? 0);
+  /** A part's size as it lies now: on its side or upside down its box is another (#164). */
+  const sizeAs = (part, tilt) => orientedSize(sizeOf(part), tilt ?? 0);
   /**
    * Boxes of the parts that are not `id` (one id, or a Set of ids) near `area` (a box, or a point
    * { x, z } with the part's size): only those can collide, found through the spatial hash.
@@ -500,7 +506,7 @@ export function createEditor(view, getLibrary, ui) {
       const at = threeToLdraw(hit.point);
       const normal = threeToLdraw(hit.normal);
       const tapped = model.get(id);
-      const side = at.y > surface + 1 && sideTarget({ point: at, normal, bottom: surface + sizeOf(tapped.part).h }, footprint(sizeOf(state.spec.part), state.rotation));
+      const side = at.y > surface + 1 && sideTarget({ point: at, normal, bottom: surface + sizeOf(tapped.part).h }, footprint(sizeAs(state.spec.part, state.tilt), state.rotation));
       if (side) return { ...side, id, ray };
     }
     const onTop = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), surface), new THREE.Vector3());
@@ -538,17 +544,18 @@ export function createEditor(view, getLibrary, ui) {
     const { spec, ghost } = state;
     if (!ghost || !target) return;
     const snapping = !!ui.autoSnap?.(); // kids mode: the nearest place that fits (#37)
-    const area = around(target.x, target.z, sizeOf(spec.part));
+    const area = around(target.x, target.z, sizeAs(spec.part, state.tilt));
     if (snapping) for (const a of ['x', 'z']) { area.min[a] -= SNAP_RADIUS * STUD; area.max[a] += SNAP_RADIUS * STUD; }
     const others = othersThan(state.mode === 'dragging' ? state.selection : null, area);
     const skip = state.mode === 'dragging' ? state.selection : new Set();
-    let result = (state.mode === 'placing' || skip.size === 1 ? connectionResult(target, spec.part, skip) : null)
-      ?? (snapping ? nearestPlacement : placement)(target, sizeOf(spec.part), state.rotation, others);
+    // a tilted part (#164) goes by its box; connections are made upright
+    let result = ((state.mode === 'placing' || skip.size === 1) && !state.tilt ? connectionResult(target, spec.part, skip) : null)
+      ?? (snapping ? nearestPlacement : placement)(target, sizeAs(spec.part, state.tilt), state.rotation, others);
     // a door, pane or glass hangs in a frame: without one it would float or tilt, so it may not go (#153)
     if (!result.connected && needsFrame(connectors.get(spec.part) ?? [])) result = { ...result, valid: false, reason: t('snap.needs_frame') };
     if (target.off) result = { ...result, valid: false, reason: t('snap.outside_baseplate') }; // beyond the plate (#151)
     state.result = result;
-    place(ghost, { position: result.position, rotation: result.rotation ?? state.rotation, swing: result.swing ?? 0 });
+    place(ghost, { position: result.position, rotation: result.rotation ?? state.rotation, swing: result.swing ?? 0, tilt: state.tilt });
     ghost.visible = true;
     ghostMaterial.color.setHex(result.valid ? GHOST_OK : GHOST_BAD);
     const fits = t(result.connected ? 'editor.connects_here' : 'editor.fits_here');
@@ -597,6 +604,7 @@ export function createEditor(view, getLibrary, ui) {
     for (const name of ['copy', 'mirror', 'group', 'paint', 'paintMenu']) if (ui[name]) ui[name].disabled = none;
     // while placing (#151) Turn turns the ghost and Delete takes back the part placed last
     if (ui.rotate) ui.rotate.disabled = none && !placing;
+    if (ui.tip) ui.tip.disabled = (none || state.selection.size > 1) && !placing;
     if (ui.remove) ui.remove.disabled = placing ? !model.get(state.last) : none;
     if (ui.ungroup) ui.ungroup.disabled = !selectedParts().some((p) => p.group);
     if (ui.paste) ui.paste.disabled = state.clipboard.length === 0;
@@ -654,6 +662,7 @@ export function createEditor(view, getLibrary, ui) {
       state.spec = spec;
       state.rotation = 0;
       state.swing = 0;
+      state.tilt = 0;
       state.mode = 'placing';
       state.undoAt = null;
       canvas.classList.add('placing');
@@ -676,7 +685,7 @@ export function createEditor(view, getLibrary, ui) {
       say(t('editor.this_cannot_go_here', { part: partName(state.spec.part), reason: state.result.reason }), 'error');
       return;
     }
-    const added = model.add({ ...state.spec, position: state.result.position, rotation: state.result.rotation ?? state.rotation, swing: state.result.swing ?? 0 });
+    const added = model.add({ ...state.spec, position: state.result.position, rotation: state.result.rotation ?? state.rotation, swing: state.result.swing ?? 0, tilt: state.tilt });
     state.last = added.id;
     state.lastVia = via;
     syncButtons();
@@ -719,7 +728,8 @@ export function createEditor(view, getLibrary, ui) {
     const p = model.get(state.selected);
     if (!p || !sizeOf(p.part)) return; // still loading
     if (swingDoor(p)) return;
-    const turned = placement({ x: p.position.x, z: p.position.z, surface: p.position.y + sizeOf(p.part).h }, sizeOf(p.part), p.rotation + 1, othersThan(p.id, around(p.position.x, p.position.z, sizeOf(p.part))));
+    const size = sizeAs(p.part, p.tilt);
+    const turned = placement({ x: p.position.x, z: p.position.z, surface: p.position.y + size.h }, size, p.rotation + 1, othersThan(p.id, around(p.position.x, p.position.z, size)));
     if (!turned.valid) {
       say(t('editor.cannot_turn_it', { reason: turned.reason }), 'error');
       return;
@@ -760,12 +770,44 @@ export function createEditor(view, getLibrary, ui) {
     showGhost(state.target);
   }
 
+  /**
+   * Tips a part over (#164): a quarter turn about the model's X axis, its top to the front; four make
+   * it upright again. While placing it tips the part being placed; a selected part keeps its bottom
+   * where it was. Kids mode keeps the one Turn.
+   */
+  function tip() {
+    if (state.mode === 'placing') {
+      const next = tipped({ rotation: state.rotation, tilt: state.tilt });
+      state.rotation = next.rotation;
+      state.tilt = next.tilt;
+      showGhost(state.target);
+      say(t('editor.tipped', { what: label(state.spec) }));
+      return;
+    }
+    const p = state.selection.size === 1 ? model.get(state.selected) : null;
+    if (!p || !sizeOf(p.part)) return;
+    const next = tipped(p);
+    if (!next) {
+      say(t('editor.cannot_tip'), 'error');
+      return;
+    }
+    const size = sizeAs(p.part, next.tilt);
+    const bottom = p.position.y + sizeAs(p.part, p.tilt).h;
+    const tippedOver = placement({ x: p.position.x, z: p.position.z, surface: bottom }, size, next.rotation, othersThan(p.id, around(p.position.x, p.position.z, size)));
+    if (!tippedOver.valid) {
+      say(t('editor.cannot_turn_it', { reason: tippedOver.reason }), 'error');
+      return;
+    }
+    model.update(p.id, { position: tippedOver.position, rotation: next.rotation, swing: next.swing, tilt: next.tilt });
+    say(t('editor.tipped', { what: label(p) }));
+  }
+
   /** Mirrors the selection left to right (along X) around its middle; left and right versions of a part are not swapped. */
   function mirror() {
     const parts = selectedParts();
     if (!parts.length) return;
     const c = centreOf(parts, STUD / 2);
-    const mirrored = parts.map((q) => ({ ...q, rotation: (q.swing ? 3 : 4) - q.rotation, position: { ...q.position, x: 2 * c.x - q.position.x } }));
+    const mirrored = parts.map((q) => ({ ...q, ...mirroredTurn(q), position: { ...q.position, x: 2 * c.x - q.position.x } }));
     if (applySelection(mirrored, 'mirror')) say(t('editor.mirrored', { what: parts.length === 1 ? label(parts[0]) : many(parts.length) }));
   }
 
@@ -831,7 +873,8 @@ export function createEditor(view, getLibrary, ui) {
     }
     const p = model.get(state.selected);
     if (!p || !sizeOf(p.part)) return; // still loading
-    const moved = moveBy(p.position, dx, dz, sizeOf(p.part), p.rotation, othersThan(p.id, around(p.position.x + dx * STUD, p.position.z + dz * STUD, sizeOf(p.part))));
+    const size = sizeAs(p.part, p.tilt);
+    const moved = moveBy(p.position, dx, dz, size, p.rotation, othersThan(p.id, around(p.position.x + dx * STUD, p.position.z + dz * STUD, size)));
     if (!moved.valid) {
       say(t('editor.cannot_move_it', { reason: moved.reason }), 'error');
       return;
@@ -865,6 +908,11 @@ export function createEditor(view, getLibrary, ui) {
     if (arrow && !event.shiftKey) {
       nudge(...arrow);
       return true;
+    }
+    if ((event.key === 't' || event.key === 'T') && !ui.autoSnap?.() && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      tip();
+      return;
     }
     if (event.key === 'r' || event.key === 'R') {
       rotate();
@@ -992,6 +1040,7 @@ export function createEditor(view, getLibrary, ui) {
     state.mode = 'dragging';
     state.spec = p;
     state.rotation = p.rotation;
+    state.tilt = p.tilt ?? 0;
     state.swing = 0;
     state.moved = false;
     state.target = null;
@@ -1456,6 +1505,7 @@ export function createEditor(view, getLibrary, ui) {
   canvas.addEventListener('touchend', (event) => { if (event.cancelable) event.preventDefault(); }, { passive: false });
   ui.add.addEventListener('click', () => startPlacing());
   ui.rotate.addEventListener('click', () => rotate());
+  ui.tip?.addEventListener('click', () => tip());
   ui.remove.addEventListener('click', () => remove());
   const buttons = { copy: copySelection, paste, mirror, group, ungroup };
   for (const [name, fn] of Object.entries(buttons)) ui[name]?.addEventListener('click', () => fn());
@@ -1535,5 +1585,5 @@ export function createEditor(view, getLibrary, ui) {
   select(null);
   updateList();
 
-  return { picker, model, state, objects, sizes, connectors, joints, coloursOf, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost, donePlacing, paint, pickPart, bar };
+  return { picker, model, state, objects, sizes, connectors, joints, coloursOf, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost, donePlacing, paint, pickPart, bar, tip };
 }

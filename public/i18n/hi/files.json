@@ -74,7 +74,7 @@
   "ldraw_io.model_file": "यह ऐसी मॉडल फ़ाइल का हवाला देता है जो इस फ़ाइल में नहीं है",
   "ldraw_io.sub_part": "यह उप-पार्ट या प्रिमिटिव है, लगाने वाला पार्ट नहीं",
   "ldraw_io.direct_colour": "इसका सीधा रंग है, जिसे Studbench अभी नहीं पढ़ता",
-  "ldraw_io.turned": "यह ऐसे घुमा हुआ है जिसे Studbench अभी नहीं दिखा सकता (सिर्फ़ खड़ी धुरी पर 90 डिग्री के घुमाव)",
+  "ldraw_io.turned": "यह ऐसे घुमा हुआ है जिसे Studbench अभी नहीं दिखा सकता (सिर्फ़ 90 डिग्री के घुमाव: सीधा, करवट पर या उल्टा)",
   "studio_import.io_format": "{name} Studio का अपना फ़ॉर्मैट है। Studbench उसे कभी पढ़ता या लिखता नहीं। Studio में File, Export As, LDraw (.ldr) चुनें और वह फ़ाइल यहाँ खोलें।",
   "studio_import.lxf_format": "{name} LEGO Digital Designer का अपना फ़ॉर्मैट है। पहले उसे LDraw (.ldr या .mpd) में निकालें, जैसे LXF से LDraw कन्वर्टर से, और वह फ़ाइल यहाँ खोलें।",
   "studio_import.zip_format": "{name} एक कंप्रेस की हुई फ़ाइल है (Studio की .io और Digital Designer की .lxf ऐसी ही हैं)। Studbench LDraw फ़ाइलें खोलता है: उसे .ldr या .mpd के रूप में निकालें और वह खोलें।",
