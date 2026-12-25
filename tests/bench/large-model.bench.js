@@ -79,7 +79,13 @@ test('a 5,000-part model', async ({ page }) => {
     }
     const ghost = (performance.now() - t3) / moves;
     editor.endGhost();
-    return { parts: editor.objects.size, load, frame, calls, move, ghost };
+
+    // a tap picks a part by its shape (#174): the spatial hash's parts along the ray, their triangles
+    const taps = 20;
+    const t4 = performance.now();
+    for (let i = 0; i < taps; i += 1) editor.pickPart(rect.left + rect.width * (0.3 + i / 50), rect.top + rect.height * (0.4 + i / 100));
+    const pick = (performance.now() - t4) / taps;
+    return { parts: editor.objects.size, load, frame, calls, move, ghost, pick };
   }, PARTS);
 
   // opening the page again: what the parts library still has to fetch
@@ -115,6 +121,7 @@ test('a 5,000-part model', async ({ page }) => {
     `| draw calls per frame | ${result.calls} |`,
     `| move a part by a key | ${round(result.move)} ms |`,
     `| ghost follows the pointer | ${round(result.ghost)} ms |`,
+    `| pick a part by a tap | ${round(result.pick)} ms |`,
     `| open the page again until drawn | ${result.reopen} ms |`,
     `| parts library requests then (all) | ${result.reopenAll} |`,
     `| of these for the model's parts | ${result.reopenRequests} |`,
@@ -123,4 +130,5 @@ test('a 5,000-part model', async ({ page }) => {
   writeFileSync('bench-results.json', JSON.stringify(result, null, 2));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Benchmark\n\n${lines.join('\n')}\n`);
   expect(result.parts).toBe(PARTS);
+  expect(result.pick, 'a tap finds its part at once, also among 5,000').toBeLessThan(50);
 });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DOUBLE_TAP_MS, FINGER_LIFT, LIFT_EASE, LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, onAny, orbitBy, placeBar, pressKind, rectDistance, sideTarget, tapAction, travelled, twoFingers } from '../../public/js/touch.js';
+import { DOUBLE_TAP_MS, FINGER_LIFT, LIFT_EASE, LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, nextUnder, onAny, orbitBy, placeBar, pressKind, rectDistance, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from '../../public/js/touch.js';
 
 test('a finger is still a tap within the slop, a drag beyond it', () => {
   assert.equal(TAP_SLOP, 10);
@@ -142,4 +142,25 @@ test('a tap on a sign or status line over the view is on it, not on the view (#1
   assert.equal(onAny({ x: 66, y: 10 }, [null, sign]), true); // the edge counts
   assert.equal(onAny({ x: 67, y: 38 }, [sign]), false);
   assert.equal(onAny({ x: 38, y: 38 }, []), false);
+});
+
+test('rays around the finger go out ring by ring, nearest first, to the tolerance (#174)', () => {
+  const points = ringPoints({ x: 100, y: 100 });
+  assert.equal(points.length, 3 * 8); // rings at 8, 16 and 24 px
+  const distances = points.map((p) => Math.round(Math.hypot(p.x - 100, p.y - 100)));
+  assert.deepEqual([...new Set(distances)], [8, 16, 24]);
+  assert.deepEqual(distances, [...distances].sort((a, b) => a - b));
+  assert.deepEqual(ringPoints({ x: 0, y: 0 }, 10, 10, 4).map((p) => [Math.round(p.x) + 0, Math.round(p.y) + 0]), [[10, 0], [0, 10], [-10, 0], [0, -10]]);
+  assert.deepEqual(ringPoints({ x: 0, y: 0 }, 4), []);
+});
+
+test('a second tap on the same spot picks the next part under the finger, round again (#174)', () => {
+  assert.equal(sameSpot(null, { x: 0, y: 0 }), false);
+  assert.equal(sameSpot({ x: 0, y: 0 }, { x: 6, y: 8 }), true);
+  assert.equal(sameSpot({ x: 0, y: 0 }, { x: 30, y: 0 }), false);
+  assert.equal(nextUnder([7, 3], 7), 3); // door, then the frame around it
+  assert.equal(nextUnder([7, 3], 3), 7); // and the door again
+  assert.equal(nextUnder([1, 2, 3], 3), 1);
+  assert.equal(nextUnder([7], 7), null); // nothing else there
+  assert.equal(nextUnder([7, 3], 9), null); // the selected part is not under the finger
 });
