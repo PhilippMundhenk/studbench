@@ -387,6 +387,8 @@ input[type="search"] {
 }
 
 .panel-card[hidden] { display: none; }
+/* the PIN question comes from any panel (#185) and must be above it */
+#pin-panel { z-index: 8; }
 
 /* Stability check (#40): the problems as a list; each entry selects its part */
 /* at the side, below Reset view, so the framed parts stay in sight */

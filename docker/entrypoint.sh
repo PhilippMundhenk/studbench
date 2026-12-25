@@ -78,6 +78,7 @@ echo ok > "$run/health"
 # allows requests to itself, so the origin of studstashUrl is added to connect-src in the copy of
 # index.html that lighttpd serves. Only a plain http(s) host[:port] is taken over; with no address
 # the copy is identical to the original.
+# shellcheck source=docker/studstash-lib.sh
 . "${STUDBENCH_STUDSTASH_LIB:-/usr/libexec/studbench/studstash-lib.sh}"
 origin=$(studstash_origin "$(jq -r '.studstashUrl | if type == "string" then . else "" end' "$run/config.json")")
 [ "$mode" != service ] || origin=   # the service mode has no Studstash connection
