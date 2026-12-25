@@ -185,3 +185,33 @@ export function placement({ x, z, surface = 0, studs }, size, rotation, others =
 export function moveBy(position, dx, dz, size, rotation, others = []) {
   return placement({ x: position.x + dx * STUD, z: position.z + dz * STUD, surface: position.y + size.h }, size, rotation, others);
 }
+
+/** True when two boxes' footprints share area (seen from above; touching edges do not count). */
+const above = (a, b) => a.min.x < b.max.x - EPSILON && b.min.x < a.max.x - EPSILON && a.min.z < b.max.z - EPSILON && b.min.z < a.max.z - EPSILON;
+
+/**
+ * Where a group of parts lands when it is moved or turned as one (#210). `boxes` are the moving parts'
+ * boxes already moved sideways (at their old heights); `others` the boxes of the parts that stay (one
+ * may carry `bare: true`: nothing goes on its top, a tile). The moving parts are never ground for each
+ * other, and the group keeps its shape: it goes down (or up) by one step `dy` for all of its parts.
+ * With `drop` (a drag) it comes from above and lands on the highest surface under any of its parts;
+ * without (keys, Turn) it slides at its height and settles on what is below it. Its lowest parts find
+ * the place: { dy, boxes, valid, reason }.
+ */
+export function groupLanding(boxes, others = [], { drop = false } = {}) {
+  let dy = Infinity;
+  for (const b of boxes) {
+    dy = Math.min(dy, -b.max.y); // the ground
+    for (const o of others) if (above(b, o) && (drop || o.min.y >= b.max.y - EPSILON)) dy = Math.min(dy, o.min.y - b.max.y);
+  }
+  dy += 0; // never -0
+  const moved = boxes.map((b) => ({ min: { ...b.min, y: b.min.y + dy }, max: { ...b.max, y: b.max.y + dy } }));
+  // what it stands on: the ground, or the tops right under its parts
+  const onGround = moved.some((b) => Math.abs(b.max.y) < EPSILON);
+  const tops = others.filter((o) => moved.some((b) => above(b, o) && Math.abs(o.min.y - b.max.y) < EPSILON));
+  let reason = '';
+  if (!moved.every(insideBaseplate)) reason = t('snap.outside_baseplate');
+  else if (moved.some((b) => others.some((o) => overlaps(b, o)))) reason = t('snap.overlaps');
+  else if (!onGround && tops.every((o) => o.bare)) reason = t('snap.no_studs');
+  return { dy, boxes: moved, valid: reason === '', reason };
+}

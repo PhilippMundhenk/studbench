@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sizeFromBox, footprint, snapCentre, partBox, overlaps, insideBaseplate, placement, moveBy, ontoPlate, setPlate, GROUND } from '../../public/js/snap.js';
+import { sizeFromBox, footprint, snapCentre, partBox, overlaps, insideBaseplate, placement, moveBy, ontoPlate, setPlate, groupLanding, GROUND } from '../../public/js/snap.js';
 
 const BRICK_2X4 = { w: 4, d: 2, h: 24 };
 const PLATE_1X2 = { w: 2, d: 1, h: 8 };
@@ -75,4 +75,52 @@ test('a point beyond the baseplate comes onto its nearest edge and says so (#151
   assert.deepEqual(ontoPlate(-1670, 730), { x: -1600, z: 730, off: true }); // without a plate: the ground's edge
   assert.equal((GROUND * 20) / 2, 1600);
   setPlate({ width: 32, depth: 32, none: false });
+});
+
+// a group moved as one (#210): three bricks 2 x 2 in a row, a brick 2 x 4 and a tile 1 x 2
+const BRICK_2X2 = { w: 2, d: 2, h: 24 };
+const row = (dx, dz, y = -24) => [-40, 0, 40].map((x) => partBox(BRICK_2X2, { x: x + dx, y, z: dz }, 0));
+const tops = (land) => land.boxes.map((b) => b.min.y);
+
+test('a group slid one stud lands on the baseplate, its parts are not ground for each other (#210)', () => {
+  // a drag one stud sideways: the group's old places are no ground any more (the bug: one level up)
+  const land = groupLanding(row(0, 20), [], { drop: true });
+  assert.deepEqual([land.dy, land.valid, land.reason], [0, true, '']);
+  assert.deepEqual(tops(land), [-24, -24, -24]);
+  // keys: the same, at its height
+  assert.deepEqual(groupLanding(row(20, 0), []).dy, 0);
+});
+
+test('a dragged group lands on the highest surface under any of its parts, keeping its shape (#210)', () => {
+  const brick = partBox(BRICK_2X4, { x: 60, y: -24, z: 0 }, 0); // under the right two bricks of the row
+  const land = groupLanding(row(0, 0), [brick], { drop: true });
+  assert.deepEqual([land.dy, land.valid], [-24, true]);
+  assert.deepEqual(tops(land), [-48, -48, -48]);
+  // a stack of three, its lowest part finds the place
+  const stack = [-24, -48, -72].map((y) => partBox(BRICK_2X2, { x: 60, y, z: 0 }, 0));
+  assert.deepEqual(tops(groupLanding(stack, [brick], { drop: true })), [-48, -72, -96]);
+  // lifted in the air (a group that floated before #210) it comes down onto the baseplate
+  assert.deepEqual(groupLanding(row(0, 60, -48), [brick], { drop: true }).dy, 24);
+});
+
+test('a group slid at its height settles on what is below it and is refused as a whole on a clash (#210)', () => {
+  const brick = partBox(BRICK_2X4, { x: 60, y: -24, z: 0 }, 0);
+  // on the brick, slid one stud: it stays on it
+  const on = groupLanding(row(20, 0, -48), [brick]);
+  assert.deepEqual([on.dy, on.valid], [0, true]);
+  // slid off the brick entirely: it comes down to the baseplate
+  assert.deepEqual(groupLanding(row(0, 60, -48), [brick]).dy, 24);
+  // slid into the brick at the brick's level: nothing moves, the reason says why
+  const clash = groupLanding(row(20, 0), [brick]);
+  assert.deepEqual([clash.valid, clash.reason], [false, 'it overlaps another part']);
+});
+
+test('a group may not land on a tile alone, nor beyond the baseplate (#210)', () => {
+  const tile = { ...partBox(PLATE_1X2, { x: 0, y: -8, z: 10 }, 0), bare: true };
+  const land = groupLanding(row(0, 0), [tile], { drop: true });
+  assert.deepEqual([land.dy, land.valid, land.reason], [-8, false, 'there are no studs there to hold it']);
+  // with a brick beside the tile at the same height the studs hold it
+  const plate = partBox(PLATE_1X2, { x: 40, y: -8, z: 10 }, 0);
+  assert.equal(groupLanding(row(0, 0), [tile, plate], { drop: true }).valid, true);
+  assert.equal(groupLanding(row(300, 0), [], { drop: true }).reason, 'outside the baseplate');
 });

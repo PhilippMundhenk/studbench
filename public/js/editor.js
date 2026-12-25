@@ -16,7 +16,7 @@ import { Model, mirroredTurn, rotationMatrix, tipped } from './model.js';
 import { COLOURS, STARTER_COLOURS, colourName, partName } from './palette.js';
 import { colourOrder, createPaintPicker } from './paint-picker.js';
 import { RADIUS as SNAP_RADIUS, nearestPlacement } from './autosnap.js';
-import { footprint, insideBaseplate, moveBy, ontoPlate, orientedSize, overlaps, partBox, placedStuds, placement, sizeFromBox } from './snap.js';
+import { footprint, groupLanding, insideBaseplate, moveBy, ontoPlate, orientedSize, overlaps, partBox, placedStuds, placement, sizeFromBox } from './snap.js';
 import { onSideStud, partNames, placedSideStuds, sideJoints, studsFromLdraw } from './studs.js';
 import { nextAngle } from './hinges.js';
 import { barJoints, barPlacement } from './bars.js';
@@ -80,7 +80,7 @@ export function createEditor(view, getLibrary, ui) {
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
+  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -418,6 +418,32 @@ export function createEditor(view, getLibrary, ui) {
     return '';
   }
 
+  /**
+   * The selected parts `moved` sideways or turned (same order), landed as one group (#210): the moving
+   * parts are not ground for each other; with `drop` (a drag) the group lands on the highest surface
+   * under it, else it settles at its height. { parts, valid, reason }.
+   */
+  function landGroup(moved, drop) {
+    const boxes = moved.map(boxOf);
+    const area = { min: { x: Math.min(...boxes.map((b) => b.min.x)), y: 0, z: Math.min(...boxes.map((b) => b.min.z)) }, max: { x: Math.max(...boxes.map((b) => b.max.x)), y: 0, z: Math.max(...boxes.map((b) => b.max.z)) } };
+    const others = hash.near(area, state.selection).map((id) => model.get(id)).filter(Boolean).map((p) => {
+      const studsOnTop = sizeAs(p.part, p.tilt)?.studs;
+      return { ...boxOf(p), bare: Array.isArray(studsOnTop) && !studsOnTop.length }; // a tile takes nothing
+    });
+    const land = groupLanding(boxes, others, { drop });
+    return { parts: moved.map((q) => ({ ...q, position: { ...q.position, y: q.position.y + land.dy } })), valid: land.valid, reason: land.reason };
+  }
+
+  /** Moves or turns the selected parts to `moved` as one landed group (#210), as one step; false when they may not go. */
+  function moveGroup(moved, what) {
+    const landed = landGroup(moved, false);
+    if (!landed.valid) {
+      say(t(`editor.cannot_${what}_them`, { reason: landed.reason }), 'error');
+      return false;
+    }
+    return applySelection(landed.parts, what);
+  }
+
   /** Changes the selected parts to `moved` (same order) as one step, if they fit there. */
   function applySelection(moved, what) {
     const reason = problemOf(moved, state.selection);
@@ -483,11 +509,12 @@ export function createEditor(view, getLibrary, ui) {
    * whose box only is hit at the end (the frame around a door): the parts under the finger.
    */
   function partsAlong(ignore = null, all = false) {
+    const skip = ignore instanceof Set ? ignore : new Set(ignore === null ? [] : [ignore]); // a moved group skips all of its parts (#210)
     const ray = { origin: threeToLdraw(raycaster.ray.origin), dir: threeToLdraw(raycaster.ray.direction) };
     const boxes = [];
     for (const id of hash.alongRay(ray.origin, ray.dir)) {
       const proxy = objects.get(id);
-      if (!proxy?.visible || id === ignore || !shapes.has(id)) continue;
+      if (!proxy?.visible || skip.has(id) || !shapes.has(id)) continue;
       const distance = boxDistance(proxy);
       if (distance !== null) boxes.push({ id, distance });
     }
@@ -567,14 +594,48 @@ export function createEditor(view, getLibrary, ui) {
   // ---- ghost: the part being placed or moved, green when it may go there, red when not ----
   function setGhost(object) {
     if (state.ghost) view.model.remove(state.ghost);
+    for (const mate of state.mates) view.model.remove(mate.object);
+    state.mates = [];
     state.ghost = object;
     if (!object) return;
+    asGhost(object);
+    view.model.add(object);
+  }
+
+  function asGhost(object) {
     object.traverse((o) => {
       if (o.isMesh) o.material = ghostMaterial;
       if (o.isLineSegments) o.visible = false;
     });
     object.visible = false;
-    view.model.add(object);
+  }
+
+  /** The ghosts of the other parts of a moved group (#210): [{ id, object }], shown with the dragged one's. */
+  function setMates(list) {
+    state.mates = list;
+    for (const mate of list) {
+      asGhost(mate.object);
+      view.model.add(mate.object);
+    }
+  }
+
+  /** Shows or hides every selected part (they are ghosts while they are dragged). */
+  function showMoving(on) {
+    for (const id of state.selection) show(id, on);
+  }
+
+  /**
+   * Where a dragged group goes (#210): sideways as the dragged part's place under the pointer says (on
+   * its grid), then down onto the highest surface under any of its parts, keeping its shape.
+   */
+  function groupResult(target) {
+    const p = model.get(state.selected);
+    const size = sizeAs(p.part, p.tilt);
+    const at = placement(target, size, p.rotation, []).position;
+    const [dx, dz] = [at.x - p.position.x, at.z - p.position.z];
+    const landed = landGroup(selectedParts().map((q) => ({ ...q, position: { ...q.position, x: q.position.x + dx, z: q.position.z + dz } })), true);
+    const own = landed.parts.find((q) => q.id === p.id);
+    return { position: own.position, rotation: p.rotation, swing: p.swing ?? 0, tilt: p.tilt ?? 0, bend: p.bend ?? 0, bendAxis: p.bendAxis ?? 'x', valid: landed.valid, reason: landed.reason, group: landed.parts };
   }
 
   function showGhost(target) {
@@ -586,15 +647,21 @@ export function createEditor(view, getLibrary, ui) {
     if (snapping) for (const a of ['x', 'z']) { area.min[a] -= SNAP_RADIUS * STUD; area.max[a] += SNAP_RADIUS * STUD; }
     const others = othersThan(state.mode === 'dragging' ? state.selection : null, area);
     const skip = state.mode === 'dragging' ? state.selection : new Set();
-    // a tilted part (#164) goes by its box; connections are made upright
-    let result = ((state.mode === 'placing' || skip.size === 1) && !state.tilt ? connectionResult(target, spec.part, skip) ?? sideStudResult(target, spec.part, skip) : null)
+    const group = state.mode === 'dragging' && skip.size > 1;
+    // a tilted part (#164) goes by its box; connections are made upright; a group lands as one (#210)
+    let result = group ? groupResult(target) : ((state.mode === 'placing' || skip.size === 1) && !state.tilt ? connectionResult(target, spec.part, skip) ?? sideStudResult(target, spec.part, skip) : null)
       ?? (snapping ? nearestPlacement : placement)(target, sizeAs(spec.part, state.tilt), state.rotation, others);
     // a door, pane or glass hangs in a frame: without one it would float or tilt, so it may not go (#153)
-    if (!result.connected && needsFrame(connectors.get(spec.part) ?? [])) result = { ...result, valid: false, reason: t('snap.needs_frame') };
+    if (!group && !result.connected && needsFrame(connectors.get(spec.part) ?? [])) result = { ...result, valid: false, reason: t('snap.needs_frame') };
     if (target.off) result = { ...result, valid: false, reason: t('snap.outside_baseplate') }; // beyond the plate (#151)
     state.result = result;
     place(ghost, { position: result.position, rotation: result.rotation ?? state.rotation, swing: result.swing ?? 0, tilt: result.tilt ?? state.tilt, bend: result.bend ?? 0, bendAxis: result.bendAxis ?? 'x' });
     ghost.visible = true;
+    for (const mate of state.mates) {
+      const q = result.group?.find((r) => r.id === mate.id);
+      if (q) place(mate.object, q);
+      mate.object.visible = !!q;
+    }
     ghostMaterial.color.setHex(result.valid ? GHOST_OK : GHOST_BAD);
     const fits = t(result.connected ? 'editor.connects_here' : 'editor.fits_here');
     ui.ghost.textContent = result.valid ? fits : t('editor.cannot_go_here', { reason: result.reason });
@@ -778,9 +845,10 @@ export function createEditor(view, getLibrary, ui) {
     if (state.selection.size > 1) {
       // around the selection's centre, on a whole stud so every part stays on the grid
       const parts = selectedParts();
+      if (parts.some((q) => !sizeOf(q.part))) return; // still loading
       const c = centreOf(parts, STUD);
       const turned = parts.map((q) => ({ ...q, rotation: q.rotation + 1, position: { x: c.x + (q.position.z - c.z), y: q.position.y, z: c.z - (q.position.x - c.x) } }));
-      if (applySelection(turned, 'turn')) say(t('editor.turned', { what: many(parts.length) }));
+      if (moveGroup(turned, 'turn')) say(t('editor.turned', { what: many(parts.length) }));
       return;
     }
     const p = model.get(state.selected);
@@ -926,8 +994,9 @@ export function createEditor(view, getLibrary, ui) {
       return;
     }
     if (state.selection.size > 1) {
-      const moved = selectedParts().map((q) => ({ ...q, position: { ...q.position, x: q.position.x + dx * STUD, z: q.position.z + dz * STUD } }));
-      applySelection(moved, 'move');
+      const parts = selectedParts();
+      if (parts.some((q) => !sizeOf(q.part))) return; // still loading
+      moveGroup(parts.map((q) => ({ ...q, position: { ...q.position, x: q.position.x + dx * STUD, z: q.position.z + dz * STUD } })), 'move');
       return;
     }
     const p = model.get(state.selected);
@@ -1015,7 +1084,7 @@ export function createEditor(view, getLibrary, ui) {
       boxElement.hidden = true;
     }
     if (state.mode === 'dragging') {
-      show(state.selected, true);
+      showMoving(true);
       endGhost();
       showSelection();
     }
@@ -1104,6 +1173,9 @@ export function createEditor(view, getLibrary, ui) {
     state.moved = false;
     state.target = null;
     state.ghostLoad = track(load(p.part, p.colour));
+    // the other parts of a moved group are ghosts too (#210)
+    const mates = selectedParts().filter((q) => q.id !== id);
+    state.matesLoad = mates.length ? track(Promise.all(mates.map(async (q) => ({ id: q.id, object: await load(q.part, q.colour) })))) : null;
     syncMode();
   }
 
@@ -1495,14 +1567,16 @@ export function createEditor(view, getLibrary, ui) {
     }
     if (state.mode !== 'dragging') return;
     const grab = (event.pointerType === 'touch' && state.grab) || { x: 0, y: 0 };
-    const target = pick(event.clientX + grab.x, event.clientY + grab.y, state.selected);
+    // the whole selection is skipped: a group's parts are never ground for each other (#210)
+    const target = pick(event.clientX + grab.x, event.clientY + grab.y, new Set(state.selection));
     if (!target) return;
     if (!state.ghost) {
-      const ghost = await state.ghostLoad;
+      const [ghost, mates] = await Promise.all([state.ghostLoad, state.matesLoad]);
       if (state.mode !== 'dragging') return; // released while it loaded
       if (!state.ghost) {
-        show(state.selected, false);
+        showMoving(false);
         setGhost(ghost);
+        setMates(mates ?? []);
       }
     }
     state.moved = true;
@@ -1533,17 +1607,14 @@ export function createEditor(view, getLibrary, ui) {
     if (state.mode === 'dragging') {
       const id = state.selected;
       const result = state.result;
-      show(id, true);
+      showMoving(true);
       endGhost();
       if (state.moved && result) {
         if (!result.valid) {
-          say(t('editor.cannot_move_it_there', { reason: result.reason }), 'error');
-        } else if (state.selection.size > 1) {
-          // the other selected parts follow the dragged one by the same distance
-          const from = model.get(id).position;
-          const d = { x: result.position.x - from.x, y: result.position.y - from.y, z: result.position.z - from.z };
-          const moved = selectedParts().map((q) => ({ ...q, position: { x: q.position.x + d.x, y: q.position.y + d.y, z: q.position.z + d.z } }));
-          if (applySelection(moved, 'move')) say(t('editor.moved', { parts: many(moved.length) }));
+          say(t(result.group ? 'editor.cannot_move_them' : 'editor.cannot_move_it_there', { reason: result.reason }), 'error');
+        } else if (result.group) {
+          // the group lands as one, as its ghosts showed (#210): one step to undo
+          if (applySelection(result.group, 'move')) say(t('editor.moved', { parts: many(result.group.length) }));
         } else {
           model.update(id, { position: result.position, ...(result.rotation === undefined ? {} : { rotation: result.rotation, swing: result.swing ?? 0 }), ...(result.tilt === undefined ? {} : { tilt: result.tilt }) });
         }

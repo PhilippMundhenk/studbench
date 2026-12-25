@@ -1,13 +1,14 @@
 // The snap matrix's rows for studs (#161): a brick on a brick's studs, a plate on a jumper half a stud
 // over, nothing on a tile. Studs are read from the stud primitives; hand-written stand-ins.
 import { placedStuds, placement } from '../../../public/js/snap.js';
+import { groupMoves } from './stacks.js';
 import { studsFromLdraw } from '../../../public/js/studs.js';
 
 const I = '1 0 0 0 1 0 0 0 1';
 const BRICK = `0 Brick 2 x 4\n1 16 0 0 -10 ${I} stug-1x4.dat\n1 16 0 0 10 ${I} stug-1x4.dat\n1 16 0 4 0 ${I} stug4-1x3.dat`; // 3001
 const JUMPER = `0 Plate 1 x 2 with 1 Centre Stud\n1 16 0 4 0 1 0 0 0 -1 0 0 0 1 stud3.dat\n1 16 0 0 0 ${I} stud2.dat`; // 3794b
 const TILE = '0 Tile 1 x 2\n4 16 -20 0 -10 20 0 -10 20 0 10 -20 0 10'; // 3069b: no stud primitive
-const SIZES = { '3001.dat': { w: 4, d: 2, h: 24 }, '3794b.dat': { w: 2, d: 1, h: 8 }, '3069b.dat': { w: 2, d: 1, h: 8 }, '3023.dat': { w: 2, d: 1, h: 8 } };
+const SIZES = { '3001.dat': { w: 4, d: 2, h: 24 }, '3794b.dat': { w: 2, d: 1, h: 8 }, '3069b.dat': { w: 2, d: 1, h: 8 }, '3023.dat': { w: 2, d: 1, h: 8 }, '3003.dat': { w: 2, d: 2, h: 24 } };
 
 /** The app's stud placer (snap.js placement with the studs of the part under the pointer). */
 function onStuds(female, text) {
@@ -30,5 +31,7 @@ const row = (id, femalePart, text, position, malePart, fit, wrong = []) => {
 export const STUD_ROWS = [
   row('a brick 2 x 4 on a brick 2 x 4', '3001.dat', BRICK, { x: 0, y: -24, z: 0 }, '3001.dat', { position: { x: 0, y: -48, z: 0 }, rotation: 0 }),
   row('a plate 1 x 2 on a jumper, half a stud over', '3794b.dat', JUMPER, { x: 60, y: -8, z: 10 }, '3023.dat', { position: { x: 70, y: -16, z: 10 }, rotation: 0 }),
+  // a group moved as one (#210): it lands on its lowest parts' studs and keeps its shape
+  { ...row('a group of three bricks 2 x 2 moved as one onto a brick 2 x 4', '3001.dat', BRICK, { x: 60, y: -24, z: 0 }, '3003.dat', { position: { x: 60, y: -48, z: 0 }, rotation: 0 }), stack: groupMoves },
   row('nothing on a tile: no studs on top', '3069b.dat', TILE, { x: -60, y: -8, z: 10 }, '3001.dat', null),
 ];
