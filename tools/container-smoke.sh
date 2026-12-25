@@ -162,6 +162,7 @@ curl -fsS "$kp/config.json" | grep -q '"studstashUrl": *"http://bench-studstash.
 curl -fsS "$kp/" | grep -q "connect-src 'self' blob: http://bench-studstash.example:8081;" || fail "studstash-url: the CSP did not follow"
 [ "$(docker exec "$name-pin" jq -r .studstashUrl /data/config.json)" = "http://bench-studstash.example:8081/" ] || fail "studstash-url: not saved in the data folder"
 [ "$(docker exec "$name-pin" jq -r .kids.pin /data/config.json)" = "" ] || fail "studstash-url: the data folder's config.json lost a key"
+[ "$(docker exec "$name-pin" stat -c %a /data/config.json)" = 600 ] || fail "studstash-url: the data folder's config.json must stay readable only by its owner (it can hold secrets)"
 [ "$(upost '{"url":"ftp://x.example/"}' -H 'X-Studbench-Pin: 4711')" = 400 ] || fail "studstash-url: a non-http address"
 [ "$(upost '{"url":"http://x y/"}' -H 'X-Studbench-Pin: 4711')" = 400 ] || fail "studstash-url: an address with a space"
 [ "$(upost '{"url":5}' -H 'X-Studbench-Pin: 4711')" = 400 ] || fail "studstash-url: a number as address"

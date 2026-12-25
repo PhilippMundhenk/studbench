@@ -56,8 +56,10 @@ jq --arg url "$url" 'if type == "object" then .studstashUrl = $url else error("n
   || fail "500 Internal Server Error" storage "The config.json in the data folder is not a JSON object."
 jq --arg url "$url" '.studstashUrl = $url' "$run/config.json" > "$tmp/page.json" 2>/dev/null \
   || fail "500 Internal Server Error" storage "The page's settings cannot be updated."
-# same folder, then rename: readers never see half a file
-cat "$tmp/data.json" > "$data/config.json.new" && mv "$data/config.json.new" "$data/config.json" \
+# same folder, then rename: readers never see half a file. The data folder's config.json can hold
+# secrets (the kids PIN hash, the AI chat's provider key), so the new file is only readable by its owner.
+(umask 077 && cat "$tmp/data.json" > "$data/config.json.new") && chmod 600 "$data/config.json.new" \
+  && mv "$data/config.json.new" "$data/config.json" \
   || fail "500 Internal Server Error" storage "The data folder cannot be written, so the address cannot be saved."
 cat "$tmp/page.json" > "$run/config.json.new" && mv "$run/config.json.new" "$run/config.json"
 studstash_write_index /srv/studbench/index.html "$run/index.html" "$(studstash_origin "$url")"
