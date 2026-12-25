@@ -28,7 +28,7 @@ test('24 orientations: turns about Y times six tilts, every one a different prop
   // the tilts: upside down, and on its side with its top (-y) to the front (-z)
   assert.deepEqual(TILTS[1], [1, 0, 0, 0, -1, 0, 0, 0, -1]);
   assert.deepEqual(TILTS[2], [1, 0, 0, 0, 0, -1, 0, 1, 0]);
-  assert.equal(turnOf([0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866]), null);
+  assert.equal(turnOf([0.985, 0, 0.174, 0, 1, 0, -0.174, 0, 0.985]), null); // 10 degrees: no step of 7.5 (#165)
   assert.deepEqual(turnOf(90), { rotation: 1, swing: 0 });
 });
 

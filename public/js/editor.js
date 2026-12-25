@@ -18,10 +18,11 @@ import { colourOrder, createPaintPicker } from './paint-picker.js';
 import { RADIUS as SNAP_RADIUS, nearestPlacement } from './autosnap.js';
 import { footprint, insideBaseplate, moveBy, ontoPlate, orientedSize, overlaps, partBox, placedStuds, placement, sizeFromBox } from './snap.js';
 import { partNames, studsFromLdraw } from './studs.js';
+import { nextAngle } from './hinges.js';
 import { STUD } from './coords.js';
 import { createInstancer } from './instances.js';
 import { SpatialHash } from './spatial.js';
-import { connectionPlacement, connectorsOf, hinged, isFigure, jointsOf, needsFrame, nextSwing, placedConnectors } from './connections.js';
+import { connectionPlacement, connectorsOf, hinged, isFigure, isJoint, jointsOf, needsFrame, nextJointStep, nextSwing, placedConnectors } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
 import { LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, isDoubleTap, liftOffset, nearestWithin, nextUnder, onAny, orbitBy, pressKind, rectDistance, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
@@ -77,7 +78,7 @@ export function createEditor(view, getLibrary, ui) {
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, swing: 0, tilt: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
+  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -133,10 +134,10 @@ export function createEditor(view, getLibrary, ui) {
     const targets = [...near].filter((id) => objects.get(id)?.visible).map((id) => model.get(id)).filter(Boolean)
       .map((p) => ({ id: p.id, connectors: placedConnectors(connectors.get(p.part) ?? [], p) }))
       .filter((t) => t.connectors.length);
-    const found = targets.length ? connectionPlacement({ own, rotation: state.rotation, step: state.swing, targets, ray: target.ray }) : null;
+    const found = targets.length ? connectionPlacement({ own, rotation: state.rotation, step: state.swing, angle: state.angle, targets, ray: target.ray }) : null;
     if (!found) return null;
     const swing = found.swing ?? 0;
-    const box = partBox(sizeOf(part), found.position, found.rotation, swing);
+    const box = partBox(orientedSize(sizeOf(part), 0, found.bend ?? 0, found.bendAxis ?? 'x'), found.position, found.rotation, swing);
     // it may overlap the part it connects to and what that part hangs on (a tyre the wheel holder, #160);
     // a Minifig part the whole figure (a tool in a hand reaches past the legs, #162)
     const holding = found.connector.kind === 'fig' ? figureOf(found.target, joints([...near]))
@@ -146,7 +147,9 @@ export function createEditor(view, getLibrary, ui) {
     else if (othersThan(new Set([...skip, found.target, ...holding]), box).some((other) => overlaps(box, other))) reason = t('snap.overlaps');
     // a door in its frame (#153): Turn swings it open instead of turning it
     const swings = !!found.connector.open && own.some((c) => c.swings);
-    return { position: found.position, rotation: found.rotation, swing, swings, box, valid: !reason, reason, connected: found.target };
+    // a hinge or turntable (#165): Turn steps its angle
+    const joint = isJoint(found.connector) ? { kind: found.connector.kind, step: found.connector.step ?? 15 } : null;
+    return { position: found.position, rotation: found.rotation, swing, bend: found.bend ?? 0, bendAxis: found.bendAxis ?? 'x', swings, joint, box, valid: !reason, reason, connected: found.target };
   }
 
   /** The parts joined to `id` through `links` ([{ a, b }]), one after the other: a whole figure (#162). */
@@ -216,9 +219,9 @@ export function createEditor(view, getLibrary, ui) {
 
   function place(object, p) {
     object.position.set(p.position.x, p.position.y, p.position.z);
-    if (p.tilt) {
-      // on its side or upside down (#164): the whole LDraw matrix (the model group is in LDraw axes)
-      const m = rotationMatrix(p.rotation, p.swing ?? 0, p.tilt);
+    if (p.tilt || p.bend) {
+      // on its side or upside down (#164), a hinge bent (#165): the whole LDraw matrix (the model group is in LDraw axes)
+      const m = rotationMatrix(p.rotation, p.swing ?? 0, p.tilt ?? 0, p.bend ?? 0, p.bendAxis ?? 'x');
       object.setRotationFromMatrix(new THREE.Matrix4().set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1));
     } else object.rotation.set(0, ((p.rotation * 90 + (p.swing ?? 0)) * Math.PI) / 180, 0);
     // pick() casts its ray against the world matrices, and a render (a task later) is what would
@@ -352,7 +355,7 @@ export function createEditor(view, getLibrary, ui) {
 
   // ---- geometry helpers ----
   const sizeOf = (part) => sizes.get(part);
-  const boxOf = (p) => partBox(orientedSize(sizeOf(p.part), p.tilt ?? 0), p.position, p.rotation, p.swing ?? 0);
+  const boxOf = (p) => partBox(orientedSize(sizeOf(p.part), p.tilt ?? 0, p.bend ?? 0, p.bendAxis ?? 'x'), p.position, p.rotation, p.swing ?? 0);
   /** A part's size as it lies now: on its side or upside down its box is another (#164). */
   const sizeAs = (part, tilt) => orientedSize(sizeOf(part), tilt ?? 0);
   /**
@@ -555,7 +558,7 @@ export function createEditor(view, getLibrary, ui) {
     if (!result.connected && needsFrame(connectors.get(spec.part) ?? [])) result = { ...result, valid: false, reason: t('snap.needs_frame') };
     if (target.off) result = { ...result, valid: false, reason: t('snap.outside_baseplate') }; // beyond the plate (#151)
     state.result = result;
-    place(ghost, { position: result.position, rotation: result.rotation ?? state.rotation, swing: result.swing ?? 0, tilt: state.tilt });
+    place(ghost, { position: result.position, rotation: result.rotation ?? state.rotation, swing: result.swing ?? 0, tilt: state.tilt, bend: result.bend ?? 0, bendAxis: result.bendAxis ?? 'x' });
     ghost.visible = true;
     ghostMaterial.color.setHex(result.valid ? GHOST_OK : GHOST_BAD);
     const fits = t(result.connected ? 'editor.connects_here' : 'editor.fits_here');
@@ -663,6 +666,7 @@ export function createEditor(view, getLibrary, ui) {
       state.rotation = 0;
       state.swing = 0;
       state.tilt = 0;
+      state.angle = 0;
       state.mode = 'placing';
       state.undoAt = null;
       canvas.classList.add('placing');
@@ -685,12 +689,30 @@ export function createEditor(view, getLibrary, ui) {
       say(t('editor.this_cannot_go_here', { part: partName(state.spec.part), reason: state.result.reason }), 'error');
       return;
     }
-    const added = model.add({ ...state.spec, position: state.result.position, rotation: state.result.rotation ?? state.rotation, swing: state.result.swing ?? 0, tilt: state.tilt });
+    const r = state.result;
+    const added = model.add({ ...state.spec, position: r.position, rotation: r.rotation ?? state.rotation, swing: r.swing ?? 0, tilt: state.tilt, bend: r.bend ?? 0, bendAxis: r.bendAxis ?? 'x' });
     state.last = added.id;
     state.lastVia = via;
     syncButtons();
     say(t('editor.placed', { what: label(added) }));
     showGhost(state.target); // the next one would overlap: shows red until moved
+  }
+
+  /** A selected part on a hinge or turntable turns or bends one step about it (#165). */
+  function stepJoint(p) {
+    const own = connectors.get(p.part) ?? [];
+    if (!own.some(isJoint)) return false;
+    const targets = hash.near(around(p.position.x, p.position.z, { w: 4, d: 4 }), new Set([p.id])).map((id) => model.get(id)).filter(Boolean)
+      .map((q) => ({ id: q.id, connectors: placedConnectors(connectors.get(q.part) ?? [], q) }));
+    const next = nextJointStep({ own, p, targets });
+    if (!next) return false;
+    const box = partBox(orientedSize(sizeOf(p.part), p.tilt ?? 0, next.bend, next.bendAxis), next.position, next.rotation, next.swing);
+    if (othersThan(new Set([p.id, next.target]), box).some((other) => overlaps(box, other))) say(t('editor.cannot_turn_it', { reason: t('snap.overlaps') }), 'error');
+    else {
+      model.update(p.id, { position: next.position, rotation: next.rotation, swing: next.swing, bend: next.bend, bendAxis: next.bendAxis });
+      say(t('editor.turned', { what: label(p) }));
+    }
+    return true;
   }
 
   /** A selected door in its frame swings one step: closed, 45, 90 degrees open, closed (#153). */
@@ -713,6 +735,7 @@ export function createEditor(view, getLibrary, ui) {
   function rotate() {
     if (state.mode === 'placing') {
       if (state.result?.swings) state.swing = (state.swing + 1) % 3; // the door swings open in its frame (#153)
+      else if (state.result?.joint) state.angle = nextAngle(state.result.joint.kind, state.angle, state.result.joint.step); // a hinge or turntable (#165)
       else state.rotation = (state.rotation + 1) % 4;
       showGhost(state.target);
       return;
@@ -728,6 +751,7 @@ export function createEditor(view, getLibrary, ui) {
     const p = model.get(state.selected);
     if (!p || !sizeOf(p.part)) return; // still loading
     if (swingDoor(p)) return;
+    if (stepJoint(p)) return;
     const size = sizeAs(p.part, p.tilt);
     const turned = placement({ x: p.position.x, z: p.position.z, surface: p.position.y + size.h }, size, p.rotation + 1, othersThan(p.id, around(p.position.x, p.position.z, size)));
     if (!turned.valid) {

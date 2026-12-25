@@ -28,6 +28,9 @@
 // 5. Minifigures (#162): the body joints by LDraw's fixed Minifig offsets, hip studs (`hipstud.dat`),
 //    arm knobs (`knob1.dat`) and the tube under hair and hats from the files, tools in hands; see
 //    minifig.js.
+// 6. Hinges and turntables (#165): "swivel" joints (a vertical axis: turntables, swivel plates, click
+//    hinges standing up, from the `clh*` primitives or hinges.js) and "hinge" joints (an axis in the part:
+//    the hinge brick 1 x 2 and its tops, finger hinge plates); Turn steps their angle. See hinges.js.
 //
 // Snapping: when a part with connectors is placed or moved near a connector of a part in the model
 // that fits (a pin or an axle into a round hole, an axle into an axle hole, a hinge top onto a hinge
@@ -38,6 +41,7 @@
 // degrees about its hinge (`swing` steps 0, 1, 2) towards the frame's open side (`open`).
 import { rotationMatrix, normalizeRotation, turnOf } from './model.js';
 import { FIG_RADIUS, figureConnectors, figureFromPrimitives, slotFits } from './minifig.js';
+import { HINGES, clickHinge, clickJoint, nextAngle } from './hinges.js';
 
 const EPS = 0.01;
 export const SEGMENT = 20;
@@ -82,8 +86,6 @@ export const CURATED = Object.freeze({
   '3707.dat': along('axle', 'M', 8),
   '3709b.dat': holesAt([-20, 0, 20], 4), // Technic plate 2 x 4 with holes
   '3738.dat': holesAt([-60, -40, -20, 0, 20, 40, 60], 4), // Technic plate 2 x 8 with holes
-  '3937.dat': [{ kind: 'hinge', gender: 'F', at: v(0, 10, 0), axis: X }], // hinge brick 1 x 2 base
-  '3938.dat': [{ kind: 'hinge', gender: 'M', at: v(0, 10, 0), axis: X }], // hinge brick 1 x 2 top plate
 });
 
 // ---- doors and windows in their frames (#153) ----
@@ -163,8 +165,8 @@ export const PIVOTS = Object.freeze({
 
 /** True when a part hangs in a frame (a door, pane, shutter, sash, glass): it needs one to be placed. */
 export const needsFrame = (list) => list.some((c) => c.kind === 'pivot' && c.gender === 'M');
-/** True when a part is in the PIVOTS table (its box is measured exactly: its origin is a hinge). */
-export const hinged = (part) => Object.hasOwn(PIVOTS, String(part).toLowerCase());
+/** True when a part is in the PIVOTS or HINGES table (its box is measured exactly: its origin is a hinge). */
+export const hinged = (part) => Object.hasOwn(PIVOTS, String(part).toLowerCase()) || Object.hasOwn(HINGES, String(part).toLowerCase());
 
 /** The sub-parts (`s\...`) a part file refers to, for the caller to read. */
 export function subpartNames(text) {
@@ -251,6 +253,10 @@ export function connectorsFromLdraw(text, files = new Map()) {
       else if (name === 'hipstud.dat') figure.hips.push(at);
       else if (name === 'knob1.dat') figure.knobs.push(at);
       else if (/^stud4[a-z\d]*\.dat$/.test(name)) figure.tubes.push({ at, axis });
+      else if (clickHinge(name)) {
+        const joint = clickJoint(clickHinge(name), at, axis); // a click hinge standing up (#165)
+        if (joint) found.push(joint);
+      }
       else if (files.has(name) && depth < 8) walk(files.get(name), m, at, depth + 1);
     }
   }
@@ -285,7 +291,7 @@ export function connectorsOf(part, text, files) {
   const plain = own.filter((c) => c.kind !== 'fig');
   const figure = figureConnectors(name, text);
   return [
-    ...(plain.length ? plain : (CURATED[name] ?? RIM_HUBS[name] ?? [])), ...(PIVOTS[name] ?? []), ...(WHEELS[name] ?? []),
+    ...(plain.length ? plain : (CURATED[name] ?? RIM_HUBS[name] ?? [])), ...(PIVOTS[name] ?? []), ...(WHEELS[name] ?? []), ...(HINGES[name] ?? []),
     ...(figure.length ? figure : own.filter((c) => c.kind === 'fig')),
   ];
 }
@@ -298,13 +304,17 @@ export function parallel(a, b) {
   return length(cross(unit(a), unit(b))) < EPS;
 }
 
+const JOINTS = new Set(['hinge', 'swivel']);
+/** True for a hinge or turntable connector (#165): its part turns or bends about it in steps. */
+export const isJoint = (c) => JOINTS.has(c?.kind);
+
 /** True when a male and a female connector fit each other. */
 export function fits(a, b) {
   if (a.gender === b.gender) return false;
   if (a.kind === 'fig' || b.kind === 'fig') return a.kind === b.kind && slotFits(a.slot, b.slot);
   if (a.kind === 'pivot' || b.kind === 'pivot') return a.kind === b.kind && a.family === b.family;
   const [m, f] = a.gender === 'M' ? [a, b] : [b, a];
-  if (m.kind === 'hinge' || f.kind === 'hinge') return m.kind === f.kind;
+  if (JOINTS.has(m.kind) || JOINTS.has(f.kind)) return m.kind === f.kind && m.family === f.family; // hinges and turntables (#165)
   if (m.kind === 'tyre' || f.kind === 'tyre') return m.kind === f.kind && tyreFits(f.rim, m.tyre);
   if (m.kind === 'train' || f.kind === 'train') return m.kind === f.kind;
   // a wheel pin goes into a wheel hub or a Technic pin hole; a Technic pin into a wheel hub (#160)
@@ -315,15 +325,15 @@ export function fits(a, b) {
 }
 
 /** A connector of a part tilted (#164), turned by quarter turns (and `swing` degrees) about Y and moved to `position`. */
-export function placeConnector(c, rotation, position = v(0, 0, 0), swing = 0, tilt = 0) {
-  const m = rotationMatrix(rotation, swing, tilt);
+export function placeConnector(c, rotation, position = v(0, 0, 0), swing = 0, tilt = 0, bend = 0, bendAxis = 'x') {
+  const m = rotationMatrix(rotation, swing, tilt, bend, bendAxis);
   const out = { ...c, at: tidy(add(apply(m, c.at), position)), axis: tidy(apply(m, c.axis)) };
   for (const key of ['toward', 'open']) if (c[key]) out[key] = tidy(apply(m, c[key]));
   return out;
 }
 
 /** The connectors of a placed part ({ position, rotation, swing, tilt }) in model coordinates. */
-export const placedConnectors = (list, p) => list.map((c) => placeConnector(c, p.rotation, p.position, p.swing ?? 0, p.tilt ?? 0));
+export const placedConnectors = (list, p) => list.map((c) => placeConnector(c, p.rotation, p.position, p.swing ?? 0, p.tilt ?? 0, p.bend ?? 0, p.bendAxis ?? 'x'));
 
 /** The distance from a ray to the line through `at` along `axis`, `span` each way (a door's hinge). */
 export function segmentDistance(ray, at, axis, span) {
@@ -395,7 +405,7 @@ export function nextSwing({ own, p, targets }) {
  * A door goes into a frame near the pointer facing into it, `step` eighths open (#153); then the
  * result also has `swing` (0 or 45 degrees on top of the turn).
  */
-export function connectionPlacement({ own, rotation = 0, step = 0, targets, ray, radius = RADIUS }) {
+export function connectionPlacement({ own, rotation = 0, step = 0, angle = 0, targets, ray, radius = RADIUS }) {
   let best = null;
   for (const { id, connectors } of targets) {
     for (const t of connectors) {
@@ -411,6 +421,13 @@ export function connectionPlacement({ own, rotation = 0, step = 0, targets, ray,
             const hung = pivotPlacement(c, t, turn, step);
             const score = [distance, 0, 0];
             if (hung && (!best || less(score, best.score))) best = { ...hung, target: id, connector: t, score };
+            continue;
+          }
+          if (isJoint(t)) {
+            // a hinge or a turntable (#165): turned `angle` degrees about the joint
+            const joined = jointPlacement(c, t, turn, angle);
+            const score = [distance, k, 0];
+            if (joined && (!best || less(score, best.score))) best = { ...joined, target: id, connector: t, score };
             continue;
           }
           const placed = placeConnector(c, turn);
@@ -431,6 +448,54 @@ export function connectionPlacement({ own, rotation = 0, step = 0, targets, ray,
   if (!best) return null;
   const { score, ...result } = best; // eslint-disable-line no-unused-vars
   return result;
+}
+
+/**
+ * Where a part goes on a hinge or turntable joint (#165): its connector `c` on the other part's `t`,
+ * `turn` quarter turns, then `angle` degrees about the joint (a swivel turns about the vertical axis, a
+ * hinge bends about its own axis): { position, rotation, swing, bend?, bendAxis? }, or null when the
+ * axes do not line up or the parts would not face each other.
+ */
+export function jointPlacement(c, t, turn, angle = 0) {
+  const flat = placeConnector(c, turn);
+  if (!parallel(flat.axis, t.axis)) return null;
+  if (c.opposite && flat.toward && t.toward && dot(flat.toward, t.toward) > -1 + EPS) return null;
+  if (c.kind === 'swivel') {
+    const { rotation, swing } = turnOf(normalizeRotation(turn) * 90 + angle);
+    const placed = placeConnector(c, rotation, v(0, 0, 0), swing);
+    return { position: tidy(sub(t.at, placed.at)), rotation, swing };
+  }
+  const bendAxis = Math.abs(c.axis.z) > 0.5 ? 'z' : 'x';
+  const placed = placeConnector(c, turn, v(0, 0, 0), 0, 0, angle, bendAxis);
+  return { position: tidy(sub(t.at, placed.at)), rotation: normalizeRotation(turn), swing: 0, ...(angle ? { bend: angle, ...(bendAxis === 'z' ? { bendAxis } : {}) } : {}) };
+}
+
+/**
+ * The next step of a part `p` (with its connectors `own`) on a hinge or turntable joint (#165): its
+ * { position, rotation, swing, bend, bendAxis, angle } and the other part's id, or null when it sits on
+ * none of the `targets` ([{ id, connectors }] in model coordinates).
+ */
+export function nextJointStep({ own, p, targets }) {
+  for (const c of own.filter(isJoint)) {
+    const now = placeConnector(c, p.rotation, p.position, p.swing ?? 0, p.tilt ?? 0, p.bend ?? 0, p.bendAxis ?? 'x');
+    for (const { id, connectors } of targets) {
+      for (const t of connectors) {
+        if (!fits(c, t) || length(sub(now.at, t.at)) > 1) continue;
+        const step = c.step ?? t.step ?? 15;
+        if (c.kind === 'swivel') {
+          const degrees = nextAngle('swivel', normalizeRotation(p.rotation) * 90 + (p.swing ?? 0), step);
+          const { rotation, swing } = turnOf(degrees);
+          const placed = placeConnector(c, rotation, v(0, 0, 0), swing, p.tilt ?? 0, p.bend ?? 0, p.bendAxis ?? 'x');
+          return { position: tidy(sub(t.at, placed.at)), rotation, swing, bend: p.bend ?? 0, bendAxis: p.bendAxis ?? 'x', angle: degrees, target: id };
+        }
+        const bendAxis = Math.abs(c.axis.z) > 0.5 ? 'z' : 'x';
+        const bend = nextAngle('hinge', p.bend ?? 0, step);
+        const placed = placeConnector(c, p.rotation, v(0, 0, 0), p.swing ?? 0, p.tilt ?? 0, bend, bendAxis);
+        return { position: tidy(sub(t.at, placed.at)), rotation: p.rotation, swing: p.swing ?? 0, bend, bendAxis, angle: bend, target: id };
+      }
+    }
+  }
+  return null;
 }
 
 function less(a, b) {

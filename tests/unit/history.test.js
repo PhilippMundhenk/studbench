@@ -159,3 +159,13 @@ test('a door swung open and a part tipped over are undone and redone with their 
   history.redo();
   assert.equal(model.get(1).tilt, 2);
 });
+
+test('a hinge bent is undone and redone with its bend (#165)', () => {
+  const { model, history } = setup();
+  model.add(brick(0));
+  model.update(1, { bend: 22.5, bendAxis: 'z' });
+  assert.match(history.undo(), /^turning /);
+  assert.equal('bend' in model.get(1), false);
+  history.redo();
+  assert.deepEqual([model.get(1).bend, model.get(1).bendAxis], [22.5, 'z']);
+});

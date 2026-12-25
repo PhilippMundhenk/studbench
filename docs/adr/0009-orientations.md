@@ -33,6 +33,16 @@ programs often contain such parts, which Studbench left out when opening them.
   an angle in fixed steps about the part's connection axis, applied after the tilt. Until then such
   parts keep their upright pose.
 
+## Addendum 2026-12-25: hinge and turntable angles (#165)
+
+- `swing` may be any step of 7.5 degrees below 90 (15 and 22.5 are both steps), so a part on a
+  turntable or a swivel hinge turns about the vertical axis in steps; the door's 45 is one of them.
+- `bend` (a step of 7.5, -180 to 180) bends a hinge part about its own X axis, or its Z axis with
+  `bendAxis` 'z', before the tilt and the turn: `R_Y(rotation * 90 + swing) * TILT[tilt] * R_bend`.
+  The joint's place stays put: the part's position follows from the joint.
+- Reading LDraw: after the quarter turns, every step of turn and bend is tried; a matrix that is none
+  of them is still left out. A bent part is not tipped over, and it holds nothing by studs.
+
 ## Consequences
 
 - Models from other programs with parts on their side open completely.

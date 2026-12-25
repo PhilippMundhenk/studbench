@@ -4,7 +4,7 @@
 // odd number of studs along an axis has its centre on a stud, an even one between two studs.
 import { BASEPLATE_STUDS, STUD } from './coords.js';
 import { t } from './i18n.js';
-import { TILTS, normalizeRotation, rotationMatrix } from './model.js';
+import { normalizeRotation, rotationMatrix } from './model.js';
 
 const EPSILON = 0.5;
 // the model's baseplate (#96): parts must stay on it; without one they may stand anywhere on the ground
@@ -44,11 +44,11 @@ export function sizeFromBox(box, { exact = false } = {}) {
  * frame (before its turn about Y): its footprint, height below the origin, `top` above it and the
  * middle and half sizes; the size itself when upright. A tilted part has no studs on top.
  */
-export function orientedSize(size, tilt = 0) {
-  if (!tilt || !size) return size;
+export function orientedSize(size, tilt = 0, bend = 0, bendAxis = 'x') {
+  if ((!tilt && !bend) || !size) return size;
   const [cx, cz] = [size.ox ?? 0, size.oz ?? 0];
   const [hw, hd] = [size.hx ?? (size.w * STUD) / 2, size.hz ?? (size.d * STUD) / 2];
-  const m = TILTS[tilt];
+  const m = rotationMatrix(0, 0, tilt, bend, bendAxis); // a hinge part bent (#165) too
   const lo = [Infinity, Infinity, Infinity];
   const hi = [-Infinity, -Infinity, -Infinity];
   for (const x of [cx - hw, cx + hw]) for (const y of [size.top ?? 0, size.h]) for (const z of [cz - hd, cz + hd]) {

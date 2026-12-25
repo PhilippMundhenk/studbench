@@ -120,7 +120,7 @@ test('a swing of 45 degrees: matrices, turns from degrees and matrices, the mode
   const door = model.add({ part: '60623', colour: 4, position: { x: -32, y: -144, z: 5 }, rotation: 3, swing: 45 });
   assert.equal(door.swing, 45);
   assert.equal('swing' in model.update(door.id, { swing: 0 }), false);
-  assert.throws(() => model.add({ part: '60623', colour: 4, position: { x: 0, y: 0, z: 0 }, swing: 30 }), /swing/);
+  assert.throws(() => model.add({ part: '60623', colour: 4, position: { x: 0, y: 0, z: 0 }, swing: 31 }), /swing/); // steps of 7.5 (#165)
   assert.equal(Model.fromJSON(JSON.parse(JSON.stringify({ parts: [door] }))).parts[0].swing, 45);
 });
 

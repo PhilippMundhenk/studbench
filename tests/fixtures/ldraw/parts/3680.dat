@@ -1,0 +1,14 @@
+0 Turntable  2 x  2 Plate Base
+0 Name: 3680.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // the base turns its top about the vertical axis through the origin
+4 16 -20 0 -20 20 0 -20 20 0 20 -20 0 20
+4 16 -20 8 -20 -20 8 20 20 8 20 20 8 -20
+4 16 -20 0 -20 -20 8 -20 20 8 -20 20 0 -20
+4 16 -20 0 20 20 0 20 20 8 20 -20 8 20
+4 16 -20 0 -20 -20 0 20 -20 8 20 -20 8 -20
+4 16 20 0 -20 20 8 -20 20 8 20 20 0 20

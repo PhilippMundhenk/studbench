@@ -54,7 +54,7 @@ export function ldrFileName(modelName, ext = 'ldr') {
 export function partLines(parts) {
   return parts.map((p) => {
     const { x, y, z } = p.position;
-    return ['1', p.colour, x, y, z, ...rotationMatrix(p.rotation, p.swing, p.tilt ?? 0), p.part].map((v) => (typeof v === 'number' ? formatNumber(v) : v)).join(' ');
+    return ['1', p.colour, x, y, z, ...rotationMatrix(p.rotation, p.swing, p.tilt ?? 0, p.bend ?? 0, p.bendAxis ?? 'x'), p.part].map((v) => (typeof v === 'number' ? formatNumber(v) : v)).join(' ');
   });
 }
 
@@ -147,7 +147,7 @@ const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2
 
 /** What "the same model" means for `origin`: the parts with their place, group and step, and the baseplate. */
 export const signature = (parts, baseplate = null) => JSON.stringify([
-  parts.map((p) => [p.part, p.colour, p.position.x, p.position.y, p.position.z, p.rotation ?? 0, p.swing ?? 0, p.tilt ?? 0, p.group ?? '', p.step ?? 0]), baseplate]);
+  parts.map((p) => [p.part, p.colour, p.position.x, p.position.y, p.position.z, p.rotation ?? 0, p.swing ?? 0, p.tilt ?? 0, p.bend ?? 0, p.bendAxis ?? 'x', p.group ?? '', p.step ?? 0]), baseplate]);
 
 /** Makes the model as it is now the one `origin` counts as unchanged (after opening: what could be placed). */
 export function rebase(origin, parts, { name = '', baseplate = null } = {}) {
@@ -211,6 +211,12 @@ const multiply = (a, b) => {
 };
 
 const apply = (m, t, v) => [0, 1, 2].map((r) => m[r * 3] * v[0] + m[r * 3 + 1] * v[1] + m[r * 3 + 2] * v[2] + t[r]);
+
+/** The orientation fields of a part for a matrix turnOf() knows: rotation, and swing, tilt, bend only when set. */
+function orientationOf(matrix) {
+  const { rotation, swing, tilt, bend, bendAxis } = turnOf(matrix);
+  return { rotation, ...(swing ? { swing } : {}), ...(tilt ? { tilt } : {}), ...(bend ? { bend } : {}), ...(bendAxis ? { bendAxis } : {}) };
+}
 
 /** Quarter turns (0 to 3) for a matrix, or -1 when it is not one of the four turns around Y. */
 export function turnsOf(matrix) {
@@ -389,9 +395,7 @@ export function parseLdraw(text) {
         part: key(name).endsWith('.dat') ? key(name) : `${key(name)}.dat`,
         colour: effective,
         position: { x: round(at[0]), y: round(at[1]), z: round(at[2]) },
-        rotation: turnOf(world).rotation,
-        ...(turnOf(world).swing ? { swing: 45 } : {}), // a door or pane half open (#153)
-        ...(turnOf(world).tilt ? { tilt: turnOf(world).tilt } : {}), // on its side or upside down (#164)
+        ...orientationOf(world), // turned, a door half open (#153), on its side (#164), a hinge bent (#165)
         ...(group ? { group } : {}),
       };
       parts.push(placed);
