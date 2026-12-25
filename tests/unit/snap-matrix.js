@@ -32,9 +32,13 @@ import { SIDE_STUD_ROWS } from './snap-rows/side-studs.js';
 import { BAR_ROWS } from './snap-rows/bars.js';
 import { TECHNIC_ROWS } from './snap-rows/technic.js';
 import { BALL_ROWS } from './snap-rows/balls.js';
+import { STUD_ROWS } from './snap-rows/studs.js';
+import { DOOR_ROWS } from './snap-rows/doors.js';
+import { WHEEL_ROWS } from './snap-rows/wheels.js';
+import { MINIFIG_ROWS } from './snap-rows/minifig.js';
 
 /** Every row of the matrix; each family's rows live in tests/unit/snap-rows/. */
-export const MATRIX = [...HINGE_ROWS, ...SIDE_STUD_ROWS, ...BAR_ROWS, ...TECHNIC_ROWS, ...BALL_ROWS];
+export const MATRIX = [...STUD_ROWS, ...SIDE_STUD_ROWS, ...TECHNIC_ROWS, ...HINGE_ROWS, ...BAR_ROWS, ...BALL_ROWS, ...DOOR_ROWS, ...WHEEL_ROWS, ...MINIFIG_ROWS];
 
 const ray = (at, offset = 2) => ({ origin: { x: at.x + offset, y: at.y - 300, z: at.z }, dir: { x: 0, y: 1, z: 0 } });
 const placeWith = (row) => row.place ?? ((own, targets, r, options) => connectionPlacement({ own, targets, ray: r, ...options }));
@@ -54,6 +58,14 @@ function setUp(row) {
 /** Runs every aspect of one matrix row as node tests. */
 export function runRow(row) {
   const place = placeWith(row);
+  if (row.fit === null) {
+    // a place where the part must not go at all (a brick on a tile)
+    test(`${row.id}: does not go there`, () => {
+      const { targets, own, target } = setUp(row);
+      assert.equal(place(own, targets, ray(target.at ?? target), row.options ?? {}), null);
+    });
+    return;
+  }
   test(`${row.id}: fits, the exact place and turn`, () => {
     const { targets, own, target } = setUp(row);
     assert.ok(target, 'the female part has the connector');
@@ -69,7 +81,7 @@ export function runRow(row) {
       assert.equal(place(own, targets, ray(target.at), row.options ?? {}), null, w.why);
     }
   });
-  test(`${row.id}: snaps within ${row.range.inside} LDU of the pointer, not ${row.range.outside} away`, () => {
+  if (row.range) test(`${row.id}: snaps within ${row.range.inside} LDU of the pointer, not ${row.range.outside} away`, () => {
     const { targets, own, target } = setUp(row);
     assert.ok(place(own, targets, ray(target.at, row.range.inside), row.options ?? {}), 'inside the range');
     assert.equal(place(own, targets, ray(target.at, row.range.outside), row.options ?? {}), null, 'outside the range');
@@ -83,7 +95,14 @@ export function runRow(row) {
       assert.deepEqual(joints(row, [targets[0], { id: 2, connectors: placedConnectors(own, male) }], [setUp(row).female, male]), [{ a: 1, b: 2 }]);
     });
   }
-  test(`${row.id}: held by the connection alone in the stability check`, () => {
+  if (row.byStuds) {
+    // held by studs: the stability check finds the stud contact, no joint
+    test(`${row.id}: held by its studs in the stability check`, () => {
+      const { female, targets, own, target } = setUp(row);
+      const male = { id: 2, part: row.male.part, ...pick(place(own, targets, ray(target.at ?? target), row.options ?? {})) };
+      assert.deepEqual(checkStability([female, male], (p) => row.sizes[p]).floating, []);
+    });
+  } else test(`${row.id}: held by the connection alone in the stability check`, () => {
     const { female, targets, own } = setUp(row);
     const placed = place(own, targets, ray(setUp(row).target.at), row.options ?? {});
     const male = { id: 2, part: row.male.part, ...pick(placed) };

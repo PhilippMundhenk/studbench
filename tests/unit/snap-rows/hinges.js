@@ -1,5 +1,7 @@
 // The snap matrix's rows for hinges and turntables (#165): hinge brick tops, turntables, finger hinge
 // plates and click hinges. Hand-written stand-ins; the numbers are in docs/SOURCES.md.
+import { twoHinges } from './stacks.js';
+
 const I = '1 0 0 0 1 0 0 0 1';
 const range = { inside: 10, outside: 30 };
 
@@ -8,6 +10,7 @@ export const HINGE_ROWS = [
     family: 'hinges', id: 'hinge brick 1 x 2: top on base, bent about x', issue: 165, source: 'table',
     female: { part: '3937.dat', position: { x: 0, y: -24, z: 0 } }, male: { part: '3938.dat' },
     fit: { position: { x: 0, y: -24, z: 0 }, rotation: 0, swing: 0 },
+    stack: twoHinges,
     turn: { options: { angle: 45 }, expect: { position: { x: 0, y: -21.071, z: -7.071 }, rotation: 0, swing: 0, bend: 45 } },
     wrong: [{ part: '3679.dat', why: 'a turntable top is no hinge top' }, { part: '3937.dat', why: 'a base on a base' }],
     range, sizes: { '3937.dat': { w: 2, d: 1, h: 24 }, '3938.dat': { w: 2, d: 1, h: 16 } },
