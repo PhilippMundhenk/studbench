@@ -19,6 +19,7 @@ import { RADIUS as SNAP_RADIUS, nearestPlacement } from './autosnap.js';
 import { footprint, insideBaseplate, moveBy, ontoPlate, orientedSize, overlaps, partBox, placedStuds, placement, sizeFromBox } from './snap.js';
 import { onSideStud, partNames, placedSideStuds, sideJoints, studsFromLdraw } from './studs.js';
 import { nextAngle } from './hinges.js';
+import { barJoints, barPlacement } from './bars.js';
 import { STUD } from './coords.js';
 import { createInstancer } from './instances.js';
 import { SpatialHash } from './spatial.js';
@@ -137,10 +138,11 @@ export function createEditor(view, getLibrary, ui) {
     const targets = [...near].filter((id) => objects.get(id)?.visible).map((id) => model.get(id)).filter(Boolean)
       .map((p) => ({ id: p.id, connectors: placedConnectors(connectors.get(p.part) ?? [], p) }))
       .filter((t) => t.connectors.length);
-    const found = targets.length ? connectionPlacement({ own, rotation: state.rotation, step: state.swing, angle: state.angle, targets, ray: target.ray }) : null;
+    const found = targets.length ? connectionPlacement({ own, rotation: state.rotation, step: state.swing, angle: state.angle, targets, ray: target.ray })
+      ?? barPlacement({ own, targets, ray: target.ray, roll: state.rotation, angle: state.angle }) : null; // a bar in a clip (#167)
     if (!found) return null;
     const swing = found.swing ?? 0;
-    const box = partBox(orientedSize(sizeOf(part), 0, found.bend ?? 0, found.bendAxis ?? 'x'), found.position, found.rotation, swing);
+    const box = partBox(orientedSize(sizeOf(part), found.tilt ?? 0, found.bend ?? 0, found.bendAxis ?? 'x'), found.position, found.rotation, swing);
     // it may overlap the part it connects to and what that part hangs on (a tyre the wheel holder, #160);
     // a Minifig part the whole figure (a tool in a hand reaches past the legs, #162)
     const holding = found.connector.kind === 'fig' ? figureOf(found.target, joints([...near]))
@@ -151,8 +153,9 @@ export function createEditor(view, getLibrary, ui) {
     // a door in its frame (#153): Turn swings it open instead of turning it
     const swings = !!found.connector.open && own.some((c) => c.swings);
     // a hinge or turntable (#165): Turn steps its angle
-    const joint = isJoint(found.connector) ? { kind: found.connector.kind, step: found.connector.step ?? 15 } : null;
-    return { position: found.position, rotation: found.rotation, swing, bend: found.bend ?? 0, bendAxis: found.bendAxis ?? 'x', swings, joint, box, valid: !reason, reason, connected: found.target };
+    const onPole = found.connector.kind === 'bar' && !found.tilt && Math.abs(found.connector.axis.y) > 0.99; // a flag turns round its pole (#167)
+    const joint = isJoint(found.connector) ? { kind: found.connector.kind, step: found.connector.step ?? 15 } : onPole ? { kind: 'swivel', step: 22.5 } : null;
+    return { position: found.position, rotation: found.rotation, swing, tilt: found.tilt ?? 0, bend: found.bend ?? 0, bendAxis: found.bendAxis ?? 'x', swings, joint, box, valid: !reason, reason, connected: found.target };
   }
 
   /** The parts joined to `id` through `links` ([{ a, b }]), one after the other: a whole figure (#162). */
@@ -189,7 +192,7 @@ export function createEditor(view, getLibrary, ui) {
       .map((p) => ({ id: p.id, connectors: placedConnectors(connectors.get(p.part), p) }));
     // and parts on side studs (#166)
     const parts = (ids ? ids.map((id) => model.get(id)) : model.parts).filter(Boolean);
-    return [...jointsOf(list), ...sideJoints(parts, (part) => sideStuds.get(part), sizeOf)];
+    return [...jointsOf(list), ...barJoints(list), ...sideJoints(parts, (part) => sideStuds.get(part), sizeOf)];
   }
 
   /**

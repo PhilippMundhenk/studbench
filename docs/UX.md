@@ -110,6 +110,8 @@ to do next.
 - Parts go on studs (#161): on a part whose studs are known from its file the ghost sits on its real
   studs (half a stud over on a jumper, only on the studs of a slope); over a tile it is red with "there
   are no studs there to hold it". The arrow keys still move by whole studs on the grid.
+- Bars and clips (#167): a bar goes into a clip near the pointer turned to fit, *Turn* turns it end for
+  end; a clip (a flag) goes onto a bar where the pointer is along it, and *Turn* turns it round the bar.
 - Side studs (#166): over a stud on the side of a part (a headlight brick, a bracket) the part being
   placed goes on it on its side, its bottom against the stud; *Turn* rolls it round the stud.
 - Hinges and turntables (#165): a hinge top, a finger hinge plate, a click hinge or a turntable top
