@@ -55,18 +55,30 @@ const afterDoubleTap = async (page) => {
   await page.waitForFunction((t) => performance.now() - t > 400, t0);
 };
 
-/** Builds `parts` alone, framed in the home view, nothing selected. */
-async function build(page, parts) {
+/**
+ * Builds `parts` alone, framed in the home view and turned to look at `centre` (LDraw), so the parts
+ * are in the middle of the view (on a phone the home view shows the model's middle, the parts sheet
+ * covers the view's bottom), nothing selected.
+ */
+async function build(page, parts, centre) {
   await run(page, (list) => {
     const { editor } = window.studbench;
     editor.model.clear();
     for (const p of list) editor.model.add(p);
   }, parts);
   await expect.poll(() => drawn(page), LOAD).toBe(parts.length);
-  await run(page, () => {
-    window.studbench.view.resetView();
-    window.studbench.editor.select(null);
-  });
+  await run(page, (c) => {
+    const { view, editor } = window.studbench;
+    // a still wheel counts as the user's first touch: the view no longer frames itself again when
+    // the page's layout settles (#136), so the points worked out below stay where the parts are
+    view.renderer.domElement.dispatchEvent(new WheelEvent('wheel', { deltaY: 0 }));
+    view.resetView();
+    const target = new view.THREE.Vector3(c.x, -c.y, -c.z); // LDraw to three.js
+    view.camera.position.add(target.clone().sub(view.controls.target));
+    view.controls.target.copy(target);
+    view.controls.update();
+    editor.select(null);
+  }, centre);
   await frames(page, 2);
 }
 
@@ -90,7 +102,8 @@ const axle = (page, id) => run(page, (i) => {
 }, id);
 
 async function tapOn(page, touch, point) {
-  expect(await onView(page, point), 'nothing covers the view there').toBe(true);
+  const top = await page.evaluate((p) => { const e = document.elementFromPoint(p.x, p.y); return e ? e.id || e.className : 'outside the screen'; }, point);
+  expect(top, `nothing covers the view at ${Math.round(point.x)}, ${Math.round(point.y)}`).toBe('scene');
   await touch.tap(point.x, point.y);
 }
 
@@ -108,7 +121,7 @@ for (const [screen, [width, height]] of Object.entries(SCREENS)) {
         await page.evaluate(() => document.getElementById('workspace').scrollIntoView({ block: 'center' }));
 
         // a door in its frame: the door is picked, not the frame whose box covers it
-        await build(page, DOOR);
+        await build(page, DOOR, { x: 0, y: -74, z: 10 });
         const frame = await idOf(page, '60596.dat');
         const door = await idOf(page, '60623.dat');
         const onDoor = await facing(page, { x: 0, y: -74, z: 15 }, 'z', 2);
@@ -132,7 +145,7 @@ for (const [screen, [width, height]] of Object.entries(SCREENS)) {
         await expect.poll(() => selection(page)).toEqual([frame]);
 
         // a tyre on a rim: the hub is the rim, the tread the tyre; a second tap on the hub, the tyre
-        await build(page, WHEEL);
+        await build(page, WHEEL, { x: 0, y: -40, z: 0 });
         const rim = await idOf(page, '4624.dat');
         const tyre = await idOf(page, '3641.dat');
         const axis = await axle(page, rim);
@@ -156,7 +169,7 @@ test.describe('picking by the shape with a mouse', () => {
   test('a click on the door in its frame selects the door, on the frame the frame', async ({ page }) => {
     await start(page, false);
     await page.evaluate(() => document.getElementById('workspace').scrollIntoView({ block: 'center' }));
-    await build(page, DOOR);
+    await build(page, DOOR, { x: 0, y: -74, z: 10 });
     const door = await idOf(page, '60623.dat');
     const frame = await idOf(page, '60596.dat');
     const onDoor = await facing(page, { x: 0, y: -74, z: 15 }, 'z', 2);
