@@ -95,10 +95,10 @@ async function tapUntil(page, touch, point, read, wanted) {
 
 /** Selects three parts by touch: a tap, a long press (it turns on "Select more"), a tap. */
 async function selectThree(page, touch, [first, second, third], ids) {
-  await tapUntil(page, touch, first, () => selection(page), [ids[2]]);
+  await tapUntil(page, touch, first, () => selection(page), [ids[0]]);
   expect(await onView(page, second)).toBe(true);
   await touch.down(second);
-  await expect.poll(() => selection(page)).toEqual([ids[1], ids[2]].sort((a, b) => a - b));
+  await expect.poll(() => selection(page)).toEqual([ids[0], ids[1]].sort((a, b) => a - b));
   await touch.up();
   await tapUntil(page, touch, third, () => selection(page), [...ids].sort((a, b) => a - b));
 }
