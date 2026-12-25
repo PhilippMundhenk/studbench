@@ -25,7 +25,7 @@ function describe(step) {
   if (step.type === 'remove') return t('history.deleting', { what: label(step.before) });
   const { before, after } = step;
   if (before.colour !== after.colour) return t('history.colour_of', { what: label(after) });
-  if (before.rotation !== after.rotation) return t('history.turning', { what: label(after) });
+  if (before.rotation !== after.rotation || (before.swing ?? 0) !== (after.swing ?? 0) || (before.tilt ?? 0) !== (after.tilt ?? 0)) return t('history.turning', { what: label(after) });
   if ((before.group ?? null) !== (after.group ?? null)) return t('history.group_of', { what: label(after) });
   return t('history.moving', { what: label(after) });
 }
@@ -69,7 +69,7 @@ export function createHistory(model, { limit = HISTORY_LIMIT } = {}) {
       if (reverse) model.add(before); else model.remove(before.id);
     } else {
       const target = reverse ? before : after;
-      model.update(target.id, { part: target.part, colour: target.colour, position: target.position, rotation: target.rotation, group: target.group ?? null, step: target.step ?? null });
+      model.update(target.id, { part: target.part, colour: target.colour, position: target.position, rotation: target.rotation, swing: target.swing ?? 0, tilt: target.tilt ?? 0, group: target.group ?? null, step: target.step ?? null });
     }
   }
 
