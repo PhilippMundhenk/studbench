@@ -185,5 +185,7 @@
   "ai_chat.settings_pin": "Zum Ändern der KI-Einstellungen braucht es die PIN der Erwachsenen.",
   "ai_chat.settings_kept": "Die Einstellungen bleiben, wie sie waren.",
   "ai_chat.saved": "Gespeichert. Der KI-Chat ist bereit.",
-  "ai_chat.saved_not_ready": "Gespeichert, aber der KI-Chat braucht noch ein Modell oder einen Schlüssel."
+  "ai_chat.saved_not_ready": "Gespeichert, aber der KI-Chat braucht noch ein Modell oder einen Schlüssel.",
+  "page.ai_models_link": "Die Liste der Modelle des Anbieters",
+  "ai_chat.model_missing": "Leg das Modell in den Einstellungen fest (siehe die Liste der Modelle deines Anbieters)."
 }

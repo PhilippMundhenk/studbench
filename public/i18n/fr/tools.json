@@ -185,5 +185,7 @@
   "ai_chat.settings_pin": "Modifier les réglages de l'IA demande le code des adultes.",
   "ai_chat.settings_kept": "Les réglages restent inchangés.",
   "ai_chat.saved": "Enregistré. La discussion IA est prête.",
-  "ai_chat.saved_not_ready": "Enregistré, mais la discussion IA a encore besoin d'un modèle ou d'une clé."
+  "ai_chat.saved_not_ready": "Enregistré, mais la discussion IA a encore besoin d'un modèle ou d'une clé.",
+  "page.ai_models_link": "La liste des modèles du fournisseur",
+  "ai_chat.model_missing": "Indique le modèle dans les réglages (voir la liste des modèles de ton fournisseur)."
 }

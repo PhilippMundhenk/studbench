@@ -17,7 +17,7 @@ const json = (res, status, body) => {
   res.end(JSON.stringify(body));
 };
 
-let settings = { ready: true, provider: 'anthropic', endpoint: '', model: '', defaults: { endpoint: 'https://api.anthropic.com', model: 'm' }, keySet: true, keyNeeded: true, host: 'api.anthropic.com', env: [] };
+let settings = { ready: true, provider: 'anthropic', endpoint: '', model: '', defaults: { endpoint: 'https://api.anthropic.com' }, models: {}, keySet: true, keyNeeded: true, host: 'api.anthropic.com', env: [] };
 
 async function chatServer(req, res) {
   const body = await read(req);

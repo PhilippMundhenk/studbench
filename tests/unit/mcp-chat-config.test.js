@@ -16,9 +16,9 @@ test('the chat is off by default: no key, not ready', () => {
 });
 
 test('config.json, then the environment; wrong values are warned about', () => {
-  const raw = { chat: { server: 'http://mcp:8090', provider: 'openai', endpoint: 'http://ollama:11434/v1/', model: 'llama', key: '', maxSteps: 10, colour: 1 } };
+  const raw = { chat: { server: 'http://mcp:8090', provider: 'openai', endpoint: 'http://ollama:11434/v1/', model: 'test-model', key: '', maxSteps: 10, colour: 1 } };
   const a = chatSettings(raw, {});
-  assert.deepEqual(a.settings, { server: 'http://mcp:8090', provider: 'openai', endpoint: 'http://ollama:11434/v1', model: 'llama', key: '', maxSteps: 10 });
+  assert.deepEqual(a.settings, { server: 'http://mcp:8090', provider: 'openai', endpoint: 'http://ollama:11434/v1', model: 'test-model', key: '', maxSteps: 10 });
   assert.deepEqual(a.warnings, ['config.json: unknown key "chat.colour" ignored']);
   assert.equal(effective(a.settings).ready, true, 'an OpenAI-compatible endpoint needs no key');
 
@@ -32,16 +32,19 @@ test('config.json, then the environment; wrong values are warned about', () => {
   assert.deepEqual(b.env, ['provider', 'key', 'maxSteps']);
   assert.equal(b.settings.maxSteps, 7);
   const e = effective(b.settings);
-  assert.deepEqual(e, { provider: 'anthropic', endpoint: 'https://api.anthropic.com', model: 'claude-opus-5-5', key: 'k', maxSteps: 7, ready: true });
+  assert.deepEqual(e, { provider: 'anthropic', endpoint: 'https://api.anthropic.com', model: '', key: 'k', maxSteps: 7, ready: false }, 'no model is named: without one the chat is not ready');
+  assert.equal(effective({ ...b.settings, model: 'env-model' }).ready, true);
 });
 
 test('the page sees no key', () => {
-  const view = publicView({ ...CHAT_DEFAULTS, key: 'secret' }, ['key']);
+  const view = publicView({ ...CHAT_DEFAULTS, key: 'secret', model: 'test-model' }, ['key']);
   assert.equal(JSON.stringify(view).includes('secret'), false);
   assert.deepEqual(view, {
-    ready: true, provider: 'anthropic', endpoint: '', model: '', defaults: { endpoint: 'https://api.anthropic.com', model: 'claude-opus-5-5' },
+    ready: true, provider: 'anthropic', endpoint: '', model: 'test-model', defaults: { endpoint: 'https://api.anthropic.com' },
+    models: { anthropic: 'https://platform.claude.com/docs/en/about-claude/models/overview', openai: 'https://platform.openai.com/docs/models' },
     keySet: true, keyNeeded: true, host: 'api.anthropic.com', env: ['key'],
   });
+  assert.equal(publicView({ ...CHAT_DEFAULTS, key: 'secret' }, []).ready, false, 'a key but no model');
   const openai = publicView({ ...CHAT_DEFAULTS, provider: 'openai', endpoint: 'http://ollama:11434/v1' }, []);
   assert.equal(openai.ready, false, 'no model named');
   assert.equal(openai.host, 'ollama:11434');

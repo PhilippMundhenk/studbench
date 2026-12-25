@@ -87,7 +87,7 @@ export function createChatClient({ fetchFn = globalThis.fetch.bind(globalThis), 
 
 /**
  * Wires the panel (main.js). `ui`: { open, panel, log, form, input, send, stop, fresh, status, where,
- * settings, env, provider, endpoint, model, key, keyClear, save, settingsStatus, note, close, name }.
+ * settings, env, provider, endpoint, model, models, modelsLink, key, keyClear, save, settingsStatus, note, close, name }.
  */
 export async function initAiChat(app, ui, { storage = globalThis.localStorage, client = createChatClient() } = {}) {
   const ai = app.config.ai;
@@ -115,7 +115,8 @@ export async function initAiChat(app, ui, { storage = globalThis.localStorage, c
     ui.endpoint.value = state.endpoint;
     ui.endpoint.placeholder = state.defaults.endpoint;
     ui.model.value = state.model;
-    ui.model.placeholder = state.defaults.model || t('ai_chat.model_needed');
+    ui.model.placeholder = t('ai_chat.model_needed');
+    showModels();
     ui.key.value = '';
     ui.key.placeholder = t(state.keySet ? 'ai_chat.key_kept' : state.keyNeeded ? 'ai_chat.key_needed' : 'ai_chat.key_optional');
     const fixed = { provider: ui.provider, endpoint: ui.endpoint, model: ui.model, key: ui.key };
@@ -127,9 +128,20 @@ export async function initAiChat(app, ui, { storage = globalThis.localStorage, c
     ui.note.textContent = t('ai_chat.note', { host: state.host });
     ui.send.disabled = !state.ready || running !== null;
     if (!state.ready) {
-      say(ui.status, t('ai_chat.not_ready'), 'error');
+      // no model is named by Studbench: without one the note says where to find the provider's list
+      say(ui.status, t(state.model ? 'ai_chat.not_ready' : 'ai_chat.model_missing'), 'error');
+      ui.status.dataset.setup = 'true';
       ui.settings.open = true;
-    } else if (ui.status.dataset.state === 'error' && ui.status.textContent === t('ai_chat.not_ready')) say(ui.status, '');
+    } else if (ui.status.dataset.setup === 'true') {
+      say(ui.status, '');
+      ui.status.dataset.setup = 'false';
+    }
+  }
+
+  /** The link to the chosen provider's list of models, while no model is set. */
+  function showModels() {
+    ui.models.hidden = !!state.model;
+    ui.modelsLink.href = state.models?.[ui.provider.value] ?? '';
   }
 
   function show() {
@@ -220,7 +232,7 @@ export async function initAiChat(app, ui, { storage = globalThis.localStorage, c
   });
   ui.provider.addEventListener('change', () => {
     ui.endpoint.placeholder = t('ai_chat.provider_default');
-    ui.model.placeholder = t('ai_chat.provider_default');
+    showModels();
   });
   ui.save.addEventListener('click', async () => {
     if (!(await app.pin.require(t('ai_chat.settings_pin')))) {

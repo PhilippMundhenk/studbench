@@ -37,7 +37,7 @@ function setup({ settings = {}, answers = [], renderer = null, now } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'sb-chat-'));
   const workspace = openWorkspace(dir);
   const library = openLibrary(DEMO);
-  const current = { ...CHAT_DEFAULTS, key: 'sk-test-secret', ...settings };
+  const current = { ...CHAT_DEFAULTS, key: 'sk-test-secret', model: 'test-model', ...settings };
   const { fetchFn, requests } = fakeFetch(answers);
   const profiles = [];
   const chat = createChat({
@@ -74,9 +74,7 @@ test('Anthropic: the AI builds a model through the tools; the request follows th
   assert.equal(first.url, 'https://api.anthropic.com/v1/messages');
   assert.equal(first.headers['x-api-key'], 'sk-test-secret');
   assert.equal(first.headers['anthropic-version'], ANTHROPIC_VERSION);
-  assert.equal(first.headers['anthropic-beta'], 'server-side-fallback-2026-07-01');
-  assert.equal(first.body.fallbacks, 'default');
-  assert.equal(first.body.model, 'claude-opus-5-5');
+  assert.equal(first.body.model, 'test-model');
   assert.equal(first.body.system, SYSTEM);
   assert.equal(first.body.temperature, undefined, 'no sampling settings (API version 2026-10-21)');
   assert.ok(first.body.tools.some((t) => t.name === 'place_part' && t.input_schema.properties.on_top_of && !t.input_schema.$schema));
@@ -141,7 +139,7 @@ test('an open model of the app that exists is opened for the tools', async () =>
 test('OpenAI-compatible: tool calls, tool messages, a bad argument and pictures left out', async () => {
   const fn = (id, name, args) => ({ id, type: 'function', function: { name, arguments: typeof args === 'string' ? args : JSON.stringify(args) } });
   const s = setup({
-    settings: { provider: 'openai', endpoint: 'http://ollama:11434/v1', model: 'llama3.3', key: '' },
+    settings: { provider: 'openai', endpoint: 'http://ollama:11434/v1', model: 'test-model', key: '' },
     renderer: { picture: async () => PNG, close: async () => {} },
     answers: [
       { choices: [{ message: { role: 'assistant', content: 'Building.', tool_calls: [fn('c1', 'new_model', { name: 'Box' }), fn('c2', 'place_part', '{not json'), fn('c3', 'place_part', { part: '3003', colour: 1, on_baseplate: { column: 0, row: 0 } })] }, finish_reason: 'tool_calls' }] },
@@ -171,13 +169,12 @@ test('OpenAI-compatible: tool calls, tool messages, a bad argument and pictures 
 test('Anthropic: pictures go back as image blocks; errors are marked', async () => {
   const s = setup({
     renderer: { picture: async () => PNG, close: async () => {} },
-    settings: { endpoint: 'http://proxy.local:8080', model: 'claude-other' },
+    settings: { endpoint: 'http://proxy.local:8080', model: 'test-model-2' },
     answers: [calls(anthropicCall('a', 'new_model', { name: 'Pic' })), calls(anthropicCall('b', 'render', {}), anthropicCall('c', 'remove_part', { id: 5 })), said('Looks good.', 'max_tokens')],
   });
   await s.send({ message: 'Show me' });
   assert.equal(s.requests[0].url, 'http://proxy.local:8080/v1/messages');
-  assert.equal(s.requests[0].headers['anthropic-beta'], undefined, 'the fallback only on Anthropic\'s own API');
-  assert.equal(s.requests[0].body.fallbacks, undefined);
+  assert.equal(s.requests[0].body.model, 'test-model-2');
   const results = s.requests[2].body.messages[4].content;
   assert.deepEqual(results[0].content[1], { type: 'image', source: { type: 'base64', media_type: 'image/png', data: PNG } });
   assert.equal(results[0].is_error, undefined);
@@ -241,6 +238,8 @@ test('messages are checked; a busy conversation refuses a second message; not se
   await first;
 
   const off = setup({ settings: { key: '' } });
+  const noModel = setup({ settings: { model: '' } });
+  await assert.rejects(noModel.send({ message: 'x' }), (err) => err.status === 409);
   await assert.rejects(off.send({ message: 'x' }), (err) => err.status === 409 && /not set up/.test(err.message));
 });
 

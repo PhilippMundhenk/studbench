@@ -185,5 +185,7 @@
   "ai_chat.settings_pin": "Changing the AI settings needs the grown-ups' PIN.",
   "ai_chat.settings_kept": "The settings stay as they were.",
   "ai_chat.saved": "Saved. The AI chat is ready.",
-  "ai_chat.saved_not_ready": "Saved, but the AI chat still needs a model or a key."
+  "ai_chat.saved_not_ready": "Saved, but the AI chat still needs a model or a key.",
+  "page.ai_models_link": "The provider's list of models",
+  "ai_chat.model_missing": "Set the model in the settings (see your provider's list of models)."
 }

@@ -7,8 +7,6 @@
 export const ANTHROPIC_VERSION = '2026-10-21';
 const TIMEOUT_MS = 180_000;
 const MAX_TOOL_TEXT = 20_000;
-// models that take Anthropic's server-side fallback on a refusal (only sent to Anthropic's own API)
-const FALLBACK_MODELS = /^claude-(opus-5|fable-5|sonnet-5-5)/;
 
 /** An input schema the providers take: the MCP tool's JSON schema without its $schema line. */
 export function schemaOf(tool) {
@@ -57,7 +55,6 @@ async function post(fetchFn, url, headers, body, signal, name) {
 /** The Anthropic Messages API. */
 export function anthropicProvider({ endpoint, model, key, fetchFn = globalThis.fetch }) {
   const url = /\/v1\/messages$/.test(endpoint) ? endpoint : `${endpoint}/v1/messages`;
-  const official = new URL(url).host === 'api.anthropic.com';
   return {
     name: 'Anthropic',
     tools: (list) => list.map((t) => ({ name: t.name, description: t.description ?? '', input_schema: schemaOf(t) })),
@@ -65,11 +62,6 @@ export function anthropicProvider({ endpoint, model, key, fetchFn = globalThis.f
     async step({ system, messages, tools, signal }) {
       const body = { model, max_tokens: 16000, system, tools, messages };
       const headers = { 'x-api-key': key, 'anthropic-version': ANTHROPIC_VERSION };
-      if (official && FALLBACK_MODELS.test(model)) {
-        // a refusal by the safety classifiers goes on with another model instead of stopping the chat
-        body.fallbacks = 'default';
-        headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
-      }
       const data = await post(fetchFn, url, headers, body, signal, 'Anthropic');
       const content = Array.isArray(data.content) ? data.content : [];
       return {

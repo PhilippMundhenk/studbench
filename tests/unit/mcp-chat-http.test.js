@@ -39,9 +39,9 @@ async function start({ chat = {}, env = {}, answers = [] } = {}) {
 const events = (text) => text.split('\n\n').filter((b) => b.startsWith('data: ')).map((b) => JSON.parse(b.slice(6)));
 
 test('status and settings: behind the token, no key out, saved into config.json', async () => {
-  const s = await start({ chat: { server: 'http://mcp:8090', key: 'file-key' }, env: { STUDBENCH_CHAT_MODEL: 'claude-env' } });
+  const s = await start({ chat: { server: 'http://mcp:8090', key: 'file-key' }, env: { STUDBENCH_CHAT_MODEL: 'env-model' } });
   try {
-    assert.match(s.logs.join('\n'), /AI chat: ready \(anthropic, claude-env, api\.anthropic\.com\)/);
+    assert.match(s.logs.join('\n'), /AI chat: ready \(anthropic, env-model, api\.anthropic\.com\)/);
     assert.equal((await fetch(`${s.base}/chat/status`)).status, 401);
     assert.equal((await fetch(`${s.base}/chatter`, { headers: s.auth })).status, 404);
     const status = await (await fetch(`${s.base}/chat/status`, { headers: s.auth })).json();
@@ -58,7 +58,7 @@ test('status and settings: behind the token, no key out, saved into config.json'
     const file = JSON.parse(readFileSync(s.file, 'utf8'));
     assert.deepEqual(file.chat, { server: 'http://mcp:8090', key: 'new-key', provider: 'openai', endpoint: 'http://ollama:11434/v1' });
     assert.deepEqual(file.mcp, { token: TOKEN });
-    assert.match(s.logs.at(-1), /AI chat settings changed: ready \(openai, claude-env, ollama:11434\)/);
+    assert.match(s.logs.at(-1), /AI chat settings changed: ready \(openai, env-model, ollama:11434\)/);
     assert.equal(s.logs.join('\n').includes('new-key'), false, 'the key is never logged');
 
     const env = await save({ model: 'other' });
@@ -74,7 +74,7 @@ test('status and settings: behind the token, no key out, saved into config.json'
 
 test('a message streams its progress; errors before the stream are JSON, during it an event', async () => {
   const s = await start({
-    chat: { key: 'k' },
+    chat: { key: 'k', model: 'test-model' },
     answers: [
       { content: [{ type: 'tool_use', id: 't', name: 'new_model', input: { name: 'Web' } }], stop_reason: 'tool_use' },
       { content: [{ type: 'text', text: 'Started a model.' }], stop_reason: 'end_turn' },

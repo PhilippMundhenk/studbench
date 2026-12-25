@@ -30,7 +30,7 @@ const said = (text, stop = 'end_turn') => ({ content: [{ type: 'text', text }], 
 function backend(server, { answers = [], settings = {}, env = [] } = {}) {
   const workspace = openWorkspace(mkdtempSync(join(tmpdir(), 'sb-chat-e2e-')));
   const library = openLibrary(FIXTURE_LIBRARY);
-  let current = { ...CHAT_DEFAULTS, key: KEY, ...settings };
+  let current = { ...CHAT_DEFAULTS, key: KEY, model: 'test-model', ...settings };
   const provider = [];
   const fetchFn = async (url, init) => {
     provider.push(init.body);
@@ -241,11 +241,32 @@ test('settings: for grown-ups with the PIN, environment values read-only, the ke
   await page.locator('#ai-endpoint').fill('http://ollama:11434/v1');
   await page.locator('#ai-key-clear').check();
   await page.locator('#ai-save').click();
-  await expect(page.locator('#ai-settings-status')).toHaveText('Saved, but the AI chat still needs a model or a key.');
-  expect(chat.settings).toMatchObject({ provider: 'openai', endpoint: 'http://ollama:11434/v1', key: '' });
+  await expect(page.locator('#ai-settings-status')).toHaveText('Saved. The AI chat is ready.');
+  expect(chat.settings).toMatchObject({ provider: 'openai', endpoint: 'http://ollama:11434/v1', key: '', model: 'test-model' });
   await expect(page.locator('#ai-where')).toHaveText('Your messages and this model go from the server to ollama:11434.');
-  await expect(page.locator('#ai-send')).toBeDisabled();
+  await expect(page.locator('#ai-send')).toBeEnabled();
   for (const status of chat.seen.statuses) expect(status).not.toContain(KEY);
+});
+
+test('without a model the panel says so and links the provider\'s list of models', async ({ page }) => {
+  const server = createFakeServer({ now: () => Math.floor(Date.now() / 1000), profiles: PROFILES });
+  const chat = backend(server, { settings: { model: '' } });
+  await start(page, server, chat);
+  await action(page, 'Design with AI');
+  await expect(page.locator('#ai-status')).toHaveText("Set the model in the settings (see your provider's list of models).");
+  await expect(page.locator('#ai-send')).toBeDisabled();
+  await expect(page.locator('#ai-models')).toBeVisible();
+  await expect(page.locator('#ai-models-link')).toHaveAttribute('href', 'https://platform.claude.com/docs/en/about-claude/models/overview');
+  await page.locator('#ai-provider').selectOption('openai');
+  await expect(page.locator('#ai-models-link')).toHaveAttribute('href', 'https://platform.openai.com/docs/models');
+  await page.locator('#ai-provider').selectOption('anthropic');
+  await axe(page);
+  await page.locator('#ai-model').fill('test-model');
+  await page.locator('#ai-save').click();
+  await expect(page.locator('#ai-settings-status')).toHaveText('Saved. The AI chat is ready.');
+  await expect(page.locator('#ai-status')).toHaveText('');
+  await expect(page.locator('#ai-models')).toBeHidden();
+  await expect(page.locator('#ai-send')).toBeEnabled();
 });
 
 test('a wrong PIN on the server side is said in plain words', async ({ page }) => {
@@ -255,7 +276,7 @@ test('a wrong PIN on the server side is said in plain words', async ({ page }) =
   server.pin = true; // the relay wants a PIN the page does not know of
   await action(page, 'Design with AI');
   await page.locator('#ai-settings summary').click();
-  await page.locator('#ai-model').fill('claude-other');
+  await page.locator('#ai-model').fill('test-model-2');
   await page.locator('#ai-save').click();
   await expect(page.locator('#ai-settings-status')).toHaveText('That PIN is not right. Try again.');
 });

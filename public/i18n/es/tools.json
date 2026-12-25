@@ -185,5 +185,7 @@
   "ai_chat.settings_pin": "Para cambiar los ajustes de IA hace falta el PIN de los adultos.",
   "ai_chat.settings_kept": "Los ajustes se quedan como estaban.",
   "ai_chat.saved": "Guardado. El chat de IA está listo.",
-  "ai_chat.saved_not_ready": "Guardado, pero el chat de IA aún necesita un modelo o una clave."
+  "ai_chat.saved_not_ready": "Guardado, pero el chat de IA aún necesita un modelo o una clave.",
+  "page.ai_models_link": "La lista de modelos del proveedor",
+  "ai_chat.model_missing": "Indica el modelo en los ajustes (consulta la lista de modelos de tu proveedor)."
 }

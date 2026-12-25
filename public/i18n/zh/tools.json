@@ -185,5 +185,7 @@
   "ai_chat.settings_pin": "更改 AI 设置需要家长 PIN。",
   "ai_chat.settings_kept": "设置保持不变。",
   "ai_chat.saved": "已保存。AI 对话已就绪。",
-  "ai_chat.saved_not_ready": "已保存，但 AI 对话仍需要模型或密钥。"
+  "ai_chat.saved_not_ready": "已保存，但 AI 对话仍需要模型或密钥。",
+  "page.ai_models_link": "服务商的模型列表",
+  "ai_chat.model_missing": "请在设置中填写模型（参见服务商的模型列表）。"
 }

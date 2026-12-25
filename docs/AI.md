@@ -32,22 +32,22 @@ over. *Stop* ends the current answer.
 
 ## Providers
 
-| Provider | `chat.provider` | Endpoint (default) | Model (default) | Key |
+| Provider | `chat.provider` | Endpoint (default) | Models | Key |
 | --- | --- | --- | --- | --- |
-| Anthropic Messages API | `anthropic` | `https://api.anthropic.com` | `claude-opus-5-5` | needed (your API key) |
-| OpenAI-compatible chat completions | `openai` | `https://api.openai.com/v1` | none: name one | only if the endpoint wants one |
+| Anthropic Messages API | `anthropic` | `https://api.anthropic.com` | [Anthropic's list of models](https://platform.claude.com/docs/en/about-claude/models/overview) | needed (your API key) |
+| OpenAI-compatible chat completions | `openai` | `https://api.openai.com/v1` | [OpenAI's list of models](https://platform.openai.com/docs/models), [Ollama's library](https://ollama.com/search), or your server's own list | only if the endpoint wants one |
+
+Studbench names no model and has no default: set `chat.model` to a model of your provider that supports
+tool use. Until a model is set, the panel says so and links the provider's list.
 
 For a local model, run [Ollama](https://ollama.com/) (or any server with an OpenAI-compatible
 `/v1/chat/completions` and tool calls) and set the endpoint to its `/v1` address, for example
-`http://ollama:11434/v1`, and a model that supports tools (for example `llama3.3` or `qwen3`). Small
-models build less reliably than large ones; the tools refuse impossible placements in plain words, so a
+`http://ollama:11434/v1`, and a model from [Ollama's library](https://ollama.com/search) that supports
+tools. Small models build less reliably than large ones; the tools refuse impossible placements in plain words, so a
 model can correct itself.
 
-Anthropic requests use API version `2026-10-21`, adaptive thinking (the model's default) and, on
-Anthropic's own API with the current Claude models, the server-side fallback for refusals
-(`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`), so a declined request is answered by
-another model instead of stopping the chat. The answer is passed back unchanged with every tool result,
-as the API requires. Pictures from the `render` tool go to Anthropic as images; OpenAI-compatible tool
+Anthropic requests use API version `2026-10-21` and the model's own thinking defaults; the answer is
+passed back unchanged with every tool result, as the API requires. Pictures from the `render` tool go to Anthropic as images; OpenAI-compatible tool
 messages carry text only, so a picture is left out there with a note.
 
 ## Setting it up
@@ -68,7 +68,8 @@ services:
     environment:
       STUDBENCH_MCP_TOKEN: "a-long-random-secret"
       # optional here: a grown-up can also set provider, model and key in the app
-      # STUDBENCH_CHAT_KEY: "sk-ant-..."
+      # STUDBENCH_CHAT_MODEL: "a model from your provider's list"
+      # STUDBENCH_CHAT_KEY: "your-api-key"
 ```
 
 The `-mcp` container needs no published port for the chat: the app's container reaches it on the
@@ -88,7 +89,7 @@ section; it learns only whether a key is set.
 | `STUDBENCH_MCP_TOKEN` | `mcp.token` | both | empty | the MCP server's bearer token; the app's container sends it with every chat request |
 | `STUDBENCH_CHAT_PROVIDER` | `chat.provider` | `-mcp` image | `anthropic` | `anthropic` or `openai` (OpenAI-compatible) |
 | `STUDBENCH_CHAT_ENDPOINT` | `chat.endpoint` | `-mcp` image | the provider's | the API's base address (`…/v1/messages` and `…/chat/completions` are added) |
-| `STUDBENCH_CHAT_MODEL` | `chat.model` | `-mcp` image | `claude-opus-5-5` for Anthropic, none for OpenAI-compatible | the model |
+| `STUDBENCH_CHAT_MODEL` | `chat.model` | `-mcp` image | empty (required) | the model, as the provider names it (see the provider's list of models above) |
 | `STUDBENCH_CHAT_KEY` | `chat.key` | `-mcp` image | empty | the provider's API key; secret: never logged, never sent to the browser |
 | `STUDBENCH_CHAT_MAX_STEPS` | `chat.maxSteps` | `-mcp` image | `25` | at most this many requests to the provider per message |
 | `STUDBENCH_AI_KIDS` | `ai.kids` | app image | `false` | `true`: kids profiles get the chat too |

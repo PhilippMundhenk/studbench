@@ -263,7 +263,7 @@ if (hasWebGL()) {
   initAiChat(app, {
     open: $('ai-open'), panel: $('ai-panel'), log: $('ai-log'), form: $('ai-form'), input: $('ai-input'), send: $('ai-send'),
     stop: $('ai-stop'), fresh: $('ai-new'), status: $('ai-status'), where: $('ai-where'), settings: $('ai-settings'), env: $('ai-env'),
-    provider: $('ai-provider'), endpoint: $('ai-endpoint'), model: $('ai-model'), key: $('ai-key'), keyClear: $('ai-key-clear'),
+    provider: $('ai-provider'), endpoint: $('ai-endpoint'), model: $('ai-model'), models: $('ai-models'), modelsLink: $('ai-models-link'), key: $('ai-key'), keyClear: $('ai-key-clear'),
     save: $('ai-save'), settingsStatus: $('ai-settings-status'), note: $('ai-note'), close: $('ai-close'), name: $('model-name'),
   }).then((chat) => { app.aiChat = chat; });
   initTurntable(app, {

@@ -4,11 +4,14 @@
 // The page's settings form writes the section back (saveChatSettings), keeping the rest of the file.
 import { readFile, rename, writeFile } from 'node:fs/promises';
 
+// No model is named anywhere in Studbench: the model is a required setting (the provider's own list
+// of models says which there are).
 export const PROVIDERS = Object.freeze({
   // the Anthropic Messages API
-  anthropic: Object.freeze({ endpoint: 'https://api.anthropic.com', model: 'claude-opus-5-5', keyNeeded: true }),
+  anthropic: Object.freeze({ endpoint: 'https://api.anthropic.com', keyNeeded: true, models: 'https://platform.claude.com/docs/en/about-claude/models/overview' }),
   // any OpenAI-compatible chat completions endpoint, e.g. a local Ollama (http://ollama:11434/v1)
-  openai: Object.freeze({ endpoint: 'https://api.openai.com/v1', model: '', keyNeeded: false }),
+  // (Ollama lists its models at https://ollama.com/search)
+  openai: Object.freeze({ endpoint: 'https://api.openai.com/v1', keyNeeded: false, models: 'https://platform.openai.com/docs/models' }),
 });
 
 export const CHAT_DEFAULTS = Object.freeze({
@@ -17,7 +20,7 @@ export const CHAT_DEFAULTS = Object.freeze({
   provider: 'anthropic',
   // the provider's base address; empty: the provider's own
   endpoint: '',
-  // empty: the provider's default model (none for OpenAI-compatible endpoints: name one)
+  // the model, as the provider names it; required (empty: the chat is not ready)
   model: '',
   key: '',
   // at most this many requests to the provider per message (each may call several tools)
@@ -82,7 +85,7 @@ export function chatSettings(raw, env = process.env) {
 export function effective(settings) {
   const p = PROVIDERS[settings.provider];
   const endpoint = settings.endpoint || p.endpoint;
-  const model = settings.model || p.model;
+  const model = settings.model;
   const ready = !!model && (!p.keyNeeded || !!settings.key);
   return { provider: settings.provider, endpoint, model, key: settings.key, maxSteps: settings.maxSteps, ready };
 }
@@ -95,7 +98,9 @@ export function publicView(settings, env) {
     provider: settings.provider,
     endpoint: settings.endpoint,
     model: settings.model,
-    defaults: { endpoint: PROVIDERS[settings.provider].endpoint, model: PROVIDERS[settings.provider].model },
+    defaults: { endpoint: PROVIDERS[settings.provider].endpoint },
+    // where each provider lists its models (Studbench names none)
+    models: Object.fromEntries(Object.entries(PROVIDERS).map(([name, p]) => [name, p.models])),
     keySet: settings.key !== '',
     keyNeeded: PROVIDERS[settings.provider].keyNeeded,
     host: new URL(e.endpoint).host,
