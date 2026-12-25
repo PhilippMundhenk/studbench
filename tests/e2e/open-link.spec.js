@@ -34,6 +34,10 @@ async function setup(page, { origins = [PAGE], config = { studstashUrl: `${SIM}/
   await library(page);
 }
 
+// the question comes once the parts library is there and the model kept in the browser is restored and drawn,
+// which on a CI runner (SwiftShader) can take longer than the 5 s that answer() waits: wait for it like for the
+// app's other signals (#140)
+const question = (page) => expect(page.locator('#ask')).toBeVisible(LOAD);
 const steps = (page) => page.evaluate(() => new Set(window.studbench.editor.model.parts.map((p) => p.step)).size);
 
 test('a set model opens from Studstash with its groups, steps and credit; missing parts offer the library (#146)', async ({ page }) => {
@@ -97,11 +101,13 @@ test('unsaved work is replaced only after asking (#146)', async ({ page }) => {
   await page.locator('#model-name').fill('My work');
   await expect(page.locator('html')).toHaveAttribute('data-autosave', 'saved', LOAD);
   await page.goto(link());
+  await question(page);
   await answer(page, false, 'Open the model from the link?');
   await opened(page, 'kept');
   await expect(status(page)).toHaveText('The model from the link was not opened; your model stays.');
   expect(await page.evaluate(() => window.studbench.editor.model.parts.map((p) => p.part))).toEqual(['3003.dat']);
   await page.goto(link());
+  await question(page);
   await answer(page, true, '"My work" is not kept in this browser');
   await opened(page);
   await expect.poll(() => drawn(page), LOAD).toBe(5);
