@@ -2,7 +2,7 @@
 // at a time while scrolling, by mouse and by touch.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, LOAD } from './fixtures.js';
+import { test, expect, atLeast, ready, axe, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 // the fixture library's six parts plus 144 parts that only the index knows (no pictures for those)
@@ -80,8 +80,8 @@ test.describe('on a phone', () => {
     await start(page);
     await expect(count(page)).toHaveText('150 parts');
     const box = await tiles(page).first().boundingBox();
-    expect(box.height).toBeGreaterThanOrEqual(48);
-    expect(box.width).toBeGreaterThanOrEqual(48);
+    atLeast(box.height, 48);
+    atLeast(box.width, 48);
     await page.locator('.palette-scroll').evaluate((el) => { el.scrollTop = el.scrollHeight; });
     await expect(tiles(page)).toHaveCount(120);
     await page.locator('#palette-handle').tap(); // the search shows from the sheet's half height up (#137)

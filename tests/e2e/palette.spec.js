@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, LOAD } from './fixtures.js';
+import { test, expect, atLeast, ready, axe, LOAD } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -55,8 +55,8 @@ test('the tiles show pictures rendered from the library, in the chosen colour, a
   // parts missing from the fixture library have no picture, but still a name and number
   await expect(page.locator('.part-tile[data-part="3005.dat"] img')).toBeHidden();
   const box = await page.locator('.part-tile[data-part="3001.dat"]').boundingBox();
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBeGreaterThanOrEqual(44);
+  atLeast(box.width, 44);
+  atLeast(box.height, 44);
 });
 
 test('a card shows a placeholder while its picture is drawn and every card ends with a picture or none', async ({ page }) => {

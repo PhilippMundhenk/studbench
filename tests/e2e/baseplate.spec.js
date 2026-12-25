@@ -1,7 +1,7 @@
 // The baseplate per model (#96): size, colour, none, saved in the file; parts off the plate are flagged, never deleted.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, action, answer, LOAD, drawn } from './fixtures.js';
+import { test, expect, atLeast, ready, axe, action, answer, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -120,8 +120,8 @@ test.describe('on a phone, by touch', () => {
     await action(page, 'Baseplate…');
     const swatch = page.getByRole('button', { name: 'Blue', exact: true });
     const box = await swatch.boundingBox();
-    expect(box.width).toBeGreaterThanOrEqual(48);
-    expect(box.height).toBeGreaterThanOrEqual(48);
+    atLeast(box.width, 48);
+    atLeast(box.height, 48);
     await swatch.tap();
     expect((await plate(page)).colour).toBe('0055bf');
     await page.getByRole('button', { name: '48 × 48 studs' }).tap();

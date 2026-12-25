@@ -1,7 +1,7 @@
 // Paint's colour picker (#152), with real touch on a phone, a tablet and a foldable, kids and grown-ups:
 // Paint opens swatches at the context bar, a swatch paints the selection at once as one undo step and
 // leaves the palette's colour (the one for new parts) alone; a tap outside, Escape and Back close it.
-import { test, expect, axe, frames } from './fixtures.js';
+import { test, expect, atLeast, axe, frames } from './fixtures.js';
 import { start, noWords } from './guard.js';
 
 const SIZES = { phone: [390, 844], tablet: [820, 1180], foldable: [884, 904] };
@@ -63,7 +63,7 @@ for (const [name, [width, height]] of Object.entries(SIZES)) {
         const swatches = picker.locator('.paint-swatch');
         if (kids) {
           await expect(swatches).toHaveCount(6);
-          for (const s of await swatches.all()) expect(Math.min(...Object.values(await s.boundingBox()).slice(2))).toBeGreaterThanOrEqual(55.5); // 0.5 px tolerance (#176)
+          for (const s of await swatches.all()) atLeast(Math.min(...Object.values(await s.boundingBox()).slice(2)), 56);
           await noWords(page, 'paint picker');
           await expect(picker.locator('.paint-more')).toHaveCount(0);
         } else {

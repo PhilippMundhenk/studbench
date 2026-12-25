@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, axe, LOAD, drawn } from './fixtures.js';
+import { test, expect, atLeast, ready, axe, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 // a phone: touch input, coarse pointer
@@ -184,8 +184,8 @@ test('on a phone the build buttons are big, wrap, float over the bottom of the v
   for (const name of ['Undo', 'Redo', 'Turn', 'Delete', 'Group', 'Ungroup', 'Add part']) {
     const button = page.getByRole('button', { name, exact: true });
     const box = await button.boundingBox();
-    expect(box.width, `${name} width`).toBeGreaterThanOrEqual(48); // #139: 48 px for fingers
-    expect(box.height, `${name} height`).toBeGreaterThanOrEqual(48);
+    atLeast(box.width, 48, `${name} width`); // #139: 48 px for fingers
+    atLeast(box.height, 48, `${name} height`);
     expect(box.x + box.width, `${name} is not cut off (#101)`).toBeLessThanOrEqual(390);
     expect(box.y, `${name} is over the view`).toBeGreaterThanOrEqual(view.y);
     expect(box.y + box.height, `${name} is above the parts (#137)`).toBeLessThanOrEqual(parts.y);

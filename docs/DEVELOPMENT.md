@@ -6,7 +6,7 @@
 | --- | --- |
 | `public/` | the app as served: `index.html`, `css/`, `js/` (own modules), `vendor/three/`, `icons/` |
 | `tests/unit/` | node:test unit tests of the modules that run without a browser |
-| `tests/e2e/` | Playwright browser tests; `fixtures.js` collects V8 coverage and runs axe |
+| `tests/e2e/` | Playwright browser tests; `fixtures.js` collects V8 coverage, runs axe and holds `atLeast` for every target-size check (kids 56 px, touch 48 px, with a 0.5 px tolerance for sub-pixel layout, #176) |
 | `tools/serve.js` | static server for development, tests and screenshots (`/health` included) |
 | `tools/container-smoke.sh` | builds/starts the image and checks it |
 | `tools/studbench-mcp.js`, `tools/mcp/` | the MCP server (#147, [MCP.md](MCP.md)): it imports the app's modules from `public/js/`; `in-page.js` runs inside headless Chromium |
