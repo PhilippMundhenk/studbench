@@ -69,7 +69,7 @@ test('an axle through a Technic brick and a gear on it: they hold each other; sa
   await expect.poll(async () => (await parts(page)).length).toBe(3);
   expect((await parts(page))[2].position).toEqual(free);
   await page.keyboard.press('Escape');
-  expect(await run(page, () => window.studbench.editor.joints())).toEqual([{ a: 1, b: 2 }, { a: 2, b: 3 }]);
+  expect(await run(page, () => window.studbench.editor.joints().sort((x, y) => x.a - y.a || x.b - y.b))).toEqual([{ a: 1, b: 2 }, { a: 2, b: 3 }]);
 
   const before = await parts(page);
   const [download] = await Promise.all([page.waitForEvent('download'), action(page, 'Save .ldr')]);
