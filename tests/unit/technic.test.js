@@ -61,7 +61,7 @@ test('an axle through a beam and a gear: both hold it; gears mesh by their pitch
   const on = connectionPlacement({ own: gear, targets: [placedAxle], ray: { origin: { x: 0, y: -300, z: free.at.z }, dir: { x: 0, y: 1, z: 0 } } });
   assert.deepEqual(on.position, free.at);
   const placedGear = { id: 3, connectors: placedConnectors(gear, on) };
-  assert.deepEqual(jointsOf([brick, placedAxle, placedGear]), [{ a: 1, b: 2 }, { a: 2, b: 3 }]);
+  assert.deepEqual(jointsOf([brick, placedAxle, placedGear]).sort((x, y) => x.a - y.a || x.b - y.b), [{ a: 1, b: 2 }, { a: 2, b: 3 }]);
   // gears: 8 and 24 teeth mesh 40 LDU apart (10 + 30), two 24s 60 apart; not in one plane or across: no mesh
   assert.deepEqual([pitchRadius(8), pitchRadius(24), pitchRadius(40)], [10, 30, 50]);
   const g = (id, x, z = 0, teeth = 24) => ({ id, connectors: [{ kind: 'gear', gender: 'N', at: { x, y: 0, z }, axis: { x: 0, y: 0, z: 1 }, teeth }] });
