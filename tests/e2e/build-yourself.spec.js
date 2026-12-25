@@ -97,9 +97,16 @@ test('the model is kept while building, and New ends the building (#146)', async
   await start(page);
   await openTower(page);
   await expect(page.locator('html')).toHaveAttribute('data-autosave', 'saved', LOAD);
+  // the instructions close when the building starts
+  await page.evaluate(() => document.getElementById('steps-open').click());
+  await expect(page.locator('#steps-panel')).toBeVisible();
   await page.locator('#build-open').click();
   await expect(panel(page)).toBeVisible();
+  await expect(page.locator('#steps-panel')).toBeHidden();
   await expect(page.locator('.build-hint')).toBeVisible(); // grown-ups get the words
+  // starting again while building does nothing
+  await page.evaluate(() => window.studbench.build.start());
+  expect(await size(page)).toBe(0);
   await put(page, '3001.dat', 4, -40, -24, 0);
   await expect.poll(() => ghosts(page), LOAD).toBe(1);
   // the autosave keeps the whole model while the child builds
@@ -115,4 +122,8 @@ test('the model is kept while building, and New ends the building (#146)', async
   expect(await size(page)).toBe(0);
   expect(await page.evaluate(() => [window.studbench.build.active, window.studbench.files.held])).toEqual([false, false]);
   await expect(page.locator('#build-open')).toBeHidden();
+  // nothing to build in an empty model; stopping when not building does nothing
+  await page.evaluate(async () => { await window.studbench.build.start(); await window.studbench.build.stop(); });
+  expect(await page.evaluate(() => window.studbench.build.active)).toBe(false);
+  await expect(panel(page)).toBeHidden();
 });

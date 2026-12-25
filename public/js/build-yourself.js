@@ -12,6 +12,7 @@ import { colourName, partName } from './palette.js';
 import { t } from './i18n.js';
 
 const OPACITY = 0.35;
+const seeThrough = (material) => Object.assign(material.clone(), { transparent: true, opacity: OPACITY, depthWrite: false });
 
 /** The model's steps as plain parts (no ids): what the child is to build. */
 export const instructionsOf = (parts) => stepsOf(parts).map((step) => step.map((p) => {
@@ -54,10 +55,7 @@ export function initBuildYourself(app, ui, doc = document) {
     const made = await Promise.all(missing.map((p) => app.library.loadPart(p.part, p.colour).then((object) => {
       object.traverse((o) => {
         if (o.isLineSegments) o.visible = false;
-        else if (o.isMesh) {
-          o.material = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => Object.assign(m.clone(), { transparent: true, opacity: OPACITY, depthWrite: false }));
-          if (o.material.length === 1) [o.material] = o.material;
-        }
+        else if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(seeThrough) : seeThrough(o.material);
       });
       object.name = 'build-ghost';
       object.position.set(p.position.x, p.position.y, p.position.z);

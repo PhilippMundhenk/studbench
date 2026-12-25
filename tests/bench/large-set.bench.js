@@ -59,6 +59,17 @@ test('a large set opened by a link', async ({ page }) => {
   const result = await page.evaluate(async () => {
     const { editor, view, build } = window.studbench;
     await editor.drawn();
+    // the page keeps working after the parts are drawn (pictures, caches, autosave): until it is idle, so
+    // the measures below are not slowed by it, and that time is a measure of its own
+    const idle = async () => {
+      const t = performance.now();
+      for (let quiet = 0; quiet < 5;) {
+        const deadline = await new Promise((r) => requestIdleCallback(r, { timeout: 2000 }));
+        quiet = deadline.didTimeout || deadline.timeRemaining() < 30 ? 0 : quiet + 1;
+      }
+      return performance.now() - t;
+    };
+    const settle = await idle();
     view.render();
     const frames = 10;
     const t1 = performance.now();
@@ -85,24 +96,28 @@ test('a large set opened by a link', async ({ page }) => {
     document.getElementById('step-next').click();
     const nextStep = performance.now() - t3;
     document.getElementById('steps-close').click();
+    await idle();
 
     const t4 = performance.now();
     await build.start();
+    const buildCleared = performance.now() - t4;
     while (build.ghosts === 0) await new Promise((r) => setTimeout(r, 10));
     const buildStart = performance.now() - t4;
-    return { parts, frame, calls, steps, groups, click, loads, stepView, nextStep, buildStart };
+    return { parts, settle, frame, calls, steps, groups, click, loads, stepView, nextStep, buildCleared, buildStart };
   });
   result.open = open;
   const round = (n) => Math.round(n * 10) / 10;
   const lines = [
     `| Measure (set of ${PARTS} parts, ${result.groups} submodels, ${result.steps} steps) | Value |`, '| --- | --- |',
     `| open by link until drawn | ${result.open} ms |`,
+    `| busy after drawing until idle | ${round(result.settle)} ms |`,
     `| one frame | ${round(result.frame)} ms |`,
     `| draw calls per frame | ${result.calls} |`,
     `| open the step view | ${round(result.stepView)} ms |`,
     `| of these: the click itself, until the loads settled | ${round(result.click)} ms, ${round(result.loads)} ms |`,
     `| one step further | ${round(result.nextStep)} ms |`,
     `| start "build it yourself" until the ghosts show | ${round(result.buildStart)} ms |`,
+    `| of these: putting the model aside and emptying the view | ${round(result.buildCleared)} ms |`,
   ];
   console.log(lines.join('\n'));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Benchmark: a large set by link (#146)\n\n${lines.join('\n')}\n`);
