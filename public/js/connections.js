@@ -314,16 +314,16 @@ export function fits(a, b) {
   return m.kind === 'axle' && f.kind === 'axle';
 }
 
-/** A connector of a part turned by quarter turns (and `swing` degrees) about Y and moved to `position`. */
-export function placeConnector(c, rotation, position = v(0, 0, 0), swing = 0) {
-  const m = rotationMatrix(rotation, swing);
+/** A connector of a part tilted (#164), turned by quarter turns (and `swing` degrees) about Y and moved to `position`. */
+export function placeConnector(c, rotation, position = v(0, 0, 0), swing = 0, tilt = 0) {
+  const m = rotationMatrix(rotation, swing, tilt);
   const out = { ...c, at: tidy(add(apply(m, c.at), position)), axis: tidy(apply(m, c.axis)) };
   for (const key of ['toward', 'open']) if (c[key]) out[key] = tidy(apply(m, c[key]));
   return out;
 }
 
-/** The connectors of a placed part ({ position, rotation, swing }) in model coordinates. */
-export const placedConnectors = (list, p) => list.map((c) => placeConnector(c, p.rotation, p.position, p.swing ?? 0));
+/** The connectors of a placed part ({ position, rotation, swing, tilt }) in model coordinates. */
+export const placedConnectors = (list, p) => list.map((c) => placeConnector(c, p.rotation, p.position, p.swing ?? 0, p.tilt ?? 0));
 
 /** The distance from a ray to the line through `at` along `axis`, `span` each way (a door's hinge). */
 export function segmentDistance(ray, at, axis, span) {

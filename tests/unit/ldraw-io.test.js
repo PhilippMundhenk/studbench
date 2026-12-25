@@ -90,7 +90,7 @@ test('what cannot be placed is reported with a reason', () => {
     '0 Odd',
     '1 4 0 0 0 1 0 0 0 1 0 0 0 1 s\\3001s01.dat',
     '1 4 0 0 0 1 0 0 0 1 0 0 0 1 other.ldr',
-    '1 4 0 0 0 1 0 0 0 0 1 0 -1 0 3001.dat',
+    '1 4 0 0 0 0.866 0 0.5 0 1 0 -0.5 0 0.866 3001.dat', // 30 degrees: no quarter turn (#164 keeps every quarter turn)
     '1 0x2FF0000 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat',
     '1 4 0 0 0 1 0 0 0 1',
     '1 4 0 0 x 1 0 0 0 1 0 0 0 1 3001.dat',

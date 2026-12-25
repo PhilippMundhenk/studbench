@@ -74,7 +74,7 @@
   "ldraw_io.model_file": "它引用的模型文件不在这个文件里",
   "ldraw_io.sub_part": "它是子零件或基础图元，不是可以放置的零件",
   "ldraw_io.direct_colour": "它使用了直接指定的颜色，Studbench 暂时还不能读取",
-  "ldraw_io.turned": "它的旋转方式 Studbench 暂时还不能显示（只支持绕竖直轴旋转 90 度）",
+  "ldraw_io.turned": "它的旋转方式 Studbench 暂时还不能显示（只支持 90 度旋转：正立、侧放或倒置）",
   "studio_import.io_format": "{name} 是 Studio 自己的格式。Studbench 不会读取或写入它。请在 Studio 中选择“文件”“导出为”“LDraw (.ldr)”，然后在这里打开导出的文件。",
   "studio_import.lxf_format": "{name} 是 LEGO Digital Designer 自己的格式。请先把它导出为 LDraw（.ldr 或 .mpd），例如用 LXF 转 LDraw 的转换工具，然后在这里打开导出的文件。",
   "studio_import.zip_format": "{name} 是压缩文件（Studio 的 .io 和 Digital Designer 的 .lxf 都是）。Studbench 打开的是 LDraw 文件：请导出为 .ldr 或 .mpd，然后打开它。",

@@ -144,3 +144,18 @@ test('a change of building steps is undone and redone (#44)', () => {
   history.redo();
   assert.equal(model.get(p.id).step, 2);
 });
+
+test('a door swung open and a part tipped over are undone and redone with their swing and tilt (#164)', () => {
+  const { model, history } = setup();
+  model.add(brick(0));
+  model.update(1, { position: { y: -20 }, tilt: 2 });
+  model.update(1, { swing: 45 });
+  assert.equal(history.undo(), 'turning Brick 2 x 4, Red');
+  assert.equal('swing' in model.get(1), false);
+  assert.equal(model.get(1).tilt, 2);
+  assert.equal(history.undo(), 'turning Brick 2 x 4, Red');
+  assert.equal('tilt' in model.get(1), false);
+  assert.equal(model.get(1).position.y, -24);
+  history.redo();
+  assert.equal(model.get(1).tilt, 2);
+});

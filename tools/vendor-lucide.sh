@@ -13,7 +13,7 @@ locate-fixed grid-2x2 users cat dog bird fish rabbit squirrel turtle snail panda
 pointer palette square-plus
 chevron-left chevron-right file-down video play ban refresh-cw
 wifi-off search-x
-hand box zoom-in
+hand box zoom-in rotate-cw-square
 sparkles send square settings"
 root=$(dirname "$0")/..
 dest=$root/public/vendor/lucide

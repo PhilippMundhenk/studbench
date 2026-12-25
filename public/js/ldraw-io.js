@@ -54,7 +54,7 @@ export function ldrFileName(modelName, ext = 'ldr') {
 export function partLines(parts) {
   return parts.map((p) => {
     const { x, y, z } = p.position;
-    return ['1', p.colour, x, y, z, ...rotationMatrix(p.rotation, p.swing), p.part].map((v) => (typeof v === 'number' ? formatNumber(v) : v)).join(' ');
+    return ['1', p.colour, x, y, z, ...rotationMatrix(p.rotation, p.swing, p.tilt ?? 0), p.part].map((v) => (typeof v === 'number' ? formatNumber(v) : v)).join(' ');
   });
 }
 
@@ -147,7 +147,7 @@ const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2
 
 /** What "the same model" means for `origin`: the parts with their place, group and step, and the baseplate. */
 export const signature = (parts, baseplate = null) => JSON.stringify([
-  parts.map((p) => [p.part, p.colour, p.position.x, p.position.y, p.position.z, p.rotation ?? 0, p.swing ?? 0, p.group ?? '', p.step ?? 0]), baseplate]);
+  parts.map((p) => [p.part, p.colour, p.position.x, p.position.y, p.position.z, p.rotation ?? 0, p.swing ?? 0, p.tilt ?? 0, p.group ?? '', p.step ?? 0]), baseplate]);
 
 /** Makes the model as it is now the one `origin` counts as unchanged (after opening: what could be placed). */
 export function rebase(origin, parts, { name = '', baseplate = null } = {}) {
@@ -391,6 +391,7 @@ export function parseLdraw(text) {
         position: { x: round(at[0]), y: round(at[1]), z: round(at[2]) },
         rotation: turnOf(world).rotation,
         ...(turnOf(world).swing ? { swing: 45 } : {}), // a door or pane half open (#153)
+        ...(turnOf(world).tilt ? { tilt: turnOf(world).tilt } : {}), // on its side or upside down (#164)
         ...(group ? { group } : {}),
       };
       parts.push(placed);
