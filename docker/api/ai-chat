@@ -1,0 +1,79 @@
+#!/bin/sh
+# api/ai-chat (#148): passes the page's "Design with AI" requests on to the chat of the MCP server
+# (the -mcp image, tools/mcp/chat-http.js) with the MCP token, so neither the token nor the AI
+# provider's key ever reaches the browser. The entrypoint writes the server's address (chat.env) and
+# the token header (chat-auth, mode 600); without them the chat is off.
+#   GET  api/ai-chat?status          the chat's settings as the page may see them
+#   POST api/ai-chat?send            a message; the answer is a text/event-stream of progress
+#   POST api/ai-chat?settings        changes the settings; needs the grown-ups' PIN when one is set
+#   POST api/ai-chat?forget=<id>     forgets a conversation
+# Writes need the header X-Studbench: ai-chat (a plain form on another site cannot send it).
+PATH=/usr/local/bin:/usr/bin:/bin
+. "${STUDBENCH_PIN_LIB:-/usr/libexec/studbench/pin-lib.sh}"
+run=${STUDBENCH_RUN:-/tmp/studbench}
+[ -f "$run/chat.env" ] && . "$run/chat.env"
+auth=$run/chat-auth
+
+reply() {
+  printf 'Status: %s\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n\r\n%s\n' "$1" "$2"
+  exit 0
+}
+unreachable='{"error":"unreachable","message":"The AI chat server cannot be reached."}'
+
+[ -n "${STUDBENCH_CHAT_SERVER:-}" ] && [ -s "$auth" ] || reply "404 Not Found" '{"error":"off","message":"The AI chat is not set up on this server."}'
+server=$STUDBENCH_CHAT_SERVER
+query=${QUERY_STRING:-}
+method=${REQUEST_METHOD:-}
+
+# the answer of the chat server with its status: "<body>\n<code>"
+pass() {
+  out=$(curl -sS --max-time 30 -H "@$auth" -H 'Content-Type: application/json' -w '\n%{http_code}' "$@" 2>/dev/null) || reply "502 Bad Gateway" "$unreachable"
+  code=$(printf '%s' "$out" | tail -n 1)
+  case $code in [1-5][0-9][0-9]) ;; *) reply "502 Bad Gateway" "$unreachable" ;; esac
+  reply "$code" "$(printf '%s' "$out" | sed '$d')"
+}
+
+body_length() {
+  len=${CONTENT_LENGTH:-0}
+  case $len in ''|*[!0-9]*) len=0 ;; esac
+  [ "$len" -gt 0 ] && [ "$len" -le 64000 ] || reply "400 Bad Request" '{"error":"body","message":"The request is not valid."}'
+}
+
+if [ "$query" = status ]; then
+  [ "$method" = GET ] || reply "405 Method Not Allowed" '{"error":"method","message":"Use GET."}'
+  pass "$server/chat/status"
+fi
+
+[ "$method" = POST ] || reply "405 Method Not Allowed" '{"error":"method","message":"Use POST."}'
+[ "${HTTP_X_STUDBENCH:-}" = ai-chat ] || reply "403 Forbidden" '{"error":"header","message":"The request is missing the X-Studbench header."}'
+
+case $query in
+  send)
+    body_length
+    printf 'Content-Type: text/event-stream; charset=utf-8\r\nCache-Control: no-store\r\nX-Accel-Buffering: no\r\n\r\n'
+    # streamed as it comes; an answer that is no stream (a refused message) is JSON the page reads
+    head -c "$len" | curl -sS -N --max-time 1800 -H "@$auth" -H 'Content-Type: application/json' --data-binary @- "$server/chat" 2>/dev/null \
+      || printf 'data: {"type":"error","message":"The AI chat server cannot be reached."}\n\n'
+    exit 0 ;;
+  settings)
+    # the grown-ups' PIN, checked here: the chat server cannot see it
+    if pin_set; then
+      pin_delay
+      if pin_ok "${HTTP_X_STUDBENCH_PIN:-}"; then
+        pin_succeeded
+      else
+        pin_failed
+        reply "403 Forbidden" '{"error":"pin","message":"That PIN is not right."}'
+      fi
+    fi
+    body_length
+    body=$(head -c "$len")
+    printf '%s' "$body" | jq -e 'type == "object"' >/dev/null 2>&1 || reply "400 Bad Request" '{"error":"body","message":"The request is not valid."}'
+    printf '%s' "$body" | pass -X POST --data-binary @- "$server/chat/settings"
+    exit 0 ;;
+  forget=*)
+    id=${query#forget=}
+    case $id in ''|*[!0-9a-f-]*) reply "400 Bad Request" '{"error":"body","message":"The request is not valid."}' ;; esac
+    pass -X DELETE "$server/chat?conversation=$id" ;;
+esac
+reply "404 Not Found" '{"error":"unknown","message":"Unknown request."}'

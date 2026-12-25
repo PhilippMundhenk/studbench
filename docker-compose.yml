@@ -22,6 +22,9 @@ services:
       # PORT: "8080"
       # the open model follows changes made elsewhere, e.g. by an AI through the MCP server below
       # STUDBENCH_AI_LIVE_RELOAD: "true"
+      # Design with AI (docs/AI.md): the chat of the MCP server below, with its token
+      # STUDBENCH_CHAT_SERVER: "http://studbench-mcp:8090"
+      # STUDBENCH_MCP_TOKEN: "a-long-random-secret"
 
   # optional: the MCP server for AI clients (docs/MCP.md), on the same data folder
   # studbench-mcp:
@@ -34,3 +37,5 @@ services:
   #     - ./data:/data
   #   environment:
   #     STUDBENCH_MCP_TOKEN: "a-long-random-secret"
+  #     # the AI provider of Design with AI (or set it in the app); docs/AI.md
+  #     # STUDBENCH_CHAT_KEY: "your-api-key"

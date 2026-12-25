@@ -41,7 +41,7 @@ async function readBody(req) {
  * Starts the HTTP server: { server, port, close() }. `makeServer()` gives a new McpServer for each
  * session; `token` is required.
  */
-export async function startHttp({ makeServer, token, host = '127.0.0.1', port = 8090, log = () => {}, maxSessions = MAX_SESSIONS }) {
+export async function startHttp({ makeServer, token, host = '127.0.0.1', port = 8090, log = () => {}, maxSessions = MAX_SESSIONS, routes = null }) {
   if (!token) throw new Error('The HTTP transport needs a token: set mcp.token in config.json or STUDBENCH_MCP_TOKEN.');
   const sessions = new Map(); // id -> { transport, server }
 
@@ -52,9 +52,15 @@ export async function startHttp({ makeServer, token, host = '127.0.0.1', port = 
       res.end('ok\n');
       return;
     }
-    if (url.pathname !== '/mcp') return send(res, 404, { error: 'Not found. The MCP endpoint is /mcp.' });
+    // `routes` (#148): the AI chat's /chat paths (chat-http.js), behind the same token
+    const extra = routes !== null && /^\/chat(\/|$)/.test(url.pathname);
+    if (url.pathname !== '/mcp' && !extra) return send(res, 404, { error: 'Not found. The MCP endpoint is /mcp.' });
     if (!authorised(req.headers.authorization, token)) {
       return send(res, 401, { error: 'A bearer token is needed (Authorization: Bearer <mcp.token>).' }, { 'WWW-Authenticate': 'Bearer realm="studbench"' });
+    }
+    if (extra) {
+      await routes(req, res, url);
+      return;
     }
     try {
       const id = req.headers['mcp-session-id'];

@@ -10,8 +10,9 @@ image=${1:-studbench:smoke}
 name=studbench-smoke-$$
 work=$(mktemp -d)
 cleanup() {
-  docker rm -f "$name" "$name-ro" "$name-auto" "$name-off" "$name-pin" "$name-nopin" >/dev/null 2>&1 || true
+  docker rm -f "$name" "$name-ro" "$name-auto" "$name-off" "$name-pin" "$name-nopin" "$name-chat" >/dev/null 2>&1 || true
   [ -z "${www_pid:-}" ] || kill "$www_pid" 2>/dev/null || true
+  [ -z "${chat_pid:-}" ] || kill "$chat_pid" 2>/dev/null || true
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -194,6 +195,44 @@ for _ in $(seq 1 50); do curl -fsS "$kp/health" >/dev/null 2>&1 && break; sleep 
 [ "$(kpost kids-pin '{"pin":"2468"}' kids-pin)" = 200 ] && grep -q '"required":true' "$work/kbody" || fail "kids.pin from the data folder"
 curl -fsS "$kp/config.json" | grep -q 2468 && fail "the data folder's PIN is in config.json"
 docker rm -f "$name-nopin" >/dev/null
+
+# the AI chat (#148): off without chat.server; with it api/ai-chat passes requests on to the MCP server's
+# chat with the token (a stand-in on the host), checks the PIN for settings, and the page sees neither
+[ "$(code_of "$url/api/ai-chat?status")" = 404 ] || fail "api/ai-chat answers although the chat is off"
+curl -fsS "$url/config.json" | grep -q '"chat": *false' || fail "ai.chat is not false by default"
+chat_port=18766
+chat_token=chat-smoke-$$-token
+node "$root/tests/smoke/chat-stub.mjs" chat-server "$chat_port" "$chat_token" > "$work/chat.log" 2>&1 &
+chat_pid=$!
+for _ in $(seq 1 50); do curl -fsS "http://127.0.0.1:$chat_port/health" >/dev/null 2>&1 && break; sleep 0.2; done
+docker run -d --name "$name-chat" -p 127.0.0.1::8080 --add-host=host.docker.internal:host-gateway \
+  -e STUDBENCH_KIDS_PIN=4711 -e STUDBENCH_CHAT_SERVER="http://host.docker.internal:$chat_port/" -e STUDBENCH_MCP_TOKEN="$chat_token" "$image" >/dev/null
+kc=http://127.0.0.1:$(docker port "$name-chat" 8080 | head -n 1 | sed 's/.*://')
+for _ in $(seq 1 50); do curl -fsS "$kc/health" >/dev/null 2>&1 && break; sleep 0.2; done
+curl -fsS "$kc/config.json" | grep -q '"chat": *true' || fail "ai.chat is not true with a chat server"
+curl -fsS "$kc/config.json" | grep -q "$chat_token" && fail "the MCP token is in config.json"
+docker logs "$name-chat" 2>&1 | grep -q "$chat_token" && fail "the MCP token is in the log"
+docker exec "$name-chat" sh -c 'ls -l /tmp/studbench/chat-auth' | grep -q '^-rw-------' || fail "chat-auth is not private"
+curl -fsS "$kc/api/ai-chat?status" | grep -q '"ready":true' || fail "api/ai-chat?status"
+chat() { q=$1; b=$2; shift 2; curl -s -o "$work/cbody" -w '%{http_code}' -X POST -H 'X-Studbench: ai-chat' -H 'Content-Type: application/json' --data-binary "$b" "$@" "$kc/api/ai-chat?$q"; }
+[ "$(chat send '{"message":"hello"}')" = 200 ] || fail "api/ai-chat?send"
+grep -q '"text":"echo: hello"' "$work/cbody" && grep -q '"type":"done"' "$work/cbody" || fail "the answer stream: $(cat "$work/cbody")"
+[ "$(code_of -X POST -d '{"message":"x"}' "$kc/api/ai-chat?send")" = 403 ] || fail "api/ai-chat without the header"
+[ "$(code_of -X POST -d '{}' -H 'X-Studbench: ai-chat' "$kc/api/ai-chat?status")" = 405 ] || fail "POST status"
+[ "$(chat settings '{"model":"other"}')" = 403 ] || fail "settings without the PIN"
+[ "$(chat settings '{"model":"other"}' -H 'X-Studbench-Pin: 0000')" = 403 ] || fail "settings with a wrong PIN"
+[ "$(chat settings '{"model":"other"}' -H 'X-Studbench-Pin: 4711')" = 200 ] && grep -q '"model":"other"' "$work/cbody" || fail "settings with the PIN"
+[ "$(chat settings '[1]' -H 'X-Studbench-Pin: 4711')" = 400 ] || fail "settings that are no object"
+[ "$(chat 'forget=0123-abcd' '')" = 200 ] || fail "forget a conversation"
+[ "$(chat 'forget=../x' '')" = 400 ] || fail "forget with a bad id"
+[ "$(chat other '{}')" = 404 ] || fail "an unknown request"
+grep -q '"auth":false' "$work/chat.log" && fail "a request reached the chat server without the token"
+grep -q '"url":"/chat/settings"' "$work/chat.log" || fail "the settings did not reach the chat server"
+grep -c '"url":"/chat/settings"' "$work/chat.log" | grep -qx 1 || fail "settings were passed on without the right PIN"
+kill "$chat_pid" 2>/dev/null; chat_pid=
+[ "$(chat send '{"message":"hello"}')" = 200 ] && grep -q 'cannot be reached' "$work/cbody" || fail "an unreachable chat server"
+[ "$(code_of "$kc/api/ai-chat?status")" = 502 ] || fail "status of an unreachable chat server"
+docker rm -f "$name-chat" >/dev/null
 
 # the parts library download (ADR 0002), from a stand-in for library.ldraw.org on the host that
 # serves www/complete.zip: missing, cut off, not a library, then the fixture library

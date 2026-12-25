@@ -7,7 +7,9 @@ shows up in Studbench on every device, and a browser that has it open shows each
 happens (live reload).
 
 The server is optional and runs apart from the app: the small app image stays as it is. The AI client
-brings its own model; the MCP server talks to no AI service and needs no API key.
+brings its own model; the MCP server talks to no AI service and needs no API key. The one exception is
+the chat in the app (*Design with AI*, #148): the `-mcp` image also serves it, with a provider and key
+you set up; see [AI.md](AI.md).
 
 ## Tools
 
