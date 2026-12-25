@@ -30,9 +30,10 @@ import { checkStability } from '../../public/js/stability.js';
 import { HINGE_ROWS } from './snap-rows/hinges.js';
 import { SIDE_STUD_ROWS } from './snap-rows/side-studs.js';
 import { BAR_ROWS } from './snap-rows/bars.js';
+import { TECHNIC_ROWS } from './snap-rows/technic.js';
 
 /** Every row of the matrix; each family's rows live in tests/unit/snap-rows/. */
-export const MATRIX = [...HINGE_ROWS, ...SIDE_STUD_ROWS, ...BAR_ROWS];
+export const MATRIX = [...HINGE_ROWS, ...SIDE_STUD_ROWS, ...BAR_ROWS, ...TECHNIC_ROWS];
 
 const ray = (at, offset = 2) => ({ origin: { x: at.x + offset, y: at.y - 300, z: at.z }, dir: { x: 0, y: 1, z: 0 } });
 const placeWith = (row) => row.place ?? ((own, targets, r, options) => connectionPlacement({ own, targets, ray: r, ...options }));
