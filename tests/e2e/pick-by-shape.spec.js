@@ -60,7 +60,7 @@ const afterDoubleTap = async (page) => {
  * are in the middle of the view (on a phone the home view shows the model's middle, the parts sheet
  * covers the view's bottom), nothing selected.
  */
-async function build(page, parts, centre) {
+async function build(page, parts, centre, closer = 1) {
   await run(page, (list) => {
     const { editor } = window.studbench;
     editor.model.clear();
@@ -76,9 +76,10 @@ async function build(page, parts, centre) {
     const target = new view.THREE.Vector3(c.x, -c.y, -c.z); // LDraw to three.js
     view.camera.position.add(target.clone().sub(view.controls.target));
     view.controls.target.copy(target);
+    view.camera.position.sub(target).multiplyScalar(c.closer).add(target);
     view.controls.update();
     editor.select(null);
-  }, centre);
+  }, { ...centre, closer });
   await frames(page, 2);
 }
 
@@ -100,6 +101,21 @@ const axle = (page, id) => run(page, (i) => {
   const size = new view.THREE.Box3().setFromObject(editor.objects.get(i)).getSize(new view.THREE.Vector3());
   return Math.abs(size.x - 16) < 1 ? 'x' : 'z';
 }, id);
+
+/**
+ * A point on the face (as facing()) that nothing covers, moved by one of `offsets` ({ x, y, z } LDU):
+ * on a phone the context bar may cover the selection (#137), so the finger goes beside it. Null when
+ * every one is covered.
+ */
+async function freeOn(page, centre, axis, half, offsets) {
+  for (const more of offsets) {
+    const point = await facing(page, centre, axis, half, more);
+    if (await onView(page, point)) return point;
+  }
+  return null;
+}
+const grid = (a, as, b, bs) => as.flatMap((u) => bs.map((v) => ({ [a]: u, [b]: v })));
+const DOOR_FACE = grid('x', [0, -15, 15, -24], 'y', [0, -30, 30, -50, 50]);
 
 async function tapOn(page, touch, point) {
   const top = await page.evaluate((p) => { const e = document.elementFromPoint(p.x, p.y); return e ? e.id || e.className : 'outside the screen'; }, point);
@@ -124,20 +140,32 @@ for (const [screen, [width, height]] of Object.entries(SCREENS)) {
         await build(page, DOOR, { x: 0, y: -74, z: 10 });
         const frame = await idOf(page, '60596.dat');
         const door = await idOf(page, '60623.dat');
-        const onDoor = await facing(page, { x: 0, y: -74, z: 15 }, 'z', 2);
-        await tapOn(page, touch, onDoor);
+        const doorCentre = { x: 0, y: -74, z: 15 };
+        await tapOn(page, touch, await facing(page, doorCentre, 'z', 2));
         await expect.poll(() => selection(page)).toEqual([door]);
 
         // a second tap on the same spot: the frame, lit up for a moment; a third: the door again
+        // (the spot is one beside the door's context bar; the first tap there keeps the door)
+        const spot = await freeOn(page, doorCentre, 'z', 2, DOOR_FACE.slice(1)); // not where the first tap was
+        expect(spot, 'a free spot on the door').not.toBeNull();
+        await afterDoubleTap(page);
+        await tapOn(page, touch, spot);
+        await expect.poll(() => selection(page)).toEqual([door]);
         const before = await flashes(page);
         await afterDoubleTap(page);
-        await tapOn(page, touch, onDoor);
+        await tapOn(page, touch, spot);
         await expect.poll(() => selection(page)).toEqual([frame]);
         expect(await flashes(page)).toBe(before + 1);
         await afterDoubleTap(page);
-        await tapOn(page, touch, onDoor);
-        await expect.poll(() => selection(page)).toEqual([door]);
-        expect(await flashes(page)).toBe(before + 2);
+        if (await onView(page, spot)) {
+          await tapOn(page, touch, spot);
+          await expect.poll(() => selection(page)).toEqual([door]);
+          expect(await flashes(page)).toBe(before + 2);
+        } else {
+          // the frame's bar covers the spot now: a tap elsewhere on the door picks the door
+          await tapOn(page, touch, await freeOn(page, doorCentre, 'z', 2, DOOR_FACE));
+          await expect.poll(() => selection(page)).toEqual([door]);
+        }
 
         // the frame's side: the frame
         await run(page, () => window.studbench.editor.select(null));
@@ -145,11 +173,16 @@ for (const [screen, [width, height]] of Object.entries(SCREENS)) {
         await expect.poll(() => selection(page)).toEqual([frame]);
 
         // a tyre on a rim: the hub is the rim, the tread the tyre; a second tap on the hub, the tyre
-        await build(page, WHEEL, { x: 0, y: -40, z: 0 });
+        await build(page, WHEEL, { x: 0, y: -40, z: 0 }, 0.5);
         const rim = await idOf(page, '4624.dat');
         const tyre = await idOf(page, '3641.dat');
         const axis = await axle(page, rim);
-        const hub = await facing(page, { x: 0, y: -40, z: 0 }, axis, 8);
+        const wheel = { x: 0, y: -40, z: 0 };
+        await tapOn(page, touch, await facing(page, wheel, axis, 8));
+        await expect.poll(() => selection(page)).toEqual([rim]);
+        const hub = await freeOn(page, wheel, axis, 8, grid(axis === 'x' ? 'z' : 'x', [0, -4, 4], 'y', [0, -4, 4]).slice(1));
+        expect(hub, 'a free spot on the hub').not.toBeNull();
+        await afterDoubleTap(page);
         await tapOn(page, touch, hub);
         await expect.poll(() => selection(page)).toEqual([rim]);
         await afterDoubleTap(page);
