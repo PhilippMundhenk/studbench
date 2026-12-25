@@ -138,6 +138,7 @@
     <button id="paste-part" class="button tool adult-only" type="button" data-kid="clipboard-paste" aria-label="Paste" title="Paste the copied parts next to the originals (Ctrl+V)" aria-keyshortcuts="Control+V" data-i18n-attr="aria-label:page.paste title:page.paste_the_copied_parts_next"><span class="icon" data-icon="clipboard-paste" aria-hidden="true"></span><span class="label" data-i18n="page.paste">Paste</span></button>
     <button id="group-part" class="button tool adult-only" type="button" data-kid="group" aria-label="Group" title="Make the selected parts one group, saved as a submodel in .mpd files (Ctrl+G)" aria-keyshortcuts="Control+G" data-i18n-attr="aria-label:page.group title:page.make_the_selected_parts_one"><span class="icon" data-icon="group" aria-hidden="true"></span><span class="label" data-i18n="page.group">Group</span></button>
     <button id="ungroup-part" class="button tool adult-only" type="button" data-kid="ungroup" aria-label="Ungroup" title="Take the selected parts out of their group (Ctrl+Shift+G)" aria-keyshortcuts="Control+Shift+G" data-i18n-attr="aria-label:page.ungroup title:page.take_the_selected_parts_out"><span class="icon" data-icon="ungroup" aria-hidden="true"></span><span class="label" data-i18n="page.ungroup">Ungroup</span></button>
+    <button id="build-open" class="button tool" type="button" data-kid="hand" aria-label="Build it yourself" title="Build this model yourself, step by step: the parts of each step show where they go" aria-controls="build-panel" data-i18n-attr="aria-label:page.build_it_yourself title:page.build_it_yourself_title" hidden><span class="icon" data-icon="hand" aria-hidden="true"></span><span class="label" data-i18n="page.build_it_yourself">Build it yourself</span></button>
     <span class="toolbar-gap"></span>
     <button id="add-part" class="button tool button-primary" type="button" data-kid="plus" aria-label="Add part" title="Place the chosen part again: click a stud, or arrows and Enter" data-i18n-attr="aria-label:page.add_part title:page.place_the_chosen_part_again"><span class="icon" data-icon="plus" aria-hidden="true"></span><span class="label" data-i18n="page.add_part">Add part</span></button>
     <button id="toolbar-hide" class="button tool bar-toggle adult-only" type="button" aria-controls="toolbars" aria-label="Hide the toolbar" title="Hide the toolbar for a bigger building area; the arrow at the top of the view brings it back" data-i18n-attr="aria-label:page.hide_the_toolbar title:page.hide_the_toolbar_for_a"><span class="icon" data-icon="chevron-up" aria-hidden="true"></span></button>
@@ -397,6 +398,17 @@
         <button id="steps-close" class="button tool" type="button" data-kid="x"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" data-i18n="page.close">Close</span></button>
       </div>
     </section>
+    <section id="build-panel" class="panel-card panel-side" aria-labelledby="build-title" hidden>
+      <h2 id="build-title" data-i18n="page.build_it_yourself">Build it yourself</h2>
+      <p class="build-hint" data-i18n="page.build_hint">Take a part below and put it where its see-through copy is. A part in the wrong place goes away again.</p>
+      <progress id="build-progress" class="build-progress" max="1" value="0"></progress>
+      <ul id="build-parts" class="build-parts"></ul>
+      <p id="build-done" class="build-done" hidden><span class="icon" data-icon="check" aria-hidden="true"></span></p>
+      <p id="build-status" class="status" role="status" aria-live="polite"></p>
+      <div class="actions">
+        <button id="build-close" class="button tool" type="button" data-kid="x" aria-label="Stop building" title="Stop building: the model comes back as it was" data-i18n-attr="aria-label:page.stop_building title:page.stop_building_title"><span class="icon" data-icon="x" aria-hidden="true"></span><span class="label" data-i18n="page.stop_building">Stop building</span></button>
+      </div>
+    </section>
     <section id="baseplate-panel" class="panel-card panel-side" aria-labelledby="baseplate-title" hidden>
       <h2 id="baseplate-title" data-i18n="page.baseplate">Baseplate</h2>
       <p id="baseplate-now"></p>
@@ -424,8 +436,12 @@
     </section>
     <section id="file-report" class="panel-card" aria-labelledby="file-report-title" hidden>
       <h2 id="file-report-title" data-i18n="page.left_out_when_opening">Left out when opening</h2>
+      <p id="file-report-credit" class="file-report-credit" hidden></p>
       <ul id="file-report-list"></ul>
-      <button id="file-report-close" class="button" type="button" data-i18n="page.close">Close</button>
+      <div class="actions">
+        <button id="file-report-library" class="button" type="button" data-i18n="page.get_the_parts_library" hidden>Get the parts library…</button>
+        <button id="file-report-close" class="button" type="button" data-i18n="page.close">Close</button>
+      </div>
     </section>
     <section id="about-panel" class="panel-card" aria-labelledby="about-title" hidden>
       <h2 id="about-title" data-i18n="page.about_studbench_and_privacy">About Studbench and privacy</h2>

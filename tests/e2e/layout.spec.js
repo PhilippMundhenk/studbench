@@ -207,7 +207,7 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet
 
     test('menus, hiding the bars and full screen work with taps; targets are big enough', async ({ page }) => {
       await start(page); // with the parts library: on a phone its first-start panel takes the parts' place (#137)
-      for (const button of await page.locator('#file-menu-button, #tools-menu-button, #build-bar .tool, .view-button:visible, #profile-badge').all()) {
+      for (const button of await page.locator('#file-menu-button, #tools-menu-button, #build-bar .tool:visible, .view-button:visible, #profile-badge').all()) {
         const box = await button.boundingBox();
         atLeast(box.height, 48);
         atLeast(box.width, 44);

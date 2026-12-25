@@ -281,6 +281,23 @@ to do next.
   ("2 × Brick 2 x 4, Red"), and the buttons that change the steps. Opening it makes the steps from the
   build order and says so; every change of the steps is one undo step. Closing it shows all parts again.
 
+- A model opened by a link (#146, `?open=`, Studstash's *Open in Studbench*): the address leaves the
+  bar at once (a reload shows the kept model, nothing is fetched again); "Loading the model from
+  studstash.lan…" while it comes, and when the parts library is not there yet, that it opens as soon as it
+  is. Unsaved work (the model is not kept in the browser as it is) is replaced only after the app's own
+  question. After opening, the report shows the credit (author, licence with a link to its text, where it
+  came from) and the parts the library does not have with *Get the parts library…*. Every failure is one
+  sentence that says what to change: not allowed in Studstash (CORS), no such model, an error answer, an
+  address that is not this page or `studstashUrl`, an https page and an http address, the service mode.
+
+- Build it yourself (#146, the hand in the build bar, only for a model with more than one step): a side
+  panel with a progress bar through the steps ("Step 2 of 5" as its name and tooltip), the step's parts
+  as big picture buttons with "×2" (named "2 × Brick 2 x 4, Red"), and *Stop building*. In the view the
+  step's parts are see-through ghosts where they go. A wrong part goes away again and the panel's ✗
+  shakes; the right part stays and its ghost goes; a finished step shows the next; at the end a big ✓.
+  In kids mode the panel has no words at all (the hint and the title are for screen readers). The model
+  comes back as it was when the panel closes; New or opening another model end the building.
+
 - Baseplate (#96, button *Baseplate…*): size buttons, colour swatches (named for screen readers, at least
   48 px, 64 px in kids mode, where only the starter colours and the size buttons are shown) and *No
   baseplate*. Changes apply at once and never delete parts; parts off the plate are said in words.

@@ -173,5 +173,15 @@
   "gestures.pinch": "双指捏合缩放，双指扭转旋转",
   "gestures.close": "知道了",
   "gestures.show": "手指手势",
-  "gestures.show_title": "再次显示如何用手指搭建"
+  "gestures.show_title": "再次显示如何用手指搭建",
+  "page.build_it_yourself": "自己搭建",
+  "page.build_it_yourself_title": "一步一步自己搭建这个模型：每一步的零件会显示放在哪里",
+  "page.build_hint": "从下面取一个零件，放到它的透明副本所在的位置。放错位置的零件会再次消失。",
+  "page.stop_building": "停止搭建",
+  "page.stop_building_title": "停止搭建：模型恢复原样",
+  "build_yourself.step_of": "第 {n} 步，共 {total} 步",
+  "build_yourself.all_done": "所有步骤已完成",
+  "build_yourself.finished": "完成：你搭好了 {name}！",
+  "build_yourself.take": "{count} × {part}，{colour}",
+  "build_yourself.not_there": "那个零件不放在那里：请放到它的透明副本所在的位置。"
 }

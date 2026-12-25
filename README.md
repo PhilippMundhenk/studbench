@@ -161,6 +161,14 @@ The view shows the model as it is after the step, frames the step's parts and li
 makes them again from the build order. *Save as PDF* makes a booklet in the browser: a cover, a page per
 step with its parts, and the parts list.
 
+*Build it yourself* (the hand in the build bar, shown for a model with steps, also in kids mode) lets a
+child build the model step by step. The model is put aside and the view starts empty; the parts of the
+next step show as see-through copies where they go, and the panel shows them as pictures with their count
+(a tap takes that part in its colour, turned the right way). A part put where its copy is stays; a wrong
+part, colour, place or turn goes away again with the ✗. A bar shows how far the building is, and a big ✓
+the end. *Stop building* brings the model back as it was; the model kept in the browser is never touched
+while building.
+
 Technic parts and hinges connect where they really do: a pin or an axle goes into a Technic hole, a
 Technic brick goes onto a pin that sticks out, and a hinge top onto a hinge base. Point at the hole (or
 the pin) while placing: the ghost lines the part up, turns it if needed, and says "connects here".
@@ -219,6 +227,17 @@ Set `studstashUrl` (for example `http://192.168.1.20:8080/`) and Studbench talks
   Content-Security-Policy at once; reload the page to use it. When `STUDBENCH_STUDSTASH_URL` is set the box shows the
   address read-only. It does not exist in the service mode or on a plain static host.
 * Plain `http` on the home network works. A page on `https` cannot reach a Studstash on `http` (the browser blocks it).
+* **Open in Studbench** on a set's 3D model in Studstash opens that model here (`/?open=<address of the file>`):
+  official set models from the LDraw OMR that you imported in Studstash, with their submodels as groups and their
+  `0 STEP` lines as the steps of *Instructions* and *Build it yourself*. The model's author and licence from its
+  header show after opening and in the menu, with links to the licence text and to where it came from; saving keeps
+  its header (and says when you changed it). Parts your parts library does not have are listed, with a button to get
+  the library. If you are building something that is not kept in the browser, Studbench asks first. In Studstash
+  set *Open in Studbench* to this Studbench's address; here the Studstash address (`studstashUrl`, or the one saved in the
+  *Used vs. owned* panel) must be that Studstash, because the page only loads models from its own address and from
+  that Studstash (the Content-Security-Policy allows nothing else).
+  If the model cannot be loaded (Studstash not running, this address not allowed there, an https page and an http
+  Studstash) the page says so in plain words.
 * The container allows requests to the origin of `studstashUrl` in the page's Content-Security-Policy (also after you changed it in the page); on a plain static
   host add it to `connect-src` in `index.html` yourself. With `studstashUrl` empty (or in the service mode) none of this is
   shown and no request is made.
