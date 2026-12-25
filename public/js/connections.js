@@ -42,6 +42,7 @@
 import { rotationMatrix, normalizeRotation, turnOf } from './model.js';
 import { FIG_RADIUS, figureConnectors, figureFromPrimitives, slotFits } from './minifig.js';
 import { HINGES, clickHinge, clickJoint, nextAngle } from './hinges.js';
+import { BARS, clipOf } from './bars.js';
 
 const EPS = 0.01;
 export const SEGMENT = 20;
@@ -253,7 +254,10 @@ export function connectorsFromLdraw(text, files = new Map()) {
       else if (name === 'hipstud.dat') figure.hips.push(at);
       else if (name === 'knob1.dat') figure.knobs.push(at);
       else if (/^stud4[a-z\d]*\.dat$/.test(name)) figure.tubes.push({ at, axis });
-      else if (clickHinge(name)) {
+      else if (clipOf(name)) {
+        const clip = clipOf(name); // a clip holding a bar (#167)
+        found.push({ kind: 'clip', gender: 'F', at: add(at, apply(m, clip.at)), axis: unit(apply(m, clip.axis)) });
+      } else if (clickHinge(name)) {
         const joint = clickJoint(clickHinge(name), at, axis); // a click hinge standing up (#165)
         if (joint) found.push(joint);
       }
@@ -291,7 +295,7 @@ export function connectorsOf(part, text, files) {
   const plain = own.filter((c) => c.kind !== 'fig');
   const figure = figureConnectors(name, text);
   return [
-    ...(plain.length ? plain : (CURATED[name] ?? RIM_HUBS[name] ?? [])), ...(PIVOTS[name] ?? []), ...(WHEELS[name] ?? []), ...(HINGES[name] ?? []),
+    ...(plain.length ? plain : (CURATED[name] ?? RIM_HUBS[name] ?? [])), ...(PIVOTS[name] ?? []), ...(WHEELS[name] ?? []), ...(HINGES[name] ?? []), ...(BARS[name] ?? []),
     ...(figure.length ? figure : own.filter((c) => c.kind === 'fig')),
   ];
 }
@@ -314,6 +318,7 @@ export function fits(a, b) {
   if (a.kind === 'fig' || b.kind === 'fig') return a.kind === b.kind && slotFits(a.slot, b.slot);
   if (a.kind === 'pivot' || b.kind === 'pivot') return a.kind === b.kind && a.family === b.family;
   const [m, f] = a.gender === 'M' ? [a, b] : [b, a];
+  if (m.kind === 'bar' || f.kind === 'clip' || m.kind === 'clip' || f.kind === 'bar') return m.kind === 'bar' && f.kind === 'clip'; // bars.js places them (#167)
   if (JOINTS.has(m.kind) || JOINTS.has(f.kind)) return m.kind === f.kind && m.family === f.family; // hinges and turntables (#165)
   if (m.kind === 'tyre' || f.kind === 'tyre') return m.kind === f.kind && tyreFits(f.rim, m.tyre);
   if (m.kind === 'train' || f.kind === 'train') return m.kind === f.kind;
@@ -409,6 +414,7 @@ export function connectionPlacement({ own, rotation = 0, step = 0, angle = 0, ta
   let best = null;
   for (const { id, connectors } of targets) {
     for (const t of connectors) {
+      if (t.kind === 'bar' || t.kind === 'clip') continue; // anywhere along a bar: bars.js (#167)
       const door = t.kind === 'pivot';
       const distance = door ? segmentDistance(ray, t.at, t.axis, t.span ?? 0) : rayDistance(ray, t.at);
       const reach = door ? PIVOT_RADIUS : t.kind === 'fig' ? FIG_RADIUS : 0;

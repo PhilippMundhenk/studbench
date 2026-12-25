@@ -1,0 +1,20 @@
+0 Clip Horizontal with Parallel Sides
+0 Name: clip3.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // two jaws above and below a bar along x at y = 2 (kept within the plate's height)
+4 16 -4 -6 -4 4 -6 -4 4 -6 6 -4 -6 6
+4 16 -4 -2 -4 -4 -2 6 4 -2 6 4 -2 -4
+4 16 -4 -6 -4 -4 -2 -4 4 -2 -4 4 -6 -4
+4 16 -4 -6 6 4 -6 6 4 -2 6 -4 -2 6
+4 16 -4 -6 -4 -4 -6 6 -4 -2 6 -4 -2 -4
+4 16 4 -6 -4 4 -2 -4 4 -2 6 4 -6 6
+4 16 -4 6 -4 4 6 -4 4 6 6 -4 6 6
+4 16 -4 8 -4 -4 8 6 4 8 6 4 8 -4
+4 16 -4 6 -4 -4 8 -4 4 8 -4 4 6 -4
+4 16 -4 6 6 4 6 6 4 8 6 -4 8 6
+4 16 -4 6 -4 -4 6 6 -4 8 6 -4 8 -4
+4 16 4 6 -4 4 8 -4 4 8 6 4 6 6

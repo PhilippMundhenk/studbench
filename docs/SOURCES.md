@@ -132,6 +132,19 @@ were read from these files; `connections.js` names each part and the primitive t
 
 Roller doors (4218b, 4219b) slide in grooves and have no pins: they are not in the table.
 
+## LDraw parts library: bars and clips (#167)
+
+Read 2026-12-25 from the part files of the official library (`complete.zip`, downloaded once for reading, outside
+the repository; parts under CC BY 2.0 and CC BY 4.0 as above). Clips are read at run time from the clip primitives;
+where their bar is was read from the parts that use them. The table `BARS` in `public/js/bars.js` holds the rest:
+
+| What | Parts | Read from |
+| --- | --- | --- |
+| Vertical clips: the bar along their Y axis through their origin | `clip1.dat`, `clip5.dat` (flag 2335: two clips on the pole's line x = z = 0) | the flag's clips and its box |
+| Horizontal clips: the bar along their X axis, 2 LDU below them | `clip3.dat`, `clip6.dat` (6019, 61252) | the clips' inner cylinders (`5-8cyli.dat`) at y = 2 |
+| Bars: middle and half length | 87994 (0, 30, 0) ±30 along y, 30374 (0, 40, 0) ±40 along y | the bar cylinder (`4-4cyli.dat`, radius 4) |
+| Handles | 2540 (0, 2, -20) along x between its supports at x = ±9; 60478 (30, 2, 0) along z | the handle cylinders and the `phandle1/2.dat` supports |
+
 ## LDraw parts library: hinges and turntables (#165)
 
 Read 2026-12-25 from the part files of the official library (`complete.zip`, downloaded once for reading, outside

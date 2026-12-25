@@ -1,0 +1,14 @@
+0 Bar  3L
+0 Name: 87994.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // a bar along y, y 0 to 60, radius 4
+4 16 -4 0 -4 4 0 -4 4 0 4 -4 0 4
+4 16 -4 60 -4 -4 60 4 4 60 4 4 60 -4
+4 16 -4 0 -4 -4 60 -4 4 60 -4 4 0 -4
+4 16 -4 0 4 4 0 4 4 60 4 -4 60 4
+4 16 -4 0 -4 -4 0 4 -4 60 4 -4 60 -4
+4 16 4 0 -4 4 60 -4 4 60 4 4 0 4
