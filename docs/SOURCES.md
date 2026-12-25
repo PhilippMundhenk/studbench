@@ -132,6 +132,18 @@ were read from these files; `connections.js` names each part and the primitive t
 
 Roller doors (4218b, 4219b) slide in grooves and have no pins: they are not in the table.
 
+## LDraw parts library: ball joints and tow balls (#169)
+
+Read 2026-12-25 from the part files of the official library (`complete.zip`, downloaded once for reading, outside
+the repository; parts under CC BY 2.0 and CC BY 4.0 as above). Joint-8 balls and sockets are read at run time from
+`joint8ball.dat` and `joint8socket*.dat` (the ball's middle is the primitive's origin). The table `HINGES` in
+`public/js/hinges.js` adds:
+
+| What | Parts | Read from |
+| --- | --- | --- |
+| Tow balls (middle) | 3184 (0, 4, -28), 3731 (0, 4, -40), 6628 (-10, 0, 0), 2736 (-12, 0, 0) | their sphere primitives (`8-8sphe.dat`, radius 8) |
+| Tow ball sockets (middle of the ball they hold) | 3183a (0, 4, -22.5), 3183b (0, 4, -22.25), 3183c (0, 4, -18.25) | the files have no socket primitive: the point at which most of the socket faces' points lie 8 LDU (the ball's radius) away, searched in steps of 0.25 LDU; the same search finds the tow balls of 3184 and 3731 exactly where their sphere primitives are |
+
 ## LDraw parts library: Technic (#168)
 
 Read at run time from the primitives the part files are built with (direction rule read 2026-12-25 from the

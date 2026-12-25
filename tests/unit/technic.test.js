@@ -31,7 +31,7 @@ test('male axles: between two end faces that face each other; 20 LDU of axleend2
   assert.deepEqual(connectorsOf('x.dat', `1 16 20 0 0 ${BACK_X} axleend2.dat\n1 16 -20 0 20 ${ALONG_X} axleend2.dat`, new Map()), []);
   // an axle with a stop (87083) and a towball axle (2736) have one end face: from the table
   assert.deepEqual(pts(connectorsOf('87083.dat', `1 16 -40 0 0 ${ALONG_X} axleend2.dat`, new Map())), ['axleM -30 0 0', 'axleM -10 0 0', 'axleM 10 0 0', 'axleM 30 0 0']);
-  assert.deepEqual(pts(connectorsOf('2736.dat', '', new Map())), ['axleM 7.5 0 0']);
+  assert.deepEqual(pts(connectorsOf('2736.dat', '', new Map()).filter((c) => c.kind === 'axle')), ['axleM 7.5 0 0']); // and its tow ball (#169)
 });
 
 test('a beam 3 has three holes; a gear 8 an axle hole and 8 teeth about z', () => {

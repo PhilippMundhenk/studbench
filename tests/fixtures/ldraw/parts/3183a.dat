@@ -1,0 +1,24 @@
+0 Plate  1 x  4 with Towball Socket Long with  2 Slots
+0 Name: 3183a.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // a plate 1 x 4 with a socket in front, round a ball at (0, 4, -22.5)
+4 16 -40 0 -10 40 0 -10 40 0 10 -40 0 10
+4 16 -40 8 -10 -40 8 10 40 8 10 40 8 -10
+4 16 -40 0 -10 -40 8 -10 40 8 -10 40 0 -10
+4 16 -40 0 10 40 0 10 40 8 10 -40 8 10
+4 16 -40 0 -10 -40 0 10 -40 8 10 -40 8 -10
+4 16 40 0 -10 40 8 -10 40 8 10 40 0 10
+4 16 -10 -4 -30 10 -4 -30 10 -4 -10 -10 -4 -10
+4 16 -10 -2 -30 -10 -2 -10 10 -2 -10 10 -2 -30
+4 16 -10 -4 -30 -10 -2 -30 10 -2 -30 10 -4 -30
+4 16 -10 -4 -10 10 -4 -10 10 -2 -10 -10 -2 -10
+4 16 -10 -4 -30 -10 -4 -10 -10 -2 -10 -10 -2 -30
+4 16 10 -4 -30 10 -2 -30 10 -2 -10 10 -4 -10
+1 16 -30 0 0 1 0 0 0 1 0 0 0 1 stud.dat
+1 16 -10 0 0 1 0 0 0 1 0 0 0 1 stud.dat
+1 16 10 0 0 1 0 0 0 1 0 0 0 1 stud.dat
+1 16 30 0 0 1 0 0 0 1 0 0 0 1 stud.dat

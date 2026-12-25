@@ -41,7 +41,7 @@
 // degrees about its hinge (`swing` steps 0, 1, 2) towards the frame's open side (`open`).
 import { rotationMatrix, normalizeRotation, turnOf } from './model.js';
 import { FIG_RADIUS, figureConnectors, figureFromPrimitives, slotFits } from './minifig.js';
-import { HINGES, clickHinge, clickJoint, nextAngle } from './hinges.js';
+import { HINGES, ballJoint, clickHinge, clickJoint, nextAngle } from './hinges.js';
 import { BARS, clipOf } from './bars.js';
 
 const EPS = 0.01;
@@ -265,6 +265,8 @@ export function connectorsFromLdraw(text, files = new Map()) {
       else if (name === 'axleend20.dat') found.push({ kind: 'axle', gender: 'M', at: sub(at, scale(axis, SEGMENT / 2)), axis });
       else if (name === 'axleend.dat' || name === 'axleend2.dat') axleEnds.push({ at, axis });
       else if (TOOTH.test(name)) teeth.push({ at, count: Number(TOOTH.exec(name)[1]) });
+      else if (name === 'joint8ball.dat') found.push(ballJoint('M', at)); // a ball joint (#169)
+      else if (/^joint8socket\d*\.dat$/.test(name)) found.push(ballJoint('F', at));
       else if (clipOf(name)) {
         const clip = clipOf(name); // a clip holding a bar (#167)
         found.push({ kind: 'clip', gender: 'F', at: add(at, apply(m, clip.at)), axis: unit(apply(m, clip.axis)) });
