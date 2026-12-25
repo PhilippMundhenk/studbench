@@ -1,0 +1,12 @@
+0 Technic Axle Hole
+0 Name: axlehole.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // the surface of an axle hole, one LDU along y (scaled)
+2 24 -6 0 -2 -6 1 -2
+2 24 6 0 2 6 1 2
+2 24 -2 0 -6 -2 1 -6
+2 24 2 0 6 2 1 6

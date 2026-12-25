@@ -85,6 +85,8 @@ export const CURATED = Object.freeze({
   '3706.dat': along('axle', 'M', 6),
   '44294.dat': along('axle', 'M', 7),
   '3707.dat': along('axle', 'M', 8),
+  '87083.dat': along('axle', 'M', 4), // Technic axle 4 with stop: one end face, the stop at x = 40 (#168)
+  '2736.dat': along('axle', 'M', 1, X, v(7.5, 0, 0)), // Technic axle towball: 20 LDU of axle from x = 17.5 (#168)
   '3709b.dat': holesAt([-20, 0, 20], 4), // Technic plate 2 x 4 with holes
   '3738.dat': holesAt([-60, -40, -20, 0, 20, 40, 60], 4), // Technic plate 2 x 8 with holes
 });
@@ -225,6 +227,8 @@ export function connectorsFromLdraw(text, files = new Map()) {
   const found = [];
   const ends = [];
   const figure = { hips: [], knobs: [], tubes: [] }; // Minifig primitives (#162)
+  const axleEnds = []; // the end faces of male axles (#168)
+  const teeth = []; // gear teeth (#168)
   function walk(source, matrix, offset, depth) {
     for (const raw of String(source ?? '').split(/\r\n|\r|\n/)) {
       const line = raw.trim();
@@ -254,6 +258,13 @@ export function connectorsFromLdraw(text, files = new Map()) {
       else if (name === 'hipstud.dat') figure.hips.push(at);
       else if (name === 'knob1.dat') figure.knobs.push(at);
       else if (/^stud4[a-z\d]*\.dat$/.test(name)) figure.tubes.push({ at, axis });
+      // male Technic pins and axles (#168, ADR 0006 addendum): a pin primitive is 20 LDU of pin from its
+      // collar along its -Y; `axleend20.dat` 20 LDU of axle the same way; the end faces of an axle
+      // (`axleend.dat`, `axleend2.dat`) point into the axle: two facing each other bound it
+      else if (PIN_PRIMITIVE.test(name)) found.push({ kind: 'round', gender: 'M', at: sub(at, scale(axis, SEGMENT / 2)), axis });
+      else if (name === 'axleend20.dat') found.push({ kind: 'axle', gender: 'M', at: sub(at, scale(axis, SEGMENT / 2)), axis });
+      else if (name === 'axleend.dat' || name === 'axleend2.dat') axleEnds.push({ at, axis });
+      else if (TOOTH.test(name)) teeth.push({ at, count: Number(TOOTH.exec(name)[1]) });
       else if (clipOf(name)) {
         const clip = clipOf(name); // a clip holding a bar (#167)
         found.push({ kind: 'clip', gender: 'F', at: add(at, apply(m, clip.at)), axis: unit(apply(m, clip.axis)) });
@@ -266,6 +277,17 @@ export function connectorsFromLdraw(text, files = new Map()) {
   }
   walk(text, IDENTITY, v(0, 0, 0), 0);
   found.push(...figureFromPrimitives(figure));
+  // an axle between two end faces that face each other on one line
+  axleEnds.forEach((a, i) => {
+    for (const b of axleEnds.slice(i + 1)) {
+      const d = sub(b.at, a.at);
+      const long = length(d);
+      if (long < SEGMENT / 2 || length(cross(d, a.axis)) > EPS * long || dot(a.axis, d) <= 0 || dot(b.axis, d) >= 0) continue;
+      found.push(...along('axle', 'M', Math.max(1, Math.round(long / SEGMENT)), unit(d), scale(add(a.at, b.at), 0.5)));
+    }
+  });
+  const gear = gearOf(teeth);
+  if (gear) found.push(gear);
   // two ends of a peg hole on one line, at most a stud apart, are one hole between them
   const used = new Set();
   ends.forEach((a, i) => {
@@ -282,6 +304,47 @@ export function connectorsFromLdraw(text, files = new Map()) {
       const key = `${c.kind} ${c.gender} ${c.at.x} ${c.at.y} ${c.at.z}`;
       return !seen.has(key) && seen.add(key);
     });
+}
+
+const PIN_PRIMITIVE = /^(connect\d*|confric\d*)\.dat$/;
+const TOOTH = /^tooth?(\d+)\.dat$/;
+
+/**
+ * A gear from its teeth (#168: `toothN.dat`, one primitive per tooth of a gear with N teeth): { kind:
+ * 'gear', gender: 'N', at, axis, teeth } with the middle of the teeth and the axis they turn about; null
+ * without teeth. Gears do not hold each other; meshes() finds the ones that mesh.
+ */
+export function gearOf(teeth) {
+  if (teeth.length < 3) return null;
+  const at = scale(teeth.reduce((s, t) => add(s, t.at), v(0, 0, 0)), 1 / teeth.length);
+  let axis = null;
+  for (let i = 1; i < teeth.length && !axis; i += 1) {
+    const n = cross(sub(teeth[0].at, at), sub(teeth[i].at, at));
+    if (length(n) > EPS) axis = unit(n);
+  }
+  return axis && { kind: 'gear', gender: 'N', at: tidy(at), axis: tidy(axis), teeth: teeth[0].count };
+}
+
+/** A gear's pitch radius in LDU: two Technic gears mesh when their axles are (teeth1 + teeth2) / 32 studs apart. */
+export const pitchRadius = (teeth) => (teeth * SEGMENT) / 16;
+
+/**
+ * The gears that mesh (#168): [{ a, b }] for two gears (from [{ id, connectors }] in model coordinates)
+ * with parallel axes in one plane whose middles are their two pitch radii apart (within 1.5 LDU).
+ */
+export function meshes(placed) {
+  const gears = placed.flatMap(({ id, connectors }) => connectors.filter((c) => c.kind === 'gear').map((c) => ({ id, c })));
+  const out = [];
+  gears.forEach(({ id, c }, i) => {
+    for (const { id: other, c: d } of gears.slice(i + 1)) {
+      if (other === id || !parallel(c.axis, d.axis)) continue;
+      const between = sub(d.at, c.at);
+      if (Math.abs(dot(between, unit(c.axis))) > 1) continue;
+      if (Math.abs(length(between) - pitchRadius(c.teeth) - pitchRadius(d.teeth)) > 1.5) continue;
+      out.push(id < other ? { a: id, b: other } : { a: other, b: id });
+    }
+  });
+  return out;
 }
 
 /**
@@ -314,7 +377,7 @@ export const isJoint = (c) => JOINTS.has(c?.kind);
 
 /** True when a male and a female connector fit each other. */
 export function fits(a, b) {
-  if (a.gender === b.gender) return false;
+  if (a.gender === b.gender || a.gender === 'N' || b.gender === 'N') return false;
   if (a.kind === 'fig' || b.kind === 'fig') return a.kind === b.kind && slotFits(a.slot, b.slot);
   if (a.kind === 'pivot' || b.kind === 'pivot') return a.kind === b.kind && a.family === b.family;
   const [m, f] = a.gender === 'M' ? [a, b] : [b, a];

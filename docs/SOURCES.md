@@ -132,6 +132,13 @@ were read from these files; `connections.js` names each part and the primitive t
 
 Roller doors (4218b, 4219b) slide in grooves and have no pins: they are not in the table.
 
+## LDraw parts library: Technic (#168)
+
+Read at run time from the primitives the part files are built with (direction rule read 2026-12-25 from the
+primitives in `p/`: pins along -Y of `connect*.dat` / `confric*.dat`, axle end faces `axleend*.dat`, gear teeth
+`toothN.dat`). The table in `public/js/connections.js` adds two axles with one end face only: 87083 (axle 4 with
+stop, x -40 to 40) and 2736 (towball axle, 20 LDU of axle from x = 17.5), read from their files.
+
 ## LDraw parts library: bars and clips (#167)
 
 Read 2026-12-25 from the part files of the official library (`complete.zip`, downloaded once for reading, outside

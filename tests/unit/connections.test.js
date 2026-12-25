@@ -43,7 +43,8 @@ test("LDCad's SNAP_CYL lines are read: gender, sections, position, orientation, 
 });
 
 test('parts without connection data use the curated table', () => {
-  assert.equal(connectorsOf('3673.dat', '0 Technic Pin\n1 16 0 0 0 0 1 0 0 0 -1 -1 0 0 connect.dat').length, 2);
+  assert.equal(connectorsOf('3673.dat', '0 Technic Pin').length, 2); // nothing in the file: the table
+  assert.equal(connectorsOf('3673.dat', '0 Technic Pin\n1 16 0 0 0 0 1 0 0 0 -1 -1 0 0 connect.dat').length, 1); // one pin half in the file (#168)
   assert.deepEqual(CURATED['3705.dat'].map((c) => c.at.x), [-30, -10, 10, 30]);
   assert.deepEqual(CURATED['3709b.dat'].map((c) => c.at.x), [-20, 0, 20]);
   assert.deepEqual(connectorsOf('3001.dat', ''), []);

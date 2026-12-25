@@ -1,0 +1,23 @@
+0 Technic Gear  8 Tooth
+0 Name: 3647.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // a gear with 8 teeth about z, an axle hole through it
+4 16 -6 -6 -4 6 -6 -4 6 -6 4 -6 -6 4
+4 16 -6 6 -4 -6 6 4 6 6 4 6 6 -4
+4 16 -6 -6 -4 -6 6 -4 6 6 -4 6 -6 -4
+4 16 -6 -6 4 6 -6 4 6 6 4 -6 6 4
+4 16 -6 -6 -4 -6 -6 4 -6 6 4 -6 6 -4
+4 16 6 -6 -4 6 6 -4 6 6 4 6 -6 4
+1 16 0 0 -10 1 0 0 0 0 -1 0 20 0 axlehole.dat
+1 16 7 0 0 1 0 0 0 1 0 0 0 1 tooth8.dat
+1 16 4.95 4.95 0 1 0 0 0 1 0 0 0 1 tooth8.dat
+1 16 0 7 0 1 0 0 0 1 0 0 0 1 tooth8.dat
+1 16 -4.95 4.95 0 1 0 0 0 1 0 0 0 1 tooth8.dat
+1 16 -7 0 0 1 0 0 0 1 0 0 0 1 tooth8.dat
+1 16 -4.95 -4.95 0 1 0 0 0 1 0 0 0 1 tooth8.dat
+1 16 -0 -7 0 1 0 0 0 1 0 0 0 1 tooth8.dat
+1 16 4.95 -4.95 0 1 0 0 0 1 0 0 0 1 tooth8.dat
