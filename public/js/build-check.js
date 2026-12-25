@@ -6,7 +6,8 @@
 
 export const TOLERANCE = 2;
 
-const turn = (p) => `${(((p.rotation ?? 0) % 4) + 4) % 4}/${p.swing ?? 0}`;
+// the turn about the vertical axis, a door half open (#153) and on its side or upside down (#164)
+const turn = (p) => `${(((p.rotation ?? 0) % 4) + 4) % 4}/${p.swing ?? 0}/${p.tilt ?? 0}`;
 
 /** True when the placed part `p` is the part `target` of the instructions. */
 export function matches(target, p) {
@@ -46,12 +47,12 @@ export function progress(steps, parts) {
   return { step, missing, wrong, done: step === steps.length && wrong.length === 0 };
 }
 
-/** The parts still to place counted per part and colour, with the first one's turn: [{ part, colour, count, rotation }]. */
+/** The parts still to place counted per part and colour, with the first one's turn: [{ part, colour, count, rotation, tilt }]. */
 export function toPlace(missing) {
   const counts = new Map();
   for (const p of missing) {
     const k = `${p.part} ${p.colour}`;
-    const entry = counts.get(k) ?? { part: p.part, colour: p.colour, count: 0, rotation: p.rotation ?? 0 };
+    const entry = counts.get(k) ?? { part: p.part, colour: p.colour, count: 0, rotation: p.rotation ?? 0, tilt: p.tilt ?? 0 };
     entry.count += 1;
     counts.set(k, entry);
   }

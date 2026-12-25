@@ -18,6 +18,8 @@ test('a placed part matches by part, colour, place (within the tolerance) and tu
   assert.equal(matches(target, at('3003.dat', 4, 0, -24, 0, 1)), false);
   assert.equal(matches(target, at('3001.dat', 4, 0, -24, 0, 0)), false);
   assert.equal(matches({ ...target, swing: 45 }, at('3001.dat', 4, 0, -24, 0, 1)), false); // a door half open
+  assert.equal(matches({ ...target, tilt: 1 }, at('3001.dat', 4, 0, -24, 0, 1)), false); // upside down (#164)
+  assert.equal(matches({ ...target, tilt: 1 }, { ...at('3001.dat', 4, 0, -24, 0, 1), tilt: 1 }), true);
   assert.equal(matches({ part: 'a', colour: 1, position: { x: 0, y: 0, z: 0 } }, { part: 'a', colour: 1, position: { x: 0, y: 0, z: 0 }, rotation: -4 }), true);
 });
 
@@ -42,8 +44,9 @@ test('progress: the first step not complete, what is missing there, and what is 
 
 test('the parts still to place, counted per part and colour with the first one\'s turn', () => {
   assert.deepEqual(toPlace([at('3001.dat', 4, 0, -24, 0, 1), at('3001.dat', 4, 80), at('3023.dat', 14, 0)]), [
-    { part: '3001.dat', colour: 4, count: 2, rotation: 1 },
-    { part: '3023.dat', colour: 14, count: 1, rotation: 0 },
+    { part: '3001.dat', colour: 4, count: 2, rotation: 1, tilt: 0 },
+    { part: '3023.dat', colour: 14, count: 1, rotation: 0, tilt: 0 },
   ]);
-  assert.deepEqual(toPlace([{ part: 'a', colour: 1, position: { x: 0, y: 0, z: 0 } }]), [{ part: 'a', colour: 1, count: 1, rotation: 0 }]);
+  assert.deepEqual(toPlace([{ part: 'a', colour: 1, position: { x: 0, y: 0, z: 0 } }]), [{ part: 'a', colour: 1, count: 1, rotation: 0, tilt: 0 }]);
+  assert.deepEqual(toPlace([{ ...at('3001.dat', 4, 0), tilt: 3 }]), [{ part: '3001.dat', colour: 4, count: 1, rotation: 0, tilt: 3 }]);
 });

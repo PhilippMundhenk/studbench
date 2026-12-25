@@ -9,6 +9,7 @@
 import { hasSteps, stepsOf } from './steps.js';
 import { progress, toPlace } from './build-check.js';
 import { colourName, partName } from './palette.js';
+import { rotationMatrix } from './model.js';
 import { t } from './i18n.js';
 
 const OPACITY = 0.35;
@@ -59,7 +60,9 @@ export function initBuildYourself(app, ui, doc = document) {
       });
       object.name = 'build-ghost';
       object.position.set(p.position.x, p.position.y, p.position.z);
-      object.rotation.set(0, (((p.rotation ?? 0) * 90 + (p.swing ?? 0)) * Math.PI) / 180, 0);
+      // the part's whole LDraw matrix (the model group is in LDraw axes), as the editor places it (#164)
+      const m = rotationMatrix(p.rotation ?? 0, p.swing ?? 0, p.tilt ?? 0);
+      object.setRotationFromMatrix(new app.view.THREE.Matrix4().set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1));
       return object;
     }, () => null)));
     if (mine !== generation) return;
@@ -79,6 +82,7 @@ export function initBuildYourself(app, ui, doc = document) {
     app.palette.selection.part = item.part;
     await app.editor.startPlacing();
     app.editor.state.rotation = item.rotation;
+    app.editor.state.tilt = item.tilt; // on its side or upside down (#164)
   }
 
   function showStep(now) {
