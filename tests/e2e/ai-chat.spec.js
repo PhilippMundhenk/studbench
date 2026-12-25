@@ -173,7 +173,7 @@ test('a grown-up builds a model by chatting; it opens and follows live; nothing 
 
   // a new chat forgets the conversation
   await page.locator('#ai-new').click();
-  await expect(page.locator('#ai-log li')).toHaveCount(0);
+  await expect(page.locator('#ai-log .ai-line')).toHaveCount(0);
   await expect(page.locator('#ai-status')).toHaveText('A new chat has started.');
   expect(chat.chat.size).toBe(0);
   await page.locator('#ai-close').click();

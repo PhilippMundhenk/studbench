@@ -8,7 +8,7 @@
   "baseplateColour": 71,
   "kidsAllParts": false,
   "pictureWarmup": "kids",
-  "ai": { "liveReload": false, "kids": false, "pollSeconds": 3 },
+  "ai": { "liveReload": false, "kids": false, "pollSeconds": 3, "chat": false },
   "chat": { "server": "", "provider": "anthropic", "endpoint": "", "model": "", "key": "", "maxSteps": 25 },
   "mcp": { "port": 8090, "token": "", "profile": "main", "author": "", "render": true }
 }

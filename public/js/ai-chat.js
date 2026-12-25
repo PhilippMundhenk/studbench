@@ -102,12 +102,12 @@ export async function initAiChat(app, ui, { storage = globalThis.localStorage, c
   const allowed = () => state !== null && app.shared.state === 'on' && chatAllowed({ chat: true, kids: app.profiles.kids, aiKids: readAiKids(storage, ai.kids) });
 
   function add(kind, text) {
-    const li = document.createElement('li');
-    li.className = `ai-line ai-${kind}`;
-    li.textContent = text;
-    ui.log.append(li);
-    li.scrollIntoView?.({ block: 'nearest' });
-    return li;
+    const line = document.createElement('div');
+    line.className = `ai-line ai-${kind}`;
+    line.textContent = text;
+    ui.log.append(line);
+    line.scrollIntoView?.({ block: 'nearest' });
+    return line;
   }
 
   function fill() {

@@ -1321,7 +1321,7 @@ html[data-kids="true"] .gallery-thumb:not(:has(img))::before {
 .ai-panel { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .ai-panel[hidden] { display: none; }
 .ai-where { margin: 0; font-size: 0.85em; }
-.ai-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow-y: auto; }
+.ai-log { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow-y: auto; }
 .ai-log:empty { display: none; }
 .ai-line { padding: 6px 10px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ai-you { align-self: flex-end; background: var(--field); border: 1px solid var(--line); }

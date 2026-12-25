@@ -218,7 +218,7 @@ chat() { q=$1; b=$2; shift 2; curl -s -o "$work/cbody" -w '%{http_code}' -X POST
 [ "$(chat send '{"message":"hello"}')" = 200 ] || fail "api/ai-chat?send"
 grep -q '"text":"echo: hello"' "$work/cbody" && grep -q '"type":"done"' "$work/cbody" || fail "the answer stream: $(cat "$work/cbody")"
 [ "$(code_of -X POST -d '{"message":"x"}' "$kc/api/ai-chat?send")" = 403 ] || fail "api/ai-chat without the header"
-[ "$(code_of -X POST -H 'X-Studbench: ai-chat' "$kc/api/ai-chat?status")" = 405 ] || fail "POST status"
+[ "$(code_of -X POST -d '{}' -H 'X-Studbench: ai-chat' "$kc/api/ai-chat?status")" = 405 ] || fail "POST status"
 [ "$(chat settings '{"model":"other"}')" = 403 ] || fail "settings without the PIN"
 [ "$(chat settings '{"model":"other"}' -H 'X-Studbench-Pin: 0000')" = 403 ] || fail "settings with a wrong PIN"
 [ "$(chat settings '{"model":"other"}' -H 'X-Studbench-Pin: 4711')" = 200 ] && grep -q '"model":"other"' "$work/cbody" || fail "settings with the PIN"

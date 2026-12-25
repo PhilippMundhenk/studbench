@@ -47,10 +47,13 @@ test('the container defaults (docker/config.default.json) match the app defaults
   const { readFile } = await import('node:fs/promises');
   const file = JSON.parse(await readFile(new URL('../../docker/config.default.json', import.meta.url), 'utf8'));
   // the MCP server's section (#147) is for tools/mcp only: the entrypoint takes it out of the page's config
-  const { mcp, ...app } = file;
+  // and so is the AI chat's section (#148), read by tools/mcp/chat-config.js
+  const { mcp, chat, ...app } = file;
   assert.deepEqual(app, { ...DEFAULTS });
   const { MCP_DEFAULTS } = await import('../../tools/mcp/config.js');
   for (const [key, value] of Object.entries(mcp)) assert.equal(value, MCP_DEFAULTS[key], `mcp.${key}`);
+  const { CHAT_DEFAULTS } = await import('../../tools/mcp/chat-config.js');
+  assert.deepEqual(chat, { ...CHAT_DEFAULTS });
 });
 
 test('kids.pin is read as text; a wrong shape is dropped with a warning and the default stays', () => {
