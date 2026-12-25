@@ -1,0 +1,14 @@
+0 Technic Axle End Beveled
+0 Name: axleend2.dat
+0 Author: Studbench test fixture
+0 !STUDBENCH FIXTURE hand-made stand-in, not an LDraw.org file
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC NOCERTIFY
+
+0 // the end face of an axle; the axle goes on along +y
+4 16 -6 0.5 -6 6 0.5 -6 6 0.5 6 -6 0.5 6
+4 16 -6 2.5 -6 -6 2.5 6 6 2.5 6 6 2.5 -6
+4 16 -6 0.5 -6 -6 2.5 -6 6 2.5 -6 6 0.5 -6
+4 16 -6 0.5 6 6 0.5 6 6 2.5 6 -6 2.5 6
+4 16 -6 0.5 -6 -6 0.5 6 -6 2.5 6 -6 2.5 -6
+4 16 6 0.5 -6 6 2.5 -6 6 2.5 6 6 0.5 6

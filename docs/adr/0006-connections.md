@@ -59,3 +59,15 @@ which most libraries do not contain. Technic holes, though, are built from a few
 - Parts held by these connections count as held in the stability check (`jointsOf`), never as weak.
 - Not done: the kids' palette pairing a wheel with its tyre in one step; rims on wheel pins pick the
   side by the user's turn, not by the rim's shape.
+
+## Addendum 2026-12-25: male pins, axles and gears from primitives (#168)
+
+- The male primitives turned out to share one direction rule after all (read from the primitives
+  themselves in the library's `p/` folder): every `connect*.dat` and `confric*.dat` is 20 LDU of pin from
+  its collar along its own -Y; `axleend20.dat` is 20 LDU of axle the same way; the end faces of an axle
+  (`axleend.dat`, `axleend2.dat`) point into it, so two that face each other on one line bound an axle.
+  These are read now; the curated pins and axles stay for parts whose files use none of them (axles with
+  a stop 87083 and the towball axle 2736 have one end face only and are in the table).
+- Gears are read from their teeth (`toothN.dat`, one per tooth of an N-tooth gear): the middle of the
+  teeth and the axis they turn about. Gears do not hold each other; `meshes()` finds the ones that mesh
+  (parallel axes in one plane, (teeth1 + teeth2) / 32 studs apart).
