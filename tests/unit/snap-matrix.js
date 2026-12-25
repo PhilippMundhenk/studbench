@@ -43,7 +43,8 @@ function setUp(row) {
   const female = { id: 1, part: row.female.part, position: row.female.position, rotation: row.female.rotation ?? 0, ...(row.female.tilt ? { tilt: row.female.tilt } : {}) };
   const targets = [{ id: 1, connectors: placedConnectors(connectorsOf(row.female.part, row.female.text ?? '', new Map()), female) }];
   const own = connectorsOf(row.male.part, row.male.text ?? '', new Map());
-  const target = row.targetAt ? row.targetAt(female) : targets[0].connectors.filter((c) => !row.female.kind || c.kind === row.female.kind)[row.female.at ?? 0];
+  const point = row.targetAt?.(female); // a row's own target point (side studs, studs), else the female's connector
+  const target = point ? { at: point } : targets[0].connectors.filter((c) => !row.female.kind || c.kind === row.female.kind)[row.female.at ?? 0];
   return { female, targets, own, target };
 }
 
