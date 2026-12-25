@@ -19,7 +19,7 @@ programs often contain such parts, which Studbench left out when opening them.
   part on its side needs only the four rolls.
 - Reading LDraw: a matrix that is one of the 24 orientations (also half turned by 45 degrees about Y) is
   kept as it is (`turnOf`); others are left out with a reason, as before.
-- *Tip over* (toolbar, key `T`) turns the part a quarter about the model's X axis, its top to the front;
+- *Tip over* (the Tools menu, key `T`) turns the part a quarter about the model's X axis, its top to the front;
   four bring it back. Together with *Turn* every orientation is two buttons away. A selected part keeps
   its bottom where it was. Kids mode keeps the one *Turn*.
 - Boxes: a tilted part's box is its upright box turned by the tilt (`snap.js` `orientedSize`), then by

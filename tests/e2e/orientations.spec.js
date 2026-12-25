@@ -3,7 +3,7 @@
 // mode has no Tip over.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, action, answer, axe, LOAD, drawn } from './fixtures.js';
+import { test, expect, ready, action, answer, axe, menuItem, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 async function start(page) {
@@ -22,20 +22,19 @@ async function start(page) {
 const run = (page, fn, arg) => page.evaluate(fn, arg);
 const parts = (page) => run(page, () => window.studbench.editor.model.parts.map(({ part, position, rotation, tilt }) => ({ part, position, rotation, tilt: tilt ?? 0 })));
 
-test('Tip over lays a brick on its side from the toolbar; undo, save and open keep it', async ({ page }) => {
+test('Tip over lays a brick on its side from the toolbar Tools menu; undo, save and open keep it', async ({ page }) => {
   test.setTimeout(90000);
   await start(page);
   await run(page, () => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 10 } }));
   await expect.poll(() => drawn(page), LOAD).toBe(1);
-  const tip = page.locator('#tip-part');
-  await expect(tip).toBeVisible();
+  const tip = menuItem(page, 'Tip over'); // in the Tools menu: every screen has room for it
   await expect(tip).toBeDisabled(); // nothing selected
   await expect(tip).toHaveAttribute('aria-keyshortcuts', 'T');
 
   // select it and tip it over: on its side, its bottom stays on the baseplate (24 deep behind its origin)
   await run(page, () => window.studbench.editor.select(1));
   await expect(tip).toBeEnabled();
-  await tip.click();
+  await action(page, 'Tip over');
   await expect.poll(() => parts(page)).toEqual([{ part: '3001.dat', position: { x: 0, y: -20, z: 10 }, rotation: 0, tilt: 2 }]);
   await expect(page.locator('#edit-status')).toContainText('Tipped');
   // undo puts it upright again, redo lays it down

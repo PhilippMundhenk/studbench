@@ -110,7 +110,8 @@ to do next.
 - Parts go on studs (#161): on a part whose studs are known from its file the ghost sits on its real
   studs (half a stud over on a jumper, only on the studs of a slope); over a tile it is red with "there
   are no studs there to hold it". The arrow keys still move by whole studs on the grid.
-- *Tip over* (#164, key `T`, grown-ups only) turns the selected part, or the part being placed, a
+- *Tip over* (#164, Tools menu and key `T`, grown-ups only; in the menu because the build bar has no room
+  for it on a phone) turns the selected part, or the part being placed, a
   quarter about the left-right axis: its top goes to the front, four tips bring it back. A selected part
   keeps its bottom on what it stands on. Kids mode has only *Turn*.
 - Mouse: left-drag turns the view, right-drag moves it, the wheel zooms; on a part, left-drag moves
