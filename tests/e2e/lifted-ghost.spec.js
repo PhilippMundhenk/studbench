@@ -106,8 +106,10 @@ for (const [where, viewport] of SCREENS) {
         const steps = await editor(page, () => window.studbench.history.size);
         const c = { x: top.x - 70, y: top.y + 10 };
         expect(await onView(page, c)).toBe(true);
-        await touch.down(top);
-        for (let i = 1; i <= 8; i += 1) await touch.move({ x: top.x + ((c.x - top.x) * i) / 8, y: top.y + ((c.y - top.y) * i) / 8 });
+        // down and the moves go out together: a slow runner must not turn the pause into a long press
+        const sent = [touch.down(top)];
+        for (let i = 1; i <= 8; i += 1) sent.push(touch.move({ x: top.x + ((c.x - top.x) * i) / 8, y: top.y + ((c.y - top.y) * i) / 8 }));
+        await Promise.all(sent);
         await expect.poll(async () => (await lifted(page)).landing).toBe(true);
         const moving = await lifted(page);
         expect(moving).toMatchObject({ ghost: true, above: LIFT_LDU, outline: false });
