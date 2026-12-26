@@ -10,17 +10,24 @@ import { test, expect, ready, LOAD, drawn, frames } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { XRAY_MS } from '../../public/js/snap-feedback.js';
 
+const WALL_PARTS = join(import.meta.dirname, '../fixtures/ldraw-wall');
+
 const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
 
 async function start(page, { kids = false } = {}) {
   if (kids) await page.addInitScript((k) => { if (!localStorage.getItem('studbench.profiles')) localStorage.setItem('studbench.profiles', k); }, KIDS);
   await page.route('**/ldraw/**', (route) => {
     const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/ldraw\//, ''));
-    try {
-      return route.fulfill({ status: 200, contentType: 'text/plain', body: readFileSync(join(FIXTURE_LIBRARY, path)) });
-    } catch {
-      return route.fulfill({ status: 404, body: 'Not found' });
+    // the wall's 1 x 2 and 1 x 4 bricks come from their own folder, so the shared fixture library (and the
+    // palette every other test sees) stays as it is
+    for (const root of [FIXTURE_LIBRARY, WALL_PARTS]) {
+      try {
+        return route.fulfill({ status: 200, contentType: 'text/plain', body: readFileSync(join(root, path)) });
+      } catch {
+        // not in this folder
+      }
     }
+    return route.fulfill({ status: 404, body: 'Not found' });
   });
   await ready(page);
   await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
