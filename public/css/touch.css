@@ -109,6 +109,8 @@ html[data-kids="true"] #workspace { --handle-room: 80px; }
 }
 /* the status line below the parts list's taller touch button, and clear of the view's buttons at the right */
 @media (pointer: coarse) and (min-width: 701px) { .edit-status { top: 80px; } }
+/* a phone while placing: the view's buttons wrap to two rows with the turn knob (#211); the status line goes below them */
+@media (pointer: coarse) and (max-width: 700px) { .workspace[data-edit-mode="placing"] .edit-status { top: 136px; } }
 @media (min-width: 701px) { .edit-status { max-width: calc(100% - 100px); } }
 
 .icon[data-icon="pointer"] { --icon: url("../vendor/lucide/pointer.svg"); }
