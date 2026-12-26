@@ -5,7 +5,7 @@ import { connectionPlacement, connectorsOf, jointsOf, placedConnectors } from '.
 import { checkStability } from '../../../public/js/stability.js';
 import { createHistory } from '../../../public/js/history.js';
 import { Model } from '../../../public/js/model.js';
-import { backed, groupLanding, nextTo, partBox, placement, standsOn } from '../../../public/js/snap.js';
+import { backed, groupLanding, nextTo, partBox, placedStuds, placement, standsOn } from '../../../public/js/snap.js';
 
 const ALONG_X = '0 1 0 -1 0 0 0 0 1';
 const BACK_X = '0 -1 0 1 0 0 0 0 1';
@@ -105,4 +105,22 @@ export function wallGap() {
   const top = put(0, -30, -48); // on the wall's top (the upper brick's top is at -48)
   assert.equal(standsOn(top.box, wall), true, 'it stands on the upper brick');
   assert.equal(standsOn(put(0, -30, -72).box, wall), false, 'a level too high: in the air');
+}
+
+/**
+ * A plate across two wheel holders with a stud of plate between them (#239): on the studs of both at once it
+ * fits and stands; at the plate's level, where the ray meets it in the gap, it overlaps both holders.
+ */
+export function plateOnHolders() {
+  const sizes = { '4600.dat': { w: 3, d: 2, h: 10, studs: [-10, 10].flatMap((x) => [-10, 10].map((z) => ({ x, y: 0, z }))) }, '3020.dat': { w: 4, d: 2, h: 8 } };
+  const holders = [-40, 20].map((z) => ({ part: '4600.dat', position: { x: 0, y: -10, z }, rotation: 0 }));
+  const boxes = holders.map((q) => partBox(sizes['4600.dat'], q.position, 0));
+  const studs = holders.flatMap((q) => placedStuds(sizes['4600.dat'], q));
+  const low = placement({ x: 0, z: -10, surface: 0 }, sizes['3020.dat'], 1, boxes);
+  assert.equal(low.valid, false, 'on the plate below, in the gap, it overlaps the holders');
+  const up = placement({ x: 0, z: -10, surface: -10, studs }, sizes['3020.dat'], 1, boxes);
+  assert.ok(up.valid, up.reason);
+  assert.equal(up.position.y, -18);
+  assert.ok(boxes.every((b) => up.box.min.z < b.max.z && up.box.max.z > b.min.z), 'it lies on both holders');
+  assert.equal(standsOn(up.box, boxes), true);
 }

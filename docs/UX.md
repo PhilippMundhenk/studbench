@@ -146,7 +146,10 @@ to do next.
     of a wall's upper brick, #236), it goes where the finger points behind that part when that is the gap
     inside a wall (right behind it, closed off on the far side), else on the part's top; when neither fits
     it is red, "nothing holds it up there", never a green spot in the air. So the stud inside a wall is the
-    first aim and a quick tap puts the part there. It is green or red (kids: snapped to
+    first aim and a quick tap puts the part there. Where the part would overlap the parts in its way (a
+    plate pressed over the gap between two wheel holders, the plate below showing through, #239), it goes up
+    onto the top of the highest of them, where the finger points, on their studs: across both holders, for
+    kids too instead of the nearest free spot beside the car. It is green or red (kids: snapped to
     the nearest place that fits, with the ✓ or ✗ sign on it), so you see where the part goes before it
     is down. Sliding the finger moves the ghost along the surfaces; within the 10 px slop it stays put,
     so a wobbling finger places one part where it came down.
