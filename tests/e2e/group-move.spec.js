@@ -56,7 +56,8 @@ async function build(page) {
     for (const position of towerAt) model.add({ part: '3003.dat', colour: 14, position });
   }, { rowAt: row(40), towerAt: tower(-80, -60) });
   await expect.poll(() => drawn(page), LOAD).toBe(7);
-  await run(page, () => window.studbench.view.resetView());
+  // the view stays where the test looks: moving a group is not about following the build (follow.spec.js, #219)
+  await run(page, () => { window.studbench.view.resetView(); window.studbench.view.pauseFollow(); });
   expect(await floating(page)).toEqual([]);
 }
 
