@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, ready, LOAD, frames } from './fixtures.js';
 import { statusLine } from './guard.js';
+import { XRAY_MS } from '../../public/js/snap-feedback.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
@@ -130,10 +131,14 @@ test.describe('the minifigure on a phone held upright (grown-up)', () => {
     // the neck is right under the line
     const line = await page.locator('.edit-status').boundingBox();
     expect(point.y >= line.y && point.y <= line.y + line.height, 'the neck is under the status line').toBe(true);
+    // press, look, lift: the lift comes as soon as the aim connects, well before a finger held still
+    // XRAY_MS (#214) would see through the figure and aim at the plate behind it
     const touch = await fingers(page);
+    const pressed = Date.now();
     await touch.down(point);
-    await expect.poll(() => run(page, () => !!window.studbench.editor.state.result?.connected)).toBe(true);
+    await page.waitForFunction(() => !!window.studbench.editor.state.result?.connected, null, { polling: 'raf', timeout: XRAY_MS / 2 });
     await touch.up();
+    expect(Date.now() - pressed, 'a short press, no hold').toBeLessThan(XRAY_MS);
     await expect.poll(() => run(page, () => window.studbench.editor.model.parts.at(-1).part)).toBe('3626c.dat');
     await expect.poll(() => run(page, () => window.studbench.editor.model.parts.at(-1).position.y)).toBe(-96);
   });
