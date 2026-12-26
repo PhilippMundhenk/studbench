@@ -139,8 +139,24 @@ test('a refused address or a failed fetch ends in a message and a report', async
   assert.equal(log.at(-1)[1], 'The model could not be opened');
   const down = fakeApp({ library: false });
   assert.equal(await initOpenLink(down.app, { href: link(FILE), history: down.history, doc: down.doc, fetchFn: answer(404) }), 'failed');
-  assert.equal(down.log.some((l) => l[0] === 'restore'), false); // no library yet: nothing is restored that could cover the message
+  assert.equal(down.log.some((l) => l[0] === 'restore'), false); // no library yet: nothing is restored yet
   assert.match(down.log.at(-2)[1], /has no such model/);
+  // the library comes: the kept model comes back with its own "Opened …", then the message is said again (#230)
+  down.app.library = {};
+  down.listeners['studbench-library']();
+  while (down.log.at(-1)[0] !== 'say') await new Promise((r) => setTimeout(r, 1));
+  assert.deepEqual(down.log.slice(-2).map((l) => l[0]), ['restore', 'say']);
+  assert.match(down.log.at(-1)[1], /has no such model/);
+  assert.equal(down.log.at(-1)[2], 'error');
+  // a restore that fails still leaves the message
+  const broken = fakeApp({ library: false });
+  broken.app.files.restore = async () => { throw new Error('damaged'); };
+  await initOpenLink(broken.app, { href: link('ftp://x/y.mpd'), history: broken.history, doc: broken.doc });
+  broken.app.library = {};
+  broken.listeners['studbench-library']();
+  const said = () => broken.log.filter((l) => l[0] === 'say').length;
+  while (said() < 2) await new Promise((r) => setTimeout(r, 1));
+  assert.equal(broken.log.at(-1)[2], 'error');
 });
 
 test('the Studstash address saved in the page counts, not only the one of config.json (#185)', async () => {
