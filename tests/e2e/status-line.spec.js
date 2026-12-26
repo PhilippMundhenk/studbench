@@ -132,7 +132,7 @@ test.describe('the minifigure on a phone held upright (grown-up)', () => {
     expect(point.y >= line.y && point.y <= line.y + line.height, 'the neck is under the status line').toBe(true);
     const touch = await fingers(page);
     await touch.down(point);
-    await expect.poll(() => run(page, () => window.studbench.editor.state.result?.connected ?? false)).toBe(true);
+    await expect.poll(() => run(page, () => !!window.studbench.editor.state.result?.connected)).toBe(true);
     await touch.up();
     await expect.poll(() => run(page, () => window.studbench.editor.model.parts.at(-1).part)).toBe('3626c.dat');
     await expect.poll(() => run(page, () => window.studbench.editor.model.parts.at(-1).position.y)).toBe(-96);
