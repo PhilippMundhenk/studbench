@@ -154,6 +154,10 @@ to do next.
     is down. Sliding the finger moves the ghost along the surfaces; within the 10 px slop it stays put,
     so a wobbling finger places one part where it came down.
   - Lifting the finger puts the part where the ghost shows; a quick tap is still one tap, one part.
+    A quick one-finger swipe across the view (the old way to turn it: at least 96 px from where the
+    finger came down, within 1.2 s, lifted on the move, less than 0.2 s at rest) places nothing; the
+    turn button pulses to show how the view turns now (#240). A finger that slides to aim rests and
+    looks before it lifts, so its part goes down.
     Where it cannot go (red, beyond the plate) nothing goes down and the red ghost stays to say why.
   - After a part went down no ghost is left inside it: the ghost hides until the next finger comes down.
   - Snap and target feedback (#214), while aiming by finger or mouse: the studs the part will cover
@@ -163,7 +167,9 @@ to do next.
     off). Parts between the camera and a landing they hide are drawn see-through, and the words say
     "fits here, behind other parts" instead of a plain "fits here". A finger held still for about a
     second and a half also sees through the part under it: that part turns see-through and the aim goes behind it
-    (the stud inside a wall), with a tick; held on, the next one (a wall two bricks high); moving on brings them back. The whole opening of a
+    (the stud inside a wall), with a tick; held on, the next one (a wall two bricks high); moving on brings them back.
+    A green aim is only given up for a place that fits right behind the part seen through (#241): held still on
+    the top of a tower, the aim stays on the top, so the lift never refuses or moves a place shown green. The whole opening of a
     door or window frame is a target: a finger anywhere in the doorway hangs the door on the hinge
     nearer to it. *Turn* on a door, hinge or turntable (placing or selected) shows the angle it is at
     next to the part for a moment: an arc, and for grown-ups the degrees (kids: the arc only, the
@@ -199,7 +205,10 @@ to do next.
     (a third of a second, keeping its angle) to show the whole model, zooming out as it grows; on a
     touch screen no further out than a 1 × 1 plate of 32 px; when the model is bigger than that, it
     moves just far enough to show the part that went down, so the rest moves out of view as little as
-    possible. A pan or a zoom (two fingers, a twist, the wheel, a right-drag, the keys, a double-tap zoom)
+    possible. It keeps room for what comes next where the build shows the way (#241): two bricks above a part
+    that went down on another part (the next brick of a tower and the kids' sign over its ghost) and, after two
+    steps the same way, the part's own size further that way (the next brick of a row), so a tower of 12 and a
+    row to the plate's edge need no pan; plain building on the plate is framed as before. A pan or a zoom (two fingers, a twist, the wheel, a right-drag, the keys, a double-tap zoom)
     pauses following until *Reset view* or a new model: *Reset view* then shows a dot and says "Reset
     view, follow the build". Turning the view round (one finger, the knob, a left-drag) keeps it on.
   - Framing: on a touch screen the start view and *Reset view* frame the model (an empty model: the
@@ -210,8 +219,10 @@ to do next.
     holds one step in the browser history, so Back closes it instead of leaving the page; closed another
     way, the step goes again. A tap on the 3D view that closes a menu does nothing else; a tap in a panel
     or question the menu opened (the PIN) leaves the menu open.
-  - Gesture help: on the first start on a touch screen a card shows five moving pictures (tap to place,
-    ✓ *Done*, tap to select, one finger turns / two move, pinch to zoom and twist), each with a short
+  - Gesture help: on the first start on a touch screen a card shows six moving pictures (press where it
+    goes and lift, holding still to look inside a wall; ✓ *Done*; tap to select; the arrows beside a
+    selected part; the turn button or two fingers turn the view; pinch to zoom and two fingers move it,
+    #240), each with a short
     caption for grown-ups; kids mode shows the pictures and a big ✓ only (the words are the names for
     screen readers). ✓, a tap beside the card, `Esc` and Back close it; it does not come back by itself
     (`studbench.gestureHelp` in this browser), the menu's *Finger gestures* shows it again. The
