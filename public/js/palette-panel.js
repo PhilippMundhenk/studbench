@@ -5,7 +5,7 @@
 // Part names are shown in the interface language where the word table covers it, the English name below.
 import { CATEGORIES, COLOURS, PARTS, STARTER_COLOURS, colourName, partName, searchParts } from './palette.js';
 import { FAVOURITES, GROUPS, MAX_TILES, groupOf, groupParts } from './part-groups.js';
-import { catalogue, mediumParts, smallParts, wider } from './kids-catalogue.js';
+import { baseOf, catalogue, mediumParts, smallParts, wider } from './kids-catalogue.js';
 import { localise } from './part-names.js';
 import { leftColours, leftIn, limitToOwned, nearestColour } from './owned-limits.js';
 import { createPreviewer } from './preview.js';
@@ -53,6 +53,10 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   // optionally only what the family owns; "more" widens a search for the moment (`wide`)
   let small = null; // Set of the small catalogue's parts, once public/data/kids-parts.json is read
   let medium = new Set(); // the parts the medium size adds by hand (#184)
+  // the common parts come first in a search and an empty list (#216): the kids' catalogue lists (in their
+  // order), matched by the part's number without its variant letter (3023b is 3023)
+  let commonBases = new Map(); // number -> place in the lists
+  const common = (p) => commonBases.get(baseOf(p.part)) ?? -1;
   let wide = null;
   const settings = () => app.profiles?.catalogue?.(app.config) ?? { size: 'all', owned: false };
   const sizeNow = () => {
@@ -77,8 +81,10 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     .then((json) => {
       medium = mediumParts(json);
       small = smallParts(json);
+      commonBases = new Map();
+      for (const part of [...small, ...medium]) if (!commonBases.has(baseOf(part))) commonBases.set(baseOf(part), commonBases.size);
       if (!small.size) console.warn('The kids catalogue (data/kids-parts.json) could not be read: kids see every part');
-      if (kids()) render();
+      if (kids() || shown <= PAGE) render(); // grown-ups: the common parts first, unless the list was scrolled on
     });
   const available = () => (kids() ? kidsData().list : library() ?? PARTS);
   const GROUP = 'group:';
@@ -249,7 +255,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   function kidsParts() {
     if (finding && els.search.value.trim()) {
       moreAction = wider(sizeNow()) ? 'wider' : null;
-      return searchParts(els.search.value, { parts: available() });
+      return searchParts(els.search.value, { parts: available(), common });
     }
     const group = groupById(path[0]);
     const sub = group?.subgroups?.find((s) => s.id === path[1]);
@@ -294,9 +300,9 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     const category = els.category.value;
     if (category.startsWith(GROUP)) {
       const id = category.slice(GROUP.length);
-      return searchParts(els.search.value, { recent, parts: available().filter((p) => groupOf(p) === id) });
+      return searchParts(els.search.value, { recent, common, parts: available().filter((p) => groupOf(p) === id) });
     }
-    return searchParts(els.search.value, { category, recent, parts: available() });
+    return searchParts(els.search.value, { category, recent, common, parts: available() });
   }
 
   function leftText(part) {

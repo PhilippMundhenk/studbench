@@ -251,6 +251,11 @@ to do next.
 - Part and colour names follow the interface language (#98, [TRANSLATIONS.md](TRANSLATIONS.md)): the
   translated short name on the card, the English name below it and as tooltip; a word without a
   translation stays English. The search takes words of the language and English alike.
+- Search finds the common part first (#216): the part the query names exactly (its words and sizes in any
+  order, in the language or English, or its number) comes first, then the common parts (the kids'
+  catalogue lists), then the rest; within each, names that hold the query as a phrase, then whole words,
+  then the simpler part. "plate 2 x 4" shows Plate 2 x 4 at the top (it was not among the first 60). An empty search
+  starts with the parts used last, then the common parts (bricks first), not "Animal Ant".
 - Questions (#109) are the app's own dialog, never the browser's `confirm()`, `alert()` or `prompt()`:
   a title, a sentence, sometimes a picture (the model's thumbnail) and two buttons, ✓ and ✗ (Escape
   is ✗); a text field where a name is asked. Only what cannot be undone asks: starting a new model,

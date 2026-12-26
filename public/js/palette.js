@@ -77,32 +77,82 @@ export function colourName(code) {
 /** The name of a part in the interface language where the word table covers it (#98), else English. */
 export const localName = (part) => localise(partName(part)).text;
 
-// the words of a part, worked out once per entry (a library has some 20,000)
+// the words of a part, worked out once per entry (a library has some 20,000): all of them (name, number and
+// category, for matching) and the name's alone (for an exact match)
 const tokenCache = new WeakMap();
+// brackets, commas and quotes are no part of a word: "Minifig Hips and Legs (Standing)" has the word "standing"
+const words = (text) => String(text).toLowerCase().replace(/[()[\]{},;:!?"]+/g, ' ').replace(/(\d)\s*x\s*(\d)/g, '$1 x $2').split(/\s+/).filter(Boolean);
 function tokensOf(p) {
   let tokens = tokenCache.get(p);
   if (!tokens) {
-    tokens = `${p.name} ${p.part.replace('.dat', '')} ${p.category}`.toLowerCase().replace(/(\d)\s*x\s*(\d)/g, '$1 x $2').split(/\s+/);
+    const name = words(p.name);
+    const number = p.part.replace(/\.dat$/, '').toLowerCase();
+    tokens = { all: [...name, number, ...words(p.category)], name, number };
     tokenCache.set(p, tokens);
   }
   return tokens;
 }
 
+/** True when every query word stands for its own word of `tokens` and none is left over: "2 x 4 plate" is Plate 2 x 4. */
+function sameWords(query, tokens) {
+  if (query.length !== tokens.length) return false;
+  const left = [...tokens];
+  return query.every((any) => {
+    const i = left.findIndex((t) => any.includes(t));
+    if (i < 0) return false;
+    left.splice(i, 1);
+    return true;
+  });
+}
+
+/** True when the query's words stand, in their order, for words that follow each other in the name: "plate 2 x 4" in "Plate 2 x 4 with Holes". */
+function phrase(query, name) {
+  for (let i = 0; i + query.length <= name.length; i += 1) if (query.every((any, n) => any.includes(name[i + n]))) return true;
+  return false;
+}
+
+/**
+ * How well a part that matches fits the query, for sorting (#216): [tier, not a phrase, not whole words,
+ * extra words]. Tier 0: the query is the part's name (its words and sizes, in any order; in the interface
+ * language too, #98) or its number; tier 1: a common part (the kids' catalogue lists); tier 2: the rest.
+ * Within a tier the parts whose name holds the query as a phrase come first, then those whose name or
+ * number has every query word as a whole word (not the beginning of a longer one: "2" is not "2429"),
+ * then the simpler part (fewer words beyond the query's).
+ */
+function fit(p, query, isCommon) {
+  const { name, number } = tokensOf(p);
+  const exact = sameWords(query, name) || (query.length === 1 && query[0].includes(number));
+  const whole = query.every((any) => any.some((w) => w === number || name.includes(w)));
+  return [exact ? 0 : isCommon(p) ? 1 : 2, phrase(query, name) ? 0 : 1, whole ? 0 : 1, Math.max(0, name.length - query.length)];
+}
+
+const byKeys = (a, b) => {
+  for (let i = 0; i < a.key.length; i += 1) if (a.key[i] !== b.key[i]) return a.key[i] - b.key[i];
+  return a.i - b.i;
+};
+
 /**
  * The parts that match a search: every word of the query must begin a word of the part's name, number or
  * category (any order, any case), so "2x4 brick" and "brick 4" both work. A word of the interface language
  * stands for the English words it translates (#98): "Steine 2x4", "brique 2 x 4". `category` narrows the
- * result to one category; `recent` (part files, newest first) comes first when the query is empty.
+ * result to one category. The common part comes first (#216): the part the query names exactly, then the
+ * common parts, then the rest; the closer and simpler parts first within each (see fit). `common(p)` is a
+ * common part's place in the kids' catalogue lists (0, 1, …), else -1. With an empty query `recent` (part
+ * files, newest first) comes first, then the common parts in the lists' order (a variant with a longer name after
+ * its plain part), then the rest in theirs.
  */
-export function searchParts(query = '', { category = '', recent = [], parts = PARTS } = {}) {
-  const words = queryWords(query);
+export function searchParts(query = '', { category = '', recent = [], parts = PARTS, common = () => -1 } = {}) {
+  const wanted = queryWords(query);
+  const place = (p) => common(p);
+  const isCommon = (p) => place(p) >= 0;
   const found = parts.filter((p) => {
     if (category && p.category !== category) return false;
-    if (!words.length) return true;
-    const tokens = tokensOf(p);
-    return words.every((any) => any.some((w) => tokens.some((t) => t.startsWith(w))));
+    if (!wanted.length) return true;
+    const { all } = tokensOf(p);
+    return wanted.every((any) => any.some((w) => all.some((t) => t.startsWith(w))));
   });
-  if (words.length) return found;
-  const rank = (p) => { const i = recent.indexOf(p.part); return i < 0 ? recent.length : i; };
-  return found.map((p, i) => [p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([p]) => p);
+  const key = wanted.length
+    ? (p) => fit(p, wanted, isCommon)
+    : (p) => { const i = recent.indexOf(p.part); return i >= 0 ? [0, i] : isCommon(p) ? [1, place(p), tokensOf(p).name.length] : [2, 0]; }; // a variant (3001b) after its plain part
+  return found.map((p, i) => ({ p, i, key: key(p) })).sort(byKeys).map(({ p }) => p);
 }
