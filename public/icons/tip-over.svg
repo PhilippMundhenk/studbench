@@ -1,0 +1,9 @@
+<!-- Tip over (#212): a brick with two studs tipping over to the front, and the arrow of its fall. Studbench's own drawing (MIT), in the style of the Lucide icons. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="rotate(35 9 20)">
+    <rect x="3" y="12" width="12" height="8" rx="1"/>
+    <path d="M5.5 12v-2h2.5v2M10 12v-2h2.5v2"/>
+  </g>
+  <path d="M7 4a9 9 0 0 1 13 7"/>
+  <path d="M20.5 7v4.5H16"/>
+</svg>

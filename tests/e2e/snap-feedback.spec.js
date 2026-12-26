@@ -163,7 +163,8 @@ for (const [where, viewport] of SCREENS) {
 
         // Turn swings it open: the angle shows at the door, as an arc (and in degrees for grown-ups)
         await editor(page, () => window.studbench.editor.select(2));
-        const turn = page.locator('#touch-bar [data-action="rotate"]'); // on touch Turn is in the context bar (#215)
+        // on touch Turn is on the handles beside the door (#212); in the context bar only when they have no room (#215)
+        const turn = page.locator('#handles:not([hidden]) [data-handle="turn"], #touch-bar:not([hidden]) [data-action="rotate"]:not([hidden])');
         await expect(turn).toBeVisible();
         const sign = page.locator('.angle-sign');
         await expect(async () => {

@@ -203,3 +203,131 @@ html[data-kids="true"] .gesture-actions .tool .icon { width: 56px; height: 56px;
 .paint-picker .paint-more { min-height: 48px; }
 html[data-kids="true"] .paint-picker { max-width: min(296px, calc(100% - 16px)); }
 html[data-kids="true"] .paint-picker .paint-swatch { width: 64px; height: 64px; }
+
+/* Handles on the selection (#212): a 3 × 3 pad next to the selection, never over it, the bars or the
+   view's buttons. Ground arrows (left, right, away, toward) turn with the view; ↑ / ↓ a level; Turn
+   shows what it does and the angle (an arc, and the number for grown-ups); Tip is a picture of a brick
+   tipping over; "…" (grown-ups) opens Mirror, Group, Ungroup. Only the buttons catch the finger: a tap
+   between them reaches the view. Grown-ups 48 px, kids 64 px in a colour per kind. */
+.handles {
+  --handle: 48px;
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(3, var(--handle));
+  grid-template-rows: repeat(3, var(--handle));
+  grid-template-areas: "up away turn" "left more right" "down toward tip";
+  gap: 6px;
+  pointer-events: none;
+}
+html[data-kids="true"] .handles { --handle: 64px; gap: 8px; }
+/* two rows like a keyboard's arrows where the 3 × 3 pad has no room (a phone, kids' 64 px) */
+.handles[data-shape="wide"] {
+  grid-template-columns: repeat(5, var(--handle));
+  grid-template-rows: repeat(2, var(--handle));
+  grid-template-areas: "turn away tip up more" "left toward right down .";
+}
+html[data-kids="true"] .handles[data-shape="wide"] {
+  grid-template-columns: repeat(4, var(--handle));
+  grid-template-areas: "turn away tip up" "left toward right down";
+}
+html[data-compact="true"] .handles { z-index: 9; }
+.handle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--handle);
+  height: var(--handle);
+  padding: 0;
+  background: var(--card);
+  color: var(--fg);
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.handle .icon { width: 26px; height: 26px; }
+.handle:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.handle[data-handle="up"] { grid-area: up; }
+.handle[data-handle="away"] { grid-area: away; }
+.handle[data-handle="turn"] { grid-area: turn; }
+.handle[data-handle="left"] { grid-area: left; }
+.handle[data-handle="more"] { grid-area: more; }
+.handle[data-handle="right"] { grid-area: right; }
+.handle[data-handle="down"] { grid-area: down; }
+.handle[data-handle="toward"] { grid-area: toward; }
+.handle[data-handle="tip"] { grid-area: tip; }
+/* the ground arrows are blue for everyone, so they read as one kind */
+.handle[data-dx] { color: var(--primary); }
+/* Turn's angle: an arc round the button (0 to 360°) and, for grown-ups, the number */
+.handle[data-handle="turn"]::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  background: conic-gradient(currentColor var(--angle, 0deg), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
+  pointer-events: none;
+}
+.handle-angle {
+  position: absolute;
+  right: -10px;
+  bottom: -6px;
+  padding: 1px 4px;
+  border-radius: 8px;
+  background: #263238;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  pointer-events: none;
+}
+html[data-kids="true"] .handle-angle { display: none; }
+html[data-kids="true"] .handle { border: 0; color: #FFFFFF; background: #455A64; }
+html[data-kids="true"] .handle .icon { width: 36px; height: 36px; }
+html[data-kids="true"] .handle[data-dx] { background: #1D5BC4; }
+html[data-kids="true"] .handle[data-handle="up"],
+html[data-kids="true"] .handle[data-handle="down"] { background: #6A1B9A; }
+html[data-kids="true"] .handle[data-handle="turn"] { background: #00796B; }
+html[data-kids="true"] .handle[data-handle="tip"] { background: #E65100; }
+html[data-kids="true"] .handle[data-handle="turn"]::after { inset: 3px; background: conic-gradient(#FFEB3B var(--angle, 0deg), transparent 0); }
+.handles-menu {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+}
+.handles-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.handles-menu-item:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.icon[data-icon="arrow-big-right"] { --icon: url("../vendor/lucide/arrow-big-right.svg"); }
+.icon[data-icon="chevrons-up"] { --icon: url("../vendor/lucide/chevrons-up.svg"); }
+.icon[data-icon="chevrons-down"] { --icon: url("../vendor/lucide/chevrons-down.svg"); }
+.icon[data-icon="ellipsis"] { --icon: url("../vendor/lucide/ellipsis.svg"); }
+.icon[data-icon="spline"] { --icon: url("../vendor/lucide/spline.svg"); }
+.icon[data-icon="door-open"] { --icon: url("../vendor/lucide/door-open.svg"); }
+.icon[data-icon="iteration-cw"] { --icon: url("../vendor/lucide/iteration-cw.svg"); }
+.icon[data-icon="tip-over"] { --icon: url("../icons/tip-over.svg"); }

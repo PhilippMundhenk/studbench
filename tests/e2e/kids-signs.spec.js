@@ -313,7 +313,8 @@ test.describe('buttons by mode', () => {
   const bar = (action) => `#touch-bar [data-action="${action}"]`;
   // on touch the build bar keeps Undo, Redo, + and, while placing, Turn for the ghost; the rest is in the context bar (#215)
   const BOTTOM = ['#undo', '#redo', '#rotate-part', '#delete-part', '#add-part'];
-  const CONTEXT = ['rotate', 'tip', 'remove', 'paint', 'undo', 'done'].map(bar);
+  // Turn and Tip are on the handles next to the selection (#212), the rest in the context bar (#215)
+  const CONTEXT = ['#handles [data-handle="turn"]', '#handles [data-handle="tip"]', ...['remove', 'paint', 'undo', 'done'].map(bar)];
 
   test('Turn, Tip, Delete, Undo, Redo, Paint and + do what they look like in every mode (#151, #215)', async ({ page }) => {
     await start(page, { kids: true });
@@ -357,8 +358,8 @@ test.describe('buttons by mode', () => {
     expect(await editor(page, () => [...window.studbench.editor.state.selection])).toEqual([last]);
     await expect(page.locator('#touch-bar')).toBeVisible();
     await looks(page, 'selected', all(['on', 'off', 'hidden', 'hidden', 'on'], ['on', 'on', 'on', 'on', 'on', 'on']));
-    // the bar's Turn turns it, Paint paints it in the colour picked at the bar, its Delete deletes it
-    await tapOn(page, touch, page.locator(bar('rotate')));
+    // the handles' Turn turns it, Paint paints it in the colour picked at the bar, its Delete deletes it
+    await tapOn(page, touch, page.locator('#handles [data-handle="turn"]'));
     await expect.poll(() => editor(page, (id) => window.studbench.editor.model.get(id).rotation, last)).toBe(1);
     await tapOn(page, touch, page.locator(bar('paint'))); // the colour picker at the bar (#152)
     await tapOn(page, touch, page.locator('#paint-picker [data-colour="1"]'));

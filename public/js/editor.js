@@ -11,9 +11,11 @@
 // keeps its grab offset, and the editor turns, pans and zooms the view for fingers (one finger orbits,
 // two pan, pinch, twist). #211: while placing one finger only aims (press to aim, lift to place, also
 // from a palette tile); the view turns with two fingers or the view's turn knob.
+// #212: handles next to a selection made by touch (handles.js) move it a stud along the plate, a level
+// up or down, turn it (the icon says what Turn does and the angle) and tip it; each tap one undo step.
 import { ldrawToThree, threeToLdraw } from './coords.js';
 import { isTyping } from './keys.js';
-import { Model, mirroredTurn, rotationMatrix, tipped } from './model.js';
+import { Model, mirroredTurn, normalizeRotation, rotationMatrix, tipped } from './model.js';
 import { COLOURS, STARTER_COLOURS, colourName, partName } from './palette.js';
 import { colourOrder, createPaintPicker } from './paint-picker.js';
 import { RADIUS as SNAP_RADIUS, nearestPlacement } from './autosnap.js';
@@ -24,11 +26,12 @@ import { barJoints, barPlacement } from './bars.js';
 import { STUD } from './coords.js';
 import { createInstancer } from './instances.js';
 import { SpatialHash } from './spatial.js';
-import { connectionPlacement, connectorsOf, hinged, isFigure, isJoint, jointsOf, needsFrame, nextJointStep, nextSwing, placedConnectors } from './connections.js';
+import { SWINGS, connectionPlacement, connectorsOf, hinged, isFigure, isJoint, jointsOf, needsFrame, nextJointStep, nextSwing, placedConnectors } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
 import { LIFT_LDU, TAP_SLOP, TWIST_START, VIEW_TURN, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
+import { TURN_ICONS, createHandles, groundSteps } from './handles.js';
 import { XRAY_MS, angleText, arcPath, coveredStuds, feel } from './snap-feedback.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -38,6 +41,7 @@ const UNDO_SHOWN_MS = 8000; // the floating Undo after a delete by touch
 const SELECTION_COLOUR = 0x2a6fdb;
 const FLASH_COLOUR = 0xffb300; // the short highlight when a second tap picks the next part (#174)
 const FLASH_MS = 600;
+const PREFER_MAX = 300; // up to this many parts the handles keep clear of the other parts (#212)
 
 /**
  * view: the scene from scene.js; getLibrary(): the current part loader or null; ui: the toolbar's
@@ -111,7 +115,7 @@ export function createEditor(view, getLibrary, ui) {
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { feel: false, felt: null, seeThrough: new Set(), lifted: false, dragFrom: null, mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
+  const state = { feel: false, felt: null, seeThrough: new Set(), lifted: false, dragFrom: null, mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0, finger: null };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -399,8 +403,10 @@ export function createEditor(view, getLibrary, ui) {
     return true;
   }
 
+  let changes = 0; // counts the model's changes: a handle's step did something when it went up (#212)
   model.subscribe(async (change) => {
     const { type, part } = change;
+    changes += 1;
     if (type !== 'update' && state.mode === 'placing') syncButtons(); // Delete takes back the part placed last (#151)
     if (type === 'add') {
       const done = await track(draw(part));
@@ -718,6 +724,7 @@ export function createEditor(view, getLibrary, ui) {
     ui.ghost.dataset.state = result.valid ? 'ok' : 'error';
     view.render();
     signGhost();
+    if (state.mode === 'placing') syncTurn();
   }
 
   /**
@@ -895,6 +902,7 @@ export function createEditor(view, getLibrary, ui) {
     if (ui.remove) ui.remove.disabled = placing ? !model.get(state.last) : none;
     if (ui.ungroup) ui.ungroup.disabled = !selectedParts().some((p) => p.group);
     if (ui.paste) ui.paste.disabled = state.clipboard.length === 0;
+    syncTurn();
   }
 
   function describeSelection() {
@@ -1191,18 +1199,129 @@ export function createEditor(view, getLibrary, ui) {
     if (state.selection.size > 1) {
       const parts = selectedParts();
       if (parts.some((q) => !sizeOf(q.part))) return; // still loading
-      moveGroup(parts.map((q) => ({ ...q, position: { ...q.position, x: q.position.x + dx * STUD, z: q.position.z + dz * STUD } })), 'move');
-      return;
+      return moveGroup(parts.map((q) => ({ ...q, position: { ...q.position, x: q.position.x + dx * STUD, z: q.position.z + dz * STUD } })), 'move');
     }
     const p = model.get(state.selected);
-    if (!p || !sizeOf(p.part)) return; // still loading
+    if (!p || !sizeOf(p.part)) return false; // still loading
     const size = sizeAs(p.part, p.tilt);
     const moved = moveBy(p.position, dx, dz, size, p.rotation, othersThan(p.id, around(p.position.x + dx * STUD, p.position.z + dz * STUD, size)));
     if (!moved.valid) {
       say(t('editor.cannot_move_it', { reason: moved.reason }), 'error');
-      return;
+      return false;
     }
     model.update(p.id, { position: moved.position });
+    return true;
+  }
+
+  // ---- the handles on the selection (#212) ----
+  /**
+   * Which way the ground arrows move as the view looks now (handles.js groundSteps): from the screen
+   * directions of one stud along X and Z at the selection's foot.
+   */
+  function axisSteps() {
+    const parts = selectedParts();
+    const c = centreOf(parts, 1);
+    const y = Math.max(...parts.map((q) => q.position.y + (sizeAs(q.part, q.tilt)?.h ?? 0)));
+    const o = screenPoint({ x: c.x, y, z: c.z });
+    const x = screenPoint({ x: c.x + STUD, y, z: c.z });
+    const z = screenPoint({ x: c.x, y, z: c.z + STUD });
+    return groundSteps({ x: x.x - o.x, y: x.y - o.y }, { x: z.x - o.x, y: z.y - o.y });
+  }
+
+  /** One stud along the plate in a screen direction ('left', 'right', 'away', 'toward'), as the arrow keys do. */
+  function stepGround(dir) {
+    const [dx, dz] = axisSteps()[dir].step;
+    return nudge(dx, dz);
+  }
+
+  /** One level is the part's own height (a plate 8 LDU, a brick 24), in whole plates. */
+  const levelOf = (p) => Math.max(8, Math.round((sizeAs(p.part, p.tilt)?.h ?? 24) / 8) * 8);
+
+  /**
+   * The selection one level up (`dir` -1) or down (+1), as one step. Down lands on what is below it
+   * (#210's landing, the selection is no ground for itself) and is refused when it stands on something;
+   * up is refused when it would go into another part. True when it moved.
+   */
+  function lift(dir) {
+    const parts = selectedParts();
+    if (!parts.length || parts.some((q) => !sizeOf(q.part))) return false; // still loading
+    const level = levelOf(model.get(state.selected) ?? parts[0]);
+    const many1 = parts.length === 1;
+    const refuse = (reason) => {
+      say(t(many1 ? 'editor.cannot_move_it' : 'editor.cannot_move_them', { reason }), 'error');
+      return false;
+    };
+    let dy = dir * level;
+    if (dir > 0) {
+      const landing = landGroup(parts, false);
+      const room = landing.parts[0].position.y - parts[0].position.y;
+      if (room < 0.5) return refuse(t('handles.stands_on_something'));
+      if (room <= level) {
+        if (!landing.valid) return refuse(landing.reason);
+        dy = room;
+      }
+    }
+    const moved = parts.map((q) => ({ ...q, position: { ...q.position, y: q.position.y + dy } }));
+    const reason = problemOf(moved, state.selection);
+    if (reason) return refuse(reason);
+    model.batch(() => { for (const q of moved) model.update(q.id, { position: q.position }); }, t('editor.batch_moving', { parts: many(moved.length) }));
+    say(t(dir < 0 ? 'handles.moved_up' : 'handles.moved_down', { parts: many(moved.length) }));
+    return true;
+  }
+
+  /**
+   * What Turn does now and the angle it is at (#212): 'turn' (a quarter about the up axis), 'bend' (a
+   * hinge), 'swing' (a door in its frame), 'swivel' (a turntable, swivel hinge or ball) or 'roll' (on a
+   * side stud, while placing); { kind, angle } with angle in degrees, or null when there is none to show
+   * (several parts).
+   */
+  let turnCache = null;
+  function turnInfo() {
+    const quarter = (rotation, swing = 0) => (normalizeRotation(rotation) * 90 + swing) % 360;
+    if (state.mode === 'placing') {
+      const r = state.result ?? {};
+      if (r.swings) return { kind: 'swing', angle: state.swing * 45 };
+      if (r.joint) return { kind: r.joint.kind === 'hinge' ? 'bend' : 'swivel', angle: state.angle };
+      return { kind: r.side ? 'roll' : 'turn', angle: quarter(state.rotation) };
+    }
+    if (state.selection.size !== 1) return { kind: 'turn', angle: null };
+    const p = model.get(state.selected);
+    if (!p) return { kind: 'turn', angle: null };
+    const key = `${p.id} ${changes}`;
+    if (turnCache?.key === key) return turnCache.info;
+    const own = connectors.get(p.part) ?? [];
+    let info = { kind: 'turn', angle: quarter(p.rotation, p.swing ?? 0) };
+    if (own.some((c) => c.swings || isJoint(c))) {
+      const targets = hash.near(around(p.position.x, p.position.z, { w: 4, d: 4 }), new Set([p.id])).map((id) => model.get(id)).filter(Boolean)
+        .map((q) => ({ id: q.id, connectors: placedConnectors(connectors.get(q.part) ?? [], q) }));
+      const door = own.some((c) => c.swings) && nextSwing({ own, p, targets });
+      const joint = !door && nextJointStep({ own, p, targets });
+      if (door) info = { kind: 'swing', angle: ((door.step + SWINGS - 1) % SWINGS) * 45 };
+      else if (joint) info = joint.bend !== (p.bend ?? 0) ? { kind: 'bend', angle: p.bend ?? 0 } : { kind: 'swivel', angle: info.angle };
+    }
+    turnCache = { key, info };
+    return info;
+  }
+
+  /** The build bar's Turn shows what it does (#212): its icon and data-turn follow turnInfo(). */
+  function syncTurn() {
+    if (!ui.rotate) return;
+    const { kind } = state.mode === 'placing' || state.selection.size ? turnInfo() : { kind: 'turn' };
+    ui.rotate.dataset.turn = kind;
+    const icon = ui.rotate.querySelector('.icon');
+    if (icon) icon.dataset.icon = TURN_ICONS[kind];
+  }
+
+  /** A handle was tapped (or is held): does its step; a tick when it did something. */
+  function handleStep(id) {
+    const before = changes;
+    if (id === 'up' || id === 'down') lift(id === 'up' ? -1 : 1);
+    else if (id === 'turn') rotate();
+    else if (id === 'tip') tip();
+    else stepGround(id);
+    const did = changes !== before;
+    if (did) buzz();
+    return did;
   }
 
   /** Editor keys; returns true when the key was used (else the camera may take it). */
@@ -1427,10 +1546,17 @@ export function createEditor(view, getLibrary, ui) {
     if (id !== null) state.press.timer = holdTimer(longPress);
   }
 
+  /** Remembers the finger that selected (view coordinates): the handles keep clear of it (#212). */
+  function fingerAt(press) {
+    const area = canvas.parentElement.getBoundingClientRect();
+    state.finger = { x: press.x - area.left, y: press.y - area.top };
+  }
+
   /** A finger held still on a part adds it to the selection and turns on "Select more". */
   function longPress() {
     const press = state.press;
     press.long = true;
+    fingerAt(press);
     controls.enabled = false;
     const ids = withGroup(press.id);
     selectIds([...new Set([...state.selection, ...ids])], state.selected ?? press.id);
@@ -1647,6 +1773,7 @@ export function createEditor(view, getLibrary, ui) {
   }
 
   function tap(press) {
+    fingerAt(press);
     const now = { id: press.id, x: press.x, y: press.y, t: performance.now() };
     const double = isDoubleTap(lastTap, now);
     lastTap = double ? null : now;
@@ -1778,25 +1905,82 @@ export function createEditor(view, getLibrary, ui) {
     return r && { left: r.left - area.left, top: r.top - area.top, right: r.right - area.left, bottom: r.bottom - area.top };
   }
 
-  /** The visible parts on the screen, in the view's coordinates. */
-  function partRects() {
+  /**
+   * Where a finger takes the visible parts (but those in `skip`): 24 px around the middle of each one's
+   * top and of its box, in the view's coordinates (#212: the handles rather not cover them).
+   */
+  function partSpots(skip) {
     const area = canvas.parentElement.getBoundingClientRect();
-    return [...objects.values()].filter((o) => o.visible).map((o) => screenRect(new THREE.Box3().setFromObject(o))).filter(Boolean)
+    const spot = (s) => ({ left: s.x - area.left - 12, top: s.y - area.top - 12, right: s.x - area.left + 12, bottom: s.y - area.top + 12 });
+    return model.parts.filter((p) => !skip.has(p.id) && objects.get(p.id)?.visible).flatMap((p) => {
+      const h = sizeAs(p.part, p.tilt)?.h ?? 0;
+      return [spot(screenPoint(p.position)), spot(screenPoint({ ...p.position, y: p.position.y + h / 2 }))];
+    });
+  }
+
+  /** The visible parts on the screen (but those in `skip`), in the view's coordinates. */
+  function partRects(skip = null) {
+    const area = canvas.parentElement.getBoundingClientRect();
+    return [...objects.values()].filter((o) => o.visible && !skip?.has(o.userData.partId)).map((o) => screenRect(new THREE.Box3().setFromObject(o))).filter(Boolean)
       .map((r) => ({ left: r.left - area.left, top: r.top - area.top, right: r.right - area.left, bottom: r.bottom - area.top }));
   }
 
+  /** The part of the view that is on the screen, in the view's coordinates. */
+  function viewBounds() {
+    const a = canvas.parentElement.getBoundingClientRect();
+    const r = canvas.getBoundingClientRect();
+    return { left: Math.max(r.left, 0) - a.left, top: Math.max(r.top, 0) - a.top, right: Math.min(r.right, innerWidth) - a.left, bottom: Math.min(r.bottom, innerHeight) - a.top };
+  }
+
+  const BAR_IDS = ['paint', 'copy', 'undo', 'remove', 'more', 'done']; // the context bar beside the handles (#215)
+
+  /**
+   * The context bar and the handles next to the selection `at` (#212): the bar takes its place first
+   * (as before), the handles find theirs around it. False when the handles have no room.
+   */
+  function placeBoth(at) {
+    // clear of the other parts where there is room, else of their middles (not for big models: too many boxes)
+    const prefer = model.size <= PREFER_MAX ? [partRects(state.selection), partSpots(state.selection)] : [];
+    const showHandles = () => handles.show({ anchor: at, bounds: viewBounds(), steps: axisSteps(), turn: turnInfo(), tip: state.selection.size === 1, finger: state.finger, prefer });
+    // the handles shown already stay where they are when the bar finds a place clear of them, so a
+    // step does not send them away from under the next tap
+    const barAround = (pad) => {
+      bar.show(BAR_IDS, at, { clear: [pad] });
+      const placed = rectIn(bar.element);
+      const fixed = viewButtons().map((el) => el && el.getClientRects().length && rectIn(el)).filter((r) => r && r.right > r.left);
+      return !!placed && ![pad, ...fixed].some((r) => placed.left < r.right && placed.right > r.left && placed.top < r.bottom && placed.bottom > r.top);
+    };
+    const pad = handles.rect();
+    if (pad && barAround(pad) && showHandles()) return true;
+    // the bar where it goes by itself, the handles around it
+    handles.hide();
+    bar.show(BAR_IDS, at);
+    if (showHandles()) return true;
+    // a small view: the handles first, the bar around them (else the bar keeps Turn, no handles)
+    bar.element.hidden = true;
+    const first = showHandles() && handles.rect();
+    if (first && barAround(first)) return true;
+    handles.hide();
+    return false;
+  }
+
+  /** Shows or hides the context bar and the handles. */
   function updateBar() {
+    camera.updateMatrixWorld(); // the view may have moved since it was drawn last
     if (state.selection.size && state.via === 'touch' && state.mode === 'idle') {
       state.undoAt = null;
       const at = anchor();
       if (at) {
-        // on touch the context bar is the one place for actions (#215): the build bar keeps Undo, Redo and +;
-        // what does not fit one row (and grown-ups' Mirror, Group, Ungroup) waits behind "…"
+        // Turn and Tip (and for grown-ups Mirror, Group, Ungroup, in their "…") are on the handles next to
+        // the selection (#212); where they have no room (a phone held sideways, a part seen close up) the
+        // view does not jump: the bar has them all, as without handles (#215)
+        if (placeBoth(at)) return;
         const extra = ui.autoSnap?.() ? [] : ['mirror', 'group', 'ungroup'];
         bar.show(['rotate', 'tip', 'paint', 'copy', 'undo', 'remove', 'more', ...extra, 'done'], at);
         return;
       }
     }
+    handles.hide();
     if (state.undoAt && !state.selection.size && state.mode === 'idle') {
       bar.show(['undo'], state.undoAt, { clear: partRects() }); // next to where the parts were, over no other part
       return;
@@ -1847,7 +2031,10 @@ export function createEditor(view, getLibrary, ui) {
     angleWords.textContent = text;
     angleSign.setAttribute('aria-label', t('touch.angle', { angle: text }));
     angleSign.dataset.angle = String(Math.round(degrees * 10) / 10 + 0);
-    const x = r ? r.right - area.left + 8 : area.width / 2;
+    // beside the selection, on the side the handles leave free (#212)
+    const pad = handles.rect();
+    const right = r ? r.right - area.left + 8 : area.width / 2;
+    const x = r && pad && pad.left < right + 90 && pad.right > right ? r.left - area.left - 98 : right;
     const y = r ? r.top - area.top : area.height / 2;
     Object.assign(angleSign.style, { left: `${Math.min(Math.max(0, x), area.width - 90)}px`, top: `${Math.min(Math.max(0, y), area.height - 48)}px` });
     angleSign.hidden = false;
@@ -2002,6 +2189,8 @@ export function createEditor(view, getLibrary, ui) {
   // Paint for mouse and keyboard (#178): the build bar's button and the Tools menu open the same picker
   for (const name of ['paint', 'paintMenu']) ui[name]?.addEventListener('click', () => openPaint(ui[name]));
 
+  /** What floats over the view and stays where it is: the bars and buttons the context bar and the handles keep clear of. */
+  const viewButtons = () => [area.querySelector('.parts-list'), area.querySelector('.view-tools'), done, document.getElementById('build-bar'), ui.status?.parentElement];
   const kidsIcon = (icon) => ({ icon, kid: icon });
   const bar = createContextBar(area, [
     { id: 'rotate', ...kidsIcon('rotate-cw'), label: t('touch.turn'), title: t('touch.turn_title'), run: rotate },
@@ -2018,7 +2207,22 @@ export function createEditor(view, getLibrary, ui) {
     { id: 'done', ...kidsIcon('check'), label: t('touch.done'), title: t('touch.done_select_title'), run: doneSelecting },
   ], { label: t('touch.bar'), // never over the view's other bars (#215), nor the handles round the selection (#212)
     rank: ['rotate', 'remove', 'paint', 'done', 'copy', 'more', 'undo', 'tip', 'mirror', 'group', 'ungroup'], // what stays in one row
-    avoid: () => [area.querySelector('.parts-list'), area.querySelector('.view-tools'), done, document.getElementById('build-bar'), ui.status?.parentElement, area.querySelector('.touch-handles')] });
+    avoid: () => [...viewButtons(), area.querySelector('.touch-handles')] });
+  // the handles on the selection (#212), next to it and clear of the bar and the view's buttons
+  const handleLabels = Object.fromEntries(['left', 'right', 'away', 'toward', 'up', 'down', 'tip', 'more', 'turn_turn', 'turn_bend', 'turn_swing', 'turn_swivel', 'turn_roll']
+    .map((id) => [id, { label: t(`handles.${id}`), title: t(`handles.${id}_title`) }]));
+  handleLabels.turn = handleLabels.turn_turn;
+  const handles = createHandles(area, {
+    label: t('handles.bar'),
+    labels: handleLabels,
+    run: handleStep,
+    avoid: () => [...viewButtons(), bar.element],
+    menu: [
+      { id: 'mirror', icon: 'flip-horizontal-2', label: t('handles.mirror'), run: mirror },
+      { id: 'group', icon: 'group', label: t('handles.group'), run: group },
+      { id: 'ungroup', icon: 'ungroup', label: t('handles.ungroup'), run: ungroup },
+    ],
+  });
   // Paint (#152): a tap opens the colour picker at the bar; a swatch paints the selection at once
   const picker = createPaintPicker(area, {
     label: t('touch.paint'),
@@ -2039,7 +2243,7 @@ export function createEditor(view, getLibrary, ui) {
     back: { opened: (close) => ui.back?.()?.opened(close), closed: (close) => ui.back?.()?.closed(close) }, // main makes Back later
     owner: () => opener,
     returnFocus: () => (opener?.isConnected && opener.offsetParent ? opener : canvas),
-    avoid: () => [anchor(), rectIn(bar.element)].filter(Boolean),
+    avoid: () => [anchor(), rectIn(bar.element), handles.rect()].filter(Boolean),
   });
   /** An element's rect in the view's coordinates, or null when it is not shown. */
   function rectIn(el) {
@@ -2065,13 +2269,15 @@ export function createEditor(view, getLibrary, ui) {
     picker.open(at ?? { left: 0, top: 0, right: canvas.clientWidth, bottom: 0 });
   }
   const hideBar = bar.hide;
-  bar.hide = () => { // the picker belongs to the bar
+  bar.hide = () => { // the picker and the handles belong to the bar
     picker.close();
+    handles.hide();
     hideBar();
   };
   const done = createDoneButton(area, { id: 'done-placing', icon: 'check', kidsIcon: 'pointer', kid: 'check', label: t('touch.done'), title: t('touch.done_title'), run: donePlacing });
   controls.addEventListener('change', () => {
     picker.close(); // the view moved away from where the picker was opened
+    state.finger = null; // the finger that selected is no longer where the parts are (#212)
     if (!bar.element.hidden) updateBar();
     if (state.ghost?.visible) signGhost(); // the sign follows the ghost when the view turns
   });
@@ -2083,5 +2289,5 @@ export function createEditor(view, getLibrary, ui) {
   select(null);
   updateList();
 
-  return { picker, model, state, objects, sizes, connectors, joints, coloursOf, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, placingReady: () => starting, aimFrom, dropAt, hideGhost, endGhost, donePlacing, paint, pickPart, bar, tip };
+  return { picker, model, state, objects, sizes, connectors, joints, coloursOf, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, placingReady: () => starting, aimFrom, dropAt, hideGhost, endGhost, donePlacing, paint, pickPart, bar, tip, handles, turnInfo };
 }

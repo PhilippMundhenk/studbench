@@ -115,6 +115,19 @@ async function tapUntil(button, read, wanted) {
 /** True when a finger at `point` lands on the 3D view itself, not on a button over it. */
 const onView = (page, point) => page.evaluate((p) => document.elementFromPoint(p.x, p.y)?.id === 'scene', point);
 
+/**
+ * A point on part `id` a finger can reach: on a phone the handles next to the selection (#212) may
+ * cover some of a neighbour, as a user would, take it where it shows.
+ */
+async function freeOn(page, id, { strict = false } = {}) {
+  const p = await editor(page, (i) => window.studbench.editor.model.get(i).position, id);
+  for (const [dx, dy, dz] of [[0, 0, 0], [0, 12, 0], [-10, 0, 0], [10, 0, 0], [0, 0, -10], [0, 0, 10], [0, 12, -10], [0, 12, 10], [-10, 12, 0], [10, 12, 0]]) {
+    const q = await at(page, p.x + dx, p.y + dy, p.z + dz);
+    if (await onView(page, q) && await editor(page, (r) => window.studbench.editor.pickPart(r.x, r.y), q) === id) return q;
+  }
+  return strict ? null : at(page, p.x, p.y, p.z);
+}
+
 /** Taps a point of the view until `read` gives `wanted`. */
 async function tapViewUntil(touch, point, read, wanted) {
   expect(await onView(touch.page, point), `nothing covers the view at ${Math.round(point.x)}, ${Math.round(point.y)}`).toBe(true);
@@ -229,18 +242,22 @@ for (const [where, viewport] of SCREENS) {
         await tapViewUntil(touch, await partAt(page, a), () => selection(page), [a]);
         expect(await editor(page, () => window.clicks), 'a tap on the view clicks nothing').toBe(clicks);
         await expect(bar(page)).toBeVisible();
-        await expect(barButton(page, 'rotate')).toBeVisible();
+        // Turn is on the handles next to the part (#212); the bar has it only when there is no room for them
+        const turnHandle = page.locator('#handles [data-handle="turn"]');
+        await expect.poll(async () => (await turnHandle.isVisible()) !== (await barButton(page, 'rotate').isVisible()), 'Turn shows once, on the handles or in the bar').toBe(true);
         await bigEnough(page, kids);
         await barFree(page, 'context bar');
         await axe(page);
 
         // turn
-        await tapUntil(barButton(page, 'rotate'), async () => (await parts(page)).find((p) => p.id === a).rotation, 1);
+        await tapUntil((await turnHandle.isVisible()) ? turnHandle : barButton(page, 'rotate'), async () => (await parts(page)).find((p) => p.id === a).rotation, 1);
 
         // a camera drag never moves a part: a finger on an unselected part (and on empty space) turns the view
         const before = await parts(page);
         const turned = await azimuth(page);
-        const onB = await partAt(page, b);
+        // on an unselected part (b, or c where the handles cover b)
+        const onB = (await freeOn(page, b, { strict: true })) ?? (await freeOn(page, c, { strict: true }));
+        expect(onB, 'an unselected part a finger can reach').not.toBeNull();
         await touch.drag(onB, { x: onB.x + 40, y: onB.y });
         await expect.poll(() => azimuth(page)).not.toBeCloseTo(turned, 2);
         const corner = await emptyPoint(page);
@@ -261,7 +278,7 @@ for (const [where, viewport] of SCREENS) {
         const foot = await at(page, was.x, 0, was.z);
         expect(await editor(page, (q) => window.studbench.editor.pickPart(q.x, q.y), from)).toBe(a);
         let spot = null;
-        for (const [x, z] of [[-100, 60], [-60, 60], [-100, -60], [-120, 0]]) {
+        for (const [x, z] of [[-100, 60], [-100, -60], [-120, 0], [-140, 60], [-60, 60]]) { // (the handles, #212, may cover some)
           const p = await at(page, x, 0, z);
           const end = { x: p.x - (foot.x - from.x), y: p.y - (foot.y - from.y) };
           if (Math.hypot(end.x - from.x, end.y - from.y) >= 40 && await onView(page, end)) { spot = { x, z, p: end }; break; }
@@ -291,13 +308,13 @@ for (const [where, viewport] of SCREENS) {
         // select two with Select more (kids: a long press adds the second part)
         await tapViewUntil(touch, await partAt(page, b), () => selection(page), [b]);
         if (kids) {
-          const second = await partAt(page, c);
+          const second = await freeOn(page, c);
           await touch.down([[second.x, second.y]]);
           await expect.poll(() => selection(page)).toEqual([b, c]);
           await touch.up();
         } else {
           await tapUntil(barButton(page, 'more'), () => barButton(page, 'more').getAttribute('aria-pressed'), 'true');
-          await tapViewUntil(touch, await partAt(page, c), () => selection(page), [b, c]);
+          await tapViewUntil(touch, await freeOn(page, c), () => selection(page), [b, c]);
         }
 
         // delete both, then undo brings them back
@@ -355,12 +372,16 @@ for (const [where, viewport] of SCREENS) {
         expect(await mode(page)).toBe('placing');
         await tapUntil(page.locator('#place-done'), () => mode(page), 'idle');
 
-        // a wobble on a part (unselected, then selected) moves nothing and makes no undo step
+        // a wobble on a part (unselected, then selected) moves nothing and makes no undo step; where the
+        // handles of the part selected after Done (#212) cover it, Done in its bar first, as a user would
+        if (!(await freeOn(page, third.id, { strict: true })) && await barButton(page, 'done').isVisible()) {
+          await tapUntil(barButton(page, 'done'), () => selection(page), []);
+        }
         const before = await parts(page);
         const steps = await editor(page, () => window.studbench.history.size);
         for (let i = 0; i < 2; i += 1) {
           await pastDoubleTap(page); // two wobbles, not a double-tap (that zooms, tested below)
-          await wobble(touch, await partAt(page, third.id));
+          await wobble(touch, await freeOn(page, third.id)); // where the selection's handles (#212) leave it free
           await expect.poll(() => selection(page)).toEqual([third.id]);
           expect(await parts(page)).toEqual(before);
           expect(await editor(page, () => window.studbench.history.size)).toBe(steps);

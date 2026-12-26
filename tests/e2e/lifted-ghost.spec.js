@@ -104,8 +104,12 @@ for (const [where, viewport] of SCREENS) {
         const top = await at(page, 60, -24, 40);
         await expect.poll(() => editor(page, () => [...window.studbench.editor.state.selection])).toEqual([1]);
         const steps = await editor(page, () => window.studbench.history.size);
-        const c = { x: top.x - 70, y: top.y + 10 };
-        expect(await onView(page, c)).toBe(true);
+        // a spot 70 px away on the view itself (the selection's handles, #212, sit on one side of it)
+        let c = null;
+        for (const [dx, dy] of [[-70, 10], [70, 10], [0, 70], [-70, -50], [70, -50]]) {
+          if (await onView(page, { x: top.x + dx, y: top.y + dy })) { c = { x: top.x + dx, y: top.y + dy }; break; }
+        }
+        expect(c, 'a free spot next to the part').not.toBeNull();
         // down and the moves go out together: a slow runner must not turn the pause into a long press
         const sent = [touch.down(top)];
         for (let i = 1; i <= 8; i += 1) sent.push(touch.move({ x: top.x + ((c.x - top.x) * i) / 8, y: top.y + ((c.y - top.y) * i) / 8 }));
