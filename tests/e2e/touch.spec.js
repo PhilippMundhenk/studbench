@@ -251,9 +251,11 @@ test('on touch the context bar holds the actions in one row; "…" shows Tip, Co
     await expect(page.locator('#rotate-part')).toBeVisible();
     return;
   }
-  // a phone without room for the handles: one row of the most used actions and "…"
+  // no room for the handles: one row of the most used actions, the moves first (#237), and "…"
   await expect(bar('extra')).toBeVisible();
-  expect(await page.locator('#touch-bar').getAttribute('data-show')).toBe('rotate paint copy remove more done extra');
+  const shown = (await page.locator('#touch-bar').getAttribute('data-show')).split(' ');
+  expect(shown.slice(0, 4)).toEqual(['left', 'away', 'toward', 'right']);
+  expect(shown.at(-1)).toBe('extra');
   const row = await page.locator('#touch-bar .touch-button:visible').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
   expect(row, 'one row').toBe(1);
   await bar('extra').tap();

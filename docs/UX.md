@@ -263,7 +263,11 @@ to do next.
     the ghost). The buttons are one size. The bar never covers the selection, a ring of
     `--handle-room` px around it (the selection's handles, #212), the status line or another bar (the
     build bar, the view's buttons, the parts list, *Done*); only on a view too small for anything else
-    does it go over the selection. It is one row: what does not fit the view's width (at most 8
+    does it go over the selection. It leaves the other parts tappable (#237): it keeps clear of the
+    places a finger takes them at (the middle of each one's top, of its box and of its outline), else
+    leaves each part at least one of them, and takes a second or third row when that is what keeps them
+    free (on a foldable held sideways the six buttons stand 3 × 2 beside the model instead of one row
+    over the row of bricks). It is one row otherwise: what does not fit the view's width (at most 8
     buttons) waits behind "…" in a fixed order of importance (Turn, Delete, Paint, Done, Copy, Select
     more, Undo, Tip over, then the grown-ups' Mirror, Group, Ungroup). On a phone (48 px buttons) a
     grown-up's row is Turn, Paint, Copy, Delete, Select more, Done and "…" (Undo is in the build bar
@@ -291,13 +295,26 @@ to do next.
     device can; a finger (or the mouse) held on an arrow repeats it until something is in the way, and a
     refused step says why (kids: the ✗ at the part). A group moves as one and lands as one (#210).
 
-    The pad is at least 48 px a button (kids 64 px). It stands beside the selection in the ring the bar
+    The pad is at least 48 px a button (kids 64 px, 56 px on a phone either way round). It stands beside the selection in the ring the bar
     leaves free (`--handle-room`, else above or below it), inside the view, never over the selection, the bars or the view's buttons. It keeps clear of the
     finger that selected and, where there is room, of the other parts (else of their middles, where a
     finger takes them). It stays where it is while a
-    finger is on it. Where a 3 × 3 pad has no room it becomes two rows like a keyboard's arrows. Where
-    even that has none (a phone held sideways, a part seen close up) the view does not jump: the bar
-    has *Turn* and *Tip over* again, and the handles come as soon as the view is zoomed out or turned a little. Only the buttons catch a finger: a tap between them reaches the view. The
+    finger is on it. Where a 3 × 3 pad has no room it becomes two rows like a keyboard's arrows, or two
+    columns docked at the view's edge (a phone held sideways).
+    Every other part stays tappable (#237): where no place beside the selection is clear of the parts,
+    the pad goes where every part keeps at least one place to tap it, docked away from the selection if
+    it must (on a phone held sideways in kids mode: two columns at the view's left edge), and only then
+    over the fewest of them. The bar and the pad are placed both ways round (the bar first, or the pad
+    first) and the one that keeps the most parts tappable wins; a pad that would now block a part does
+    not stay. Where even the two columns have no room (the view right up close on a big selection) the
+    view does not jump: the bar has the four arrows and ↑ / ↓ first (their icons turn with the view, in
+    the handles' colours), then *Turn* and *Tip over*, so moving never needs a drag; the handles come back
+    as soon as there is room. The home view (*Reset view*, a model opened) puts the model's middle in the
+    middle of what the floating build bar leaves free, so no part starts under it (#237). The screens
+    guard (`touchBars` in `guard.js`) checks on every touch screen that a part selected by a tap leaves
+    every other part tappable and the arrows and ↑ / ↓ in reach, and that the bar is not over the
+    selection. Measured with eight parts and one selected (`handles-room.spec.js`): parts that cannot be
+    tapped were 1–2 of 7 on phones, the phone held sideways and the foldable, now 0 on every screen. Only the buttons catch a finger: a tap between them reaches the view. The
     handles come with a selection made by touch, like the context bar; a mouse or a keyboard (Tab,
     Enter) can use them there too.
   - *Paint* (#152) opens swatches right at the bar (above it when there is room, never over the bar or

@@ -41,7 +41,8 @@ export const MAX_ROW = 8; // buttons in the bar's one row at most; the rest wait
 /**
  * The context bar. items: [{ id, icon, kid, label, title, toggle, run }]; `avoid()` returns the
  * elements it must not cover. show(ids, anchor) shows those buttons next to anchor (a rect in the
- * area's coordinates; { clear: rects } more rects to keep free); hide(); pressed(id, on) for a toggle.
+ * area's coordinates; { clear: rects } more rects to keep free; { spots } the places the other parts are
+ * tapped at, which it leaves free where it can, #237); hide(); pressed(id, on) for a toggle.
  * One row (#215): when the buttons do not fit the view's width (or MAX_ROW), the most important ones
  * by `rank` stay and the item `more` ("…") shows the rest; toggleMore() opens and closes them.
  */
@@ -87,22 +88,36 @@ export function createContextBar(area, items, { label, avoid, more = 'extra', ra
    * The buttons in even rows, as few as fit the view's width (#215): a tight box covers less of the
    * view than a wide one with a half-empty second row.
    */
-  function columns() {
+  function columns(extra = 0) {
     const count = displayed().length;
-    if (!count) return;
+    if (!count) return 0;
     const row = fit();
-    const rows = Math.ceil(count / row);
+    const rows = Math.min(count, Math.ceil(count / row) + extra);
     bar.style.gridTemplateColumns = `repeat(${Math.ceil(count / rows)}, auto)`;
+    return rows;
   }
 
-  function place(anchor, clear) {
+  function place(anchor, clear, spots) {
     const box = area.getBoundingClientRect();
-    const size = { width: bar.offsetWidth, height: bar.offsetHeight };
     const rects = avoid().filter((el) => el && !el.hidden && el.getClientRects().length).map((el) => {
       const r = el.getBoundingClientRect();
       return { left: r.left - box.left, top: r.top - box.top, right: r.right - box.left, bottom: r.bottom - box.top };
     });
-    const at = placeBar(anchor, size, { width: box.width, height: box.height }, [...rects, ...clear], undefined, undefined, { room: handleRoom(area) });
+    const where = (strict) => placeBar(anchor, { width: bar.offsetWidth, height: bar.offsetHeight }, { width: box.width, height: box.height }, [...rects, ...clear], undefined, undefined, { room: handleRoom(area), spots, strict });
+    // the fewest rows that leave every other part a place to tap it (#237): one, else two, else three
+    let at = null;
+    if (spots.length) {
+      for (let extra = 0, rows = 0; !at && extra < 3; extra += 1) {
+        const now = columns(extra);
+        if (now === rows) break; // no more rows to try
+        rows = now;
+        at = where(true);
+      }
+    }
+    if (!at) {
+      columns();
+      at = where(false);
+    }
     bar.style.left = `${Math.round(at.left)}px`;
     bar.style.top = `${Math.round(at.top)}px`;
   }
@@ -110,14 +125,14 @@ export function createContextBar(area, items, { label, avoid, more = 'extra', ra
   const api = {
     element: bar,
     buttons,
-    show(ids, anchor, { clear = [] } = {}) {
-      last = { ids, anchor, clear };
+    show(ids, anchor, { clear = [], spots = [] } = {}) {
+      last = { ids, anchor, clear, spots };
       const now = choose(ids);
       showOnly(now);
       buttons.get(more)?.setAttribute('aria-pressed', String(open));
       bar.dataset.show = now.join(' ');
       columns();
-      place(anchor, clear);
+      place(anchor, clear, spots);
     },
     hide() {
       bar.hidden = true;
@@ -127,7 +142,7 @@ export function createContextBar(area, items, { label, avoid, more = 'extra', ra
     /** Opens or closes "…": the buttons that did not fit. */
     toggleMore() {
       open = !open;
-      if (last && !bar.hidden) api.show(last.ids, last.anchor, { clear: last.clear });
+      if (last && !bar.hidden) api.show(last.ids, last.anchor, { clear: last.clear, spots: last.spots });
     },
     pressed(id, on) {
       buttons.get(id).setAttribute('aria-pressed', String(on));

@@ -253,6 +253,20 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
   const touchScreen = () => navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches;
 
   /**
+   * The px at the bottom of the view that a floating bar covers (the build bar on touch screens and in
+   * the compact page, #237); 0 where the build bar is not over the view's lower half.
+   */
+  function coveredBelow() {
+    const bar = document.getElementById('build-bar');
+    if (!bar?.getClientRects().length || !canvas.clientHeight) return 0;
+    const v = canvas.getBoundingClientRect();
+    const b = bar.getBoundingClientRect();
+    const bottom = Math.min(v.bottom, innerHeight);
+    if (b.right <= v.left || b.left >= v.right || b.top >= bottom || b.top < v.top + (bottom - v.top) / 2) return 0;
+    return bottom - b.top;
+  }
+
+  /**
    * The home view framed on the model (#63); with no parts, the whole baseplate. On a touch screen it
    * comes no further out than a stud of 32 px (#136), so it shows the model's middle, not the whole plate.
    */
@@ -271,6 +285,15 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     camera.position.copy(framed ? framed.position : home);
     controls.target.copy(framed ? framed.target : new THREE.Vector3(0, 0, 0));
     controls.update();
+    // the model's middle in the middle of what the floating build bar leaves free, so no part starts under it (#237)
+    const below = coveredBelow();
+    if (below > 0) {
+      const perPx = (2 * camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / canvas.clientHeight;
+      const shift = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(-(below / 2) * perPx);
+      camera.position.add(shift);
+      controls.target.add(shift);
+      controls.update();
+    }
     setFollow(true); // Reset view (and a model opened) follows the build again (#219)
   }
 

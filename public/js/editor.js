@@ -29,7 +29,7 @@ import { SpatialHash } from './spatial.js';
 import { SWINGS, connectionPlacement, connectorsOf, hinged, isFigure, isJoint, jointsOf, needsFrame, nextJointStep, nextSwing, placedConnectors } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
-import { LIFT_LDU, TAP_SLOP, TWIST_START, VIEW_TURN, LONG_PRESS_MS, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
+import { LIFT_LDU, TAP_SLOP, TWIST_START, VIEW_TURN, LONG_PRESS_MS, coverOf, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
 import { TURN_ICONS, createHandles, groundSteps } from './handles.js';
 import { XRAY_MS, angleText, arcPath, coveredStuds, feel } from './snap-feedback.js';
@@ -2031,6 +2031,24 @@ export function createEditor(view, getLibrary, ui) {
     });
   }
 
+  /**
+   * Where a finger takes each visible part (but those in `skip`), part by part (#237): 24 px round the
+   * middle of its top, of its box and of its outline on the screen. A part with all three covered by
+   * the handles or a bar cannot be tapped (touch.js coverOf).
+   */
+  function tapSpots(skip) {
+    const area = canvas.parentElement.getBoundingClientRect();
+    const spot = (x, y) => ({ left: x - 12, top: y - 12, right: x + 12, bottom: y + 12 });
+    return model.parts.filter((p) => !skip.has(p.id) && objects.get(p.id)?.visible).map((p) => {
+      const h = sizeAs(p.part, p.tilt)?.h ?? 0;
+      const top = screenPoint(p.position);
+      const mid = screenPoint({ ...p.position, y: p.position.y + h / 2 });
+      const r = screenRect(new THREE.Box3().setFromObject(objects.get(p.id)));
+      return [spot(top.x - area.left, top.y - area.top), spot(mid.x - area.left, mid.y - area.top),
+        ...(r ? [spot((r.left + r.right) / 2 - area.left, (r.top + r.bottom) / 2 - area.top)] : [])];
+    });
+  }
+
   /** The visible parts on the screen (but those in `skip`), in the view's coordinates. */
   function partRects(skip = null) {
     const area = canvas.parentElement.getBoundingClientRect();
@@ -2046,6 +2064,7 @@ export function createEditor(view, getLibrary, ui) {
   }
 
   const BAR_IDS = ['paint', 'copy', 'undo', 'remove', 'more', 'done']; // the context bar beside the handles (#215)
+  const MOVE_IDS = ['left', 'away', 'toward', 'right', 'up', 'down']; // the handles' moves, in the bar when they have no room (#237)
 
   /**
    * The context bar and the handles next to the selection `at` (#212): the bar takes its place first
@@ -2053,28 +2072,61 @@ export function createEditor(view, getLibrary, ui) {
    */
   function placeBoth(at) {
     // clear of the other parts where there is room, else of their middles (not for big models: too many boxes)
-    const prefer = model.size <= PREFER_MAX ? [partRects(state.selection), partSpots(state.selection)] : [];
-    const showHandles = () => handles.show({ anchor: at, bounds: viewBounds(), steps: axisSteps(), turn: turnInfo(), tip: state.selection.size === 1, finger: state.finger, prefer });
+    const few = model.size <= PREFER_MAX;
+    const prefer = few ? [partRects(state.selection), partSpots(state.selection)] : [];
+    const spots = few ? tapSpots(state.selection) : []; // every other part keeps a place to tap it (#237)
+    const showHandles = () => handles.show({ anchor: at, bounds: viewBounds(), steps: axisSteps(), turn: turnInfo(), tip: state.selection.size === 1, finger: state.finger, prefer, spots });
+    const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     // the handles shown already stay where they are when the bar finds a place clear of them, so a
     // step does not send them away from under the next tap
-    const barAround = (pad) => {
-      bar.show(BAR_IDS, at, { clear: [pad] });
+    const fixed = () => viewButtons().map((el) => el && el.getClientRects().length && rectIn(el)).filter((r) => r && r.right > r.left);
+    /**
+     * How good the bar and the handles are where they are now, as a cost (lower first, all 0: as it
+     * should be): the handles missing, the bar over the selection, the handles or another bar (#237),
+     * and how many other parts they leave without a place to tap (#237).
+     */
+    const cost = () => {
+      const pad = handles.rect();
       const placed = rectIn(bar.element);
-      const fixed = viewButtons().map((el) => el && el.getClientRects().length && rectIn(el)).filter((r) => r && r.right > r.left);
-      return !!placed && ![pad, ...fixed].some((r) => placed.left < r.right && placed.right > r.left && placed.top < r.bottom && placed.bottom > r.top);
+      const keys = [...handles.buttons.values()].map(rectIn).filter((r) => r && r.right > r.left);
+      return [pad ? 0 : 1, placed && [at, ...(pad ? [pad] : []), ...fixed()].some((r) => overlaps(placed, r)) ? 1 : 0, coverOf([placed, ...keys].filter(Boolean), spots).blocked];
     };
-    const pad = handles.rect();
-    if (pad && barAround(pad) && showHandles()) return true;
+    const good = (c) => c.every((v) => !v);
+    const better = (a, b) => { const k = a.findIndex((v, i) => v !== b[i]); return k >= 0 && a[k] < b[k]; };
+    // the handles shown already stay where they are when the bar finds a place clear of them, so a
+    // step does not send them away from under the next tap
+    const keep = () => {
+      const pad = handles.rect();
+      bar.show(BAR_IDS, at, { clear: [pad], spots });
+      showHandles();
+    };
     // the bar where it goes by itself, the handles around it
-    handles.hide();
-    bar.show(BAR_IDS, at);
-    if (showHandles()) return true;
-    // a small view: the handles first, the bar around them (else the bar keeps Turn, no handles)
-    bar.element.hidden = true;
-    const first = showHandles() && handles.rect();
-    if (first && barAround(first)) return true;
-    handles.hide();
-    return false;
+    const barFirst = () => {
+      handles.hide();
+      bar.show(BAR_IDS, at, { spots });
+      showHandles();
+    };
+    // a small view: the handles first, the bar around them
+    const handlesFirst = () => {
+      handles.hide();
+      bar.element.hidden = true;
+      if (!showHandles()) return;
+      bar.show(BAR_IDS, at, { clear: [handles.rect()], spots });
+    };
+    // the first way that is as it should be, else the best of them
+    let best = null;
+    for (const way of [...(handles.rect() ? [keep] : []), barFirst, handlesFirst]) {
+      way();
+      const c = cost();
+      if (good(c)) return true;
+      if (!best || better(c, best.c)) best = { way, c };
+    }
+    if (best.c[0]) { // no room for the handles anywhere: the bar keeps Turn, no handles
+      handles.hide();
+      return false;
+    }
+    best.way();
+    return true;
   }
 
   /** Shows or hides the context bar and the handles. */
@@ -2088,8 +2140,11 @@ export function createEditor(view, getLibrary, ui) {
         // the selection (#212); where they have no room (a phone held sideways, a part seen close up) the
         // view does not jump: the bar has them all, as without handles (#215)
         if (placeBoth(at)) return;
+        // no room for them anywhere: the bar has the arrows and ↑ / ↓ too, so moving never needs a drag (#237)
         const extra = ui.autoSnap?.() ? [] : ['mirror', 'group', 'ungroup'];
-        bar.show(['rotate', 'tip', 'paint', 'copy', 'undo', 'remove', 'more', ...extra, 'done'], at);
+        bar.show([...MOVE_IDS, 'rotate', 'tip', 'paint', 'copy', 'undo', 'remove', 'more', ...extra, 'done'], at, { spots: model.size <= PREFER_MAX ? tapSpots(state.selection) : [] });
+        const steps = axisSteps();
+        for (const dir of ['left', 'right', 'away', 'toward']) bar.buttons.get(dir).querySelector('.icon').style.transform = `rotate(${steps[dir].angle}deg)`;
         return;
       }
     }
@@ -2320,6 +2375,9 @@ export function createEditor(view, getLibrary, ui) {
   const viewButtons = () => [area.querySelector('.parts-list'), area.querySelector('.view-tools'), done, document.getElementById('build-bar'), ui.status?.parentElement];
   const kidsIcon = (icon) => ({ icon, kid: icon });
   const bar = createContextBar(area, [
+    ...['left', 'away', 'toward', 'right'].map((id) => ({ id, ...kidsIcon('arrow-big-right'), label: t(`handles.${id}`), title: t(`handles.${id}_title`), run: () => handleStep(id) })),
+    { id: 'up', ...kidsIcon('chevrons-up'), label: t('handles.up'), title: t('handles.up_title'), run: () => handleStep('up') },
+    { id: 'down', ...kidsIcon('chevrons-down'), label: t('handles.down'), title: t('handles.down_title'), run: () => handleStep('down') },
     { id: 'rotate', ...kidsIcon('rotate-cw'), label: t('touch.turn'), title: t('touch.turn_title'), run: rotate },
     { id: 'tip', ...kidsIcon('rotate-cw-square'), label: t('touch.tip'), title: t('touch.tip_title'), run: () => tip() },
     { id: 'paint', ...kidsIcon('palette'), label: t('touch.paint'), title: t('touch.paint_title'), run: () => openPaint() },
@@ -2333,7 +2391,7 @@ export function createEditor(view, getLibrary, ui) {
     { id: 'ungroup', icon: 'ungroup', label: t('touch.ungroup'), title: t('touch.ungroup_title'), run: () => ungroup() },
     { id: 'done', ...kidsIcon('check'), label: t('touch.done'), title: t('touch.done_select_title'), run: doneSelecting },
   ], { label: t('touch.bar'), // never over the view's other bars (#215), nor the handles round the selection (#212)
-    rank: ['rotate', 'remove', 'paint', 'done', 'copy', 'more', 'undo', 'tip', 'mirror', 'group', 'ungroup'], // what stays in one row
+    rank: [...MOVE_IDS, 'rotate', 'remove', 'paint', 'done', 'copy', 'more', 'undo', 'tip', 'mirror', 'group', 'ungroup'], // what stays in one row
     avoid: () => [...viewButtons(), area.querySelector('.touch-handles')] });
   // the handles on the selection (#212), next to it and clear of the bar and the view's buttons
   const handleLabels = Object.fromEntries(['left', 'right', 'away', 'toward', 'up', 'down', 'tip', 'more', 'turn_turn', 'turn_bend', 'turn_swing', 'turn_swivel', 'turn_roll']

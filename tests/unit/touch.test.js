@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DOUBLE_TAP_MS, LATE_MS, LONG_PRESS_MS, PICKUP_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, VIEW_TURN, holdTimer, isDoubleTap, nearestWithin, pickUp, nextUnder, onAny, orbitBy, placeBar, pressKind, rectDistance, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from '../../public/js/touch.js';
+import { DOUBLE_TAP_MS, LATE_MS, LONG_PRESS_MS, PICKUP_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, VIEW_TURN, coverOf, holdTimer, isDoubleTap, nearestWithin, pickUp, nextUnder, onAny, orbitBy, placeBar, pressKind, rectDistance, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from '../../public/js/touch.js';
 
 test('a finger is still a tap within the slop, a drag beyond it', () => {
   assert.equal(TAP_SLOP, 10);
@@ -64,6 +64,35 @@ test('the context bar goes above the selection, else below, else to the nearest 
   assert.deepEqual(placeBar({ left: 0, top: 0, right: 400, bottom: 400 }, size, area, buttons), { left: 100, top: 168 });
   // a view smaller than the bar
   assert.deepEqual(placeBar({ left: 0, top: 0, right: 10, bottom: 10 }, size, { width: 100, height: 40 }), { left: 8, top: 8 });
+});
+
+test('the other parts stay tappable: a part counts as blocked only when every place it is tapped at is covered (#237)', () => {
+  const spot = (x, y) => ({ left: x - 12, top: y - 12, right: x + 12, bottom: y + 12 });
+  const parts = [[spot(50, 50), spot(50, 80)], [spot(200, 50)], []];
+  assert.deepEqual(coverOf([], parts), { blocked: 0, covered: 0 });
+  assert.deepEqual(coverOf([{ left: 0, top: 0, right: 100, bottom: 60 }], parts), { blocked: 0, covered: 1 }); // the first keeps its lower place
+  assert.deepEqual(coverOf([{ left: 0, top: 0, right: 100, bottom: 100 }], parts), { blocked: 1, covered: 2 });
+  assert.deepEqual(coverOf([{ left: 0, top: 0, right: 100, bottom: 100 }, { left: 190, top: 40, right: 210, bottom: 60 }], parts), { blocked: 2, covered: 3 });
+  assert.deepEqual(coverOf([{ left: 0, top: 0, right: 400, bottom: 400 }]), { blocked: 0, covered: 0 }); // no parts
+});
+
+test('the context bar keeps clear of where the other parts are tapped, else leaves each part one place (#237)', () => {
+  const area = { width: 400, height: 400 };
+  const size = { width: 200, height: 60 };
+  const sel = { left: 180, top: 200, right: 220, bottom: 240 };
+  const spot = (x, y) => ({ left: x - 12, top: y - 12, right: x + 12, bottom: y + 12 });
+  // a part above the selection: the bar goes below it instead of on the part
+  assert.deepEqual(placeBar(sel, size, area, [], 12, 8, { spots: [[spot(200, 150)]] }), { left: 100, top: 252 });
+  // parts all round: a place that covers one of a part's two places, never both
+  const spots = [[spot(200, 150), spot(200, 300)], [spot(60, 220), spot(340, 220)]];
+  const at = placeBar(sel, size, area, [], 12, 8, { spots });
+  assert.equal(coverOf([{ left: at.left, top: at.top, right: at.left + 200, bottom: at.top + 60 }], spots).blocked, 0);
+  // no place leaves a part free: as before (above the selection), or null when asked to be strict
+  const everywhere = [[{ left: 0, top: 0, right: 400, bottom: 400 }]];
+  assert.deepEqual(placeBar(sel, size, area, [], 12, 8, { spots: everywhere }), { left: 100, top: 128 });
+  assert.equal(placeBar(sel, size, area, [], 12, 8, { spots: everywhere, strict: true }), null);
+  // strict without parts: the usual place
+  assert.deepEqual(placeBar(sel, size, area, [], 12, 8, { strict: true }), { left: 100, top: 128 });
 });
 
 test('the bars never overlap: a bar moves sideways before it covers another one (#215)', () => {
