@@ -317,8 +317,8 @@ to do next.
     tapped were 1–2 of 7 on phones, the phone held sideways and the foldable, now 0 on every screen. Only the buttons catch a finger: a tap between them reaches the view. The
     handles come with a selection made by touch, like the context bar; a mouse or a keyboard (Tab,
     Enter) can use them there too.
-  - *Paint* (#152) opens swatches right at the bar (above it when there is room, never over the bar or
-    the selection); a tap on a swatch paints every selected part at once, as one undo step, and closes
+  - *Paint* (#152) opens swatches right at the bar (above it when there is room, else below it, else the
+    free place nearest to it, #237; never over the bar, the handles or the selection); a tap on a swatch paints every selected part at once, as one undo step, and closes
     the picker. A tap beside it, `Esc`, Back or *Paint* again close it without a change, and a tap
     beside it only closes (it does not select or place). The selection's colour is marked, none for a
     mixed selection. Kids get the six starter colours as 64 px swatches without words; grown-ups get
