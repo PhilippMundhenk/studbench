@@ -107,6 +107,11 @@ export function placeBar(anchor, size, area, avoid = [], gap = 12, margin = 8, {
 export const DOUBLE_TAP_MS = 350;
 export const TWIST_START = 0.2; // rad two fingers must turn together before the view turns with them
 
+// #213: a part being dragged (placed by a moving finger or from a tile, or a selected part moved) floats
+// LIFT_LDU above where it lands, with a stem down to a shadow on its footprint: the finger stays on the
+// landing spot (no px lift that drifts studs away in depth), and the floating part is above the finger.
+export const LIFT_LDU = 30; // 1.5 studs
+
 export const VIEW_TURN = Math.PI / 8; // rad a tap on the view's turn knob turns the view (#211)
 export const PICKUP_MS = 250; // ms a finger held on a palette tile before a drag in any direction picks it up (#211)
 

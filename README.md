@@ -193,13 +193,14 @@ exports or instructions.
 
 On a touch screen, pick a part (tap its tile, or drag the tile into the view), then put a finger on
 the view: the see-through part shows right under the finger at once, green where it fits, and follows
-the finger; lifting the finger puts it down there (on a part's top it stacks, on a part's side it goes
+the finger (while it moves, the part floats a little above the spot, with a stem and a shadow where it
+lands); lifting the finger puts it down there (on a part's top it stacks, on a part's side it goes
 next to that side). A quick tap places it at once. Slide off the view, or add a second finger, to put
 nothing down. While placing, one finger never turns the view: turn it with two fingers (twist) or by
 dragging the turn button that shows at the top right of the view while placing. Every lift
 places one more; tap the big ✓ *Done* button (kids mode: the hand) or the part's tile again when you
 have enough. Then a tap on a part selects it, and a bar next to it offers *Turn*, *Delete*, *Copy*,
-*Paint* (in the chosen colour), *Select more* and *Done*. Drag a selected part to move it; a drag
+*Paint* (in the chosen colour), *Select more* and *Done*. Drag a selected part to move it (it floats over where it lands; drag it back to where it was to leave it); a drag
 anywhere else turns the view, so nothing moves by accident. Small parts are easy to hit: a tap just
 beside one still finds it. To select several, tap *Select more* and tap the parts (a tap on a selected
 one takes it away), or hold a finger on a part for half a second; with *Select more* on, a finger on
