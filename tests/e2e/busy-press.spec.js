@@ -28,7 +28,6 @@ async function fingers(page) {
 }
 
 const editor = (page, fn, arg) => page.evaluate(fn, arg);
-const at = (page, x, y, z) => editor(page, (p) => window.studbench.editor.screenPoint(p), { x, y, z });
 const place = (page) => editor(page, () => window.studbench.editor.model.get(1).position);
 const more = (page) => editor(page, () => window.studbench.editor.state.more);
 
