@@ -26,7 +26,7 @@ export function sheetPickUp({ dx, dy, held, y, top }) {
  * 3D view; `start(part, tile)` starts placing the part and returns a promise for when its ghost is
  * there; `aim(x, y)`, `drop(x, y)` and `cancel()` are the editor's.
  */
-export function createPaletteDrag(root, { onView, start, aim, drop, cancel, sheet = () => false, now = () => performance.now() }) {
+export function createPaletteDrag(root, { onView, start, aim, drop, cancel, sheet = null, now = () => performance.now() }) {
   let drag = null; // { pointerId, part, tile, x, y, t, mouse, picked, ready, sheet, list, scrolled }
   let swallow = 0; // until when a click on a tile is the end of a drag, not a tap
 
@@ -41,7 +41,7 @@ export function createPaletteDrag(root, { onView, start, aim, drop, cancel, shee
     const mouse = event.pointerType === 'mouse';
     const list = tile.closest('.palette-scroll');
     drag = { pointerId: event.pointerId, part: tile.dataset.part, tile, x: event.clientX, y: event.clientY, t: now(), mouse, picked: false, ready: null,
-      sheet: !mouse && sheet(), list, from: list?.scrollTop ?? 0, scrolled: false };
+      sheet: !mouse && !!sheet?.(), list, from: list?.scrollTop ?? 0, scrolled: false };
   });
 
   // a picked-up part must not scroll the list: the touchmove that follows the pointermove is cancelled
