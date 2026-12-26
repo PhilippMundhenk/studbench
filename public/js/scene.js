@@ -304,8 +304,8 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
   /** Follows the build after a placement or a move ended; `focus` is the box (three.js) of the part. */
   function follow(focus) {
     if (!following || !focus || focus.isEmpty()) return false;
-    const bounds = modelBounds();
-    if (bounds.isEmpty() || !outOfView([...corners(bounds), ...corners(focus)])) return false;
+    const bounds = modelBounds().union(focus); // the part just put down may not be drawn yet
+    if (!outOfView(corners(bounds))) return false;
     const direction = camera.position.clone().sub(controls.target);
     const distance = direction.length();
     const max = Math.max(controls.minDistance, Math.min(controls.maxDistance, touchScreen() ? closeEnough({ height: Math.max(1, canvas.clientHeight), fov: camera.fov }) : Infinity));
