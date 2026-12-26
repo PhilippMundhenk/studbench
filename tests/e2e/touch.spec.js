@@ -55,6 +55,7 @@ test('press to aim, lift to place (#211): the ghost shows at the finger at once,
   await start(page);
   await startPlacing(page, '3020.dat');
   const touch = await fingers(page);
+  await editor(page, () => window.studbench.view.pauseFollow()); // the view stays put here (following: follow.spec.js, #219)
   const result = () => editor(page, () => window.studbench.editor.state.result.position);
   const turned = await azimuth(page);
   // a finger comes down: the ghost is right under it at once, and nothing is placed yet
