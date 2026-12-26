@@ -6,6 +6,7 @@
 import { test, expect, frames, LOAD, SIZE_TOLERANCE } from './fixtures.js';
 import { start } from './guard.js';
 import { LONG_PRESS_MS } from '../../public/js/touch.js';
+import { XRAY_MS } from '../../public/js/snap-feedback.js';
 
 const SIZES = { 'tablet portrait': [820, 1180], 'tablet landscape': [1180, 820], foldable: [884, 904], phone: [390, 844] };
 
@@ -285,8 +286,15 @@ test.describe('tablet', () => {
       await page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), LONG_PRESS_MS + 300);
       expect(await mode(page)).toBe('placing');
       expect(await size(page)).toBe(n + 1);
-      // held still, the finger sees through the part under it (#214)
-      await expect.poll(() => editor(page, () => window.studbench.editor.state.seeThrough.size), { timeout: 10000 }).toBeGreaterThan(0);
+      // held still, the finger sees through the part under it (#214); a green aim is only given up for a place
+      // that fits right behind that part, else it stays where it was shown (#241)
+      const shown = await editor(page, () => ({ ...window.studbench.editor.state.result.position, valid: window.studbench.editor.state.result.valid }));
+      await page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), XRAY_MS + 400);
+      if (shown.valid) {
+        expect(await editor(page, () => window.studbench.editor.state.result.valid), 'still green').toBe(true);
+      } else {
+        await expect.poll(() => editor(page, () => window.studbench.editor.state.seeThrough.size), { timeout: 10000 }).toBeGreaterThan(0);
+      }
     });
     await expect.poll(() => editor(page, () => window.studbench.editor.state.press)).toBe(null); // lifted: it goes where the ghost was, behind that part, if it fits there
     expect(await mode(page)).toBe('placing');

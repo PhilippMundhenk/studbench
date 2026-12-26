@@ -63,3 +63,31 @@ export function followView({ fit, focus, distance, max }) {
   const fits = needed <= far + 1e-6;
   return { target: fits && fit ? fit.target : focus, distance: Math.max(distance, Math.min(max, needed)) };
 }
+
+export const ROOM_UP = 48; // LDU: two bricks above a part that went down stay in view, the next part and its sign (#241)
+
+/**
+ * The box the view follows after a part went down (#241), in LDraw axes (-Y up): the part's `box` with room
+ * for what comes next, only where the build shows where it goes, so plain building on the plate frames as
+ * before: `up` LDU above a part that stands on another (the next brick of a tower and the kids' sign over its
+ * ghost) and, when the last two steps went the same way (`before` and `earlier`: the boxes of the two parts
+ * placed before it), the part's own size further that way (the next brick of a row).
+ */
+export function roomAhead(box, before = null, earlier = null, up = ROOM_UP) {
+  const out = { min: { ...box.min }, max: { ...box.max } };
+  if (box.max.y < -0.5) out.min.y -= up; // it stands on a part, not on the plate
+  if (!before || !earlier) return out;
+  const mid = (b, a) => (b.min[a] + b.max[a]) / 2;
+  const step = (from, to) => {
+    const [dx, dz] = [mid(to, 'x') - mid(from, 'x'), mid(to, 'z') - mid(from, 'z')];
+    if (Math.max(Math.abs(dx), Math.abs(dz)) < 1) return null;
+    return Math.abs(dx) >= Math.abs(dz) ? { a: 'x', sign: Math.sign(dx) } : { a: 'z', sign: Math.sign(dz) };
+  };
+  const last = step(before, box);
+  const prior = step(earlier, before);
+  if (!last || !prior || last.a !== prior.a || last.sign !== prior.sign) return out;
+  const size = box.max[last.a] - box.min[last.a];
+  if (last.sign > 0) out.max[last.a] += size;
+  else out.min[last.a] -= size;
+  return out;
+}
