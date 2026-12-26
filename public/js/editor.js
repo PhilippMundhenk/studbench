@@ -1354,10 +1354,8 @@ export function createEditor(view, getLibrary, ui) {
   // the one-finger way to turn the view, apart from the finger that aims.
   const knob = document.getElementById('turn-view');
   let turning = null; // { pointerId, x, y, last }
-  let turned = false; // the knob was dragged: the click that follows is not a tap
   knob?.addEventListener('pointerdown', (event) => {
     turning = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, last: null };
-    turned = false;
     knob.setPointerCapture?.(event.pointerId);
     view.setSpin?.(false);
   });
@@ -1367,15 +1365,18 @@ export function createEditor(view, getLibrary, ui) {
     if (!turning.last) {
       if (!travelled(turning, point)) return;
       turning.last = { x: turning.x, y: turning.y };
-      turned = true;
     }
     orbit(turning.last, point);
     turning.last = point;
   });
-  for (const type of ['pointerup', 'pointercancel']) knob?.addEventListener(type, () => { turning = null; });
-  knob?.addEventListener('click', () => {
-    if (turned) turned = false;
-    else controls.rotateLeft(VIEW_TURN);
+  // a tap (no drag) turns a step; the click that may follow a touch is not a second step
+  knob?.addEventListener('pointerup', (event) => {
+    if (turning?.pointerId === event.pointerId && !turning.last) controls.rotateLeft(VIEW_TURN);
+    turning = null;
+  });
+  knob?.addEventListener('pointercancel', () => { turning = null; });
+  knob?.addEventListener('click', (event) => {
+    if (event.detail === 0) controls.rotateLeft(VIEW_TURN); // Enter or Space
   });
 
   /** A finger moved: past the tap slop it drags a part or a box, aims the part being placed, or turns the view; true when nothing else should handle it. */
