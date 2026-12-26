@@ -305,21 +305,21 @@ to do next.
     the pad goes where every part keeps at least one place to tap it, docked away from the selection if
     it must (on a phone held sideways in kids mode: two columns at the view's left edge), and only then
     over the fewest of them. The bar and the pad are placed several ways (the bar first; the pad first,
-    in each of its shapes) and the first that is as it should be wins, else the best by these rules in
-    order: the bar never over another bar or the handles (#215), the handles shown, the bar off the
-    selection's middle, the fewest parts left without a place to tap. A pad that would now block a part
-    does not stay. Where there is no room for the handles at all (the view right up close on a big
-    selection) the view does not jump: the bar has the four arrows and ↑ / ↓ first (their icons turn with
-    the view, in the handles' colours), then *Turn* and *Tip over*, so moving never needs a drag; the
-    handles come back as soon as there is room. In a short, wide view (a phone held sideways) the home
+    in each of its shapes; no handles and the moves in the bar) and the first that is as it should be
+    wins, else the best by these rules in order: the bar never over another bar or the handles (#215),
+    every other part tappable, the four arrows and ↑ / ↓ in reach, the bar off the selection's middle,
+    the fewest parts left without a place to tap, the handles rather than the moves in the bar. A pad
+    that would now block a part does not stay. So where the handles would lie over a part (two bricks
+    seen close on a phone, a sheet pulled up) the view does not jump: the bar has the four arrows and
+    ↑ / ↓ first, in up to two rows (icons only, turning with the view, in the handles' colours), then
+    *Turn* and *Tip over*, so moving never needs a drag; the handles come back as soon as there is room. In a short, wide view (a phone held sideways) the home
     view (*Reset view*, a model opened) moves a model that would start under the floating build bar up
     just clear of it, as far as the parts list and the status line at the top allow. The screens guard
     (`touchBars` in `guard.js`) checks on every touch screen that a part selected by a tap leaves every
     part tappable that was tappable before, the arrows and ↑ / ↓ in reach, and the bar off the
     selection's middle. Measured with eight parts and one selected (`handles-room.spec.js`): parts the
     handles and the bar left without a place to tap were 1–2 of 7 on phones, the phone held sideways and
-    the foldable, now 0 on every screen. Three selected on a phone held upright leave so little room
-    that the bar may lie over a part rather than over the selection. Only the buttons catch a finger: a tap between them reaches the view. The
+    the foldable, now 0 on every screen. Only the buttons catch a finger: a tap between them reaches the view. The
     handles come with a selection made by touch, like the context bar; a mouse or a keyboard (Tab,
     Enter) can use them there too.
   - *Paint* (#152) opens swatches right at the bar (above it when there is room, else below it, else the
