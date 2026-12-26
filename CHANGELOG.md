@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- Search finds the common part first (#216): the exactly named part (name and sizes in any order, in all six languages, or its number) first, then the common parts of the kids' catalogue lists, then the rest, the closer and simpler names first; brackets no longer hide a word ("(Standing)"); an empty search starts with the parts used last and the common parts instead of "Animal Ant"
 - Compact toolbar (#92): one row with the *File* and *Tools* menus and the build actions; the toolbar, the parts palette and the footer can be hidden (remembered per profile); full-screen building (button or `F`, with or without the browser's Fullscreen API) with the build buttons floating over the view; the footer's disclaimer and LDraw CC BY credit stay one click away in the About panel (ⓘ)
 - Icons for every action (#100): Lucide (ISC) vendored as SVG, with names and tooltips; kids mode shows all its actions as big icons in their own colours, words only as tooltip and accessible name
 - Profile in the bar (#104): the profile's picture (and its name outside kids mode) instead of "Building as …"; a tap opens a grid of the profiles' pictures to switch; the first profile is called *Family*
