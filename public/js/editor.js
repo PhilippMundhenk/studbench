@@ -31,7 +31,7 @@ import { resolvePart } from './library.js';
 import { t } from './i18n.js';
 import { LIFT_LDU, TAP_SLOP, TWIST_START, VIEW_TURN, LONG_PRESS_MS, coverOf, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
-import { TURN_ICONS, createHandles, groundSteps } from './handles.js';
+import { SHAPES, TURN_ICONS, createHandles, groundSteps } from './handles.js';
 import { XRAY_MS, angleText, arcPath, coveredStuds, feel } from './snap-feedback.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -2075,7 +2075,7 @@ export function createEditor(view, getLibrary, ui) {
     const few = model.size <= PREFER_MAX;
     const prefer = few ? [partRects(state.selection), partSpots(state.selection)] : [];
     const spots = few ? tapSpots(state.selection) : []; // every other part keeps a place to tap it (#237)
-    const showHandles = () => handles.show({ anchor: at, bounds: viewBounds(), steps: axisSteps(), turn: turnInfo(), tip: state.selection.size === 1, finger: state.finger, prefer, spots });
+    const showHandles = (only = null) => handles.show({ anchor: at, bounds: viewBounds(), steps: axisSteps(), turn: turnInfo(), tip: state.selection.size === 1, finger: state.finger, prefer, spots, only });
     const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     // the handles shown already stay where they are when the bar finds a place clear of them, so a
     // step does not send them away from under the next tap
@@ -2106,16 +2106,17 @@ export function createEditor(view, getLibrary, ui) {
       bar.show(BAR_IDS, at, { spots });
       showHandles();
     };
-    // a small view: the handles first, the bar around them
-    const handlesFirst = () => {
+    // a small view: the handles first, the bar around them; each shape of the pad in turn, as the one
+    // that suits the pad best may leave the bar no room (a phone held sideways)
+    const handlesFirst = (only) => () => {
       handles.hide();
       bar.element.hidden = true;
-      if (!showHandles()) return;
+      if (!showHandles(only)) return;
       bar.show(BAR_IDS, at, { clear: [handles.rect()], spots });
     };
     // the first way that is as it should be, else the best of them
     let best = null;
-    for (const way of [...(handles.rect() ? [keep] : []), barFirst, handlesFirst]) {
+    for (const way of [...(handles.rect() ? [keep] : []), barFirst, handlesFirst(null), ...(spots.length ? SHAPES.map(handlesFirst) : [])]) {
       way();
       const c = cost();
       if (good(c)) return true;

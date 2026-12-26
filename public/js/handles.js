@@ -266,7 +266,7 @@ export function createHandles(area, { label, labels, run, avoid = () => [], menu
      * Shows the handles next to `anchor`: `steps` from groundSteps(), `turn` { kind, angle } (angle
      * null: none to show), `tip` whether Tip can act, `finger` the last finger's point (view coordinates).
      */
-    show({ anchor, bounds, steps, turn, tip, finger = null, clear = [], prefer = [], spots = [] }) {
+    show({ anchor, bounds, steps, turn, tip, finger = null, clear = [], prefer = [], spots = [], only = null }) {
       for (const dir of ['left', 'right', 'away', 'toward']) {
         const b = buttons.get(dir);
         b.dataset.dx = String(steps[dir].step[0]);
@@ -292,7 +292,7 @@ export function createHandles(area, { label, labels, run, avoid = () => [], menu
       // a 3 × 3 pad; where it does not fit (a phone, kids' 64 px), two rows like a keyboard's arrows, or
       // two columns at the view's edge (a phone held sideways, #237); clear of the other parts (then of
       // their middles) in any shape before over them in any. The shape shown stays first.
-      const shapes = [...new Set([...(!wasHidden && SHAPES.includes(before) ? [before] : []), ...SHAPES])];
+      const shapes = only ? [only] : [...new Set([...(!wasHidden && SHAPES.includes(before) ? [before] : []), ...SHAPES])];
       const sizes = Object.fromEntries(shapes.map((shape) => {
         pad.dataset.shape = shape;
         return [shape, { width: pad.offsetWidth, height: pad.offsetHeight }];

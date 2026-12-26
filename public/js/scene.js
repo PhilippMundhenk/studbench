@@ -256,6 +256,14 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
    * The px at the bottom of the view that a floating bar covers (the build bar on touch screens and in
    * the compact page, #237); 0 where the build bar is not over the view's lower half.
    */
+  /** The px at the top of the view that the parts list and the status line take (#237). */
+  function coveredAbove() {
+    const v = canvas.getBoundingClientRect();
+    const tops = [...document.querySelectorAll('.parts-list, .edit-status > span')].map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 2 && r.height > 2 && r.right > v.left && r.left < v.right).map((r) => r.bottom - v.top);
+    return Math.max(0, ...tops);
+  }
+
   function coveredBelow() {
     const bar = document.getElementById('build-bar');
     if (!bar?.getClientRects().length || !canvas.clientHeight) return 0;
@@ -285,11 +293,20 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     camera.position.copy(framed ? framed.position : home);
     controls.target.copy(framed ? framed.target : new THREE.Vector3(0, 0, 0));
     controls.update();
-    // the model's middle in the middle of what the floating build bar leaves free, so no part starts under it (#237)
+    // a model that would start under the floating build bar moves up just clear of it (#237), not into the
+    // parts list and the status line at the top
     const below = coveredBelow();
-    if (below > 0) {
-      const perPx = (2 * camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / canvas.clientHeight;
-      const shift = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(-(below / 2) * perPx);
+    const h = canvas.clientHeight;
+    let up = 0;
+    if (below > 0 && !bounds.isEmpty()) {
+      camera.updateMatrixWorld();
+      const ys = [];
+      for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) ys.push(((1 - new THREE.Vector3(x, y, z).project(camera).y) / 2) * h);
+      up = Math.max(0, Math.min(Math.max(...ys) - (h - below - 8), Math.min(...ys) - coveredAbove() - 8));
+    }
+    if (up > 0) {
+      const perPx = (2 * camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / h;
+      const shift = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(-up * perPx);
       camera.position.add(shift);
       controls.target.add(shift);
       controls.update();

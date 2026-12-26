@@ -130,7 +130,7 @@ export function placeBar(anchor, size, area, avoid = [], gap = 12, margin = 8, {
     return null;
   };
   const tappable = (b) => coverOf([b], spots).blocked === 0;
-  const levels = spots.length ? [{ keep: spots.flat() }, { keep: [], ok: tappable }, ...(strict ? [] : [{ keep: [] }])] : [{ keep: [] }];
+  const levels = spots.length ? [{ keep: spots.flat() }, { keep: [], ok: tappable }] : [{ keep: [] }];
   for (const { keep, ok } of levels) {
     for (const by of [...new Set([room, 0])]) {
       const ring = grow(anchor, by);
@@ -139,6 +139,20 @@ export function placeBar(anchor, size, area, avoid = [], gap = 12, margin = 8, {
     }
   }
   if (strict && spots.length) return null;
+  // over the parts: where it blocks the fewest of them, then covers the fewest places (#237)
+  for (const by of spots.length ? [...new Set([room, 0])] : []) {
+    const ring = grow(anchor, by);
+    let best = null;
+    for (const left of lefts) {
+      for (const wanted of [ring.top - gap - size.height, ring.bottom + gap, ...scan]) {
+        const top = clamp(wanted, maxTop);
+        if ([ring, ...avoid].some((a) => intersects(box(left, top), a))) continue;
+        const { blocked, covered } = coverOf([box(left, top)], spots);
+        if (!best || blocked < best.blocked || (blocked === best.blocked && covered < best.covered)) best = { left, top, blocked, covered };
+      }
+    }
+    if (best) return { left: best.left, top: best.top };
+  }
   const over = find(avoid, [maxTop, ...scan]);
   if (over) return over;
   let best = { left: centre, top: maxTop };

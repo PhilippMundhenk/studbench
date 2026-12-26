@@ -5,7 +5,7 @@
 // A component: the editor says which buttons to show and where the selection is; the bar places
 // itself (touch.js placeBar) so it never covers the selection, the ring around it that the
 // selection's handles use (--handle-room on the view, #212) or the view's other bars (#215).
-import { placeBar } from './touch.js';
+import { coverOf, placeBar } from './touch.js';
 
 function button(item, className) {
   const b = document.createElement('button');
@@ -113,6 +113,24 @@ export function createContextBar(area, items, { label, avoid, more = 'extra', ra
         rows = now;
         at = where(true);
       }
+    }
+    if (!at && spots.length) {
+      // no shape leaves every part free: the one over the fewest parts, never over the selection if any is not
+      const over = (r) => r.left < anchor.right && r.left + bar.offsetWidth > anchor.left && r.top < anchor.bottom && r.top + bar.offsetHeight > anchor.top;
+      let best = null;
+      for (let extra = 0, rows = 0; extra < 3; extra += 1) {
+        const now = columns(extra);
+        if (now === rows) break;
+        rows = now;
+        const p = where(false);
+        const r = { left: p.left, top: p.top, right: p.left + bar.offsetWidth, bottom: p.top + bar.offsetHeight };
+        const { blocked, covered } = coverOf([r], spots);
+        const cost = [over(p) ? 1 : 0, blocked, covered];
+        const k = best ? cost.findIndex((c, i) => c !== best.cost[i]) : -1;
+        if (!best || (k >= 0 && cost[k] < best.cost[k])) best = { extra, p, cost };
+      }
+      columns(best.extra);
+      at = best.p;
     }
     if (!at) {
       columns();
