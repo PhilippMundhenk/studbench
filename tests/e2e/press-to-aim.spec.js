@@ -62,6 +62,7 @@ async function choose(page, part) {
  * still down (the aim before the part is down), then lifts it and checks the part landed there.
  */
 async function pressAndLift(page, touch, point, want) {
+  await expect.poll(() => editor(page, () => !!window.studbench.view.gliding)).toBe(false); // the view followed the last part (#219)
   const p = await at(page, point.x, point.y, point.z);
   expect(await onView(page, p), `nothing covers the view at ${Math.round(p.x)}, ${Math.round(p.y)}`).toBe(true);
   const n = await size(page);
