@@ -301,7 +301,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     const below = coveredBelow();
     const h = canvas.clientHeight;
     let up = 0;
-    if (below > 0 && parts && h < SHORT_VIEW) { // a short view (a phone held sideways): elsewhere there is room round the model
+    if (below > 0 && parts && h < SHORT_VIEW && canvas.clientWidth > h) { // a short, wide view (a phone held sideways): elsewhere there is room round the model
       camera.updateMatrixWorld();
       const ys = [];
       for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) ys.push(((1 - new THREE.Vector3(x, y, z).project(camera).y) / 2) * h);

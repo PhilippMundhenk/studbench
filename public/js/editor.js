@@ -2079,17 +2079,20 @@ export function createEditor(view, getLibrary, ui) {
     const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     // the handles shown already stay where they are when the bar finds a place clear of them, so a
     // step does not send them away from under the next tap
+    // the selection's middle, where a finger takes it and the eye finds it: the bar keeps clear of it at any cost
+    const middle = { left: (at.left + at.right) / 2 - 16, top: (at.top + at.bottom) / 2 - 16, right: (at.left + at.right) / 2 + 16, bottom: (at.top + at.bottom) / 2 + 16 };
     const fixed = () => viewButtons().map((el) => el && el.getClientRects().length && rectIn(el)).filter((r) => r && r.right > r.left);
     /**
      * How good the bar and the handles are where they are now, as a cost (lower first, all 0: as it
-     * should be): the handles missing, the bar over the selection, the handles or another bar (#237),
-     * and how many other parts they leave without a place to tap (#237).
+     * should be): the bar over the handles or another bar (never, #215), the handles missing, the bar
+     * over the selection's middle (#237), and how many other parts they leave without a place to tap (#237).
      */
     const cost = () => {
       const pad = handles.rect();
       const placed = rectIn(bar.element);
       const keys = [...handles.buttons.values()].map(rectIn).filter((r) => r && r.right > r.left);
-      return [pad ? 0 : 1, placed && [at, ...(pad ? [pad] : []), ...fixed()].some((r) => overlaps(placed, r)) ? 1 : 0, coverOf([placed, ...keys].filter(Boolean), spots).blocked];
+      return [placed && [...(pad ? [pad] : []), ...fixed()].some((r) => overlaps(placed, r)) ? 1 : 0, pad ? 0 : 1,
+        placed && overlaps(placed, middle) ? 1 : 0, coverOf([placed, ...keys].filter(Boolean), spots).blocked];
     };
     const good = (c) => c.every((v) => !v);
     const better = (a, b) => { const k = a.findIndex((v, i) => v !== b[i]); return k >= 0 && a[k] < b[k]; };
@@ -2122,7 +2125,7 @@ export function createEditor(view, getLibrary, ui) {
       if (good(c)) return true;
       if (!best || better(c, best.c)) best = { way, c };
     }
-    if (best.c[0]) { // no room for the handles anywhere: the bar keeps Turn, no handles
+    if (best.c[0] || best.c[1]) { // no room for the handles (not without a bar over another): the bar keeps the moves, no handles
       handles.hide();
       return false;
     }
