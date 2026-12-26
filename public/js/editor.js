@@ -2396,7 +2396,7 @@ export function createEditor(view, getLibrary, ui) {
     { id: 'done', ...kidsIcon('check'), label: t('touch.done'), title: t('touch.done_select_title'), run: doneSelecting },
   ], { label: t('touch.bar'), // never over the view's other bars (#215), nor the handles round the selection (#212)
     rank: [...MOVE_IDS, 'rotate', 'remove', 'paint', 'done', 'copy', 'more', 'undo', 'tip', 'mirror', 'group', 'ungroup'], // what stays in one row
-    avoid: () => [...viewButtons(), area.querySelector('.touch-handles')] });
+    avoid: viewButtons }); // the handles' place is passed in `clear` (placeBoth), so a try that moved them does not count (#237)
   // the handles on the selection (#212), next to it and clear of the bar and the view's buttons
   const handleLabels = Object.fromEntries(['left', 'right', 'away', 'toward', 'up', 'down', 'tip', 'more', 'turn_turn', 'turn_bend', 'turn_swing', 'turn_swivel', 'turn_roll']
     .map((id) => [id, { label: t(`handles.${id}`), title: t(`handles.${id}_title`) }]));

@@ -92,6 +92,10 @@ html[data-kids="true"] .touch-done .icon { width: 44px; height: 44px; }
 .touch-button[data-kid="arrow-big-right"] { --kid: #1D5BC4; }
 .touch-button[data-kid="chevrons-up"], .touch-button[data-kid="chevrons-down"] { --kid: #6A1B9A; }
 .touch-button[data-kid="arrow-big-right"] .icon { transition: transform 0.15s; }
+/* the moves in the bar are icons only, as on the handles (their names stay for screen readers and as
+   tooltips): the bar stays one button high and fits a small view */
+.touch-button:is([data-kid="arrow-big-right"], [data-kid="chevrons-up"], [data-kid="chevrons-down"]) .touch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html:not([data-kids="true"]) .touch-button:is([data-kid="arrow-big-right"], [data-kid="chevrons-up"], [data-kid="chevrons-down"]) { color: var(--primary); }
 .touch-button:disabled { opacity: 0.4; filter: grayscale(1); cursor: default; }
 .icon[data-icon="rotate-cw-square"] { --icon: url("../vendor/lucide/rotate-cw-square.svg"); }
 .icon[data-icon="ellipsis"] { --icon: url("../vendor/lucide/ellipsis.svg"); }
