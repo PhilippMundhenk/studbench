@@ -32,6 +32,7 @@ import { t } from './i18n.js';
 import { LIFT_LDU, TAP_SLOP, TWIST_START, VIEW_TURN, LONG_PRESS_MS, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
 import { TURN_ICONS, createHandles, groundSteps } from './handles.js';
+import { roomAhead } from './framing.js';
 import { XRAY_MS, angleText, arcPath, coveredStuds, feel } from './snap-feedback.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -41,7 +42,7 @@ const UNDO_SHOWN_MS = 8000; // the floating Undo after a delete by touch
 const SELECTION_COLOUR = 0x2a6fdb;
 const FLASH_COLOUR = 0xffb300; // the short highlight when a second tap picks the next part (#174)
 const FLASH_MS = 600;
-const BEHIND_DEPTH = 6; // parts a finger's aim looks through for the place right behind a wall (#236)
+const BEHIND_DEPTH = 6; // parts a finger's aim (or a held finger, #241) looks through for the place right behind a wall (#236)
 const PREFER_MAX = 300; // up to this many parts the handles keep clear of the other parts (#212)
 
 /**
@@ -116,7 +117,7 @@ export function createEditor(view, getLibrary, ui) {
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { feel: false, felt: null, seeThrough: new Set(), lifted: false, dragFrom: null, mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0, finger: null };
+  const state = { trail: [], feel: false, felt: null, seeThrough: new Set(), lifted: false, dragFrom: null, mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0, finger: null };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -1083,9 +1084,12 @@ export function createEditor(view, getLibrary, ui) {
       return;
     }
     const r = state.result;
+    const [before, earlier] = state.trail.map((id) => model.get(id)).map((q) => (q && sizeOf(q.part) ? boxAt(q) : null));
     const added = model.add({ ...state.spec, position: r.position, rotation: r.rotation ?? state.rotation, swing: r.swing ?? 0, tilt: r.tilt ?? state.tilt, bend: r.bend ?? 0, bendAxis: r.bendAxis ?? 'x' });
     state.last = added.id;
-    if (sizeOf(added.part)) followTo(r.box ?? boxAt(added)); // the view follows the build (#219)
+    // the view follows the build (#219), with room for the next part above and ahead (#241)
+    if (sizeOf(added.part)) followTo(roomAhead(r.box ?? boxAt(added), before, earlier));
+    state.trail = [added.id, state.trail[0]]; // the parts placed last, newest first (#241)
     state.lastVia = via;
     syncButtons();
     say(t('editor.placed', { what: label(added) }));
@@ -1715,14 +1719,36 @@ export function createEditor(view, getLibrary, ui) {
    */
   function xray(press) {
     if (!press || state.press !== press) return;
-    aim(press.rest.x, press.rest.y);
-    const first = partsAlong(press.xray)[0];
-    if (!first) return;
-    press.xray.add(first.id);
+    const green = !!state.result?.valid && !!press.target && !press.target.off;
+    if (green) {
+      // a green aim is only given up for a place that fits right behind the part seen through (the gap
+      // inside a wall, #236), never for the ground behind a tower or a red place (#241): the lift must not
+      // refuse, or put the part elsewhere than, the place the finger was shown
+      const seen = new Set(press.xray);
+      for (let i = 0; i < BEHIND_DEPTH; i += 1) {
+        aim(press.rest.x, press.rest.y);
+        const first = partsAlong(seen)[0];
+        if (!first) return;
+        seen.add(first.id);
+        const behind = pick(press.rest.x, press.rest.y, seen, { sides: true });
+        if (behind && !behind.off && fitsAt(behind, boxOf(model.get(first.id)))) {
+          for (const id of seen) press.xray.add(id);
+          break;
+        }
+      }
+      if (seen.size !== press.xray.size) return; // nothing fits behind: the green aim stays
+    } else {
+      aim(press.rest.x, press.rest.y);
+      const first = partsAlong(press.xray)[0];
+      if (!first) return;
+      press.xray.add(first.id);
+    }
     aimAt(press, press.rest);
     buzz();
     press.timer = holdTimer(() => xray(press), XRAY_MS); // held on: the next part (a wall two bricks high)
   }
+
+
 
   /** Aims the part being placed at a point (client px): the ghost there, or none off the view (#211). */
   function aimAt(press, point) {
