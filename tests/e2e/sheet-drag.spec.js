@@ -137,3 +137,21 @@ test.describe('the bottom sheet on a phone held upright', () => {
     await expect.poll(() => mode(page)).toBe('placing');
   });
 });
+
+test.describe('the side palette on a tablet', () => {
+  test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: false });
+
+  test('a quick swipe up on a tile still scrolls the list there and starts nothing (#211)', async ({ page }) => {
+    await start(page);
+    const touch = await fingers(page);
+    const from = await tile(page);
+    // sent together, so a slow runner does not stretch it past PICKUP_MS into a hold
+    const swipe = [touch.down(from)];
+    for (let i = 1; i <= 4; i += 1) swipe.push(touch.move({ x: from.x, y: from.y - i * 8 }));
+    swipe.push(touch.up());
+    await Promise.all(swipe);
+    await frames(page, 2);
+    expect(await mode(page)).toBe('idle');
+    expect(await size(page)).toBe(5);
+  });
+});
