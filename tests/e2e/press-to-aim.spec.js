@@ -93,12 +93,12 @@ for (const [where, viewport] of SCREENS) {
         // the wall: 2 × 4 bricks in a running bond, three rows; each press aims at the top it goes on
         await choose(page, '3001.dat');
         const wall = [
-          [{ x: -40, y: 0, z: 0 }, { x: -40, y: -24, z: 0 }],
-          [{ x: 40, y: 0, z: 0 }, { x: 40, y: -24, z: 0 }],
-          [{ x: -5, y: -24, z: 0 }, { x: 0, y: -48, z: 0 }], // a little to the left of the joint: on the left brick
-          [{ x: 75, y: -24, z: 0 }, { x: 80, y: -48, z: 0 }],
-          [{ x: -35, y: -48, z: 0 }, { x: -40, y: -72, z: 0 }],
-          [{ x: 35, y: -48, z: 0 }, { x: 40, y: -72, z: 0 }],
+          [{ x: -40, y: 0, z: 20 }, { x: -40, y: -24, z: 20 }],
+          [{ x: 40, y: 0, z: 20 }, { x: 40, y: -24, z: 20 }],
+          [{ x: -5, y: -24, z: 20 }, { x: 0, y: -48, z: 20 }], // a little to the left of the joint: on the left brick
+          [{ x: 75, y: -24, z: 20 }, { x: 80, y: -48, z: 20 }],
+          [{ x: -35, y: -48, z: 20 }, { x: -40, y: -72, z: 20 }],
+          [{ x: 35, y: -48, z: 20 }, { x: 40, y: -72, z: 20 }],
         ];
         for (const [point, want] of wall) await pressAndLift(page, touch, point, { part: '3001.dat', ...want, rotation: 0 });
         expect(await size(page)).toBe(6);
@@ -108,13 +108,13 @@ for (const [where, viewport] of SCREENS) {
         // whole studs (the one further away first, so nothing hides its spot)
         await choose(page, '4600.dat');
         const h = await editor(page, () => window.studbench.editor.sizes.get('4600.dat').h); // the pins reach a little below the plate
-        await pressAndLift(page, touch, { x: 0, y: 0, z: -60 }, { part: '4600.dat', x: 0, y: -h, z: -60 });
-        await pressAndLift(page, touch, { x: 0, y: 0, z: -100 }, { part: '4600.dat', x: 0, y: -h, z: -100 });
+        await pressAndLift(page, touch, { x: 0, y: 0, z: -40 }, { part: '4600.dat', x: 0, y: -h, z: -40 });
+        await pressAndLift(page, touch, { x: 0, y: 0, z: -80 }, { part: '4600.dat', x: 0, y: -h, z: -80 });
         // the 2 × 4 plate, turned to run along the car, over the middle: it sits on both holders
         await choose(page, '3020.dat');
         await editor(page, () => document.getElementById('rotate-part').click());
         await expect.poll(() => editor(page, () => window.studbench.editor.state.rotation)).toBe(1);
-        await pressAndLift(page, touch, { x: 0, y: -h, z: -80 }, { part: '3020.dat', x: 0, y: -h - 8, z: -80, rotation: 1 });
+        await pressAndLift(page, touch, { x: 0, y: -h, z: -60 }, { part: '3020.dat', x: 0, y: -h - 8, z: -60, rotation: 1 });
       });
     });
   }
