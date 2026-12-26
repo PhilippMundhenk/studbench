@@ -9,7 +9,7 @@ import { pickUp } from './touch.js';
 /**
  * Wires the drag on `root` (the palette). `onView(x, y)` tells whether a point (client px) is on the
  * 3D view; `start(part, tile)` starts placing the part and returns a promise for when its ghost is
- * there; `aim(x, y)`, `drop(x, y)` and `cancel()` are the editor's. Returns { state() } for tests.
+ * there; `aim(x, y)`, `drop(x, y)` and `cancel()` are the editor's.
  */
 export function createPaletteDrag(root, { onView, start, aim, drop, cancel, now = () => performance.now() }) {
   let drag = null; // { pointerId, part, tile, x, y, t, mouse, picked, ready }
@@ -70,14 +70,11 @@ export function createPaletteDrag(root, { onView, start, aim, drop, cancel, now 
 
   // the mouse is not captured by the tile: its moves and its release are followed on the whole page
   document.addEventListener('pointermove', move);
-  document.addEventListener('pointerup', (event) => { up(event); });
-  document.addEventListener('pointercancel', (event) => { up(event); });
+  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, up);
   root.addEventListener('click', (event) => {
     if (now() < swallow && event.target.closest?.('.part-tile')) {
       event.stopPropagation();
       event.preventDefault();
     }
   }, true);
-
-  return { state: () => (drag ? { part: drag.part, picked: drag.picked } : null) };
 }
