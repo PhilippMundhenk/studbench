@@ -53,6 +53,7 @@ const ghostWords = (page) => page.locator('#ghost-status').textContent();
 /** A set-up shortcut: the view looks at an LDraw point (on a phone the build buttons float over the bottom of the view). */
 const lookAt = (page, p) => editor(page, (q) => {
   const v = window.studbench.view;
+  v.pauseFollow(); // the view stays where the test looks (following the build: follow.spec.js, #219)
   const shift = new v.THREE.Vector3(q.x, -q.y, -q.z).sub(v.controls.target);
   v.controls.target.add(shift);
   v.camera.position.add(shift);

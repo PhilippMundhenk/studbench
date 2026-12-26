@@ -60,7 +60,11 @@ async function fingers(page) {
 }
 
 const editor = (page, fn, arg) => page.evaluate(fn, arg);
-const at = (page, x, y, z) => editor(page, (p) => window.studbench.editor.screenPoint(p), { x, y, z });
+// a point on the screen once the view is still: after a part went down or moved it may follow the build (#219)
+const at = (page, x, y, z) => editor(page, async (p) => {
+  while (window.studbench.view.gliding) await new Promise((done) => { requestAnimationFrame(done); });
+  return window.studbench.editor.screenPoint(p);
+}, { x, y, z });
 const size = (page) => editor(page, () => window.studbench.editor.model.size);
 const mode = (page) => editor(page, () => window.studbench.editor.state.mode);
 const selection = (page) => editor(page, () => [...window.studbench.editor.state.selection].sort((a, b) => a - b));

@@ -55,6 +55,7 @@ test('press to aim, lift to place (#211): the ghost shows at the finger at once,
   await start(page);
   await startPlacing(page, '3020.dat');
   const touch = await fingers(page);
+  await editor(page, () => window.studbench.view.pauseFollow()); // the view stays put here (following: follow.spec.js, #219)
   const result = () => editor(page, () => window.studbench.editor.state.result.position);
   const turned = await azimuth(page);
   // a finger comes down: the ghost is right under it at once, and nothing is placed yet
@@ -77,13 +78,15 @@ test('press to aim, lift to place (#211): the ghost shows at the finger at once,
   await expect.poll(() => ghostShown(page)).toBe(false);
   await expect(ghost(page)).toHaveText('');
   expect(await editor(page, () => window.studbench.editor.state.mode)).toBe('placing');
-  // a plain tap puts the next one right under the finger
+  // a plain tap puts the next one right under the finger (once the view stopped following, #219)
+  await expect.poll(() => editor(page, () => window.studbench.view.gliding)).toBe(false);
   const r = await at(page, -100, 0, 60);
   await touch.down([[r.x, r.y]]);
   await touch.up();
   await expect.poll(() => size(page)).toBe(2);
   expect(await editor(page, () => window.studbench.editor.model.get(2).position)).toEqual({ x: -100, y: -8, z: 60 });
   // a finger that slides off the view onto the parts takes the aim back: the ghost goes, nothing is placed
+  await expect.poll(() => editor(page, () => window.studbench.view.gliding)).toBe(false);
   const s = await at(page, 0, 0, -40);
   const sheet = await page.locator('#palette').boundingBox();
   const off = { x: sheet.x + sheet.width / 2, y: sheet.y + Math.min(40, sheet.height / 2) };

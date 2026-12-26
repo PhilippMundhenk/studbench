@@ -26,7 +26,11 @@ async function start(page, { kids = false } = {}) {
 }
 
 const run = (page, fn, arg) => page.evaluate(fn, arg);
-const at = (page, x, y, z) => run(page, (p) => window.studbench.editor.screenPoint(p), { x, y, z });
+// a point on the screen once the view is still: after a part went down or moved it may follow the build (#219)
+const at = (page, x, y, z) => run(page, async (p) => {
+  while (window.studbench.view.gliding) await new Promise((done) => { requestAnimationFrame(done); });
+  return window.studbench.editor.screenPoint(p);
+}, { x, y, z });
 const selection = (page) => run(page, () => [...window.studbench.editor.state.selection].sort((a, b) => a - b));
 const places = (page, ids) => run(page, (list) => list.map((i) => window.studbench.editor.model.get(i).position), ids);
 /** The floating parts, by the app's own stability check (#40). */
@@ -52,7 +56,8 @@ async function build(page) {
     for (const position of towerAt) model.add({ part: '3003.dat', colour: 14, position });
   }, { rowAt: row(40), towerAt: tower(-80, -60) });
   await expect.poll(() => drawn(page), LOAD).toBe(7);
-  await run(page, () => window.studbench.view.resetView());
+  // the view stays where the test looks: moving a group is not about following the build (follow.spec.js, #219)
+  await run(page, () => { window.studbench.view.resetView(); window.studbench.view.pauseFollow(); });
   expect(await floating(page)).toEqual([]);
 }
 

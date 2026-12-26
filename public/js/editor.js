@@ -984,6 +984,7 @@ export function createEditor(view, getLibrary, ui) {
     const r = state.result;
     const added = model.add({ ...state.spec, position: r.position, rotation: r.rotation ?? state.rotation, swing: r.swing ?? 0, tilt: r.tilt ?? state.tilt, bend: r.bend ?? 0, bendAxis: r.bendAxis ?? 'x' });
     state.last = added.id;
+    if (sizeOf(added.part)) followTo(r.box ?? boxAt(added)); // the view follows the build (#219)
     state.lastVia = via;
     syncButtons();
     say(t('editor.placed', { what: label(added) }));
@@ -1298,6 +1299,8 @@ export function createEditor(view, getLibrary, ui) {
   }
 
   function onPointerDown(event) {
+    downs.add(event.pointerId);
+    if (event.target === canvas) view.stopFollow?.(); // a finger on the view stops a glide (#219)
     if (event.pointerType === 'touch') {
       fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (fingers.size > 1) {
@@ -1545,7 +1548,28 @@ export function createEditor(view, getLibrary, ui) {
     controls.pan(pan.x, pan.y);
     controls.dollyOut(scale);
     if (Math.abs(pair.twist) > TWIST_START) controls.rotateLeft(-twist);
+    if (Math.hypot(pan.x, pan.y) > 0.5 || Math.abs(scale - 1) > 0.002 || Math.abs(pair.twist) > TWIST_START) view.pauseFollow?.(); // a manual move (#219)
   }
+
+  // ---- the view follows the build (#219): after a part went down or was moved, once no finger or
+  // button is down any more ----
+  const downs = new Set(); // pointers down on the work area
+  let pendingFollow = null;
+  /** Follows the build to show `box` (LDraw), now or when the last pointer is up. */
+  function followTo(box) {
+    const a = ldrawToThree(box.min);
+    const b = ldrawToThree(box.max);
+    pendingFollow = new THREE.Box3(new THREE.Vector3(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.min(a.z, b.z)), new THREE.Vector3(Math.max(a.x, b.x), Math.max(a.y, b.y), Math.max(a.z, b.z)));
+    if (!downs.size) runFollow();
+  }
+  function runFollow() {
+    if (!pendingFollow) return;
+    const box = pendingFollow;
+    pendingFollow = null;
+    view.follow?.(box);
+  }
+  /** The box (LDraw) a part fills at its place. */
+  const boxAt = (p) => partBox(orientedSize(sizeOf(p.part), p.tilt ?? 0, p.bend ?? 0, p.bendAxis ?? 'x'), p.position, p.rotation ?? 0, p.swing ?? 0);
 
   // the view's turn knob (#211): a finger dragged on it turns the view (round and up and down) as one
   // finger on the view does when not placing; a tap (or Enter) turns it by VIEW_TURN. While placing it is
@@ -1913,6 +1937,8 @@ export function createEditor(view, getLibrary, ui) {
 
   function onPointerUp(event) {
     fingers.delete(event.pointerId);
+    downs.delete(event.pointerId);
+    if (!downs.size) queueMicrotask(runFollow); // after this lift has placed or moved (#219)
     if (fingers.size < 2) pair = null;
     if (!fingers.size) spent = false;
     const press = endPress(event);
@@ -1942,9 +1968,13 @@ export function createEditor(view, getLibrary, ui) {
           say(t(result.group ? 'editor.cannot_move_them' : 'editor.cannot_move_it_there', { reason: result.reason }), 'error');
         } else if (result.group) {
           // the group lands as one, as its ghosts showed (#210): one step to undo
-          if (applySelection(result.group, 'move')) say(t('editor.moved', { parts: many(result.group.length) }));
+          if (applySelection(result.group, 'move')) {
+            say(t('editor.moved', { parts: many(result.group.length) }));
+            followTo(boxAt(result.group.find((q) => q.id === id) ?? result.group[0]));
+          }
         } else {
           model.update(id, { position: result.position, ...(result.rotation === undefined ? {} : { rotation: result.rotation, swing: result.swing ?? 0 }), ...(result.tilt === undefined ? {} : { tilt: result.tilt }) });
+          if (model.get(id)) followTo(boxAt(model.get(id)));
         }
       }
       showSelection();

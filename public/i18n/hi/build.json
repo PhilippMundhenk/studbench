@@ -63,6 +63,8 @@
   "page.full_screen_building_f": "फ़ुल स्क्रीन में बनाएँ (F)",
   "page.reset_view": "व्यू रीसेट करें",
   "page.reset_view_home": "व्यू रीसेट करें (Home)",
+  "page.reset_view_follow": "व्यू रीसेट करें, निर्माण के साथ चलें",
+  "page.reset_view_follow_home": "व्यू रीसेट करें और फिर से निर्माण के साथ चलें (Home); खिसकाने या ज़ूम करने से रुका है",
   "page.turn_the_view": "व्यू घुमाएँ",
   "page.turn_the_view_title": "व्यू घुमाएँ: इस बटन पर खींचें, या थोड़ा घुमाने के लिए टैप करें",
   "page.this_browser_cannot_show_3d": "यह ब्राउज़र 3D नहीं दिखा सकता।",

@@ -41,3 +41,25 @@ export const MIN_STUD_PX = 32; // #136: on a touch screen a stud (a 1 x 1 plate)
 export function closeEnough({ height, fov, size = 20, px = MIN_STUD_PX }) {
   return (size * height) / (2 * px * Math.tan((fov * Math.PI) / 360));
 }
+
+export const FOLLOW_EDGE = 0.9; // #219: a part further out than this (in -1..1 of the view) makes the view follow
+
+/**
+ * True when one of `points` (projected into the view: x, y in -1..1, z > 1 behind the camera) lies
+ * outside `edge` of the view: the model has grown out of it, or a part went down near its edge (#219).
+ */
+export const outOfView = (points, edge = FOLLOW_EDGE) => points.some((p) => p.z > 1 || Math.abs(p.x) > edge || Math.abs(p.y) > edge);
+
+/**
+ * Where the view goes to follow the build (#219), keeping the angle it looks from: { target, distance }.
+ * `fit` is frameBox() for the whole model from the current direction; `focus` the middle of the part that
+ * went down; `distance` the current distance; `max` the furthest it may go (on a touch screen the #136
+ * rule that keeps a stud at 32 px). It never comes closer than it is (the model grows), it goes out as far
+ * as the whole model needs and `max` allows; when the model does not fit it heads for the part (the caller moves only as far as needed).
+ */
+export function followView({ fit, focus, distance, max }) {
+  const needed = fit ? Math.hypot(fit.position.x - fit.target.x, fit.position.y - fit.target.y, fit.position.z - fit.target.z) : distance;
+  const far = Math.max(max, distance); // a view already further out than `max` (zoomed out by hand) stays
+  const fits = needed <= far + 1e-6;
+  return { target: fits && fit ? fit.target : focus, distance: Math.max(distance, Math.min(max, needed)) };
+}

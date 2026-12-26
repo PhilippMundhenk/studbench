@@ -311,6 +311,9 @@ input[type="search"] {
 /* the view's turn knob (#211): while placing on a touch screen only (a mouse turns the view with a
    left-drag, and without placing one finger on the view turns it); a finger dragged on it turns the view */
 #turn-view { touch-action: none; }
+/* following the build is paused (#219): Reset view starts it again, marked with a dot in the accent colour */
+#reset-view { position: relative; }
+#reset-view[data-follow="off"]::after { content: ""; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
 .workspace:not([data-edit-mode="placing"]) #turn-view { display: none; }
 @media not (pointer: coarse) { #turn-view { display: none; } }
 

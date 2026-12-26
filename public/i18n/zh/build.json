@@ -63,6 +63,8 @@
   "page.full_screen_building_f": "全屏搭建 (F)",
   "page.reset_view": "重置视图",
   "page.reset_view_home": "重置视图 (Home)",
+  "page.reset_view_follow": "重置视图，跟随搭建",
+  "page.reset_view_follow_home": "重置视图并重新跟随搭建 (Home)；平移或缩放后已暂停",
   "page.turn_the_view": "转动视图",
   "page.turn_the_view_title": "转动视图：在此按钮上拖动，或轻点以稍微转动",
   "page.this_browser_cannot_show_3d": "此浏览器无法显示 3D。",

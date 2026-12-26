@@ -62,6 +62,7 @@ async function choose(page, part) {
  * still down (the aim before the part is down), then lifts it and checks the part landed there.
  */
 async function pressAndLift(page, touch, point, want) {
+  await expect.poll(() => editor(page, () => !!window.studbench.view.gliding)).toBe(false); // the view followed the last part (#219)
   const p = await at(page, point.x, point.y, point.z);
   expect(await onView(page, p), `nothing covers the view at ${Math.round(p.x)}, ${Math.round(p.y)}`).toBe(true);
   const n = await size(page);
@@ -92,6 +93,8 @@ for (const [where, viewport] of SCREENS) {
         test.setTimeout(120000);
         await start(page, { kids });
         const touch = await fingers(page);
+        // the tasks of #211 with a view that stays put (following the build is tested in follow.spec.js, #219)
+        await editor(page, () => window.studbench.view.pauseFollow());
 
         // the wall: 2 × 4 bricks in a running bond, three rows; each press aims at the top it goes on
         await choose(page, '3001.dat');
