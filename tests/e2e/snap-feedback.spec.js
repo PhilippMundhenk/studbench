@@ -97,17 +97,17 @@ for (const [where, viewport] of SCREENS) {
           { part: '3001.dat', colour: 4, position: { x: 0, y: -48, z: 40 } },
         ]);
         await choose(page, '3003.dat');
-        await lookAt(page, { x: -40, y: -24, z: 0 });
+        await lookAt(page, { x: 40, y: -24, z: 0 });
 
-        // on the plate beside the wall: all four studs under the 2 x 2 glow; sliding along, a tick per place
-        const a = await at(page, -140, 0, 0);
-        const b = await at(page, -60, 0, 0);
+        // on the plate beside the walls, on the side the camera looks from: all four studs under the 2 x 2 glow; sliding along, a tick per place
+        const a = await at(page, 140, 0, 0);
+        const b = await at(page, 60, 0, 0);
         expect(await onView(page, a) && await onView(page, b)).toBe(true);
         await editor(page, () => { window.vibes.length = 0; });
         await touch.down(a);
         await expect.poll(() => glowing(page)).toBe(4);
         for (let i = 1; i <= 8; i += 1) await touch.move({ x: a.x + ((b.x - a.x) * i) / 8, y: a.y + ((b.y - a.y) * i) / 8 });
-        await expect.poll(() => aimed(page)).toMatchObject({ x: -60, z: 0, valid: true });
+        await expect.poll(() => aimed(page)).toMatchObject({ x: 60, z: 0, valid: true });
         expect(await glowing(page)).toBe(4);
         expect((await editor(page, () => window.vibes)).filter((v) => v === TICK).length, 'a tick for each new place').toBeGreaterThanOrEqual(3);
         await touch.up();
