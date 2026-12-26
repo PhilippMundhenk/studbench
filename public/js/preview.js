@@ -12,6 +12,8 @@
 //   one part per task, so scrolling stays smooth. A worker with an OffscreenCanvas would need the whole
 //   library loader in the worker; the slices are enough for 112 px pictures.
 // - Warm-up: warm() queues parts in the background; they are drawn only while the page is idle.
+// - Input first (#233): while a finger is down (`paused`) nothing new is loaded or drawn until resume(),
+//   and each job yields before its work, so a press and its moves are never stuck behind pictures.
 import { openPictureCache } from './part-cache.js';
 
 export const SIZE = 112; // twice the size of a tile's picture
@@ -51,7 +53,7 @@ export function hasFixedColours(group, colour = NEUTRAL) {
  * The previewer. `options.busy()` says the user is building, which pauses the warm-up; `options.idb` is the
  * IndexedDB factory (tests). `stats` counts what was drawn, tinted and taken from the cache.
  */
-export function createPreviewer(THREE, getLibrary, { busy = () => false, idb = globalThis.indexedDB } = {}) {
+export function createPreviewer(THREE, getLibrary, { busy = () => false, paused = () => false, idb = globalThis.indexedDB } = {}) {
   let renderer = null;
   let tintCanvas = null;
   const scene = new THREE.Scene();
@@ -124,6 +126,10 @@ export function createPreviewer(THREE, getLibrary, { busy = () => false, idb = g
     return library;
   }
 
+  let resumes = [];
+  /** Resolves when the finger that paused the drawing is up (resume()). */
+  const waitResume = () => new Promise((done) => { resumes.push(done); });
+
   const unwanted = (job) => job.signals !== null && [...job.signals].every((s) => s.aborted);
 
   function take() {
@@ -144,6 +150,7 @@ export function createPreviewer(THREE, getLibrary, { busy = () => false, idb = g
   }
 
   function pump() {
+    if (paused()) return; // a finger is down (#233): nothing new starts until resume()
     while (running < LOADING) {
       const job = take();
       if (!job) return;
@@ -168,8 +175,11 @@ export function createPreviewer(THREE, getLibrary, { busy = () => false, idb = g
       job = { key, low, signals: new Set(), promise, resolve, reject };
       job.run = async () => {
         try {
+          await nextTask(); // a press waiting in the queue goes first (#233)
+          if (paused()) await waitResume();
           const group = await lib.loadPart(part, colour);
           await nextTask(); // one drawing per task: the page can scroll in between
+          if (paused()) await waitResume();
           if (lib !== library) throw aborted();
           const url = draw(group);
           const fixed = colour === NEUTRAL && hasFixedColours(group);
@@ -257,6 +267,13 @@ export function createPreviewer(THREE, getLibrary, { busy = () => false, idb = g
     },
     /** Whether work is queued or under way (the warm-up included). */
     get busy() { return running > 0 || urgent.length > 0 || background.length > 0; },
+    /** Goes on drawing after a pause (the finger is up, #233). */
+    resume() {
+      const waiting = resumes;
+      resumes = [];
+      for (const done of waiting) done();
+      pump();
+    },
     /** Writes the kept pictures now (tests wait for it). */
     async flush() { return store && (await store).flush(); },
     /** Forget everything (a different parts library). */
