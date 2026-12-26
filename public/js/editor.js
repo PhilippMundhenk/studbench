@@ -1474,8 +1474,8 @@ export function createEditor(view, getLibrary, ui) {
 
   /**
    * A finger held still while placing sees through the part under it (#214): that part turns see-through
-   * and the aim goes to what is behind it (the stud inside a wall); held on, the next one. Lifting puts the
-   * part where the ghost then shows.
+   * and the aim goes to what is behind it (the stud inside a wall), with a tick. Lifting puts the part
+   * where the ghost then shows; moving on brings the part back (and a new hold sees through again).
    */
   function xray(press) {
     if (!press || state.press !== press) return;
@@ -1484,7 +1484,7 @@ export function createEditor(view, getLibrary, ui) {
     if (!first) return;
     press.xray.add(first.id);
     aimAt(press, press.rest);
-    press.timer = holdTimer(() => xray(press), XRAY_MS);
+    buzz();
   }
 
   /** Aims the part being placed at a point (client px): the ghost there, or none off the view (#211). */

@@ -66,9 +66,12 @@ async function pressAndLift(page, touch, point, want) {
   expect(await onView(page, p), `nothing covers the view at ${Math.round(p.x)}, ${Math.round(p.y)}`).toBe(true);
   const n = await size(page);
   await touch.down(p);
-  await expect.poll(() => aimed(page), 'the ghost shows where it goes before the finger lifts').toEqual({ x: want.x, y: want.y, z: want.z, valid: true });
-  expect(await size(page), 'nothing is down while the finger is').toBe(n);
+  // read at once and lift: a finger held still for long sees through the part under it (#214)
+  const shown = await aimed(page);
+  const down = await size(page);
   await touch.up();
+  expect(shown, 'the ghost showed where it goes before the finger lifted').toEqual({ x: want.x, y: want.y, z: want.z, valid: true });
+  expect(down, 'nothing was down while the finger was').toBe(n);
   await expect.poll(() => size(page)).toBe(n + 1);
   expect(await last(page)).toMatchObject(want);
   await expect.poll(() => aimed(page), 'no ghost left inside the new part').toBe(null);

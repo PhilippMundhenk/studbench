@@ -7,7 +7,7 @@ import { holeColumns } from './snap.js';
 export const TICK = 8; // ms: a new stud under the part
 export const DOUBLE_TICK = [8, 60, 8]; // it connects (a pin, a hinge, a door in its frame)
 export const BUZZ = 40; // it cannot go there
-export const XRAY_MS = 900; // a finger held still this long sees through the part under it
+export const XRAY_MS = 1500; // a finger held still this long sees through the part under it (a quick look at the aim does not)
 
 /**
  * The studs a part standing at `position` (turned `rotation`) covers, in model coordinates: its stud

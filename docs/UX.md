@@ -155,8 +155,8 @@ to do next.
     tick when it connects and a buzz when it turns red (where the device can, the menu switches it
     off). Parts between the camera and a landing they hide are drawn see-through, and the words say
     "fits here, behind other parts" instead of a plain "fits here". A finger held still for about a
-    second sees through the part under it: that part turns see-through and the aim goes behind it
-    (the stud inside a wall); held on, the next one; moving on brings it back. The whole opening of a
+    second and a half sees through the part under it: that part turns see-through and the aim goes behind it
+    (the stud inside a wall), with a tick; moving on brings it back, and holding still again sees through the part then under the finger. The whole opening of a
     door or window frame is a target: a finger anywhere in the doorway hangs the door on the hinge
     nearer to it. *Turn* on a door, hinge or turntable (placing or selected) shows the angle it is at
     next to the part for a moment: an arc, and for grown-ups the degrees (kids: the arc only, the

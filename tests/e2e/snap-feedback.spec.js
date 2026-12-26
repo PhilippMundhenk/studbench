@@ -50,6 +50,14 @@ const glowing = (page) => editor(page, () => {
 });
 const ringShown = (page) => editor(page, () => window.studbench.view.model.getObjectByName('connection ring').visible);
 const ghostWords = (page) => page.locator('#ghost-status').textContent();
+/** A set-up shortcut: the view looks at an LDraw point (on a phone the build buttons float over the bottom of the view). */
+const lookAt = (page, p) => editor(page, (q) => {
+  const v = window.studbench.view;
+  const shift = new v.THREE.Vector3(q.x, -q.y, -q.z).sub(v.controls.target);
+  v.controls.target.add(shift);
+  v.camera.position.add(shift);
+  v.controls.update();
+}, p);
 
 async function add(page, parts) {
   const n = await size(page);
@@ -89,16 +97,17 @@ for (const [where, viewport] of SCREENS) {
           { part: '3001.dat', colour: 4, position: { x: 0, y: -48, z: 40 } },
         ]);
         await choose(page, '3003.dat');
+        await lookAt(page, { x: -40, y: -24, z: 0 });
 
         // on the plate beside the wall: all four studs under the 2 x 2 glow; sliding along, a tick per place
-        const a = await at(page, -120, 0, -120);
-        const b = await at(page, -40, 0, -120);
+        const a = await at(page, -140, 0, 0);
+        const b = await at(page, -60, 0, 0);
         expect(await onView(page, a) && await onView(page, b)).toBe(true);
         await editor(page, () => { window.vibes.length = 0; });
         await touch.down(a);
         await expect.poll(() => glowing(page)).toBe(4);
         for (let i = 1; i <= 8; i += 1) await touch.move({ x: a.x + ((b.x - a.x) * i) / 8, y: a.y + ((b.y - a.y) * i) / 8 });
-        await expect.poll(() => aimed(page)).toMatchObject({ x: -40, z: -120, valid: true });
+        await expect.poll(() => aimed(page)).toMatchObject({ x: -60, z: 0, valid: true });
         expect(await glowing(page)).toBe(4);
         expect((await editor(page, () => window.vibes)).filter((v) => v === TICK).length, 'a tick for each new place').toBeGreaterThanOrEqual(3);
         await touch.up();
@@ -136,6 +145,7 @@ for (const [where, viewport] of SCREENS) {
         await add(page, [{ part: '60596.dat', colour: 15, position: { x: 0, y: -144, z: 10 } }]);
         await expect.poll(() => editor(page, () => window.studbench.editor.connectors.get('60596.dat')?.length ?? 0), LOAD).toBeGreaterThan(0);
         await choose(page, '60623.dat');
+        await lookAt(page, { x: 0, y: -72, z: 10 });
         // the middle of the opening, a little to the left: no part is there, the floor behind it is far away
         const middle = await at(page, -10, -70, 10);
         expect(await onView(page, middle)).toBe(true);
