@@ -206,6 +206,9 @@ input[type="search"] {
    list, so a sideways finger stays the app's; its picture is not dragged as an image or kept as a callout */
 .part-tile { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .part-tile img { -webkit-user-drag: none; }
+/* the phone's bottom sheet (#242): a finger on a tile is the app's (palette-drag.js scrolls the list with it
+   and picks the part up when it leaves the sheet at the top), so no browser scroll takes it away */
+@media (max-width: 700px) { .part-tile { touch-action: none; } }
 .part-tile {
   display: grid;
   justify-items: center;

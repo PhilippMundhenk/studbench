@@ -181,7 +181,13 @@ to do next.
     a tile held a quarter second and then dragged, starts placing that part; over the view the ghost
     follows the finger, and lifting puts the part there and goes on placing. Lifted over the palette
     it places nothing. A swipe up or down on the list still scrolls it; a tap still starts placing.
-    The mouse drags a tile the same way.
+    The mouse drags a tile the same way. On a phone held upright (#242) the parts are in the bottom
+    sheet under the view, so the way to the view is straight up, the way the list scrolls: there a
+    finger on a tile scrolls the list itself (no browser scroll takes the finger away), and the moment
+    it leaves the sheet at the top the part comes along and the list goes back where it was. So a tile
+    dragged straight up into the view, after a hold, or sideways first is placed where the finger
+    lifts, in both modes (before: 0 of 3, the swipe only scrolled the list); a swipe that stays in the
+    sheet scrolls it as before.
   - Even-sized parts go where the finger is, centred under it as near as the studs allow (#211): a
     part's stud holes follow its own studs, not its box, so a wheel holder (whose pins make its box a
     stud wider) lands on whole studs and a 2 × 4 plate fits over two of them.
