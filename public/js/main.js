@@ -36,7 +36,7 @@ import { initA11y } from './a11y.js';
 import { createBack, initMenus } from './menus.js';
 import { initGestureHelp } from './gesture-help.js';
 import { initLayout } from './layout.js';
-import { initSheet } from './sheet.js';
+import { SHEET_QUERY, initSheet } from './sheet.js';
 import { createAsk } from './ask.js';
 import { initKidsFeedback } from './kids-feedback.js';
 import { applyMode } from './mode.js';
@@ -433,6 +433,7 @@ if (hasWebGL()) {
     aim: (x, y) => app.editor.aimFrom(x, y),
     drop: (x, y) => app.editor.dropAt(x, y),
     cancel: () => app.editor.hideGhost(),
+    sheet: () => matchMedia(SHEET_QUERY).matches, // the phone's bottom sheet: straight up into the view (#242)
   });
   // a new colour applies to the part being placed
   $('colour-select').addEventListener('change', () => {
