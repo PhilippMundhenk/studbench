@@ -73,6 +73,8 @@ for (const [where, viewport] of SCREENS) {
         const from = { x: v.x + v.width * 0.3, y };
         await touch.down(from);
         for (let i = 1; i <= 12; i += 1) await touch.move({ x: from.x + (v.width * 0.4 * i) / 12, y });
+        // lifted as soon as the app has seen the finger at the end of its stroke (still on the move)
+        await page.waitForFunction((end) => (window.studbench.editor.state.press?.at?.x ?? 0) >= end - 2, from.x + v.width * 0.4, { polling: 'raf' });
         await touch.up();
         await expect.poll(() => editor(page, () => window.studbench.editor.state.press)).toBe(null);
         expect(await size(page), 'nothing went down').toBe(1);

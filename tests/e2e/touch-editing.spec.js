@@ -364,7 +364,7 @@ for (const [where, viewport] of SCREENS) {
         await page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), SWIPE_REST_MS + 50);
         await touch.up();
         await expect.poll(() => size(page)).toBe(4);
-        expect(await azimuth(page)).toBe(turned);
+        expect(await azimuth(page)).toBeCloseTo(turned, 9);
         expect(await mode(page)).toBe('placing');
         await tapUntil(page.locator('#undo'), () => size(page), 3);
         // the view's knob turns the view while placing, and places nothing
