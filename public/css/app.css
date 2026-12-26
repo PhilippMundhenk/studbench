@@ -1236,7 +1236,7 @@ html[data-kids="true"] .gallery-thumb:not(:has(img))::before {
   html .touch-bar, html .touch-done { z-index: 9; }
   /* the context bar in one row, so it finds room in the view also with the sheet at full */
   html .touch-bar { gap: 4px; padding: 4px; }
-  html:not([data-kids="true"]) .touch-bar .touch-button { flex: none; width: 52px; min-width: 0; padding: 4px 2px; }
+  html:not([data-kids="true"]) .touch-bar .touch-button { flex: none; width: 48px; min-width: 0; padding: 4px 2px; }
   html:not([data-kids="true"]) .touch-label { overflow-wrap: anywhere; text-align: center; }
 
   /* the parts: a sheet with a handle; peek, half or full of the work area */

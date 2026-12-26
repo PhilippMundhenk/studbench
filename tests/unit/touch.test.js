@@ -59,12 +59,34 @@ test('the context bar goes above the selection, else below, else to the nearest 
   assert.ok(at.top + 60 <= 150 || at.top >= 250);
   // nowhere free (the selection fills the view): at the bottom
   assert.deepEqual(placeBar({ left: 0, top: 0, right: 400, bottom: 400 }, size, area), { left: 100, top: 332 });
-  // a small view whose bottom holds the build buttons (#137): over the selection, not over the buttons
+  // a small view whose bottom holds the build buttons (#137, #215): over the selection, never over the buttons
   const buttons = [{ left: 0, top: 300, right: 400, bottom: 400 }];
-  assert.deepEqual(placeBar({ left: 0, top: 0, right: 400, bottom: 400 }, size, area, buttons, 12, 8, { overSelection: true }), { left: 100, top: 168 });
-  assert.deepEqual(placeBar({ left: 0, top: 0, right: 400, bottom: 400 }, size, area, buttons), { left: 100, top: 332 }); // elsewhere: at the bottom, as before
+  assert.deepEqual(placeBar({ left: 0, top: 0, right: 400, bottom: 400 }, size, area, buttons), { left: 100, top: 168 });
   // a view smaller than the bar
   assert.deepEqual(placeBar({ left: 0, top: 0, right: 10, bottom: 10 }, size, { width: 100, height: 40 }), { left: 8, top: 8 });
+});
+
+test('the bars never overlap: a bar moves sideways before it covers another one (#215)', () => {
+  const area = { width: 400, height: 400 };
+  const size = { width: 100, height: 60 };
+  const selection = { left: 150, top: 120, right: 250, bottom: 300 };
+  const build = { left: 100, top: 330, right: 300, bottom: 400 };
+  const top = { left: 0, top: 0, right: 400, bottom: 60 };
+  const at = placeBar(selection, size, area, [build, top]);
+  assert.deepEqual(at, { left: 48, top: 176 }); // beside the selection, the nearest free place
+  // nothing leaves the other bars free: the place that covers the least of them
+  const full = { left: 0, top: 0, right: 400, bottom: 400 };
+  assert.deepEqual(placeBar(full, size, area, [{ left: 0, top: 0, right: 400, bottom: 200 }, { left: 0, top: 300, right: 400, bottom: 400 }]), { left: 150, top: 200 });
+  assert.deepEqual(placeBar(full, size, area, [full]), { left: 150, top: 332 });
+});
+
+test('the bar leaves a ring of room around the selection for its handles (#212, #215)', () => {
+  const area = { width: 400, height: 400 };
+  const size = { width: 200, height: 60 };
+  const selection = { left: 180, top: 200, right: 220, bottom: 240 };
+  assert.deepEqual(placeBar(selection, size, area, [], 12, 8, { room: 64 }), { left: 100, top: 64 });
+  // no room for the ring above or below: right next to the selection, as before
+  assert.deepEqual(placeBar({ left: 180, top: 100, right: 220, bottom: 300 }, size, area, [], 12, 8, { room: 64 }), { left: 100, top: 28 });
 });
 
 test('a bar can also keep clear of the parts around the selection', () => {

@@ -29,7 +29,6 @@ import { resolvePart } from './library.js';
 import { t } from './i18n.js';
 import { LIFT_LDU, TAP_SLOP, TWIST_START, VIEW_TURN, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
-import { SHEET_QUERY } from './sheet.js';
 import { XRAY_MS, angleText, arcPath, coveredStuds, feel } from './snap-feedback.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -964,7 +963,7 @@ export function createEditor(view, getLibrary, ui) {
       canvas.classList.add('placing');
       syncMode();
       setGhost(object);
-      say(t('editor.placing', { what: label(spec) }));
+      say(t(matchMedia('(pointer: coarse)').matches ? 'editor.placing_touch' : 'editor.placing', { what: label(spec) })); // touch words on touch (#215)
       showGhost(state.target ?? { x: 0, z: 0, surface: 0 });
     } catch (err) {
       say(err.message, 'error');
@@ -1791,7 +1790,10 @@ export function createEditor(view, getLibrary, ui) {
       state.undoAt = null;
       const at = anchor();
       if (at) {
-        bar.show(['rotate', 'remove', 'copy', 'paint', 'more', 'done'], at);
+        // on touch the context bar is the one place for actions (#215): the build bar keeps Undo, Redo and +;
+        // what does not fit one row (and grown-ups' Mirror, Group, Ungroup) waits behind "…"
+        const extra = ui.autoSnap?.() ? [] : ['mirror', 'group', 'ungroup'];
+        bar.show(['rotate', 'tip', 'paint', 'copy', 'undo', 'remove', 'more', ...extra, 'done'], at);
         return;
       }
     }
@@ -2003,14 +2005,20 @@ export function createEditor(view, getLibrary, ui) {
   const kidsIcon = (icon) => ({ icon, kid: icon });
   const bar = createContextBar(area, [
     { id: 'rotate', ...kidsIcon('rotate-cw'), label: t('touch.turn'), title: t('touch.turn_title'), run: rotate },
-    { id: 'remove', ...kidsIcon('trash-2'), label: t('touch.delete'), title: t('touch.delete_title'), run: deleteByTouch },
-    { id: 'copy', ...kidsIcon('copy'), label: t('touch.copy'), title: t('touch.copy_title'), run: duplicate },
+    { id: 'tip', ...kidsIcon('rotate-cw-square'), label: t('touch.tip'), title: t('touch.tip_title'), run: () => tip() },
     { id: 'paint', ...kidsIcon('palette'), label: t('touch.paint'), title: t('touch.paint_title'), run: () => openPaint() },
-    { id: 'more', ...kidsIcon('square-plus'), label: t('touch.more'), title: t('touch.more_title'), toggle: true, run: () => setMore(!state.more) },
-    { id: 'done', ...kidsIcon('check'), label: t('touch.done'), title: t('touch.done_select_title'), run: doneSelecting },
+    { id: 'copy', ...kidsIcon('copy'), label: t('touch.copy'), title: t('touch.copy_title'), run: duplicate },
     { id: 'undo', ...kidsIcon('undo-2'), label: t('touch.undo'), title: t('touch.undo_title'), run: () => { state.undoAt = null; updateBar(); ui.undo?.(); } },
-  ], { label: t('touch.bar'), avoid: () => [area.querySelector('.parts-list'), area.querySelector('.view-tools'), done, document.getElementById('build-bar')],
-    overSelection: () => matchMedia(SHEET_QUERY).matches }); // the build buttons float over the view in the compact page (#131) and on a phone (#137)
+    { id: 'remove', ...kidsIcon('trash-2'), label: t('touch.delete'), title: t('touch.delete_title'), run: deleteByTouch },
+    { id: 'more', ...kidsIcon('square-plus'), label: t('touch.more'), title: t('touch.more_title'), toggle: true, run: () => setMore(!state.more) },
+    { id: 'extra', icon: 'ellipsis', label: t('touch.extra'), title: t('touch.extra_title'), toggle: true, run: () => bar.toggleMore() },
+    { id: 'mirror', icon: 'flip-horizontal-2', label: t('touch.mirror'), title: t('touch.mirror_title'), run: () => mirror() },
+    { id: 'group', icon: 'group', label: t('touch.group'), title: t('touch.group_title'), run: () => group() },
+    { id: 'ungroup', icon: 'ungroup', label: t('touch.ungroup'), title: t('touch.ungroup_title'), run: () => ungroup() },
+    { id: 'done', ...kidsIcon('check'), label: t('touch.done'), title: t('touch.done_select_title'), run: doneSelecting },
+  ], { label: t('touch.bar'), // never over the view's other bars (#215), nor the handles round the selection (#212)
+    rank: ['rotate', 'remove', 'paint', 'done', 'copy', 'more', 'undo', 'tip', 'mirror', 'group', 'ungroup'], // what stays in one row
+    avoid: () => [area.querySelector('.parts-list'), area.querySelector('.view-tools'), done, document.getElementById('build-bar'), ui.status?.parentElement, area.querySelector('.touch-handles')] });
   // Paint (#152): a tap opens the colour picker at the bar; a swatch paints the selection at once
   const picker = createPaintPicker(area, {
     label: t('touch.paint'),
@@ -2067,6 +2075,8 @@ export function createEditor(view, getLibrary, ui) {
     if (!bar.element.hidden) updateBar();
     if (state.ghost?.visible) signGhost(); // the sign follows the ghost when the view turns
   });
+  // the status line changed (it says what is selected right after the bar is shown): the bar keeps clear of it (#215)
+  if (typeof MutationObserver === 'function') new MutationObserver(() => { if (!bar.element.hidden) updateBar(); }).observe(ui.status.parentElement, { childList: true, characterData: true, subtree: true });
   // the view grows or shrinks (the parts sheet on a phone, #137): the bar finds its place again
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (!bar.element.hidden) updateBar(); }).observe(canvas);
   syncMode();

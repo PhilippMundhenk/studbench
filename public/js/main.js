@@ -447,8 +447,10 @@ if (hasWebGL()) {
   const syncHistory = () => {
     $('undo').disabled = !app.history.canUndo;
     $('redo').disabled = !app.history.canRedo;
+    app.editor.bar.buttons.get('undo').disabled = !app.history.canUndo; // the context bar's Undo on touch (#215)
   };
   app.history.onChange(syncHistory);
+  syncHistory();
   $('undo').addEventListener('click', () => runHistory('undo'));
   $('redo').addEventListener('click', () => runHistory('redo'));
   document.addEventListener('keydown', (event) => {

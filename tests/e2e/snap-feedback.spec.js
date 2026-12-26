@@ -163,16 +163,18 @@ for (const [where, viewport] of SCREENS) {
 
         // Turn swings it open: the angle shows at the door, as an arc (and in degrees for grown-ups)
         await editor(page, () => window.studbench.editor.select(2));
+        const turn = page.locator('#touch-bar [data-action="rotate"]'); // on touch Turn is in the context bar (#215)
+        await expect(turn).toBeVisible();
         const sign = page.locator('.angle-sign');
         await expect(async () => {
-          if ((await sign.getAttribute('data-angle')) !== '45') await page.locator('#rotate-part').tap();
+          if ((await sign.getAttribute('data-angle')) !== '45') await turn.tap();
           await expect(sign).toHaveAttribute('data-angle', '45', { timeout: 1000 });
         }).toPass({ timeout: 15000 });
         await expect(sign).toBeVisible();
         await expect(sign).toHaveAttribute('aria-label', /45°/);
         if (kids) await expect(sign.locator('.angle-text')).toBeHidden();
         else await expect(sign.locator('.angle-text')).toHaveText('45°');
-        await page.locator('#rotate-part').tap();
+        await turn.tap();
         await expect(sign).toHaveAttribute('data-angle', '90');
       });
     });

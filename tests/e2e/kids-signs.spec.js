@@ -311,43 +311,44 @@ test.describe('buttons by mode', () => {
     expect(shown, screen).toEqual(wanted);
   }
   const bar = (action) => `#touch-bar [data-action="${action}"]`;
+  // on touch the build bar keeps Undo, Redo, + and, while placing, Turn for the ghost; the rest is in the context bar (#215)
   const BOTTOM = ['#undo', '#redo', '#rotate-part', '#delete-part', '#add-part'];
-  const CONTEXT = ['rotate', 'remove', 'paint', 'done'].map(bar);
+  const CONTEXT = ['rotate', 'tip', 'remove', 'paint', 'undo', 'done'].map(bar);
 
-  test('Turn, Delete, Undo, Redo, Paint and + do what they look like in every mode (#151)', async ({ page }) => {
+  test('Turn, Tip, Delete, Undo, Redo, Paint and + do what they look like in every mode (#151, #215)', async ({ page }) => {
     await start(page, { kids: true });
     const touch = await finger(page);
     const all = (bottom, context) => Object.fromEntries([...BOTTOM.map((s, i) => [s, bottom[i]]), ...CONTEXT.map((s, i) => [s, context[i]])]);
-    const hidden = ['hidden', 'hidden', 'hidden', 'hidden'];
+    const hidden = CONTEXT.map(() => 'hidden');
 
     // idle, nothing selected: Turn and Delete have nothing to act on
-    await looks(page, 'idle', all(['any', 'off', 'off', 'off', 'on'], hidden));
+    await looks(page, 'idle', all(['any', 'off', 'hidden', 'hidden', 'on'], hidden));
 
     // placing, nothing put down yet: Turn turns the ghost, Delete has nothing to take back
     await place(page);
-    await looks(page, 'placing', all(['any', 'off', 'on', 'off', 'on'], hidden));
+    await looks(page, 'placing', all(['any', 'off', 'on', 'hidden', 'on'], hidden));
     await tapOn(page, touch, page.locator('#rotate-part'));
     await expect.poll(() => editor(page, () => window.studbench.editor.state.rotation)).toBe(1);
     expect(await mode(page)).toBe('placing');
 
-    // placing, one part put down: Delete takes it back (as Undo would), then has nothing left
+    // placing, one part put down: Undo takes it back and Redo brings it again, still placing
     const n = await size(page);
     const free = await at(page, -200, 0, 200);
     await touch.tap(free.x, free.y);
     await expect.poll(() => size(page)).toBe(n + 1);
-    await looks(page, 'placing after a part', all(['on', 'off', 'on', 'on', 'on'], hidden));
-    await tapOn(page, touch, page.locator('#delete-part'));
+    await looks(page, 'placing after a part', all(['on', 'off', 'on', 'hidden', 'on'], hidden));
+    await tapOn(page, touch, page.locator('#undo'));
     await expect.poll(() => size(page)).toBe(n);
     expect(await mode(page)).toBe('placing');
-    await looks(page, 'placing after Delete', all(['on', 'off', 'on', 'off', 'on'], hidden));
-    // Undo brings it back and Delete can take it again; + keeps placing
-    await tapOn(page, touch, page.locator('#undo'));
+    await looks(page, 'placing after Undo', all(['any', 'on', 'on', 'hidden', 'on'], hidden));
+    await tapOn(page, touch, page.locator('#redo'));
     await expect.poll(() => size(page)).toBe(n + 1);
+    // + keeps placing
     await touch.tap(free.x, free.y);
     await expect.poll(() => size(page)).toBe(n + 2);
     await tapOn(page, touch, page.locator('#add-part'));
     await expect.poll(() => mode(page)).toBe('placing');
-    await looks(page, 'placing, + again', all(['on', 'off', 'on', 'on', 'on'], hidden));
+    await looks(page, 'placing, + again', all(['on', 'off', 'on', 'hidden', 'on'], hidden));
 
     // Done: the part placed last is selected, with its context bar
     const last = await editor(page, () => window.studbench.editor.state.last);
@@ -355,16 +356,16 @@ test.describe('buttons by mode', () => {
     await expect.poll(() => mode(page)).toBe('idle');
     expect(await editor(page, () => [...window.studbench.editor.state.selection])).toEqual([last]);
     await expect(page.locator('#touch-bar')).toBeVisible();
-    await looks(page, 'selected', all(['on', 'off', 'on', 'on', 'on'], ['on', 'on', 'on', 'on']));
-    // the bar's Turn turns it, Paint paints it in the colour picked at the bar, the bottom Delete deletes it
+    await looks(page, 'selected', all(['on', 'off', 'hidden', 'hidden', 'on'], ['on', 'on', 'on', 'on', 'on', 'on']));
+    // the bar's Turn turns it, Paint paints it in the colour picked at the bar, its Delete deletes it
     await tapOn(page, touch, page.locator(bar('rotate')));
     await expect.poll(() => editor(page, (id) => window.studbench.editor.model.get(id).rotation, last)).toBe(1);
     await tapOn(page, touch, page.locator(bar('paint'))); // the colour picker at the bar (#152)
     await tapOn(page, touch, page.locator('#paint-picker [data-colour="1"]'));
     await expect.poll(() => editor(page, (id) => window.studbench.editor.model.get(id).colour, last)).toBe(1);
-    await tapOn(page, touch, page.locator('#delete-part'));
+    await tapOn(page, touch, page.locator(bar('remove')));
     await expect.poll(() => editor(page, (id) => window.studbench.editor.model.get(id) ?? null, last)).toBeNull();
-    await looks(page, 'after deleting', { '#rotate-part': 'off', '#delete-part': 'off', '#undo': 'on', '#redo': 'off' });
+    await looks(page, 'after deleting', { '#rotate-part': 'hidden', '#delete-part': 'hidden', '#undo': 'on', '#redo': 'off', [bar('undo')]: 'on' });
     // Undo and Redo
     await tapOn(page, touch, page.locator('#undo'));
     await expect.poll(() => editor(page, (id) => !!window.studbench.editor.model.get(id), last)).toBe(true);

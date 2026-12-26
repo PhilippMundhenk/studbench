@@ -239,10 +239,23 @@ to do next.
     frame, a pane in a window, a tyre on a rim. Within the 24 px the part whose surface is nearest to the
     finger wins. A second tap on the same spot picks the next part there, one whose box holds that spot (frame, door, frame; a brick behind is not "there")
     and the outline lights up for a moment; two quick taps still zoom to the part.
-  - A context bar floats next to the selection, where the finger is: *Turn*, *Delete* (red bin),
-    *Copy* (a copy next to it), *Paint* (a colour picker at the bar, #152), *Select more*, *Done*. It never covers
-    the selection or the view's own buttons; kids mode shows icons only, 64 px. It appears for a
-    selection made by touch; the build bar keeps every action for mouse and keys.
+  - A context bar floats next to the selection, where the finger is: *Turn*, *Tip over*, *Paint* (a colour
+    picker at the bar, #152), *Copy* (a copy next to it), *Undo*, *Delete* (red bin), *Select more*, *Done*,
+    and for grown-ups *Mirror*, *Group*, *Ungroup*. On touch it is the one place
+    for actions (#215): the build bar keeps only *Undo*, *Redo* and *+* (and *Turn* while placing, for
+    the ghost). The buttons are one size. The bar never covers the selection, a ring of
+    `--handle-room` px around it (the selection's handles, #212), the status line or another bar (the
+    build bar, the view's buttons, the parts list, *Done*); only on a view too small for anything else
+    does it go over the selection. It is one row: what does not fit the view's width (at most 8
+    buttons) waits behind "…" in a fixed order of importance (Turn, Delete, Paint, Done, Copy, Select
+    more, Undo, Tip over, then the grown-ups' Mirror, Group, Ungroup). On a phone (48 px buttons) a
+    grown-up's row is Turn, Paint, Copy, Delete, Select more, Done and "…" (Undo is in the build bar
+    there too); tablets and foldables show Undo and Tip over in the row. Kids mode shows icons only, 64 px. It appears for a selection made by
+    touch; with a mouse the build bar keeps every action.
+  - Free view (#215): the bars over the view never overlap, and at least 55 % of the 3D view stays free
+    of them (a tap there reaches the view), with nothing selected, with a part selected and while
+    placing, on every screen of the guard (`screens.spec.js`, `freeView` in `guard.js`). Measured on
+    the phone held sideways: 84 % idle, 66 % with a part selected (was 54 %, and the bars overlapped).
   - *Paint* (#152) opens swatches right at the bar (above it when there is room, never over the bar or
     the selection); a tap on a swatch paints every selected part at once, as one undo step, and closes
     the picker. A tap beside it, `Esc`, Back or *Paint* again close it without a change, and a tap
@@ -326,9 +339,9 @@ to do next.
   pop shows where a part lands (`public/js/kids-feedback.js`). Round, shadowed things are always
   buttons, and every icon is centred in its box (a test checks both). "Nothing found" and "offline" are icons; the search has no example
   text. About 6–8 big actions: *New*, *Gallery*, *Undo*, *Redo*, *Turn*, *Delete* and *Add part* in
-  the bars, the swatches for the colour, *Done* while placing, and the view's own buttons (full
-  screen, reset view); the context bar has *Turn*, *Delete*, *Paint* and *Done* (a long press still
-  adds a part). Mirror, Copy, Paste, Group, Ungroup, Save, Instructions, Baseplate, Check stability,
+  the bars (on touch *Turn* and *Delete* are in the context bar, #215), the swatches for the colour,
+  *Done* while placing, and the view's own buttons (full screen, reset view); the context bar has
+  *Turn*, *Tip over*, *Paint*, *Undo*, *Delete* and *Done* (a long press still adds a part). Mirror, Copy, Paste, Group, Ungroup, Save, Instructions, Baseplate, Check stability,
   Spin and video and hiding the toolbar are for grown-ups (their keys still work). The kids' build
   buttons fit in one row on every screen, so on an open foldable in landscape (889 × 560) the view
   covers 61 % of the screen and 57 % is free of the floating bar (was 46 %). `screens.spec.js` checks
