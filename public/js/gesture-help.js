@@ -1,5 +1,6 @@
 // First-start gesture help on touch screens (#139): a short animated card of the finger gestures
-// (tap to place, Done, tap to select, turn the view, pinch to zoom). Grown-ups read a caption under
+// (press and lift to place, Done, tap to select, the handles' arrows, the turn button or two fingers,
+// pinch to zoom; #240). Grown-ups read a caption under
 // each picture; kids mode shows the pictures only, the words stay as the names for screen readers.
 // It opens by itself once per browser on a touch screen, and again from the menu (Finger gestures).
 // ✓, a tap beside the card, Escape and Back close it.

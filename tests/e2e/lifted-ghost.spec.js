@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, ready, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
-import { LIFT_LDU } from '../../public/js/touch.js';
+import { LIFT_LDU, SWIPE_REST_MS } from '../../public/js/touch.js';
+const rest = (page) => page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), SWIPE_REST_MS + 50); // a finger that aims rests before it lifts; a swipe does not (#240)
 
 const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
 
@@ -106,6 +107,7 @@ for (const [where, viewport] of SCREENS) {
         const shown = await lifted(page);
         expect(shown).toMatchObject({ ghost: true, above: LIFT_LDU, landing: true, shadow: { x: 60, z: 40 } });
         expect(shown.bottom, 'the floating part is above the finger').toBeLessThan(b.y);
+        await rest(page);
         await touch.up();
         await expect.poll(() => size(page)).toBe(1);
         expect(await editor(page, () => window.studbench.editor.model.get(1).position)).toEqual({ x: 60, y: -24, z: 40 });

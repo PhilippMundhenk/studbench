@@ -150,7 +150,13 @@ html[data-kids="true"] #workspace { --handle-room: 80px; }
 .gesture[data-gesture="done"] .gesture-thing { position: relative; width: 36px; height: 36px; color: #FFFFFF; }
 .gesture[data-gesture="select"] .gesture-picture::before { width: 60px; height: 60px; margin: -30px 0 0 -30px; border: 3px solid #1D5BC4; border-radius: 8px; animation: gesture-appear 2.4s infinite; }
 .gesture[data-gesture="select"] .gesture-thing { color: #C62828; }
+/* turn: the view's round turn button with a finger dragging on it (#240) */
+.gesture[data-gesture="turn"] .gesture-picture::before { width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 3px solid #00796B; border-radius: 50%; }
 .gesture[data-gesture="turn"] .gesture-thing { color: #00796B; animation: gesture-spin 2.4s infinite; }
+/* handles: an arrow beside the part; a tap on it moves the part one stud along (#240) */
+.gesture[data-gesture="handles"] .gesture-thing { color: #C62828; animation: gesture-step 2.4s infinite; }
+.gesture-arrow { position: absolute; right: 8px; top: 50%; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; background: #1D5BC4; color: #FFFFFF; }
+.gesture[data-gesture="handles"] .finger { left: auto; right: 10px; margin: -13px 0 0; }
 .gesture[data-gesture="pinch"] .gesture-thing { color: #6A1B9A; animation: gesture-zoom 2.4s infinite; }
 /* the fingertip: a round dot that taps (shrinks), drags or pinches */
 .finger { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid #FFFFFF; border-radius: 50%; background: rgb(245 124 0 / 85%); box-shadow: 0 1px 4px rgb(0 0 0 / 40%); animation: gesture-tap 2.4s infinite; }
@@ -164,6 +170,7 @@ html[data-kids="true"] #workspace { --handle-room: 80px; }
 @keyframes gesture-spin { 0%, 15% { transform: rotate(0); } 65%, 100% { transform: rotate(60deg); } }
 @keyframes gesture-pinch-a { 0%, 15% { transform: translate(-8px, 8px); } 65%, 100% { transform: translate(-30px, 30px); } }
 @keyframes gesture-pinch-b { 0%, 15% { transform: translate(8px, -8px); } 65%, 100% { transform: translate(30px, -30px); } }
+@keyframes gesture-step { 0%, 40% { transform: translateX(-10px); } 55%, 100% { transform: translateX(4px); } }
 @keyframes gesture-zoom { 0%, 15% { transform: scale(0.8); } 65%, 100% { transform: scale(1.3); } }
 @media (prefers-reduced-motion: reduce) {
   .gesture-help *, .gesture-help *::before { animation: none !important; }
