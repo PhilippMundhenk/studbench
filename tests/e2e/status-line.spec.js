@@ -37,7 +37,6 @@ async function fingers(page) {
 
 const run = (page, fn, arg) => page.evaluate(fn, arg);
 const size = (page) => run(page, () => window.studbench.editor.model.size);
-const ghostShown = (page) => run(page, () => !!window.studbench.editor.state.ghost?.visible && !!window.studbench.editor.state.result);
 
 /** Starts placing a part the way the palette does, and waits for its ghost. */
 async function choose(page, part) {
@@ -102,7 +101,11 @@ for (const [where, viewport] of SCREENS) {
         const touch = await fingers(page);
         const before = await size(page);
         await touch.down(spot);
-        await expect.poll(() => ghostShown(page)).toBe(true);
+        // the press itself aims (the ghost from before the press does not count), at a place it fits
+        await expect.poll(() => run(page, () => {
+          const { state } = window.studbench.editor;
+          return state.press?.kind === 'aim' && !!state.press.target && !!state.ghost?.visible && state.result?.valid !== false;
+        })).toBe(true);
         if (!kids) await expect(page.locator('.edit-status')).toHaveAttribute('data-under', 'true');
         await statusLine(page, `${where}, aiming`);
         await touch.up();
@@ -134,9 +137,10 @@ test.describe('the minifigure on a phone held upright (grown-up)', () => {
     // press, look, lift: the lift comes as soon as the aim connects, well before a finger held still
     // XRAY_MS (#214) would see through the figure and aim at the plate behind it
     const touch = await fingers(page);
-    const pressed = Date.now();
+    // (the clock starts once the browser has handled the press: a busy runner may take seconds to hand it over)
     await touch.down(point);
-    await page.waitForFunction(() => !!window.studbench.editor.state.result?.connected, null, { polling: 'raf', timeout: XRAY_MS / 2 });
+    const pressed = Date.now();
+    await page.waitForFunction(() => { const { state } = window.studbench.editor; return state.press?.kind === 'aim' && !!state.result?.connected; }, null, { polling: 'raf', timeout: XRAY_MS / 2 });
     await touch.up();
     expect(Date.now() - pressed, 'a short press, no hold').toBeLessThan(XRAY_MS);
     await expect.poll(() => run(page, () => window.studbench.editor.model.parts.at(-1).part)).toBe('3626c.dat');
