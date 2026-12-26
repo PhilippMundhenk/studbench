@@ -237,6 +237,15 @@ to do next.
     over the view does nothing, and a tap beyond the plate's edge places nothing and leaves the ghost
     where it was. A ghost dragged (or a mouse moved) beyond the edge waits at the plate's nearest edge
     in red, never hanging in the air far away.
+  - The status on touch is one short line (#238): while the ghost has something to say ("cannot go here:
+    …", "connects here") it takes the line, otherwise what is being placed or selected shows; long words
+    end in "…" (the whole text is still read out). A finger reaches the view through the line, so it
+    never hides a place the user aims at, and while a finger is under it the line fades to let the part
+    beneath show. With a mouse a click on a status line still does nothing. Before, a phone held upright
+    stacked two wrapped lines (238 × 121 px) over the model, and a minifigure's head and hair could not go
+    on a neck beneath them; now the head goes on with the first press. The screens guard (`statusLine`
+    in `guard.js`) checks on every touch screen that at most one line shows, one line high, and that it
+    lets the finger through.
   - A tap selects. A finger only moves a part after it travelled 10 px on a part that was already
     selected; a drag that starts on an unselected part or on empty space turns the view. Nothing
     moves by accident. A tap on empty space clears the selection, and does nothing with none.
