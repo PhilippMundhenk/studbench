@@ -72,6 +72,15 @@ async function fingers(page) {
 
 const onView = (page, p) => page.evaluate((q) => document.elementFromPoint(q.x, q.y)?.id === 'scene', p);
 
+/** A point of the brick at `p` (its top, or a little in from its edges) where the view itself is on top. */
+async function freeAt(page, p) {
+  for (const [dx, dy, dz] of [[0, 0, 0], [0, 12, 0], [-10, 12, 0], [10, 12, 0], [0, 12, -10], [0, 12, 10], [-10, 0, 0], [10, 0, 0]]) {
+    const q = await at(page, { x: p.x + dx, y: p.y + dy, z: p.z + dz });
+    if (await onView(page, q)) return q;
+  }
+  return at(page, p);
+}
+
 /**
  * The handles beside the selection. Where the view is too close for them (a phone held sideways, a
  * group seen big) the view does not jump by itself: as a user would, two fingers pinch it out a little
@@ -351,8 +360,8 @@ for (const [where, viewport, kids] of [['a tablet', { width: 820, height: 1180 }
       const touch = await fingers(page);
       const first = await at(page, { x: -20, y: -24, z: 0 });
       await selectByTap(page, touch, first, [1]);
-      // a long press adds the second part
-      const second = await at(page, { x: 20, y: -24, z: 0 });
+      // a long press adds the second part (where it is free: the handles may lie over its top, #237)
+      const second = await freeAt(page, { x: 20, y: -24, z: 0 });
       await touch.down(second);
       await expect.poll(() => selection(page)).toEqual([1, 2]);
       await touch.up();

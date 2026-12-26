@@ -243,6 +243,8 @@ test('on touch the context bar holds the actions in one row; "…" shows Tip, Co
     await menu('ungroup');
     await expect.poll(async () => (await part(1)).group ?? null).toBeNull();
     if (await bar('extra').getAttribute('aria-pressed') === 'true') await bar('extra').tap();
+    // without the handles the moves come first in the bar (#237): Done may wait behind "…"
+    if (!(await bar('done').isVisible())) await bar('extra').tap();
     await bar('done').tap();
     await expect(page.locator('#touch-bar')).toBeHidden();
     await expect(page.locator('#handles')).toBeHidden();

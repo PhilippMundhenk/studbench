@@ -72,11 +72,11 @@ export function createContextBar(area, items, { label, avoid, more = 'extra', ra
   }
 
   /** Which of `ids` show: all when they fit or "…" is open, else the most important ones and "…". */
-  function choose(ids) {
+  function choose(ids, lines = 1) {
     bar.hidden = false;
     showOnly(ids);
     const wanted = ids.filter((id) => !buttons.get(id).hidden && buttons.get(id).getClientRects().length);
-    const row = fit();
+    const row = fit() * lines;
     if (wanted.length <= row) return open ? [...ids, more] : ids;
     if (open) return [...ids, more];
     const order = (id) => { const i = rank.indexOf(id); return i < 0 ? rank.length : i; };
@@ -144,9 +144,9 @@ export function createContextBar(area, items, { label, avoid, more = 'extra', ra
   const api = {
     element: bar,
     buttons,
-    show(ids, anchor, { clear = [], spots = [] } = {}) {
-      last = { ids, anchor, clear, spots };
-      const now = choose(ids);
+    show(ids, anchor, { clear = [], spots = [], lines = 1 } = {}) {
+      last = { ids, anchor, clear, spots, lines };
+      const now = choose(ids, lines);
       showOnly(now);
       buttons.get(more)?.setAttribute('aria-pressed', String(open));
       bar.dataset.show = now.join(' ');
@@ -161,7 +161,7 @@ export function createContextBar(area, items, { label, avoid, more = 'extra', ra
     /** Opens or closes "…": the buttons that did not fit. */
     toggleMore() {
       open = !open;
-      if (last && !bar.hidden) api.show(last.ids, last.anchor, { clear: last.clear, spots: last.spots });
+      if (last && !bar.hidden) api.show(last.ids, last.anchor, { clear: last.clear, spots: last.spots, lines: last.lines });
     },
     pressed(id, on) {
       buttons.get(id).setAttribute('aria-pressed', String(on));

@@ -2068,7 +2068,8 @@ export function createEditor(view, getLibrary, ui) {
 
   /**
    * The context bar and the handles next to the selection `at` (#212): the bar takes its place first
-   * (as before), the handles find theirs around it. False when the handles have no room.
+   * (as before), the handles find theirs around it; other arrangements where that is not as it should
+   * be (#237), the bar with the moves when the handles have no room.
    */
   function placeBoth(at) {
     // clear of the other parts where there is room, else of their middles (not for big models: too many boxes)
@@ -2084,17 +2085,20 @@ export function createEditor(view, getLibrary, ui) {
     const fixed = () => viewButtons().map((el) => el && el.getClientRects().length && rectIn(el)).filter((r) => r && r.right > r.left);
     /**
      * How good the bar and the handles are where they are now, as a cost (lower first, all 0: as it
-     * should be): the bar over the handles or another bar (never, #215), the handles missing, the bar
-     * over the selection's middle (#237), and how many other parts they leave without a place to tap (#237).
+     * should be): the bar over the handles or another bar (never, #215), any other part left without a
+     * place to tap (#237), the four arrows and ↑ / ↓ not all in reach (on the handles or in the bar),
+     * the bar over the selection's middle (#237), how many parts are left without a place to tap, and
+     * the handles missing (the moves on the handles beat the moves in the bar when all else is equal).
      */
     const cost = () => {
       const pad = handles.rect();
       const placed = rectIn(bar.element);
       const keys = [...handles.buttons.values()].map(rectIn).filter((r) => r && r.right > r.left);
-      return [placed && [...(pad ? [pad] : []), ...fixed()].some((r) => overlaps(placed, r)) ? 1 : 0, pad ? 0 : 1,
-        placed && overlaps(placed, middle) ? 1 : 0, coverOf([placed, ...keys].filter(Boolean), spots).blocked];
+      const blocked = coverOf([placed, ...keys].filter(Boolean), spots).blocked;
+      const moves = !!pad || (!!placed && MOVE_IDS.every((id) => bar.buttons.get(id).getClientRects().length > 0));
+      return [placed && [...(pad ? [pad] : []), ...fixed()].some((r) => overlaps(placed, r)) ? 1 : 0, blocked ? 1 : 0, moves ? 0 : 1,
+        placed && overlaps(placed, middle) ? 1 : 0, blocked, pad ? 0 : 1];
     };
-    const good = (c) => c.every((v) => !v);
     const better = (a, b) => { const k = a.findIndex((v, i) => v !== b[i]); return k >= 0 && a[k] < b[k]; };
     // the handles shown already stay where they are when the bar finds a place clear of them, so a
     // step does not send them away from under the next tap
@@ -2117,20 +2121,25 @@ export function createEditor(view, getLibrary, ui) {
       if (!showHandles(only)) return;
       bar.show(BAR_IDS, at, { clear: [handles.rect()], spots });
     };
+    // no handles: the bar has the arrows and ↑ / ↓ first (in two rows, else one), so moving never needs a
+    // drag (#237); Turn, Tip and the rest follow, what does not fit behind "…"
+    const extra = ui.autoSnap?.() ? [] : ['mirror', 'group', 'ungroup'];
+    const movesBar = (lines) => () => {
+      handles.hide();
+      bar.show([...MOVE_IDS, 'rotate', 'tip', 'paint', 'copy', 'undo', 'remove', 'more', ...extra, 'done'], at, { spots, lines });
+      const steps = axisSteps();
+      for (const dir of ['left', 'right', 'away', 'toward']) bar.buttons.get(dir).querySelector('.icon').style.transform = `rotate(${steps[dir].angle}deg)`;
+    };
     // the first way that is as it should be, else the best of them
     let best = null;
-    for (const way of [...(shown ? [keep] : []), barFirst, handlesFirst(null), ...(spots.length ? SHAPES.map(handlesFirst) : [])]) {
+    const ways = [...(shown ? [keep] : []), barFirst, handlesFirst(null), ...(spots.length ? SHAPES.map(handlesFirst) : []), movesBar(2), movesBar(1)];
+    for (const way of ways) {
       way();
       const c = cost();
-      if (good(c)) return true;
+      if (c.every((v) => !v)) return;
       if (!best || better(c, best.c)) best = { way, c };
     }
-    if (best.c[0] || best.c[1]) { // no room for the handles (not without a bar over another): the bar keeps the moves, no handles
-      handles.hide();
-      return false;
-    }
-    best.way();
-    return true;
+    if (best.way !== ways.at(-1)) best.way();
   }
 
   /** Shows or hides the context bar and the handles. */
@@ -2143,12 +2152,8 @@ export function createEditor(view, getLibrary, ui) {
         // Turn and Tip (and for grown-ups Mirror, Group, Ungroup, in their "…") are on the handles next to
         // the selection (#212); where they have no room (a phone held sideways, a part seen close up) the
         // view does not jump: the bar has them all, as without handles (#215)
-        if (placeBoth(at)) return;
-        // no room for them anywhere: the bar has the arrows and ↑ / ↓ too, so moving never needs a drag (#237)
-        const extra = ui.autoSnap?.() ? [] : ['mirror', 'group', 'ungroup'];
-        bar.show([...MOVE_IDS, 'rotate', 'tip', 'paint', 'copy', 'undo', 'remove', 'more', ...extra, 'done'], at, { spots: model.size <= PREFER_MAX ? tapSpots(state.selection) : [] });
-        const steps = axisSteps();
-        for (const dir of ['left', 'right', 'away', 'toward']) bar.buttons.get(dir).querySelector('.icon').style.transform = `rotate(${steps[dir].angle}deg)`;
+        // (where they have no room, the bar has the moves, Turn and Tip instead, #237)
+        placeBoth(at);
         return;
       }
     }
