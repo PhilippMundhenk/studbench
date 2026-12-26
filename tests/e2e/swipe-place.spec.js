@@ -71,11 +71,8 @@ for (const [where, viewport] of SCREENS) {
         const top = Math.max(v.y, 0);
         const y = top + (Math.min(v.y + v.height, viewport.height) - top) * 0.3;
         const from = { x: v.x + v.width * 0.3, y };
-        await touch.down(from);
-        for (let i = 1; i <= 12; i += 1) await touch.move({ x: from.x + (v.width * 0.4 * i) / 12, y });
-        // lifted as soon as the app has seen the finger at the end of its stroke (still on the move)
-        await page.waitForFunction((end) => (window.studbench.editor.state.press?.at?.x ?? 0) >= end - 2, from.x + v.width * 0.4, { polling: 'raf' });
-        await touch.up();
+        // the events go out together, as a quick finger's do (a slow runner must not stretch the stroke)
+        await Promise.all([touch.down(from), ...Array.from({ length: 12 }, (_, i) => touch.move({ x: from.x + (v.width * 0.4 * (i + 1)) / 12, y })), touch.up()]);
         await expect.poll(() => editor(page, () => window.studbench.editor.state.press)).toBe(null);
         expect(await size(page), 'nothing went down').toBe(1);
         expect(await editor(page, () => window.studbench.editor.state.mode)).toBe('placing');

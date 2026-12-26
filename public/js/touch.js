@@ -139,7 +139,7 @@ export const LIFT_LDU = 30; // 1.5 studs
 // #240: a quick one-finger swipe across the view while placing (the old way to turn it) places nothing. A
 // person who aims slows down and looks at the ghost before lifting; a swipe lifts on the move.
 export const SWIPE_PX = 96; // px between where the finger came down and where it lifted
-export const SWIPE_MS = 800; // ms from down to lift at most
+export const SWIPE_MS = 1200; // ms from down to lift at most
 export const SWIPE_REST_MS = 200; // ms the finger rested before the lift: less is a swipe
 
 /**
