@@ -7,11 +7,13 @@
 // draws a selection box on empty space). Holding a finger LONG_PRESS_MS on a part adds it to the
 // selection. A tap that misses every part still finds one within PICK_RADIUS px (small parts).
 //
-// #136: while placing, a tap puts the part where the finger is (on a top face it stacks, on a side
-// face it goes next to that face); a drag that starts on the ghost moves it (lifted above the finger
-// little by little, so it never jumps), any other drag turns the view and places nothing. A dragged
-// part keeps the offset to where the finger took it. Two fingers moving together pan, a pinch zooms,
-// a twist turns the view. A double-tap on a part zooms to it.
+// #136: a tap while placing puts the part where the finger is (on a top face it stacks, on a side
+// face it goes next to that face). A dragged part keeps the offset to where the finger took it. Two
+// fingers moving together pan, a pinch zooms, a twist turns the view. A double-tap on a part zooms to it.
+// #211: placing and turning the view are separate. While placing, one finger only aims: the ghost
+// shows at the finger as soon as it comes down, follows it, and lifting puts the part there; sliding
+// off the view or a second finger takes the aim back. The view turns with two fingers or the view's
+// turn knob. A palette tile dragged sideways (or held a moment, then dragged) aims the same way.
 
 export const TAP_SLOP = 10; // px a finger may wander and still be a tap
 export const LONG_PRESS_MS = 500;
@@ -102,20 +104,21 @@ export function placeBar(anchor, size, area, avoid = [], gap = 12, margin = 8, {
 
 // ---- #136: placing at the finger, the grab offset and the camera gestures ----
 
-export const FINGER_LIFT = 56; // px: a ghost dragged by a finger ends up this far above it
-export const LIFT_EASE = 60; // px of travel (after the slop) over which the lift comes in, so nothing jumps
 export const DOUBLE_TAP_MS = 350;
 export const TWIST_START = 0.2; // rad two fingers must turn together before the view turns with them
 
+export const VIEW_TURN = Math.PI / 8; // rad a tap on the view's turn knob turns the view (#211)
+export const PICKUP_MS = 250; // ms a finger held on a palette tile before a drag in any direction picks it up (#211)
+
 /**
- * The offset from the finger to the point a dragged ghost aims at: the grab offset (where the finger
- * took the ghost) at first, then, over LIFT_EASE px of travel, at least FINGER_LIFT px above the
- * finger so the finger does not hide it. `distance` is how far the finger went from where it came down.
+ * What a finger (or the mouse) that came down on a palette tile does when it moved by (dx, dy) px
+ * after `held` ms (#211): 'wait' within the slop; 'pick' (the part comes along into the view) for the
+ * mouse, a sideways drag or a drag after PICKUP_MS; else 'scroll' (the list scrolls, as a swipe up
+ * or down on it always did).
  */
-export function liftOffset(grab, distance) {
-  const k = Math.min(1, Math.max(0, (distance - TAP_SLOP) / LIFT_EASE));
-  const lifted = Math.min(grab.y, -FINGER_LIFT);
-  return { x: grab.x, y: grab.y + (lifted - grab.y) * k };
+export function pickUp({ dx, dy, held, mouse = false }) {
+  if (!travelled({ x: 0, y: 0 }, { x: dx, y: dy })) return 'wait';
+  return mouse || held >= PICKUP_MS || Math.abs(dx) > Math.abs(dy) ? 'pick' : 'scroll';
 }
 
 /** The view's turn for a one-finger move of (dx, dy) px on a view `height` px tall (as OrbitControls does). */

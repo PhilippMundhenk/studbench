@@ -22,6 +22,7 @@ import { initBuildYourself } from './build-yourself.js';
 import { initOpenLink } from './open-link.js';
 import { decodeText } from './studio-import.js';
 import { createPalette } from './palette-panel.js';
+import { createPaletteDrag } from './palette-drag.js';
 import { createHistory, historyAction } from './history.js';
 import { createProfiles } from './profiles-panel.js';
 import { createPin, initPinPanel, pinRequired } from './pin.js';
@@ -410,6 +411,19 @@ if (hasWebGL()) {
     const { state } = app.editor;
     if (state.mode === 'placing' && state.spec?.part === part) app.editor.donePlacing();
     else app.editor.startPlacing();
+  });
+  // a tile dragged into the view (#211): placing starts with its part, the ghost follows the finger
+  // over the view and lifting puts the part there
+  createPaletteDrag($('palette'), {
+    onView: (x, y) => document.elementFromPoint(x, y) === $('scene'),
+    start: (part, tile) => {
+      const { state } = app.editor;
+      if (!(state.mode === 'placing' && state.spec?.part === part)) tile.click();
+      return app.editor.placingReady();
+    },
+    aim: (x, y) => app.editor.aimFrom(x, y),
+    drop: (x, y) => app.editor.dropAt(x, y),
+    cancel: () => app.editor.hideGhost(),
   });
   // a new colour applies to the part being placed
   $('colour-select').addEventListener('change', () => {

@@ -191,10 +191,12 @@ The plate is saved with the model (`0 !STUDBENCH BASEPLATE` in the file); parts 
 smaller plate are counted and can be selected. The generated plate is never a part: not in the parts list,
 exports or instructions.
 
-On a touch screen, pick a part, then tap the view: the part goes right where the finger taps (on a
-part's top it stacks, on a part's side it goes next to that side). To aim, put the finger on the
-see-through part and drag it: it rises a little above the finger so you can see it, and lifting the
-finger puts it down. A drag anywhere else turns the view and places nothing. Every tap
+On a touch screen, pick a part (tap its tile, or drag the tile into the view), then put a finger on
+the view: the see-through part shows right under the finger at once, green where it fits, and follows
+the finger; lifting the finger puts it down there (on a part's top it stacks, on a part's side it goes
+next to that side). A quick tap places it at once. Slide off the view, or add a second finger, to put
+nothing down. While placing, one finger never turns the view: turn it with two fingers (twist) or by
+dragging the turn button at the top right of the view. Every lift
 places one more; tap the big ✓ *Done* button (kids mode: the hand) or the part's tile again when you
 have enough. Then a tap on a part selects it, and a bar next to it offers *Turn*, *Delete*, *Copy*,
 *Paint* (in the chosen colour), *Select more* and *Done*. Drag a selected part to move it; a drag

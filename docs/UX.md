@@ -136,20 +136,38 @@ to do next.
   `Shift`+click adds a part to the selection or takes it away, `Shift`+drag from an empty spot
   selects with a box (the view then moves with right-drag only). A click on a part of a group
   selects the group. Every action on several parts is one undo step. Focus is visible.
-- Touch: targets at least 48 × 48 px (kids mode 56 px and more; the CSS variable `--target` is 44 px for a mouse and 48 px for a coarse pointer, #139), nothing only on hover, one finger turns the view or drags a part,
-  two fingers pan, pinch to zoom and twist to turn; a second finger cancels a placing or dragging gesture (#15, #136).
-- Touch placing and the camera (#136), the same for kids and grown-ups (the numbers in `public/js/touch.js`):
-  - A tap places the part right under the finger: on the plate or a part's top it stands there, on a
-    part's side face it goes next to that face. A press that stays within the 10 px slop is a tap, so a
-    wobbling finger places one part where it came down.
-  - Only a drag that starts on the ghost (within 24 px) moves it. It keeps the offset to where the
-    finger took it and rises to 56 px above the finger over the first 60 px of travel, so it never
-    jumps and the finger does not hide it; lifting the finger puts it down. Any other one-finger drag
-    turns the view and places nothing.
-  - A dragged part keeps the offset to where the finger took it (its foot follows the finger).
-  - The camera never edits anything: one finger on empty space (or an unselected part) orbits after
-    the slop, two fingers moving together pan, a pinch zooms, a twist of more than about 11° turns the
+- Touch: targets at least 48 × 48 px (kids mode 56 px and more; the CSS variable `--target` is 44 px for a mouse and 48 px for a coarse pointer, #139), nothing only on hover, one finger turns the view or drags a part
+  (while placing it only aims, #211), two fingers pan, pinch to zoom and twist to turn; a second finger cancels a placing or dragging gesture (#15, #136).
+- Touch placing: press to aim, lift to place (#211, replacing #136's "a drag while placing turns the
+  view"), the same for kids and grown-ups (the numbers in `public/js/touch.js`). Placing and turning
+  the view are separate: while placing, one finger only aims and places.
+  - A finger down on the view shows the ghost at once right under it: on the plate or a part's top it
+    stands there, on a part's side face it goes next to that face. It is green or red (kids: snapped to
+    the nearest place that fits, with the ✓ or ✗ sign on it), so you see where the part goes before it
+    is down. Sliding the finger moves the ghost along the surfaces; within the 10 px slop it stays put,
+    so a wobbling finger places one part where it came down.
+  - Lifting the finger puts the part where the ghost shows; a quick tap is still one tap, one part.
+    Where it cannot go (red, beyond the plate) nothing goes down and the red ghost stays to say why.
+  - After a part went down no ghost is left inside it: the ghost hides until the next finger comes down.
+  - Sliding off the view (onto the parts, a bar or a button) or a second finger takes the aim back: the
+    ghost goes and lifting places nothing. Holding still never ends placing (*Done*, the active tile
+    or `Esc` do).
+  - A part tile dragged into the view does the same (#211): a drag that starts sideways on a tile, or
+    a tile held a quarter second and then dragged, starts placing that part; over the view the ghost
+    follows the finger, and lifting puts the part there and goes on placing. Lifted over the palette
+    it places nothing. A swipe up or down on the list still scrolls it; a tap still starts placing.
+    The mouse drags a tile the same way.
+  - Even-sized parts go where the finger is, centred under it as near as the studs allow (#211): a
+    part's stud holes follow its own studs, not its box, so a wheel holder (whose pins make its box a
+    stud wider) lands on whole studs and a 2 × 4 plate fits over two of them.
+- The camera by touch (#136, #211). The camera never edits anything:
+  - Not placing: one finger on empty space (or an unselected part) orbits after the slop.
+  - Always: two fingers moving together pan, a pinch zooms, a twist of more than about 11° turns the
     view. After two fingers the last finger does nothing until it lifts.
+  - The view's turn knob (touch screens, with *Full screen* and *Reset view* at the top right): a
+    finger dragged on it turns the view round and up and down, a tap turns it by 22.5°. It is the
+    one-finger way to turn the view while placing.
+  - A dragged part keeps the offset to where the finger took it (its foot follows the finger).
   - Framing: on a touch screen the start view and *Reset view* frame the model (an empty model: the
     middle of the plate), no further out than a 1 × 1 plate of 32 px (`public/js/framing.js`). A
     double-tap on a part zooms to it.
@@ -170,13 +188,13 @@ to do next.
 - Touch editing (#132), the same for kids and grown-ups:
   - The mode is always visible and always has a way out by touch. While placing, a big ✓ *Done*
     button sits at the bottom right of the view (kids: a pointing hand); one tap places one part and
-    the ghost waits for the next tap until *Done*, a second tap on the palette's active tile, or `Esc`.
+    placing goes on (the ghost shows with the next finger) until *Done*, a second tap on the palette's active tile, or `Esc`.
   - Placing and its buttons follow one rule (#151). While placing, *Turn* turns the ghost and *Delete*
     takes back the part placed last (as *Undo* would), so both do something; *Delete* is disabled until
     a part is down. When placing ends (*Done*, the active tile again, `Esc`) the part placed last is
     selected, with its context bar after touch, so *Turn*, *Delete* and *Paint* act on it at once. A
-    tap on a placed part stacks on it (#136); a finger held still on it (half a second) ends placing and
-    selects that part instead. *Add part* (+) while placing starts the chosen part again. A disabled
+    tap on a placed part stacks on it (#136); a finger held on it only aims (#211, before: it ended
+    placing). *Add part* (+) while placing starts the chosen part again. A disabled
     button looks disabled in every theme and colour: faded to 40 % and without its colour.
   - The palette's highlighted tile means one thing only: this part is being placed now. It goes on
     when placing starts and off for every way placing ends, in the kids' and grown-ups' palettes and

@@ -63,6 +63,8 @@
   "page.full_screen_building_f": "Full screen building (F)",
   "page.reset_view": "Reset view",
   "page.reset_view_home": "Reset view (Home)",
+  "page.turn_the_view": "Turn the view",
+  "page.turn_the_view_title": "Turn the view: drag on this button, or tap it to turn a little",
   "page.this_browser_cannot_show_3d": "This browser cannot show 3D.",
   "page.parts_in_this_model": "Parts in this model",
   "page.turn_on_hardware_acceleration_or": "Turn on hardware acceleration or WebGL in the browser settings, or open Studbench in a current Firefox, Chrome, Edge or Safari.",

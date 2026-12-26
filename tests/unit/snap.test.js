@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sizeFromBox, footprint, snapCentre, partBox, overlaps, insideBaseplate, placement, moveBy, ontoPlate, setPlate, groupLanding, GROUND } from '../../public/js/snap.js';
+import { sizeFromBox, footprint, holeColumns, snapCentre, studCentre, partBox, overlaps, insideBaseplate, placement, moveBy, ontoPlate, setPlate, groupLanding, GROUND } from '../../public/js/snap.js';
 
 const BRICK_2X4 = { w: 4, d: 2, h: 24 };
 const PLATE_1X2 = { w: 2, d: 1, h: 8 };
@@ -25,6 +25,22 @@ test('centres snap onto studs for odd sizes and between studs for even sizes', (
   assert.deepEqual(snapCentre(29, 12, PLATE_1X2, 0), { x: 20, z: 10 });
   assert.deepEqual(snapCentre(29, 12, PLATE_1X2, 1), { x: 30, z: 20 });
   assert.ok(Object.is(snapCentre(-4, -4, BRICK_2X4, 0).x, 0)); // never -0
+});
+
+test('a part whose box is wider than its studs still goes on whole studs, centred under the point (#211)', () => {
+  // a plate 2 x 2 with wheel pins: the pins make its box 3 studs wide, its studs are 2 x 2
+  const holder = { w: 3, d: 2, h: 8, studs: [{ x: -10, z: -10 }, { x: 10, z: -10 }, { x: -10, z: 10 }, { x: 10, z: 10 }] };
+  assert.deepEqual(holeColumns(holder, 0), { x: [-10, 10], z: [-10, 10] });
+  assert.deepEqual(holeColumns({ w: 3, d: 1, h: 8 }, 1), { x: [0], z: [-20, 0, 20] }); // no studs known: the box
+  assert.deepEqual(snapCentre(3, -4, holder, 0), { x: 0, z: 0 }); // before: x 10, half a stud off
+  assert.deepEqual(snapCentre(-9, 41, holder, 1), { x: 0, z: 40 });
+  // one stud (a jumper) says nothing about the holes: the box decides
+  assert.deepEqual(snapCentre(1, 1, { w: 2, d: 1, h: 8, studs: [{ x: 0, z: 0 }] }, 0), { x: 0, z: 10 });
+  // a turned 2 x 4 plate on a holder: its holes on the holder's studs, nearest to the point
+  const plate = { w: 4, d: 2, h: 8, studs: [-30, -10, 10, 30].flatMap((x) => [{ x, z: -10 }, { x, z: 10 }]) };
+  const studs = [{ x: -10, z: -70 }, { x: 10, z: -70 }, { x: -10, z: -50 }, { x: 10, z: -50 }];
+  assert.deepEqual(studCentre(2, -80, plate, 1, studs), { x: 0, z: -80 });
+  assert.deepEqual(placement({ x: 3, z: -4 }, holder, 0).position, { x: 0, y: -8, z: 0 });
 });
 
 test('boxes, overlaps and the baseplate edge', () => {

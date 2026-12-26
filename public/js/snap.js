@@ -68,15 +68,39 @@ export function footprint(size, rotation) {
   return normalizeRotation(rotation) % 2 ? { w: size.d, d: size.w } : { w: size.w, d: size.d };
 }
 
-function snapAxis(value, studs) {
-  const offset = (studs % 2) * (STUD / 2);
-  return Math.round((value - offset) / STUD) * STUD + offset + 0; // + 0 turns -0 into 0
+const grid = (n) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * STUD + 0);
+const thousandths = (n) => Math.round(n * 1000) / 1000 + 0;
+
+/**
+ * Where a part's stud holes are across and along (#211), in its own frame turned by `rotation`:
+ * { x: [...], z: [...] } in LDU from its origin. They are the columns of its own studs when it has two
+ * or more along that axis (a wheel holder's pins make its box a stud wider than its 2 × 2 studs, so the
+ * box alone would put it half a stud off where it was tapped), else the box's grid (also a jumper,
+ * whose one stud sits between its two holes).
+ */
+export function holeColumns(size, rotation) {
+  const f = footprint(size, rotation);
+  const out = { x: grid(f.w), z: grid(f.d) };
+  if (!Array.isArray(size.studs) || size.studs.length < 2) return out;
+  const m = rotationMatrix(rotation);
+  const along = (fn) => [...new Set(size.studs.map(fn).map(thousandths))].sort((a, b) => a - b);
+  const xs = along((s) => m[0] * s.x + m[2] * s.z);
+  const zs = along((s) => m[6] * s.x + m[8] * s.z);
+  if (xs.length > 1) out.x = xs;
+  if (zs.length > 1) out.z = zs;
+  return out;
 }
 
-/** The nearest grid position for the centre of a footprint. */
+/** The place nearest to `value` for a part whose hole is `hole` LDU from its origin: that hole on a stud. */
+const onGrid = (value, hole) => Math.round((value + hole - STUD / 2) / STUD) * STUD - hole + STUD / 2 + 0; // + 0 turns -0 into 0
+
+/**
+ * The nearest grid position for the centre of a footprint: its holes on the studs, the part centred
+ * under the point as near as the studs allow (#211).
+ */
 export function snapCentre(x, z, size, rotation) {
-  const f = footprint(size, rotation);
-  return { x: snapAxis(x, f.w), z: snapAxis(z, f.d) };
+  const c = holeColumns(size, rotation);
+  return { x: onGrid(x, c.x[0]), z: onGrid(z, c.z[0]) };
 }
 
 /**
@@ -124,12 +148,12 @@ export function placedStuds(size, p) {
  * so a part on it is too.
  */
 export function studCentre(x, z, size, rotation, studs) {
-  const f = footprint(size, rotation);
+  const holes = holeColumns(size, rotation);
   let best = null;
   for (const s of studs) {
-    for (let i = 0; i < f.w; i += 1) {
-      for (let j = 0; j < f.d; j += 1) {
-        const c = { x: s.x - (i - (f.w - 1) / 2) * STUD + 0, z: s.z - (j - (f.d - 1) / 2) * STUD + 0 };
+    for (const hx of holes.x) {
+      for (const hz of holes.z) {
+        const c = { x: thousandths(s.x - hx), z: thousandths(s.z - hz) };
         const d = Math.hypot(c.x - x, c.z - z);
         if (!best || d < best.d - 1e-6) best = { ...c, d };
       }

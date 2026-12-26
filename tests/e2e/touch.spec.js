@@ -49,35 +49,119 @@ async function startPlacing(page, part) {
   }), LOAD).toBe(part);
 }
 
-test('a finger places a part where it taps; a drag that starts on the ghost moves it without a jump and lifting puts it down (#136)', async ({ page }) => {
+const ghostShown = (page) => editor(page, () => !!window.studbench.editor.state.ghost?.visible);
+
+test('press to aim, lift to place (#211): the ghost shows at the finger at once, follows it, and lifting puts the part there; off the view nothing goes down', async ({ page }) => {
   await start(page);
   await startPlacing(page, '3020.dat');
   const touch = await fingers(page);
-  // the ghost waits at the middle of the plate; a finger takes it at its foot
   const result = () => editor(page, () => window.studbench.editor.state.result.position);
-  expect(await result()).toEqual({ x: 0, y: -8, z: 0 });
-  const p = await at(page, 0, 0, 0);
+  const turned = await azimuth(page);
+  // a finger comes down: the ghost is right under it at once, and nothing is placed yet
+  const p = await at(page, -60, 0, 40);
   await touch.down([[p.x, p.y]]);
-  await touch.move([[p.x + 12, p.y]]); // just past the slop: the ghost has not jumped
-  const moved = await result();
-  expect(Math.abs(moved.x) + Math.abs(moved.z)).toBeLessThanOrEqual(20);
-  expect(await size(page)).toBe(0); // not yet
-  // further on it rises above the finger, so the finger does not hide it
-  const q = await at(page, 100, 0, 40);
-  for (let i = 1; i <= 6; i += 1) await touch.move([[p.x + 12 + ((q.x - p.x - 12) * i) / 6, p.y + ((q.y - p.y) * i) / 6]]);
+  await expect.poll(result).toEqual({ x: -60, y: -8, z: 40 });
+  expect(await ghostShown(page)).toBe(true);
+  expect(await size(page)).toBe(0);
+  // it follows the finger; one finger never turns the view while placing
+  const q = await at(page, 100, 0, 60);
+  for (let i = 1; i <= 6; i += 1) await touch.move([[p.x + ((q.x - p.x) * i) / 6, p.y + ((q.y - p.y) * i) / 6]]);
+  await expect.poll(result).toEqual({ x: 100, y: -8, z: 60 });
   await expect(ghost(page)).toHaveText('fits here');
-  const lifted = await result();
-  const shown = await at(page, lifted.x, 0, lifted.z);
-  expect(shown.y).toBeLessThan(q.y - 30);
+  expect(await size(page)).toBe(0);
+  expect(await azimuth(page)).toBe(turned);
+  // lifting puts it down there, and no ghost is left inside the new part
   await touch.up();
   await expect.poll(() => size(page)).toBe(1);
-  expect(await editor(page, () => window.studbench.editor.model.get(1).position)).toEqual(lifted);
+  expect(await editor(page, () => window.studbench.editor.model.get(1).position)).toEqual({ x: 100, y: -8, z: 60 });
+  await expect.poll(() => ghostShown(page)).toBe(false);
+  await expect(ghost(page)).toHaveText('');
+  expect(await editor(page, () => window.studbench.editor.state.mode)).toBe('placing');
   // a plain tap puts the next one right under the finger
   const r = await at(page, -100, 0, 60);
   await touch.down([[r.x, r.y]]);
   await touch.up();
   await expect.poll(() => size(page)).toBe(2);
   expect(await editor(page, () => window.studbench.editor.model.get(2).position)).toEqual({ x: -100, y: -8, z: 60 });
+  // a finger that slides off the view onto the parts takes the aim back: the ghost goes, nothing is placed
+  const s = await at(page, 0, 0, -40);
+  const sheet = await page.locator('#palette').boundingBox();
+  const off = { x: sheet.x + sheet.width / 2, y: sheet.y + Math.min(40, sheet.height / 2) };
+  await touch.down([[s.x, s.y]]);
+  await expect.poll(() => ghostShown(page)).toBe(true);
+  for (let i = 1; i <= 6; i += 1) await touch.move([[s.x + ((off.x - s.x) * i) / 6, s.y + ((off.y - s.y) * i) / 6]]);
+  await expect.poll(() => ghostShown(page)).toBe(false);
+  await touch.up();
+  await expect.poll(() => editor(page, () => window.studbench.editor.state.press)).toBe(null);
+  expect(await size(page)).toBe(2);
+  expect(await editor(page, () => window.studbench.editor.state.mode)).toBe('placing');
+});
+
+test('the view turns by its knob while placing (#211): a drag on it turns the view round and up, a tap turns it a step; nothing is placed', async ({ page }) => {
+  await start(page);
+  await startPlacing(page, '3020.dat');
+  const touch = await fingers(page);
+  const knob = page.locator('#turn-view');
+  await expect(knob).toBeVisible();
+  const box = await knob.boundingBox();
+  atLeast(Math.min(box.width, box.height), 48, 'the knob');
+  const polar = () => editor(page, () => window.studbench.view.controls.getPolarAngle());
+  const [a0, p0] = [await azimuth(page), await polar()];
+  const c = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await touch.down([[c.x, c.y]]);
+  for (let i = 1; i <= 6; i += 1) await touch.move([[c.x - i * 12, c.y + i * 6]]);
+  await touch.up();
+  await expect.poll(() => azimuth(page)).not.toBeCloseTo(a0, 2);
+  expect(await polar()).not.toBeCloseTo(p0, 2);
+  expect(await size(page)).toBe(0);
+  expect(await editor(page, () => window.studbench.editor.state.mode)).toBe('placing');
+  // a tap turns it a step (about 22.5°)
+  const a1 = await azimuth(page);
+  await knob.tap();
+  await expect.poll(async () => Math.abs((await azimuth(page)) - a1)).toBeGreaterThan(0.3);
+  expect(await size(page)).toBe(0);
+});
+
+test('a tile dragged from the palette into the view is placed where the finger lifts (#211); a swipe up the list still scrolls', async ({ page }) => {
+  await start(page);
+  const touch = await fingers(page);
+  const tile = page.locator('.part-tile', { hasText: '3020' }).first();
+  await tile.scrollIntoViewIfNeeded();
+  const t = await tile.boundingBox();
+  const from = { x: t.x + t.width / 2, y: t.y + t.height / 2 };
+  const to = await at(page, 40, 0, -20);
+  expect(await page.evaluate((q) => document.elementFromPoint(q.x, q.y)?.id, to)).toBe('scene');
+  // a quick swipe up the list is a scroll, not a drag of the part: nothing starts
+  // (sent together, so a slow runner does not stretch it past PICKUP_MS into a hold)
+  const swipe = [touch.down([[from.x, from.y]])];
+  for (let i = 1; i <= 4; i += 1) swipe.push(touch.move([[from.x, from.y - i * 8]]));
+  swipe.push(touch.up());
+  await Promise.all(swipe);
+  await expect.poll(() => editor(page, () => window.studbench.editor.state.mode)).toBe('idle');
+  await tile.scrollIntoViewIfNeeded();
+  const back = await tile.boundingBox();
+  Object.assign(from, { x: back.x + back.width / 2, y: back.y + back.height / 2 });
+  // sideways first (the list keeps a sideways finger), then up into the view
+  await touch.down([[from.x, from.y]]);
+  await touch.move([[from.x + 20, from.y]]);
+  await touch.move([[from.x + 40, from.y - 4]]);
+  await expect.poll(() => editor(page, () => window.studbench.editor.state.mode), LOAD).toBe('placing');
+  for (let i = 1; i <= 8; i += 1) await touch.move([[from.x + 40 + ((to.x - from.x - 40) * i) / 8, from.y - 4 + ((to.y - from.y + 4) * i) / 8]]);
+  await expect.poll(() => editor(page, () => window.studbench.editor.state.result?.position)).toEqual({ x: 40, y: -8, z: -20 });
+  expect(await size(page)).toBe(0);
+  await touch.up();
+  await expect.poll(() => size(page)).toBe(1);
+  expect(await editor(page, () => window.studbench.editor.model.get(1))).toMatchObject({ part: '3020.dat', position: { x: 40, y: -8, z: -20 } });
+  await expect.poll(() => ghostShown(page)).toBe(false);
+  // dragged back onto the palette before lifting: nothing more goes down
+  await touch.down([[from.x, from.y]]);
+  await touch.move([[from.x + 20, from.y]]);
+  await touch.move([[from.x + 40, from.y]]);
+  await touch.move([[from.x - 10, from.y]]);
+  await touch.up();
+  await expect.poll(() => ghostShown(page)).toBe(false);
+  expect(await size(page)).toBe(1);
+  expect(await editor(page, () => window.studbench.editor.state.mode)).toBe('placing');
 });
 
 test('a finger moves a selected part by dragging it, and the Turn button turns it', async ({ page }) => {
@@ -159,6 +243,7 @@ test('two fingers pinch to zoom, pan when they move together and turn the view w
   await touch.move([[p.x - 20, p.y], [p.x + 100, p.y]]);
   await touch.up();
   expect(await size(page)).toBe(0);
+  expect(await ghostShown(page), 'a second finger takes the aim back (#211)').toBe(false);
 
   await editor(page, () => window.studbench.editor.endGhost());
   // a second finger while a part is dragged puts the drag off: the part stays where it was
