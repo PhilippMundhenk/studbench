@@ -82,6 +82,7 @@
   "snap.needs_frame": "il lui faut un cadre où se fixer",
   "snap.no_studs": "il n’y a pas de tenons pour le tenir",
   "snap.overlaps": "elle chevauche une autre pièce",
+  "snap.floats": "rien ne la tient là-haut",
   "scene.picture_failed": "Le navigateur n'a pas pu créer l'image. Essayez la taille 1x.",
   "editor.part_one": "{count} pièce",
   "editor.part_other": "{count} pièces",

@@ -82,6 +82,7 @@
   "snap.needs_frame": "需要装在框架里",
   "snap.no_studs": "那里没有凸点可以固定它",
   "snap.overlaps": "它和另一个零件重叠了",
+  "snap.floats": "那里没有东西托住它",
   "scene.picture_failed": "浏览器无法生成图片。请试试 1x 大小。",
   "editor.part_one": "{count} 个零件",
   "editor.part_other": "{count} 个零件",

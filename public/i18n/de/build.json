@@ -82,6 +82,7 @@
   "snap.needs_frame": "braucht einen Rahmen, in dem es hängt",
   "snap.no_studs": "dort sind keine Noppen, die es halten",
   "snap.overlaps": "es überlappt ein anderes Teil",
+  "snap.floats": "dort hält es nichts",
   "scene.picture_failed": "Der Browser konnte das Bild nicht machen. Versuche die Größe 1x.",
   "editor.part_one": "{count} Teil",
   "editor.part_other": "{count} Teile",

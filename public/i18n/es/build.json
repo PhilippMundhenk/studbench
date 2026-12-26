@@ -82,6 +82,7 @@
   "snap.needs_frame": "necesita un marco donde colgar",
   "snap.no_studs": "ahí no hay espigas que lo sujeten",
   "snap.overlaps": "se solapa con otra pieza",
+  "snap.floats": "allí nada la sostiene",
   "scene.picture_failed": "El navegador no pudo hacer la imagen. Prueba con el tamaño 1x.",
   "editor.part_one": "{count} pieza",
   "editor.part_other": "{count} piezas",

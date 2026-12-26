@@ -142,7 +142,11 @@ to do next.
   view"), the same for kids and grown-ups (the numbers in `public/js/touch.js`). Placing and turning
   the view are separate: while placing, one finger only aims and places.
   - A finger down on the view shows the ghost at once right under it: on the plate or a part's top it
-    stands there, on a part's side face it goes next to that face. It is green or red (kids: snapped to
+    stands there, on a part's side face it goes next to that face. Where it would float there (the front
+    of a wall's upper brick, #236), it goes where the finger points behind that part when that is the gap
+    inside a wall (right behind it, closed off on the far side), else on the part's top; when neither fits
+    it is red, "nothing holds it up there", never a green spot in the air. So the stud inside a wall is the
+    first aim and a quick tap puts the part there. It is green or red (kids: snapped to
     the nearest place that fits, with the ✓ or ✗ sign on it), so you see where the part goes before it
     is down. Sliding the finger moves the ghost along the surfaces; within the 10 px slop it stays put,
     so a wobbling finger places one part where it came down.
@@ -155,7 +159,7 @@ to do next.
     tick when it connects and a buzz when it turns red (where the device can, the menu switches it
     off). Parts between the camera and a landing they hide are drawn see-through, and the words say
     "fits here, behind other parts" instead of a plain "fits here". A finger held still for about a
-    second and a half sees through the part under it: that part turns see-through and the aim goes behind it
+    second and a half also sees through the part under it: that part turns see-through and the aim goes behind it
     (the stud inside a wall), with a tick; held on, the next one (a wall two bricks high); moving on brings them back. The whole opening of a
     door or window frame is a target: a finger anywhere in the doorway hangs the door on the hinge
     nearer to it. *Turn* on a door, hinge or turntable (placing or selected) shows the angle it is at
