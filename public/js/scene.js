@@ -253,11 +253,36 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
   const touchScreen = () => navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches;
 
   /**
+   * The px at the bottom of the view that a floating bar covers (the build bar on touch screens and in
+   * the compact page, #237); 0 where the build bar is not over the view's lower half.
+   */
+  const SHORT_VIEW = 500; // px: a view lower than this has no room round the model for the build bar (#237)
+
+  /** The px at the top of the view that the parts list and the status line take (#237). */
+  function coveredAbove() {
+    const v = canvas.getBoundingClientRect();
+    const tops = [...document.querySelectorAll('.parts-list, .edit-status > span')].map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 2 && r.height > 2 && r.right > v.left && r.left < v.right).map((r) => r.bottom - v.top);
+    return Math.max(0, ...tops);
+  }
+
+  function coveredBelow() {
+    const bar = document.getElementById('build-bar');
+    if (!bar?.getClientRects().length || !canvas.clientHeight) return 0;
+    const v = canvas.getBoundingClientRect();
+    const b = bar.getBoundingClientRect();
+    const bottom = Math.min(v.bottom, innerHeight);
+    if (b.right <= v.left || b.left >= v.right || b.top >= bottom || b.top < v.top + (bottom - v.top) / 2) return 0;
+    return bottom - b.top;
+  }
+
+  /**
    * The home view framed on the model (#63); with no parts, the whole baseplate. On a touch screen it
    * comes no further out than a stud of 32 px (#136), so it shows the model's middle, not the whole plate.
    */
   function resetView() {
     const bounds = modelBounds();
+    const parts = !bounds.isEmpty(); // a model, not the empty plate (that one may reach under the build bar)
     const touch = touchScreen();
     // an empty model: the home view shows the usual 32 x 32 plate; another plate is framed (on a touch screen, any plate)
     if (bounds.isEmpty() && !plate.state.none && (touch || plate.state.width !== 32 || plate.state.depth !== 32)) bounds.setFromObject(plate.plate);
@@ -271,6 +296,24 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     camera.position.copy(framed ? framed.position : home);
     controls.target.copy(framed ? framed.target : new THREE.Vector3(0, 0, 0));
     controls.update();
+    // a model that would start under the floating build bar moves up just clear of it (#237), not into the
+    // parts list and the status line at the top
+    const below = coveredBelow();
+    const h = canvas.clientHeight;
+    let up = 0;
+    if (below > 0 && parts && h < SHORT_VIEW && canvas.clientWidth > h) { // a short, wide view (a phone held sideways): elsewhere there is room round the model
+      camera.updateMatrixWorld();
+      const ys = [];
+      for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) ys.push(((1 - new THREE.Vector3(x, y, z).project(camera).y) / 2) * h);
+      up = Math.max(0, Math.min(Math.max(...ys) - (h - below - 8), Math.min(...ys) - coveredAbove() - 8));
+    }
+    if (up > 0) {
+      const perPx = (2 * camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / h;
+      const shift = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(-up * perPx);
+      camera.position.add(shift);
+      controls.target.add(shift);
+      controls.update();
+    }
     setFollow(true); // Reset view (and a model opened) follows the build again (#219)
   }
 

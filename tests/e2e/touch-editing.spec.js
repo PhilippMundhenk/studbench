@@ -10,7 +10,7 @@
 // turns the view); the view's turn knob turns it.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, atLeast, ready, axe, LOAD, drawn } from './fixtures.js';
+import { test, expect, atLeast, ready, axe, LOAD, drawn, frames } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { DOUBLE_TAP_MS, SWIPE_REST_MS } from '../../public/js/touch.js';
 
@@ -110,6 +110,13 @@ async function tapUntil(button, read, wanted) {
     if (JSON.stringify(await read()) !== JSON.stringify(wanted)) await button.tap();
     expect(await read()).toEqual(wanted);
   }).toPass({ timeout: 15000 });
+}
+
+/** Opens the bar's "…" when `action` waits behind it (the moves come first when the handles have no room, #237). */
+async function shown(page, action) {
+  await frames(page, 2);
+  if (!(await barButton(page, action).isVisible()) && await barButton(page, 'extra').isVisible()) await barButton(page, 'extra').tap();
+  await expect(barButton(page, action)).toBeVisible();
 }
 
 /** True when a finger at `point` lands on the 3D view itself, not on a button over it. */
@@ -305,19 +312,23 @@ for (const [where, viewport] of SCREENS) {
         await expect(bar(page)).toHaveAttribute('data-show', 'undo');
         await expect(barButton(page, 'undo')).toBeVisible();
 
-        // select two with Select more (kids: a long press adds the second part)
-        await tapViewUntil(touch, await partAt(page, b), () => selection(page), [b]);
+        // select two with Select more (kids: a long press adds the second part); the view may have followed
+        // the moved part (#219) so far that b is off the screen: Reset view brings the model back (#237)
+        if (!(await onView(page, await partAt(page, b)))) await page.locator('#reset-view').tap();
+        await tapViewUntil(touch, await freeOn(page, b), () => selection(page), [b]);
         if (kids) {
           const second = await freeOn(page, c);
           await touch.down([[second.x, second.y]]);
           await expect.poll(() => selection(page)).toEqual([b, c]);
           await touch.up();
         } else {
+          await shown(page, 'more');
           await tapUntil(barButton(page, 'more'), () => barButton(page, 'more').getAttribute('aria-pressed'), 'true');
           await tapViewUntil(touch, await freeOn(page, c), () => selection(page), [b, c]);
         }
 
         // delete both, then undo brings them back
+        await shown(page, 'remove');
         await tapUntil(barButton(page, 'remove'), () => size(page), count - 3);
         await expect(barButton(page, 'undo')).toBeVisible();
         await barFree(page, 'floating undo');

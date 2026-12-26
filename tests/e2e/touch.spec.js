@@ -219,10 +219,10 @@ test('on touch the context bar holds the actions in one row; "…" shows Tip, Co
   await frames(page, 2);
   if (await page.locator('#handles').isVisible()) {
     // with the handles beside the part (#212) they hold Turn, Tip, and Mirror, Group, Ungroup behind
-    // their own "…": the bar keeps the rest in one row
+    // their own "…": the bar keeps the rest in one row (more where one row would cover a part, #237)
     expect(await page.locator('#touch-bar').getAttribute('data-show')).toBe('paint copy undo remove more done');
     const row = await page.locator('#touch-bar .touch-button:visible').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
-    expect(row, 'one row').toBe(1);
+    expect(row, 'one row, or a few where one row would cover a part (#237)').toBeLessThanOrEqual(3);
     await page.locator('#handles [data-handle="tip"]').tap();
     await expect.poll(async () => (await part(1)).tilt ?? 0).not.toBe(0);
     await bar('undo').tap();
@@ -246,6 +246,8 @@ test('on touch the context bar holds the actions in one row; "…" shows Tip, Co
     await menu('ungroup');
     await expect.poll(async () => (await part(1)).group ?? null).toBeNull();
     if (await bar('extra').getAttribute('aria-pressed') === 'true') await bar('extra').tap();
+    // without the handles the moves come first in the bar (#237): Done may wait behind "…"
+    if (!(await bar('done').isVisible())) await bar('extra').tap();
     await bar('done').tap();
     await expect(page.locator('#touch-bar')).toBeHidden();
     await expect(page.locator('#handles')).toBeHidden();
@@ -254,9 +256,11 @@ test('on touch the context bar holds the actions in one row; "…" shows Tip, Co
     await expect(page.locator('#rotate-part')).toBeVisible();
     return;
   }
-  // a phone without room for the handles: one row of the most used actions and "…"
+  // no room for the handles: one row of the most used actions, the moves first (#237), and "…"
   await expect(bar('extra')).toBeVisible();
-  expect(await page.locator('#touch-bar').getAttribute('data-show')).toBe('rotate paint copy remove more done extra');
+  const shown = (await page.locator('#touch-bar').getAttribute('data-show')).split(' ');
+  expect(shown.slice(0, 4)).toEqual(['left', 'away', 'toward', 'right']);
+  expect(shown.at(-1)).toBe('extra');
   const row = await page.locator('#touch-bar .touch-button:visible').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
   expect(row, 'one row').toBe(1);
   await bar('extra').tap();
@@ -357,6 +361,17 @@ test('two fingers pinch to zoom, pan when they move together and turn the view w
   await touch.down([[part.x, part.y]]);
   await touch.up();
   await expect.poll(() => editor(page, () => window.studbench.editor.state.selected)).toBe(1);
+  // a point of the part the bar and the handles leave free (the view is close: they may lie over its top, #237)
+  const grip = await editor(page, () => {
+    const { editor: ed } = window.studbench;
+    for (const [dx, dy, dz] of [[0, 0, 0], [0, 12, 0], [-30, 0, 0], [30, 0, 0], [0, 0, -10], [0, 0, 10], [-30, 12, 0], [30, 12, 0]]) {
+      const q = ed.screenPoint({ x: dx, y: -24 + dy, z: dz });
+      if (document.elementFromPoint(q.x, q.y)?.id === 'scene' && ed.pickPart(q.x, q.y) === 1) return q;
+    }
+    return null;
+  });
+  expect(grip, 'a free point on the selected part').not.toBeNull();
+  Object.assign(part, grip);
   await touch.down([[part.x, part.y]]);
   await touch.move([[part.x + 30, part.y]]);
   await expect.poll(() => editor(page, () => window.studbench.editor.state.mode)).toBe('dragging');

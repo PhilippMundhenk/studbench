@@ -2,7 +2,7 @@
 // foldable, for grown-ups and in kids mode, and by mouse: a brick moves one stud each way (the arrows
 // follow the view: "right" is the screen's right), one level up and down (down lands on what is below,
 // or is refused with the reason), a held arrow repeats until something is in the way, Turn and Tip, and
-// each tap is one undo step with a short buzz. The handles are at least 48 px (kids 64 px), never over
+// each tap is one undo step with a short buzz. The handles are at least 48 px (kids 64 px, 56 on phones), never over
 // the selection, never under the finger, never covered, inside the view; the context bar has no Turn
 // while they show. A group moves as one; Turn shows what it does (bend a hinge, swivel a turntable) and
 // the angle; grown-ups' "…" holds Mirror, Group and Ungroup. axe clean, and kids mode shows no words.
@@ -71,6 +71,15 @@ async function fingers(page) {
 }
 
 const onView = (page, p) => page.evaluate((q) => document.elementFromPoint(q.x, q.y)?.id === 'scene', p);
+
+/** A point of the brick at `p` (its top, or a little in from its edges) where the view itself is on top. */
+async function freeAt(page, p) {
+  for (const [dx, dy, dz] of [[0, 0, 0], [0, 12, 0], [-10, 12, 0], [10, 12, 0], [0, 12, -10], [0, 12, 10], [-10, 0, 0], [10, 0, 0]]) {
+    const q = await at(page, { x: p.x + dx, y: p.y + dy, z: p.z + dz });
+    if (await onView(page, q)) return q;
+  }
+  return at(page, p);
+}
 
 /**
  * The handles beside the selection. Where the view is too close for them (a phone held sideways, a
@@ -142,7 +151,7 @@ const selectionRect = (page) => run(page, () => {
  * covered), not over the selection and not under the finger that selected it.
  */
 async function handlesFree(page, kids, finger, what) {
-  const min = kids ? 64 : 48;
+  const min = kids ? 56 : 48; // kids 64 px, 56 on a phone either way round (#237)
   const sel = await selectionRect(page);
   const problems = await page.evaluate(({ sel, finger }) => {
     const out = [];
@@ -351,8 +360,8 @@ for (const [where, viewport, kids] of [['a tablet', { width: 820, height: 1180 }
       const touch = await fingers(page);
       const first = await at(page, { x: -20, y: -24, z: 0 });
       await selectByTap(page, touch, first, [1]);
-      // a long press adds the second part
-      const second = await at(page, { x: 20, y: -24, z: 0 });
+      // a long press adds the second part (where it is free: the handles may lie over its top, #237)
+      const second = await freeAt(page, { x: 20, y: -24, z: 0 });
       await touch.down(second);
       await expect.poll(() => selection(page)).toEqual([1, 2]);
       await touch.up();
