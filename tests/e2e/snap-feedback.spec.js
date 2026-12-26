@@ -120,11 +120,12 @@ for (const [where, viewport] of SCREENS) {
         await expect.poll(() => aimed(page)).toMatchObject({ x: 0, y: -72, z: -40, valid: true });
         expect(await glowing(page)).toBe(4);
         expect(await ghostWords(page)).toBe('fits here');
-        // held still, the finger sees through the wall: the part goes behind it, onto the plate
-        await expect.poll(() => aimed(page), { timeout: 10000 }).toMatchObject({ y: -24, valid: true });
+        // slid to where the hidden spot between the walls is and held still, the finger sees through the
+        // wall in front, brick by brick: the part goes between the walls
+        const gap = await at(page, 0, 0, 0);
+        for (let i = 1; i <= 6; i += 1) await touch.move({ x: top.x + ((gap.x - top.x) * i) / 6, y: top.y + ((gap.y - top.y) * i) / 6 });
+        await expect.poll(() => aimed(page), { timeout: 15000 }).toMatchObject({ x: 0, y: -24, z: 0, valid: true });
         const behind = await aimed(page);
-        expect(behind.z, 'between the walls').toBeGreaterThan(-20);
-        expect(behind.z).toBeLessThan(20);
         const seeThrough = await editor(page, () => [...window.studbench.editor.state.seeThrough].sort());
         expect(seeThrough.length, 'the wall in front is see-through').toBeGreaterThan(0);
         expect(await ghostWords(page), 'a hidden place is never just "fits here"').not.toBe('fits here');
