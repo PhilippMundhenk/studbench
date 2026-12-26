@@ -58,9 +58,17 @@ async function drag(page, touch, from, to, { hold = 0, side = 0 } = {}) {
   for (let i = 1; i <= 4 && side; i += 1) await touch.move({ x: from.x + (side * i) / 4, y: from.y });
   const s = { x: from.x + side, y: from.y };
   for (let i = 1; i <= 12; i += 1) await touch.move({ x: s.x + ((to.x - s.x) * i) / 12, y: s.y + ((to.y - s.y) * i) / 12 });
-  // the ghost under the finger (the part goes down there), read just before the lift
-  await expect.poll(() => run(page, () => !!window.studbench.editor.state.ghost?.visible)).toBe(true);
-  const aimed = await run(page, () => ({ ...window.studbench.editor.state.result.position }));
+  // the ghost under the finger (the part goes down there), read just before the lift once it has
+  // caught up with the finger's last move
+  const aim = () => run(page, () => (window.studbench.editor.state.ghost?.visible ? JSON.stringify(window.studbench.editor.state.result?.position) : null));
+  let aimed = null;
+  await expect(async () => {
+    const a = await aim();
+    await frames(page, 4);
+    expect(a).not.toBeNull();
+    expect(await aim()).toBe(a);
+    aimed = JSON.parse(a);
+  }).toPass({ timeout: 10000 });
   await touch.up();
   return aimed;
 }
