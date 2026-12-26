@@ -49,6 +49,7 @@ test(`part pictures in a group of ${COUNT} parts`, async ({ page }) => {
     }, null, { timeout: 60000 });
     const near = await page.evaluate(() => [...document.querySelectorAll('.part-tile[data-near="true"]')].map((t) => t.dataset.part).sort());
     const firstRenders = await page.evaluate(() => window.studbench.palette.previewer.stats.renders);
+    const firstLog = await page.evaluate(() => [...window.studbench.palette.previewer.stats.log]); // "colour part" of each render
     await page.evaluate(() => { window.longTasks.length = 0; });
     const scrolled = performance.now();
     await expect.poll(() => page.evaluate(() => {
@@ -63,7 +64,7 @@ test(`part pictures in a group of ${COUNT} parts`, async ({ page }) => {
     // write signal, not a guess, before the next visit
     await page.waitForFunction(() => !window.studbench.palette.previewer.busy, null, { timeout: 60000 });
     await page.evaluate(() => window.studbench.palette.previewer.flush());
-    return { first, firstRenders, near, scroll, end, ...result };
+    return { first, firstRenders, firstLog, near, scroll, end, ...result };
   }
   const one = await visit();
   const two = await visit();
@@ -81,5 +82,6 @@ test(`part pictures in a group of ${COUNT} parts`, async ({ page }) => {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Part pictures benchmark\n\n${lines.join('\n')}\n`);
   expect(one.stats.renders).toBeLessThan(COUNT); // the tiles passed by were not all drawn
   expect(two.near, 'the second visit has the same tiles near the view').toEqual(one.near);
-  expect(two.firstRenders).toBe(0); // the second visit draws nothing for the tiles near the view
+  // the second visit draws nothing before its first screen settled: every picture comes from the cache
+  expect(two.firstLog, `drawn again on the second visit (near the view: ${one.near.join(' ')})`).toEqual([]);
 });
