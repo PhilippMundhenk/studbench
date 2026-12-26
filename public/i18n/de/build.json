@@ -63,6 +63,8 @@
   "page.full_screen_building_f": "Bauen im Vollbild (F)",
   "page.reset_view": "Ansicht zurücksetzen",
   "page.reset_view_home": "Ansicht zurücksetzen (Pos1)",
+  "page.turn_the_view": "Ansicht drehen",
+  "page.turn_the_view_title": "Ansicht drehen: auf diesem Knopf ziehen, oder tippen, um ein Stück zu drehen",
   "page.this_browser_cannot_show_3d": "Dieser Browser kann kein 3D zeigen.",
   "page.parts_in_this_model": "Teile in diesem Modell",
   "page.turn_on_hardware_acceleration_or": "Schalte in den Browser-Einstellungen die Hardwarebeschleunigung oder WebGL ein, oder öffne Studbench in einem aktuellen Firefox, Chrome, Edge oder Safari.",

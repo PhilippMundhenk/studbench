@@ -320,6 +320,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     button.setAttribute('aria-pressed', String(p.part === placing));
     const img = document.createElement('img');
     img.alt = '';
+    img.draggable = false;
     img.width = 56;
     img.height = 56;
     img.hidden = true;
@@ -392,6 +393,7 @@ export function createPalette(app, els, onPick, storage = localStorage) {
     pic.className = 'group-pic';
     const img = document.createElement('img');
     img.alt = '';
+    img.draggable = false;
     img.hidden = true;
     const icon = document.createElement('span');
     icon.className = 'group-icon';

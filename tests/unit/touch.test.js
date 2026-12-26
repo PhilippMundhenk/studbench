@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DOUBLE_TAP_MS, FINGER_LIFT, LATE_MS, LIFT_EASE, LONG_PRESS_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, holdTimer, isDoubleTap, liftOffset, nearestWithin, nextUnder, onAny, orbitBy, placeBar, pressKind, rectDistance, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from '../../public/js/touch.js';
+import { DOUBLE_TAP_MS, LATE_MS, LONG_PRESS_MS, PICKUP_MS, PICK_RADIUS, TAP_SLOP, TWIST_START, VIEW_TURN, holdTimer, isDoubleTap, nearestWithin, pickUp, nextUnder, onAny, orbitBy, placeBar, pressKind, rectDistance, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from '../../public/js/touch.js';
 
 test('a finger is still a tap within the slop, a drag beyond it', () => {
   assert.equal(TAP_SLOP, 10);
@@ -76,17 +76,15 @@ test('a bar can also keep clear of the parts around the selection', () => {
   assert.deepEqual(at, { left: 168, top: 252 });
 });
 
-test('a dragged ghost keeps the grab offset at first and rises above the finger little by little (#136)', () => {
-  assert.equal(FINGER_LIFT, 56);
-  const grab = { x: 4, y: 6 }; // the finger took the ghost just above its foot
-  assert.deepEqual(liftOffset(grab, 0), grab);
-  assert.deepEqual(liftOffset(grab, TAP_SLOP), grab); // no jump when the drag starts
-  const half = liftOffset(grab, TAP_SLOP + LIFT_EASE / 2);
-  assert.equal(half.x, 4);
-  assert.ok(Math.abs(half.y - (6 + (-56 - 6) / 2)) < 1e-9);
-  assert.deepEqual(liftOffset(grab, 500), { x: 4, y: -56 });
-  // a grab already higher than the lift stays as it is
-  assert.deepEqual(liftOffset({ x: 0, y: -80 }, 500), { x: 0, y: -80 });
+test('a palette tile comes along into the view: sideways, after a hold or with the mouse; a swipe up or down scrolls (#211)', () => {
+  assert.equal(PICKUP_MS, 250);
+  assert.ok(VIEW_TURN > 0 && VIEW_TURN < Math.PI / 2);
+  assert.equal(pickUp({ dx: 4, dy: 6, held: 0 }), 'wait'); // within the slop
+  assert.equal(pickUp({ dx: 30, dy: 8, held: 0 }), 'pick'); // sideways out of the side drawer
+  assert.equal(pickUp({ dx: -30, dy: -12, held: 0 }), 'pick');
+  assert.equal(pickUp({ dx: 5, dy: -40, held: 0 }), 'scroll'); // the list scrolls as before
+  assert.equal(pickUp({ dx: 5, dy: -40, held: PICKUP_MS }), 'pick'); // held a moment first: up into the view
+  assert.equal(pickUp({ dx: 0, dy: 40, held: 0, mouse: true }), 'pick');
 });
 
 test('one finger orbits like OrbitControls: a view-height drag is a full turn', () => {

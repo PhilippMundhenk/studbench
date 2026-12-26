@@ -5,6 +5,7 @@
 // they work in every mode.
 import { test, expect, frames, LOAD, SIZE_TOLERANCE } from './fixtures.js';
 import { start } from './guard.js';
+import { LONG_PRESS_MS } from '../../public/js/touch.js';
 
 const SIZES = { 'tablet portrait': [820, 1180], 'tablet landscape': [1180, 820], foldable: [884, 904], phone: [390, 844] };
 
@@ -141,25 +142,27 @@ for (const [name, [width, height]] of Object.entries(SIZES)) {
       const free = await at(page, -200, 0, 200);
       await touch.tap(free.x, free.y);
       await expect.poll(() => size(page)).toBe(n + 1);
-      await oneSignAtTheGhost(page);
+      // no ghost and no sign is left inside the new part (#211): they come back with the next finger
+      await expect.poll(() => signs(page)).toEqual([]);
+      expect(await editor(page, () => window.studbench.editor.state.ghost.visible)).toBe(false);
       // the old corner discs are gone: the status lines are for screen readers only
       for (const id of ['#edit-status', '#ghost-status']) expect((await page.locator(id).boundingBox())?.width ?? 0, id).toBeLessThanOrEqual(1);
       await noFakeButtons(page, 'placing');
-      // a tap on the sign: nothing goes down
-      const sign = await oneSignAtTheGhost(page);
-      const ghostBefore = await result(page);
-      await touch.tap(sign.x, sign.y);
-      await frames(page, 4);
-      expect(await size(page)).toBe(n + 1);
-      // a tap where the corner sign used to be, beyond the plate: nothing goes down, the ghost stays on the plate
+      // a tap where the corner sign used to be, beyond the plate: nothing goes down, the ghost waits red at the plate's edge
       const view = await page.locator('#scene').boundingBox();
       await touch.tap(view.x + 40, view.y + (width <= 700 ? 104 : 88));
       await frames(page, 4);
       expect(await size(page)).toBe(n + 1);
-      expect(await result(page)).toEqual(ghostBefore);
+      const ghostBefore = await result(page);
+      expect(Math.max(Math.abs(ghostBefore.x), Math.abs(ghostBefore.z))).toBeLessThanOrEqual(330);
       await expect(page.locator('#edit-status')).toHaveAttribute('data-state', 'error');
       await oneSignAtTheGhost(page, 'error'); // one ✗, not two
       await expect(page.locator('.ghost-badge')).toHaveClass(/shake/);
+      // a tap on the sign: nothing goes down
+      const sign = await oneSignAtTheGhost(page, 'error');
+      await touch.tap(sign.x, sign.y);
+      await frames(page, 4);
+      expect(await size(page)).toBe(n + 1);
       // a ghost dragged beyond the plate's edge waits at the edge, red, and is not put down there
       const g = await at(page, ghostBefore.x, ghostBefore.y, ghostBefore.z);
       await touch.drag([g.x, g.y], [view.x + 30, view.y + 30], 10);
@@ -266,7 +269,7 @@ test.describe('tablet', () => {
     expect(await highlight()).toBe('idle');
   });
 
-  test('a finger held on a part while placing ends placing and selects that part; a tap still stacks (#151)', async ({ page }) => {
+  test('a finger held on a part while placing only aims: placing goes on and lifting stacks there (#211); a tap stacks too (#136)', async ({ page }) => {
     await start(page, { kids: true });
     await place(page);
     const touch = await finger(page);
@@ -275,10 +278,17 @@ test.describe('tablet', () => {
     await touch.tap(top.x, top.y);
     await expect.poll(() => size(page)).toBe(n + 1); // a tap on the top stacks (#136)
     const other = await at(page, 100, -8, 60);
-    await touch.hold(other.x, other.y, () => expect.poll(() => mode(page)).toBe('idle'));
-    expect(await size(page)).toBe(n + 1);
-    expect(await editor(page, () => [...window.studbench.editor.state.selection])).toEqual([5]);
-    await expect(page.locator('#touch-bar')).toBeVisible();
+    await touch.hold(other.x, other.y, async () => {
+      await expect.poll(() => editor(page, () => !!window.studbench.editor.state.ghost?.visible)).toBe(true);
+      await oneSignAtTheGhost(page, 'ok'); // the ✓ while the finger is down
+      // held well past a long press (in page time): still placing, nothing selected, nothing down yet
+      await page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), LONG_PRESS_MS + 300);
+      expect(await mode(page)).toBe('placing');
+      expect(await size(page)).toBe(n + 1);
+    });
+    await expect.poll(() => size(page)).toBe(n + 2);
+    expect(await mode(page)).toBe('placing');
+    expect(await editor(page, () => [...window.studbench.editor.state.selection])).toEqual([]);
   });
 });
 

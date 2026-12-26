@@ -7,9 +7,10 @@
 // Touch (#132): placing ends with the Done button; in select mode a tap selects, a finger only moves
 // a part that was already selected, long-press or "Select more" select several, and a context bar
 // sits next to the selection. The gesture rules and the hit tolerance are in touch.js, the bars in
-// context-bar.js; mouse and keys work as before. #136: a tap places at the finger, a drag while
-// placing turns the view unless it starts on the ghost, a dragged part keeps its grab offset, and
-// the editor turns, pans and zooms the view for fingers (one finger orbits, two pan, pinch, twist).
+// context-bar.js; mouse and keys work as before. #136: a tap places at the finger, a dragged part
+// keeps its grab offset, and the editor turns, pans and zooms the view for fingers (one finger orbits,
+// two pan, pinch, twist). #211: while placing one finger only aims (press to aim, lift to place, also
+// from a palette tile); the view turns with two fingers or the view's turn knob.
 import { ldrawToThree, threeToLdraw } from './coords.js';
 import { isTyping } from './keys.js';
 import { Model, mirroredTurn, rotationMatrix, tipped } from './model.js';
@@ -26,7 +27,7 @@ import { SpatialHash } from './spatial.js';
 import { connectionPlacement, connectorsOf, hinged, isFigure, isJoint, jointsOf, needsFrame, nextJointStep, nextSwing, placedConnectors } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
-import { PICK_RADIUS, TAP_SLOP, TWIST_START, holdTimer, isDoubleTap, liftOffset, nearestWithin, nextUnder, onAny, orbitBy, pressKind, rectDistance, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
+import { TAP_SLOP, TWIST_START, VIEW_TURN, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
 import { SHEET_QUERY } from './sheet.js';
 
@@ -694,6 +695,19 @@ export function createEditor(view, getLibrary, ui) {
     signGhost();
   }
 
+  /**
+   * Hides the ghost of the part being placed until a finger aims again (#211): after a part went down
+   * by touch (so no ghost sits inside the new part), when the finger slides off the view or a second
+   * finger comes. Placing goes on; the next press shows it at the finger.
+   */
+  function hideGhost() {
+    if (!state.ghost?.visible) return;
+    state.ghost.visible = false;
+    ui.ghost.textContent = '';
+    view.render();
+    signGhost();
+  }
+
   // ---- selection ----
   function showSelection() {
     const shown = [...state.selection].map((id) => objects.get(id)).filter((o) => o?.visible);
@@ -758,7 +772,14 @@ export function createEditor(view, getLibrary, ui) {
   }
 
   // ---- actions (buttons, keys and pointer use the same) ----
-  async function startPlacing() {
+  let starting = Promise.resolve();
+  /** Starts placing the palette's part; `placingReady()` waits until its ghost is there (a drag from a tile, #211). */
+  function startPlacing() {
+    starting = beginPlacing();
+    return starting;
+  }
+
+  async function beginPlacing() {
     const spec = { part: ui.part.value, colour: Number(ui.colour.value) };
     try {
       const object = await track(load(spec.part, spec.colour)); // drawn() waits for it (#140)
@@ -1078,6 +1099,7 @@ export function createEditor(view, getLibrary, ui) {
   let flashTimer = 0;
 
   function abortGesture() {
+    if (state.mode === 'placing' && state.press) hideGhost(); // a second finger takes the aim back (#211)
     endPress();
     if (state.box) {
       state.box = null;
@@ -1246,50 +1268,67 @@ export function createEditor(view, getLibrary, ui) {
     return press;
   }
 
-  // ---- touch while placing (#136) ----
+  // ---- touch while placing (#136, #211): press to aim, lift to place ----
   /** The ghost's rect on the screen, or null. */
   const ghostRect = () => (state.ghost?.visible ? screenRect(new THREE.Box3().setFromObject(state.ghost)) : null);
 
+  /** True when a point (client px) is on the 3D view itself, not on the palette, a bar or a button over it. */
+  function overView(point) {
+    const top = document.elementFromPoint(point.x, point.y);
+    return top === canvas;
+  }
+
+  /**
+   * A finger comes down while placing (#211): the ghost shows at once where the finger is (on a top it
+   * stands there, at a side face it goes next to it), the camera stays still. It follows the finger;
+   * lifting puts the part down there.
+   */
   function placeDown(event) {
     endPress();
+    controls.enabled = false;
     const point = { x: event.clientX, y: event.clientY };
-    const rect = ghostRect();
-    const kind = rect && rectDistance(point, rect) <= PICK_RADIUS ? 'ghost' : 'camera';
-    // where a tap puts the part: under the finger, next to a side face it touches
-    state.press = { pointerId: event.pointerId, ...point, id: null, kind, moved: false, long: false, timer: null, target: pick(point.x, point.y, null, { sides: true }) };
+    state.press = { pointerId: event.pointerId, ...point, id: null, kind: 'aim', moved: false, long: false, timer: null, target: null };
     canvas.setPointerCapture?.(event.pointerId);
-    // a finger held still on a part already placed ends placing and selects that part (#151); a
-    // tap on it still stacks (#136)
-    if (kind === 'camera' && state.press.target?.id != null) state.press.timer = holdTimer(placingLongPress);
+    aimAt(state.press, point);
   }
 
-  function placingLongPress() {
-    const press = state.press;
-    press.long = true;
-    endPlacing(press.target.id, 'touch');
-    buzz();
+  /** Aims the part being placed at a point (client px): the ghost there, or none off the view (#211). */
+  function aimAt(press, point) {
+    press.target = overView(point) ? pick(point.x, point.y, null, { sides: true }) : null;
+    if (press.target) showGhost(press.target);
+    else hideGhost();
   }
 
-  /** The offset from the finger to the ghost's foot, where the finger took it. */
-  function ghostGrab(press) {
-    const r = state.result;
-    if (!r) return { x: 0, y: 0 };
-    const base = screenPoint({ x: r.position.x, y: r.position.y + sizeOf(state.spec.part).h, z: r.position.z });
-    return { x: base.x - press.x, y: base.y - press.y };
-  }
-
-  /** A tap while placing: the part goes where the finger is. */
+  /** The finger lifts while placing: the part goes where the ghost shows, and the ghost hides till the next press. */
   function placeByTap(press) {
     if (!press.target) return;
     if (press.target.off) {
-      // beyond the plate's edge (#151): nothing goes down there, and the ghost stays where it was
+      // beyond the plate's edge (#151): nothing goes down there; the ghost waits red at the edge
+      showGhost(press.target);
       say(t('editor.this_cannot_go_here', { part: partName(state.spec.part), reason: t('snap.outside_baseplate') }), 'error');
       return;
     }
     showGhost(press.target);
     const before = model.size;
     commitPlacing('touch');
-    if (model.size > before) buzz();
+    if (model.size > before) {
+      buzz();
+      hideGhost(); // no ghost left inside the new part (#211)
+    }
+  }
+
+  /** A drag from a palette tile (#211): aims at a point of the window, or hides the ghost off the view. */
+  function aimFrom(x, y) {
+    if (state.mode !== 'placing') return;
+    aimAt({}, { x, y });
+  }
+
+  /** A drag from a palette tile lifts (#211): the part goes down where it was aimed, when that is on the view. */
+  function dropAt(x, y) {
+    if (state.mode !== 'placing') return;
+    const press = {};
+    aimAt(press, { x, y });
+    placeByTap(press);
   }
 
   // ---- the camera by touch (#136): one finger orbits, two pan, pinch zooms, a twist turns ----
@@ -1310,7 +1349,37 @@ export function createEditor(view, getLibrary, ui) {
     if (Math.abs(pair.twist) > TWIST_START) controls.rotateLeft(-twist);
   }
 
-  /** A finger moved: past the tap slop it drags a part, the ghost or a box, or turns the view; true when nothing else should handle it. */
+  // the view's turn knob (#211): a finger dragged on it turns the view (round and up and down) as one
+  // finger on the view does when not placing; a tap (or Enter) turns it by VIEW_TURN. While placing it is
+  // the one-finger way to turn the view, apart from the finger that aims.
+  const knob = document.getElementById('turn-view');
+  let turning = null; // { pointerId, x, y, last }
+  knob?.addEventListener('pointerdown', (event) => {
+    turning = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, last: null };
+    knob.setPointerCapture?.(event.pointerId);
+    view.setSpin?.(false);
+  });
+  knob?.addEventListener('pointermove', (event) => {
+    if (turning?.pointerId !== event.pointerId) return;
+    const point = { x: event.clientX, y: event.clientY };
+    if (!turning.last) {
+      if (!travelled(turning, point)) return;
+      turning.last = { x: turning.x, y: turning.y };
+    }
+    orbit(turning.last, point);
+    turning.last = point;
+  });
+  // a tap (no drag) turns a step; the click that may follow a touch is not a second step
+  knob?.addEventListener('pointerup', (event) => {
+    if (turning?.pointerId === event.pointerId && !turning.last) controls.rotateLeft(VIEW_TURN);
+    turning = null;
+  });
+  knob?.addEventListener('pointercancel', () => { turning = null; });
+  knob?.addEventListener('click', (event) => {
+    if (event.detail === 0) controls.rotateLeft(VIEW_TURN); // Enter or Space
+  });
+
+  /** A finger moved: past the tap slop it drags a part or a box, aims the part being placed, or turns the view; true when nothing else should handle it. */
   function touchMove(event) {
     if (event.pointerType !== 'touch') return false;
     if (!fingers.has(event.pointerId)) return true;
@@ -1335,19 +1404,15 @@ export function createEditor(view, getLibrary, ui) {
         startDrag(press.id, press);
       } else if (press.kind === 'box') {
         state.box = { x: press.x, y: press.y, pointerId: press.pointerId };
-      } else if (press.kind === 'ghost') {
-        press.grab = ghostGrab(press);
       }
+    }
+    if (press.kind === 'aim') {
+      aimAt(press, point); // the ghost follows the finger; off the view (the palette, a bar) it goes (#211)
+      return true;
     }
     if (press.kind === 'camera' && !press.long) {
       orbit(press.last, point);
       press.last = point;
-      return true;
-    }
-    if (press.kind === 'ghost') {
-      const off = liftOffset(press.grab, Math.hypot(point.x - press.x, point.y - press.y));
-      const target = pick(point.x + off.x, point.y + off.y);
-      if (target) showGhost(target);
       return true;
     }
     return state.mode !== 'dragging' && !state.box;
@@ -1589,8 +1654,8 @@ export function createEditor(view, getLibrary, ui) {
     if (!fingers.size) spent = false;
     const press = endPress(event);
     if (press && state.mode === 'placing') {
-      if (event.type === 'pointerup' && !press.moved && !press.long) placeByTap(press);
-      else if (event.type === 'pointerup' && press.kind === 'ghost' && state.result) placeByTap({ target: state.target });
+      if (event.type === 'pointerup') placeByTap(press);
+      else hideGhost();
       controls.enabled = true;
       return;
     }
@@ -1715,5 +1780,5 @@ export function createEditor(view, getLibrary, ui) {
   select(null);
   updateList();
 
-  return { picker, model, state, objects, sizes, connectors, joints, coloursOf, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, endGhost, donePlacing, paint, pickPart, bar, tip };
+  return { picker, model, state, objects, sizes, connectors, joints, coloursOf, instancer, hash, drawn, show, handleKey, screenPoint, select, selectIds, toggle, selectAll, copy: copySelection, paste, mirror, group, ungroup, startPlacing, placingReady: () => starting, aimFrom, dropAt, hideGhost, endGhost, donePlacing, paint, pickPart, bar, tip };
 }

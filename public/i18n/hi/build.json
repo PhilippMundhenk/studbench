@@ -63,6 +63,8 @@
   "page.full_screen_building_f": "फ़ुल स्क्रीन में बनाएँ (F)",
   "page.reset_view": "व्यू रीसेट करें",
   "page.reset_view_home": "व्यू रीसेट करें (Home)",
+  "page.turn_the_view": "व्यू घुमाएँ",
+  "page.turn_the_view_title": "व्यू घुमाएँ: इस बटन पर खींचें, या थोड़ा घुमाने के लिए टैप करें",
   "page.this_browser_cannot_show_3d": "यह ब्राउज़र 3D नहीं दिखा सकता।",
   "page.parts_in_this_model": "इस मॉडल के पार्ट्स",
   "page.turn_on_hardware_acceleration_or": "ब्राउज़र की सेटिंग में हार्डवेयर एक्सेलरेशन या WebGL चालू करें, या Studbench को Firefox, Chrome, Edge या Safari के नए संस्करण में खोलें।",

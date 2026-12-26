@@ -5,8 +5,9 @@
 // both, undo. Also: a tap on empty space with nothing selected does nothing harmful, a camera drag
 // never moves a part, long-press, the box by touch, the hit tolerance, Paint, the palette's active
 // tile, the vibration setting and the bars' sizes. #136: a tap places at the finger (stacking on a
-// top, next to a side), a wobble moves nothing, one finger orbits while placing, two fingers pan, a
-// double-tap zooms to a part, and the framing keeps a 1 × 1 plate at 32 px or more.
+// top, next to a side), a wobble moves nothing, two fingers pan, a double-tap zooms to a part, and the
+// framing keeps a 1 × 1 plate at 32 px or more. #211: while placing one finger only aims (it never
+// turns the view); the view's turn knob turns it.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, atLeast, ready, axe, LOAD, drawn } from './fixtures.js';
@@ -303,7 +304,7 @@ for (const [where, viewport] of SCREENS) {
         await expect(bar(page)).toBeHidden();
       });
 
-      test('placing and the camera by touch (#136): at the finger, stack, side, wobble, orbit while placing, pan, double-tap, framing', async ({ page }) => {
+      test('placing and the camera by touch (#136, #211): at the finger, stack, side, wobble, one finger only aims, the knob turns, pan, double-tap, framing', async ({ page }) => {
         test.setTimeout(90000);
         await start(page, { kids });
         const touch = await fingers(page);
@@ -330,11 +331,21 @@ for (const [where, viewport] of SCREENS) {
         const third = (await parts(page))[2];
         expect(third).toMatchObject({ x: first.x, y: -24, z: first.z - 40 });
 
-        // one finger dragged on empty space turns the view and places nothing
+        // one finger dragged while placing only aims (#211): the view stays, the ghost follows and
+        // lifting puts a part where it ended (taken back with Undo)
         const turned = await azimuth(page);
-        const empty = await emptyPoint(page);
-        expect(await onView(page, empty)).toBe(true);
-        await touch.drag(empty, { x: empty.x + 60, y: empty.y - 10 });
+        const aimFrom = await at(page, -100, 0, 100);
+        const aimTo = await at(page, -140, 0, 120);
+        expect(await onView(page, aimFrom) && await onView(page, aimTo)).toBe(true);
+        await touch.drag(aimFrom, aimTo);
+        await expect.poll(() => size(page)).toBe(4);
+        expect(await azimuth(page)).toBe(turned);
+        expect(await mode(page)).toBe('placing');
+        await tapUntil(page.locator('#undo'), () => size(page), 3);
+        // the view's knob turns the view while placing, and places nothing
+        const knob = await page.locator('#turn-view').boundingBox();
+        atLeast(Math.min(knob.width, knob.height), kids ? 56 : 48, 'the turn knob');
+        await touch.drag({ x: knob.x + knob.width / 2, y: knob.y + knob.height / 2 }, { x: knob.x + knob.width / 2 - 80, y: knob.y + knob.height / 2 });
         await expect.poll(() => azimuth(page)).not.toBeCloseTo(turned, 2);
         expect(await size(page)).toBe(3);
         expect(await mode(page)).toBe('placing');

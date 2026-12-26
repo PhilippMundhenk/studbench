@@ -63,6 +63,8 @@
   "page.full_screen_building_f": "全屏搭建 (F)",
   "page.reset_view": "重置视图",
   "page.reset_view_home": "重置视图 (Home)",
+  "page.turn_the_view": "转动视图",
+  "page.turn_the_view_title": "转动视图：在此按钮上拖动，或轻点以稍微转动",
   "page.this_browser_cannot_show_3d": "此浏览器无法显示 3D。",
   "page.parts_in_this_model": "此模型中的零件",
   "page.turn_on_hardware_acceleration_or": "请在浏览器设置中打开硬件加速或 WebGL，或者用最新的 Firefox、Chrome、Edge 或 Safari 打开 Studbench。",

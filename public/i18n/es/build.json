@@ -63,6 +63,8 @@
   "page.full_screen_building_f": "Construir en pantalla completa (F)",
   "page.reset_view": "Restablecer la vista",
   "page.reset_view_home": "Restablecer la vista (Home)",
+  "page.turn_the_view": "Girar la vista",
+  "page.turn_the_view_title": "Girar la vista: arrastra sobre este botón o tócalo para girar un poco",
   "page.this_browser_cannot_show_3d": "Este navegador no puede mostrar 3D.",
   "page.parts_in_this_model": "Piezas de este modelo",
   "page.turn_on_hardware_acceleration_or": "Activa la aceleración por hardware o WebGL en los ajustes del navegador, o abre Studbench en una versión actual de Firefox, Chrome, Edge o Safari.",
