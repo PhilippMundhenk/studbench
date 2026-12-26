@@ -60,4 +60,5 @@ test('the view follows the build (#219): only when a part is near the edge; out 
   assert.deepEqual(followView({ fit, focus, distance: 700, max: 1000 }), { target: fit.target, distance: 700 }); // never closer
   assert.deepEqual(followView({ fit, focus, distance: 300, max: 400 }), { target: focus, distance: 400 }); // too big: the part
   assert.deepEqual(followView({ fit: null, focus, distance: 300, max: 400 }), { target: focus, distance: 300 });
+  assert.deepEqual(followView({ fit, focus, distance: 700, max: 400 }), { target: fit.target, distance: 700 }); // zoomed out by hand: not closer
 });
