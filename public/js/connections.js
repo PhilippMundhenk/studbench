@@ -143,11 +143,17 @@ const Z = v(0, 0, 1);
 const NX = v(-1, 0, 0);
 const NZ = v(0, 0, -1);
 const pivot = (gender, family, at, toward, more = {}) => ({ kind: 'pivot', gender, family, at, axis: Y, toward, ...more });
-/** The two hinge sides of a frame, mirrored in x: { x, y, z } is the left one. */
-const sides = (family, x, y, z, open, span) => [
-  pivot('F', family, v(-x, y, z), X, { open, span }),
-  pivot('F', family, v(x, y, z), NX, { open, span }),
-];
+/**
+ * The two hinge sides of a frame, mirrored in x: { x, y, z } is the left one. A door's or a pane's
+ * opening (#214) is `width` wide between them: a pointer anywhere in it finds the frame.
+ */
+const sides = (family, x, y, z, open, span) => {
+  const width = /^(door|pane)/.test(family) ? 2 * x : undefined;
+  return [
+    pivot('F', family, v(-x, y, z), X, { open, span, ...(width ? { width } : {}) }),
+    pivot('F', family, v(x, y, z), NX, { open, span, ...(width ? { width } : {}) }),
+  ];
+};
 const DOOR = [pivot('M', 'door', v(0, 70, 0), X, { swings: true })];
 const DOOR_T1 = [pivot('M', 'door-t1', v(0, 66, 0), NZ, { swings: true })];
 const PANE = [pivot('M', 'pane', v(0, 30, 0), NZ, { swings: true })];
@@ -423,6 +429,24 @@ export function placeConnector(c, rotation, position = v(0, 0, 0), swing = 0, ti
 /** The connectors of a placed part ({ position, rotation, swing, tilt }) in model coordinates. */
 export const placedConnectors = (list, p) => list.map((c) => placeConnector(c, p.rotation, p.position, p.swing ?? 0, p.tilt ?? 0, p.bend ?? 0, p.bendAxis ?? 'x'));
 
+export const OPENING_COST = 0.05; // per LDU from the hinge: of the two sides of an opening, the nearer hinge wins
+
+/**
+ * How far a ray passes from a frame's hinge side `t` (#153), or through its opening (#214): a frame side
+ * with a `width` takes a pointer anywhere between its hinge line and the other side, `toward` it, at a
+ * small cost per LDU away from the hinge, so a tap in the middle of a doorway hangs the door in the frame
+ * (on the side nearer to the finger) instead of finding the floor behind it.
+ */
+export function openingDistance(ray, t) {
+  let best = segmentDistance(ray, t.at, t.axis, t.span ?? 0);
+  if (!t.width || !t.toward) return best;
+  for (let i = 1; i <= 4; i += 1) {
+    const d = (t.width * i) / 5;
+    best = Math.min(best, segmentDistance(ray, add(t.at, scale(unit(t.toward), d)), t.axis, t.span ?? 0) + d * OPENING_COST);
+  }
+  return best;
+}
+
 /** The distance from a ray to the line through `at` along `axis`, `span` each way (a door's hinge). */
 export function segmentDistance(ray, at, axis, span) {
   const n = 16;
@@ -499,7 +523,7 @@ export function connectionPlacement({ own, rotation = 0, step = 0, angle = 0, ta
     for (const t of connectors) {
       if (t.kind === 'bar' || t.kind === 'clip') continue; // anywhere along a bar: bars.js (#167)
       const door = t.kind === 'pivot';
-      const distance = door ? segmentDistance(ray, t.at, t.axis, t.span ?? 0) : rayDistance(ray, t.at);
+      const distance = door ? openingDistance(ray, t) : rayDistance(ray, t.at);
       const reach = door ? PIVOT_RADIUS : t.kind === 'fig' ? FIG_RADIUS : 0;
       if (distance > Math.max(radius, reach)) continue;
       for (let k = 0; k < 4; k += 1) {

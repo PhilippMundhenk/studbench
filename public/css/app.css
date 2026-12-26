@@ -1361,3 +1361,12 @@ html[data-kids="true"] .gallery-thumb:not(:has(img))::before {
 .file-report-credit { margin: 0 0 8px; }
 html[data-kids="true"] .build-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html[data-kids="true"] .build-item { min-width: 72px; min-height: 72px; }
+
+/* the angle sign (#214): Turn on a door, hinge or turntable shows the angle it is at, as an arc and (not in
+   kids mode) in degrees; no button: the finger goes through it */
+.angle-sign { position: absolute; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; font-weight: 600; pointer-events: none; }
+.angle-sign[hidden] { display: none; }
+.angle-sign svg { width: 32px; height: 32px; }
+.angle-sign .angle-dial { fill: none; stroke: var(--line); stroke-width: 2; }
+.angle-sign .angle-arc { fill: var(--primary); fill-opacity: 0.55; }
+html[data-kids="true"] .angle-sign .angle-text { display: none; }

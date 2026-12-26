@@ -269,7 +269,7 @@ test.describe('tablet', () => {
     expect(await highlight()).toBe('idle');
   });
 
-  test('a finger held on a part while placing only aims: placing goes on and lifting stacks there (#211); a tap stacks too (#136)', async ({ page }) => {
+  test('a finger held on a part while placing only aims: placing goes on, the part under it turns see-through (#211, #214); a tap stacks (#136)', async ({ page }) => {
     await start(page, { kids: true });
     await place(page);
     const touch = await finger(page);
@@ -285,8 +285,10 @@ test.describe('tablet', () => {
       await page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), LONG_PRESS_MS + 300);
       expect(await mode(page)).toBe('placing');
       expect(await size(page)).toBe(n + 1);
+      // held still, the finger sees through the part under it (#214)
+      await expect.poll(() => editor(page, () => window.studbench.editor.state.seeThrough.size), { timeout: 10000 }).toBeGreaterThan(0);
     });
-    await expect.poll(() => size(page)).toBe(n + 2);
+    await expect.poll(() => editor(page, () => window.studbench.editor.state.press)).toBe(null); // lifted: it goes where the ghost was, behind that part, if it fits there
     expect(await mode(page)).toBe('placing');
     expect(await editor(page, () => [...window.studbench.editor.state.selection])).toEqual([]);
   });
