@@ -66,10 +66,11 @@ for (const [where, viewport] of SCREENS) {
         await choose(page, '3003.dat');
         await settled(page);
         const before = await azimuth(page);
-        // the re-check's swipe: from 30 % to 70 % of the view's width at 30 % of its height, lifted on the move
+        // the re-check's swipe: from 30 % to 70 % of the view's width, lifted on the move; at half the view's
+        // height, below the grown-ups' status lines at its top left (a press on them is not a press on the view)
         const v = await page.locator('#scene').boundingBox();
         const top = Math.max(v.y, 0);
-        const y = top + (Math.min(v.y + v.height, viewport.height) - top) * 0.3;
+        const y = top + (Math.min(v.y + v.height, viewport.height) - top) * 0.5;
         const from = { x: v.x + v.width * 0.3, y };
         // the events go out together, as a quick finger's do (a slow runner must not stretch the stroke)
         await Promise.all([touch.down(from), ...Array.from({ length: 12 }, (_, i) => touch.move({ x: from.x + (v.width * 0.4 * (i + 1)) / 12, y })), touch.up()]);
