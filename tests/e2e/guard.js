@@ -97,6 +97,21 @@ export async function freeView(page, screen) {
 }
 
 /**
+ * The status on touch (#238): at most one line shows (one span, at most 40 px high) and a finger reaches
+ * the view through it (it lets the pointer through), so it never hides a place the user aims at.
+ */
+export async function statusLine(page, screen) {
+  const lines = await page.evaluate(() => [...document.querySelectorAll('.edit-status > span')]
+    .filter((s) => s.checkVisibility() && s.getBoundingClientRect().width > 2 && s.getBoundingClientRect().height > 2)
+    .map((s) => ({ id: s.id, height: s.getBoundingClientRect().height, through: getComputedStyle(s).pointerEvents === 'none' })));
+  expect(lines.length, `${screen}: one status line at most`).toBeLessThanOrEqual(1);
+  for (const line of lines) {
+    expect(line.height, `${screen}: #${line.id} is one line`).toBeLessThanOrEqual(40);
+    expect(line.through, `${screen}: a finger reaches the view through #${line.id}`).toBe(true);
+  }
+}
+
+/**
  * The touch bars in their three states (#215): nothing selected, a part selected by a real tap (the
  * context bar) and placing (Done); in each the bars do not overlap and the view stays free enough.
  * It ends as it started: placing stopped, nothing selected.
@@ -128,6 +143,7 @@ export async function touchBars(page, screen) {
   await expect(page.locator('#place-done')).toBeVisible();
   await frames(page, 2);
   await freeView(page, `${screen}, placing`);
+  await statusLine(page, `${screen}, placing`);
   await page.locator('#place-done').tap();
   await expect(page.locator('#workspace')).toHaveAttribute('data-edit-mode', 'idle');
 }

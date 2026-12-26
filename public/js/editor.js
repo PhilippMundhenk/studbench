@@ -42,6 +42,7 @@ const SELECTION_COLOUR = 0x2a6fdb;
 const FLASH_COLOUR = 0xffb300; // the short highlight when a second tap picks the next part (#174)
 const FLASH_MS = 600;
 const BEHIND_DEPTH = 6; // parts a finger's aim looks through for the place right behind a wall (#236)
+const FINGER_SLACK = 24; // px around the status line where a finger counts as under it (#238)
 const PREFER_MAX = 300; // up to this many parts the handles keep clear of the other parts (#212)
 
 /**
@@ -1505,7 +1506,10 @@ export function createEditor(view, getLibrary, ui) {
    * through (so they never block the view's gestures), but a tap on them must not place or move a part.
    */
   function onSign(event) {
-    const signs = [...canvas.parentElement.querySelectorAll('.edit-status span, .ghost-badge, .angle-sign')]
+    // a finger reaches the view through the status line (#238): it is one short line there, and what lies
+    // under it is a place the user may aim at
+    const which = event.pointerType === 'touch' ? '.ghost-badge, .angle-sign' : '.edit-status span, .ghost-badge, .angle-sign';
+    const signs = [...canvas.parentElement.querySelectorAll(which)]
       .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 2 && r.height > 2);
     return onAny({ x: event.clientX, y: event.clientY }, signs);
   }
@@ -2282,6 +2286,19 @@ export function createEditor(view, getLibrary, ui) {
   }
 
   const area = canvas.parentElement;
+  // a finger under the status line (#238): the line fades, so the part under it shows while the finger aims
+  const statusLine = ui.status?.parentElement;
+  const under = (event) => {
+    if (!statusLine || event.pointerType !== 'touch') return;
+    const r = statusLine.getBoundingClientRect();
+    const on = event.clientX >= r.left - FINGER_SLACK && event.clientX <= r.right + FINGER_SLACK && event.clientY >= r.top - FINGER_SLACK && event.clientY <= r.bottom + FINGER_SLACK;
+    if (on) statusLine.dataset.under = 'true';
+    else delete statusLine.dataset.under;
+  };
+  const clearUnder = () => { if (statusLine) delete statusLine.dataset.under; };
+  area.addEventListener('pointerdown', under, { capture: true });
+  area.addEventListener('pointermove', under);
+  for (const type of ['pointerup', 'pointercancel']) area.addEventListener(type, clearUnder);
   area.addEventListener('pointerdown', onPointerDown, { capture: true });
   area.addEventListener('pointermove', (event) => { onPointerMove(event).catch((err) => say(err.message, 'error')); });
   area.addEventListener('pointerup', onPointerUp);
