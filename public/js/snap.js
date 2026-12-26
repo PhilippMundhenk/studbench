@@ -239,3 +239,31 @@ export function groupLanding(boxes, others = [], { drop = false } = {}) {
   else if (!onGround && tops.every((o) => o.bare)) reason = t('snap.no_studs');
   return { dy, boxes: moved, valid: reason === '', reason };
 }
+
+/**
+ * True when a part's box stands on something (#236): on the ground, or on the top of one of `others`
+ * right under its footprint. A place in the air (next to the side of a wall's upper brick) does not.
+ */
+export function standsOn(box, others = []) {
+  if (Math.abs(box.max.y) < EPSILON) return true;
+  return others.some((o) => Math.abs(o.min.y - box.max.y) < EPSILON && above(box, o));
+}
+
+/** True when two boxes are at most `gap` LDU apart seen from above (#236): a place right behind a wall. */
+export function nextTo(a, b, gap = 2 * STUD) {
+  const dx = Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x);
+  const dz = Math.max(0, a.min.z - b.max.z, b.min.z - a.max.z);
+  return Math.hypot(dx, dz) <= gap + EPSILON;
+}
+
+/**
+ * True when something closes a place off on the far side (#236): `box` moved `by` LDU along `dir` (the
+ * finger's ray, seen from above) runs into one of `others`. The gap inside a wall has the back wall there;
+ * the ground behind a lone tower has nothing.
+ */
+export function backed(box, dir, others = [], by = STUD) {
+  const len = Math.hypot(dir.x, dir.z) || 1;
+  const [dx, dz] = [(dir.x / len) * by, (dir.z / len) * by];
+  const moved = { min: { x: box.min.x + dx, y: box.min.y, z: box.min.z + dz }, max: { x: box.max.x + dx, y: box.max.y, z: box.max.z + dz } };
+  return others.some((o) => overlaps(moved, o));
+}

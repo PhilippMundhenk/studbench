@@ -19,7 +19,7 @@ import { Model, mirroredTurn, normalizeRotation, rotationMatrix, tipped } from '
 import { COLOURS, STARTER_COLOURS, colourName, partName } from './palette.js';
 import { colourOrder, createPaintPicker } from './paint-picker.js';
 import { RADIUS as SNAP_RADIUS, nearestPlacement } from './autosnap.js';
-import { footprint, groupLanding, insideBaseplate, moveBy, ontoPlate, orientedSize, overlaps, partBox, placedStuds, placement, sizeFromBox } from './snap.js';
+import { backed, footprint, groupLanding, insideBaseplate, moveBy, nextTo, ontoPlate, orientedSize, overlaps, partBox, placedStuds, placement, sizeFromBox, standsOn } from './snap.js';
 import { onSideStud, partNames, placedSideStuds, sideJoints, studsFromLdraw } from './studs.js';
 import { nextAngle } from './hinges.js';
 import { barJoints, barPlacement } from './bars.js';
@@ -41,6 +41,7 @@ const UNDO_SHOWN_MS = 8000; // the floating Undo after a delete by touch
 const SELECTION_COLOUR = 0x2a6fdb;
 const FLASH_COLOUR = 0xffb300; // the short highlight when a second tap picks the next part (#174)
 const FLASH_MS = 600;
+const BEHIND_DEPTH = 6; // parts a finger's aim looks through for the place right behind a wall (#236)
 const PREFER_MAX = 300; // up to this many parts the handles keep clear of the other parts (#212)
 
 /**
@@ -606,11 +607,11 @@ export function createEditor(view, getLibrary, ui) {
   }
 
   /**
-   * The part and point under a pointer: { x, z, surface, id } in LDraw units, or null. With `sides`
-   * (a finger placing, #136) a hit on the side face of a part gives the place right next to that face.
+   * The surface the ray (already aimed) meets first, not counting `ignore`: { x, z, surface, id, ray, studs }
+   * in LDraw units, or null. With `sides` (a finger placing, #136) a hit on the side face of a part gives
+   * the place right next to that face (`side`).
    */
-  function pick(clientX, clientY, ignore = null, { sides = false } = {}) {
-    aim(clientX, clientY);
+  function surfaceAt(ignore, sides) {
     const plate = raycaster.intersectObject(view.scene.getObjectByName('baseplate'), true).find((h) => h.object.isMesh);
     let hit = partsAlong(ignore)[0] ?? null;
     if (plate && (!hit || plate.distance < hit.distance)) hit = { id: null, point: plate.point, normal: null };
@@ -625,7 +626,7 @@ export function createEditor(view, getLibrary, ui) {
       const normal = threeToLdraw(hit.normal);
       const tapped = model.get(id);
       const side = at.y > surface + 1 && sideTarget({ point: at, normal, bottom: surface + sizeOf(tapped.part).h }, footprint(sizeAs(state.spec.part, state.tilt), state.rotation));
-      if (side) return { ...side, id, ray };
+      if (side) return { ...side, id, ray, side: { point: at, normal } };
     }
     const onTop = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), surface), new THREE.Vector3());
     const point = threeToLdraw(onTop ?? hit.point);
@@ -635,6 +636,61 @@ export function createEditor(view, getLibrary, ui) {
     const on = ontoPlate(point.x, point.z);
     return { x: on.x, z: on.z, surface, id, ray, ...(on.off ? { off: true } : {}) };
   }
+
+  /**
+   * The part and point under a pointer: { x, z, surface, id } in LDraw units, or null. With `sides`
+   * (a finger placing, #136) a hit on the side face of a part gives the place right next to that face.
+   * #236: when that place would float or not fit (the finger on the front of a wall, over the stud
+   * inside it), the part goes where the finger points behind that part, when that is right behind it
+   * (`behind`), else on its top; only when neither fits the floating place stays, red (`floats`).
+   */
+  function pick(clientX, clientY, ignore = null, { sides = false } = {}) {
+    aim(clientX, clientY);
+    const first = surfaceAt(ignore, sides);
+    if (!sides || first?.id == null || first.off || fitsAt(first)) return first;
+    const wall = boxOf(model.get(first.id));
+    const skip = new Set(ignore instanceof Set ? ignore : ignore === null ? [] : [ignore]);
+    let next = first;
+    for (let i = 0; i < BEHIND_DEPTH && next?.id != null; i += 1) {
+      skip.add(next.id);
+      aim(clientX, clientY);
+      next = surfaceAt(skip, true);
+      if (next && !next.off && fitsAt(next, wall)) return { ...next, behind: true };
+    }
+    if (!first.side) return first;
+    // on the top of the part, over its middle as far as the finger allows
+    const below = model.get(first.id);
+    const { normal, point } = first.side;
+    const foot = footprint(sizeAs(state.spec.part, state.tilt), state.rotation);
+    const over = sideTarget({ point, normal: { x: -normal.x, y: 0, z: -normal.z }, bottom: below.position.y }, foot);
+    // kept over the part's top where it is wide enough (no overhang the finger did not ask for)
+    const keep = (v, lo, hi) => (hi >= lo ? Math.min(hi, Math.max(lo, v)) : (lo + hi) / 2);
+    const x = keep(over.x, wall.min.x + (foot.w * STUD) / 2, wall.max.x - (foot.w * STUD) / 2);
+    const z = keep(over.z, wall.min.z + (foot.d * STUD) / 2, wall.max.z - (foot.d * STUD) / 2);
+    const top = { x, z, surface: below.position.y, id: first.id, ray: first.ray, studs: placedStuds(sizeOf(below.part), below) };
+    if (fitsAt(top)) return top;
+    return standsOn(placementOf(first).box, othersNear(first)) ? first : { ...first, floats: true };
+  }
+
+  /** The boxes of the parts that could touch the part being placed at `target`. */
+  const othersNear = (target) => othersThan(null, around(target.x, target.z, sizeAs(state.spec.part, state.tilt)));
+
+  /** Where the part being placed goes for `target` as a grown-up's aim shows it (no kids' nearest place). */
+  const placementOf = (target) => resultFor(target, false);
+
+  /**
+   * True when the part being placed fits at `target` as it is (#236): the place is free, and it connects
+   * or stands on the ground or on parts. With `wall` (the box of the part the finger is on) only a place
+   * right behind it that something closes off behind (the gap inside a wall, not the ground behind a tower).
+   */
+  function fitsAt(target, wall = null) {
+    const result = placementOf(target);
+    if (!result.valid) return false;
+    const others = othersNear(target);
+    if (wall && !(nextTo(result.box, wall) && backed(result.box, target.ray.dir, others))) return false;
+    return !!result.connected || standsOn(result.box, others);
+  }
+
 
   /** Where a canvas point is for an LDraw point (for tests and touch hints). */
   function screenPoint(ldraw) {
@@ -691,11 +747,12 @@ export function createEditor(view, getLibrary, ui) {
     return { position: own.position, rotation: p.rotation, swing: p.swing ?? 0, tilt: p.tilt ?? 0, bend: p.bend ?? 0, bendAxis: p.bendAxis ?? 'x', valid: landed.valid, reason: landed.reason, group: landed.parts };
   }
 
-  function showGhost(target) {
-    state.target = target;
-    const { spec, ghost } = state;
-    if (!ghost || !target) return;
-    const snapping = !!ui.autoSnap?.(); // kids mode: the nearest place that fits (#37)
+  /**
+   * Where the part being placed or dragged goes for `target`, and whether it may: connections first, a
+   * group as one (#210), else on the studs; with `snapping` (kids mode, #37) the nearest place that fits.
+   */
+  function resultFor(target, snapping) {
+    const { spec } = state;
     const area = around(target.x, target.z, sizeAs(spec.part, state.tilt));
     if (snapping) for (const a of ['x', 'z']) { area.min[a] -= SNAP_RADIUS * STUD; area.max[a] += SNAP_RADIUS * STUD; }
     const others = othersThan(state.mode === 'dragging' ? state.selection : null, area);
@@ -707,6 +764,16 @@ export function createEditor(view, getLibrary, ui) {
     // a door, pane or glass hangs in a frame: without one it would float or tilt, so it may not go (#153)
     if (!group && !result.connected && needsFrame(connectors.get(spec.part) ?? [])) result = { ...result, valid: false, reason: t('snap.needs_frame') };
     if (target.off) result = { ...result, valid: false, reason: t('snap.outside_baseplate') }; // beyond the plate (#151)
+    if (target.floats && !result.connected) result = { ...result, valid: false, reason: t('snap.floats') }; // nothing holds it there (#236)
+    return result;
+  }
+
+  function showGhost(target) {
+    state.target = target;
+    const { ghost } = state;
+    if (!ghost || !target) return;
+    const group = state.mode === 'dragging' && state.selection.size > 1;
+    const result = resultFor(target, !!ui.autoSnap?.()); // kids mode: the nearest place that fits (#37)
     state.result = result;
     place(ghost, { position: result.position, rotation: result.rotation ?? state.rotation, swing: result.swing ?? 0, tilt: result.tilt ?? state.tilt, bend: result.bend ?? 0, bendAxis: result.bendAxis ?? 'x' });
     ghost.visible = true;

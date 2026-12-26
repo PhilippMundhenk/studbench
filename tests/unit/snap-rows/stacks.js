@@ -5,7 +5,7 @@ import { connectionPlacement, connectorsOf, jointsOf, placedConnectors } from '.
 import { checkStability } from '../../../public/js/stability.js';
 import { createHistory } from '../../../public/js/history.js';
 import { Model } from '../../../public/js/model.js';
-import { groupLanding, partBox } from '../../../public/js/snap.js';
+import { backed, groupLanding, nextTo, partBox, placement, standsOn } from '../../../public/js/snap.js';
 
 const ALONG_X = '0 1 0 -1 0 0 0 0 1';
 const BACK_X = '0 -1 0 1 0 0 0 0 1';
@@ -75,4 +75,34 @@ export function groupMoves() {
   assert.deepEqual(at(stack), [-24, -48, -72].map((y) => ({ x: -100, y, z: 60 })));
   history.undo();
   assert.deepEqual(at(row), [-40, 0, 40].map((x) => ({ x, y: -24, z: 0 })));
+}
+
+/**
+ * The spot inside a wall (#236): a finger on the front of a wall two bricks high, over the gap behind it.
+ * Next to the upper brick's face the part would float, so the aim may not stay there; the gap behind the
+ * wall stands on the ground right next to it and is taken; the ground far behind is not "right behind";
+ * the top of the wall is where it stacks when nothing behind fits.
+ */
+export function wallGap() {
+  const sizes = { '3010.dat': { w: 4, d: 1, h: 24 }, '3004.dat': { w: 2, d: 1, h: 24 } };
+  const wall = [-24, -48].map((y) => partBox(sizes['3010.dat'], { x: 0, y, z: -30 }, 0));
+  const put = (x, z, surface) => placement({ x, z, surface }, sizes['3004.dat'], 1, wall);
+  const beside = put(10, -60, -24); // next to the upper brick's outer face, at its level
+  assert.ok(beside.valid, 'free, so only the support check can refuse it');
+  assert.equal(standsOn(beside.box, wall), false, 'nothing under it: it would float');
+  const gap = put(-30, 0, 0); // the gap behind the wall, on the ground
+  assert.ok(gap.valid);
+  assert.equal(standsOn(gap.box, wall), true);
+  assert.equal(nextTo(gap.box, wall[1]), true, 'right behind the wall');
+  const back = partBox(sizes['3010.dat'], { x: 0, y: -24, z: 30 }, 0); // the back wall closes it off
+  const away = { x: -0.6, y: 0.5, z: 0.8 }; // the finger's ray, from the front over the gap
+  assert.equal(backed(gap.box, away, [...wall, back]), true, 'the back wall is right behind the gap');
+  assert.equal(backed(gap.box, away, wall), false, 'without a back wall nothing closes it off');
+  assert.equal(backed(gap.box, { x: 0, y: 1, z: 0 }, [back]), false, 'a ray straight down: no far side');
+  const far = put(-30, 120, 0); // the ground six studs behind
+  assert.equal(standsOn(far.box, wall), true);
+  assert.equal(nextTo(far.box, wall[1]), false, 'too far behind the wall to be meant');
+  const top = put(0, -30, -48); // on the wall's top (the upper brick's top is at -48)
+  assert.equal(standsOn(top.box, wall), true, 'it stands on the upper brick');
+  assert.equal(standsOn(put(0, -30, -72).box, wall), false, 'a level too high: in the air');
 }

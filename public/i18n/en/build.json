@@ -82,6 +82,7 @@
   "snap.needs_frame": "it needs a frame to hang in",
   "snap.no_studs": "there are no studs there to hold it",
   "snap.overlaps": "it overlaps another part",
+  "snap.floats": "nothing holds it up there",
   "scene.picture_failed": "The browser could not make the picture. Try the 1x size.",
   "editor.part_one": "{count} part",
   "editor.part_other": "{count} parts",

@@ -1,7 +1,7 @@
 // The snap matrix's rows for studs (#161): a brick on a brick's studs, a plate on a jumper half a stud
 // over, nothing on a tile. Studs are read from the stud primitives; hand-written stand-ins.
 import { placedStuds, placement } from '../../../public/js/snap.js';
-import { groupMoves } from './stacks.js';
+import { groupMoves, wallGap } from './stacks.js';
 import { studsFromLdraw } from '../../../public/js/studs.js';
 
 const I = '1 0 0 0 1 0 0 0 1';
@@ -33,5 +33,7 @@ export const STUD_ROWS = [
   row('a plate 1 x 2 on a jumper, half a stud over', '3794b.dat', JUMPER, { x: 60, y: -8, z: 10 }, '3023.dat', { position: { x: 70, y: -16, z: 10 }, rotation: 0 }),
   // a group moved as one (#210): it lands on its lowest parts' studs and keeps its shape
   { ...row('a group of three bricks 2 x 2 moved as one onto a brick 2 x 4', '3001.dat', BRICK, { x: 60, y: -24, z: 0 }, '3003.dat', { position: { x: 60, y: -48, z: 0 }, rotation: 0 }), stack: groupMoves },
+  // a finger over the stud inside a wall (#236): the part goes in the gap, never floating beside the wall
+  { ...row('a brick 2 x 2 in the gap inside a wall, never floating beside it', '3001.dat', BRICK, { x: 0, y: -24, z: -60 }, '3003.dat', { position: { x: 0, y: -48, z: -60 }, rotation: 0 }), issue: 236, stack: wallGap },
   row('nothing on a tile: no studs on top', '3069b.dat', TILE, { x: -60, y: -8, z: 10 }, '3001.dat', null),
 ];

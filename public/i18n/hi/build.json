@@ -82,6 +82,7 @@
   "snap.needs_frame": "इसे लटकने के लिए एक फ़्रेम चाहिए",
   "snap.no_studs": "वहाँ इसे पकड़ने के लिए कोई स्टड नहीं हैं",
   "snap.overlaps": "यह किसी दूसरे पार्ट पर चढ़ता है",
+  "snap.floats": "वहाँ इसे कुछ नहीं थामता",
   "scene.picture_failed": "ब्राउज़र चित्र नहीं बना सका। 1x साइज़ आज़माएँ।",
   "editor.part_one": "{count} पार्ट",
   "editor.part_other": "{count} पार्ट्स",
