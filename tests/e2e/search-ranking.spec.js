@@ -28,7 +28,7 @@ async function start(page, lang = 'en') {
   });
   await ready(page);
   await expect(page.locator('html')).toHaveAttribute('data-library', 'server', LOAD);
-  await expect(page.locator('#part-count')).toHaveText('79 parts');
+  await expect(page.locator('#part-count')).toHaveText(/^79 /); // "79 parts", "79 Teile"
 }
 
 const first = (page) => page.locator('.part-tile').first();
