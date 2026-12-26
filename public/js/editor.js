@@ -648,18 +648,20 @@ export function createEditor(view, getLibrary, ui) {
     aim(clientX, clientY);
     const first = surfaceAt(ignore, sides);
     if (!sides || !first || first.off || fitsAt(first)) return first;
+    const wall = first.id == null ? null : boxOf(model.get(first.id));
+    if (wall) {
+      // the gap inside a wall right behind the part comes first (#236)
+      const skip = new Set(ignore instanceof Set ? ignore : ignore === null ? [] : [ignore]);
+      let next = first;
+      for (let i = 0; i < BEHIND_DEPTH && next?.id != null; i += 1) {
+        skip.add(next.id);
+        aim(clientX, clientY);
+        next = surfaceAt(skip, true);
+        if (next && !next.off && fitsAt(next, wall)) return { ...next, behind: true };
+      }
+    }
     const up = onTheWay(first); // #239: over the gap between two holders, on their common top
     if (up) return up;
-    if (first.id == null) return first;
-    const wall = boxOf(model.get(first.id));
-    const skip = new Set(ignore instanceof Set ? ignore : ignore === null ? [] : [ignore]);
-    let next = first;
-    for (let i = 0; i < BEHIND_DEPTH && next?.id != null; i += 1) {
-      skip.add(next.id);
-      aim(clientX, clientY);
-      next = surfaceAt(skip, true);
-      if (next && !next.off && fitsAt(next, wall)) return { ...next, behind: true };
-    }
     if (!first.side) return first;
     // on the top of the part, over its middle as far as the finger allows
     const below = model.get(first.id);
