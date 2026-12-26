@@ -73,13 +73,15 @@ const inView = (page, id) => editor(page, (i) => {
   return true;
 }, id);
 
-/** How big a 1 × 1 plate is on the screen at the view's target, in px. */
+/** How big a 1 × 1 plate standing at the point the view looks at is on the screen: the larger side of its box, in px (as touch-editing.spec.js measures it). */
 const studPx = (page) => editor(page, () => {
   const { view, editor: ed } = window.studbench;
   const t = view.controls.target;
-  const a = ed.screenPoint({ x: t.x - 10, y: 0, z: -t.z });
-  const b = ed.screenPoint({ x: t.x + 10, y: 0, z: -t.z });
-  return Math.hypot(a.x - b.x, a.y - b.y);
+  const corners = [];
+  for (const dx of [-10, 10]) for (const y of [-8, 0]) for (const dz of [-10, 10]) corners.push(ed.screenPoint({ x: t.x + dx, y, z: -t.z + dz }));
+  const xs = corners.map((c) => c.x);
+  const ys = corners.map((c) => c.y);
+  return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
 });
 
 const SCREENS = [
