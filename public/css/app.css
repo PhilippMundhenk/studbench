@@ -308,9 +308,10 @@ input[type="search"] {
 }
 
 .view-button:hover { border-color: var(--primary); }
-/* the view's turn knob (#211): on touch screens only (a mouse turns the view with a left-drag); a finger
-   dragged on it turns the view, so placing never needs the one-finger turn */
+/* the view's turn knob (#211): while placing on a touch screen only (a mouse turns the view with a
+   left-drag, and without placing one finger on the view turns it); a finger dragged on it turns the view */
 #turn-view { touch-action: none; }
+.workspace:not([data-edit-mode="placing"]) #turn-view { display: none; }
 @media not (pointer: coarse) { #turn-view { display: none; } }
 
 .toolbar {

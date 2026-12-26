@@ -164,9 +164,10 @@ to do next.
   - Not placing: one finger on empty space (or an unselected part) orbits after the slop.
   - Always: two fingers moving together pan, a pinch zooms, a twist of more than about 11° turns the
     view. After two fingers the last finger does nothing until it lifts.
-  - The view's turn knob (touch screens, with *Full screen* and *Reset view* at the top right): a
-    finger dragged on it turns the view round and up and down, a tap turns it by 22.5°. It is the
-    one-finger way to turn the view while placing.
+  - The view's turn knob (while placing on a touch screen, with *Full screen* and *Reset view* at the
+    top right): a finger dragged on it turns the view round and up and down, a tap turns it by 22.5°.
+    It is the one-finger way to turn the view while placing; it goes when placing ends (then one
+    finger on the view turns it), so it never takes room from the context bar.
   - A dragged part keeps the offset to where the finger took it (its foot follows the finger).
   - Framing: on a touch screen the start view and *Reset view* frame the model (an empty model: the
     middle of the plate), no further out than a 1 × 1 plate of 32 px (`public/js/framing.js`). A

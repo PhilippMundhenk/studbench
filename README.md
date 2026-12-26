@@ -196,7 +196,7 @@ the view: the see-through part shows right under the finger at once, green where
 the finger; lifting the finger puts it down there (on a part's top it stacks, on a part's side it goes
 next to that side). A quick tap places it at once. Slide off the view, or add a second finger, to put
 nothing down. While placing, one finger never turns the view: turn it with two fingers (twist) or by
-dragging the turn button at the top right of the view. Every lift
+dragging the turn button that shows at the top right of the view while placing. Every lift
 places one more; tap the big ✓ *Done* button (kids mode: the hand) or the part's tile again when you
 have enough. Then a tap on a part selects it, and a bar next to it offers *Turn*, *Delete*, *Copy*,
 *Paint* (in the chosen colour), *Select more* and *Done*. Drag a selected part to move it; a drag

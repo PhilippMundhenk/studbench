@@ -107,13 +107,14 @@ for (const [where, viewport] of SCREENS) {
         // the car's base, in front of the wall: two wheel holders (pins along x) right under the finger, on
         // whole studs (the one further away first, so nothing hides its spot)
         await choose(page, '4600.dat');
-        await pressAndLift(page, touch, { x: 0, y: 0, z: -60 }, { part: '4600.dat', x: 0, y: -8, z: -60 });
-        await pressAndLift(page, touch, { x: 0, y: 0, z: -100 }, { part: '4600.dat', x: 0, y: -8, z: -100 });
+        const h = await editor(page, () => window.studbench.editor.sizes.get('4600.dat').h); // the pins reach a little below the plate
+        await pressAndLift(page, touch, { x: 0, y: 0, z: -60 }, { part: '4600.dat', x: 0, y: -h, z: -60 });
+        await pressAndLift(page, touch, { x: 0, y: 0, z: -100 }, { part: '4600.dat', x: 0, y: -h, z: -100 });
         // the 2 × 4 plate, turned to run along the car, over the middle: it sits on both holders
         await choose(page, '3020.dat');
         await editor(page, () => document.getElementById('rotate-part').click());
         await expect.poll(() => editor(page, () => window.studbench.editor.state.rotation)).toBe(1);
-        await pressAndLift(page, touch, { x: 0, y: -8, z: -80 }, { part: '3020.dat', x: 0, y: -16, z: -80, rotation: 1 });
+        await pressAndLift(page, touch, { x: 0, y: -h, z: -80 }, { part: '3020.dat', x: 0, y: -h - 8, z: -80, rotation: 1 });
       });
     });
   }
