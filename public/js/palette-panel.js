@@ -35,7 +35,16 @@ export function createPalette(app, els, onPick, storage = localStorage) {
   let lastInput = 0;
   for (const type of ['pointerdown', 'keydown', 'wheel', 'touchmove']) document.addEventListener(type, () => { lastInput = Date.now(); }, { capture: true, passive: true });
   const building = () => (app.editor?.state?.mode ?? 'idle') !== 'idle' || Date.now() - lastInput < 1500;
-  const previewer = createPreviewer(app.view.THREE, () => app.library, { busy: building });
+  // while a finger or button is down the pictures wait (#233): a press-drag is never stuck behind them
+  const down = new Set();
+  document.addEventListener('pointerdown', (event) => { down.add(event.pointerId); }, { capture: true, passive: true });
+  for (const type of ['pointerup', 'pointercancel']) {
+    document.addEventListener(type, (event) => {
+      down.delete(event.pointerId);
+      if (!down.size) previewer.resume();
+    }, { capture: true, passive: true });
+  }
+  const previewer = createPreviewer(app.view.THREE, () => app.library, { busy: building, paused: () => down.size > 0 });
   const selection = { part: '3001.dat' };
   // the highlighted tile means one thing only (#151): this part is being placed right now; the part
   // chosen last (for Add part) is remembered without a highlight

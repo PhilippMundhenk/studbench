@@ -219,18 +219,36 @@ export function nextUnder(under, current) {
 }
 
 /**
+ * Runs `fn` once the input that is waiting has been handled (#233): after the next frame's start, where
+ * the browser hands out queued pointer events, and one task more. Without frames (node), at once.
+ */
+export function afterInput(fn, later = setTimeout) {
+  if (typeof globalThis.requestAnimationFrame !== 'function') {
+    fn();
+    return;
+  }
+  globalThis.requestAnimationFrame(() => later(fn, 0));
+}
+
+/**
  * Calls `fn` once a finger was held `ms` (a long press) and returns the function that cancels it.
  * A timer that fires late (the page was busy: a part loading, a picture drawing) may run before
  * the finger's lift or move that is already waiting to be handled, and a quick tap would become a
  * long press (#200, #206). So a late timer waits once more, briefly: only a tick that comes on time
- * decides, and by then every waiting lift or move has ended the press and cancelled the timer.
+ * decides. And even a tick on time decides only after the input already waiting was handled (#233):
+ * a press and its moves can wait in the queue behind a busy page while the timer fires on time; the
+ * moves then end the press and cancel it first.
  */
-export function holdTimer(fn, ms = LONG_PRESS_MS, { now = () => performance.now(), later = setTimeout, cancel = clearTimeout } = {}) {
+export function holdTimer(fn, ms = LONG_PRESS_MS, { now = () => performance.now(), later = setTimeout, cancel = clearTimeout, settle = (f) => afterInput(f, later) } = {}) {
   let id = 0;
+  let stopped = false;
   const arm = (delay) => {
     const due = now() + delay;
-    id = later(() => (now() - due > LATE_MS ? arm(LATE_MS) : fn()), delay);
+    id = later(() => (now() - due > LATE_MS ? arm(LATE_MS) : settle(() => { if (!stopped) fn(); })), delay);
   };
   arm(ms);
-  return () => cancel(id);
+  return () => {
+    stopped = true;
+    cancel(id);
+  };
 }

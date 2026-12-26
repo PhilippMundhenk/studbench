@@ -222,3 +222,34 @@ test('a long press fires on a timer that comes on time; a late one waits once mo
   const real = holdTimer(() => {});
   real();
 });
+
+test('a long press is decided only after the input waiting in the queue (#233)', async () => {
+  const { afterInput } = await import('../../public/js/touch.js');
+  // no frames (node): at once
+  let ran = 0;
+  afterInput(() => { ran += 1; });
+  assert.equal(ran, 1);
+  // with frames: after the next frame and one task
+  const frames = [];
+  globalThis.requestAnimationFrame = (f) => frames.push(f);
+  try {
+    const tasks = [];
+    afterInput(() => { ran += 1; }, (f) => tasks.push(f));
+    assert.equal(ran, 1);
+    frames.shift()();
+    assert.equal(ran, 1);
+    tasks.shift()();
+    assert.equal(ran, 2);
+    // the timer is on time, but a move waiting in the queue cancels the press before it decides
+    let fired = 0;
+    const timers = [];
+    const stop = holdTimer(() => { fired += 1; }, LONG_PRESS_MS, { now: () => 0, later: (f) => { timers.push(f); return timers.length; }, cancel: () => {} });
+    timers.shift()(); // on time: waits for the input first
+    stop(); // the waiting move ends the press
+    frames.shift()();
+    timers.shift()();
+    assert.equal(fired, 0);
+  } finally {
+    delete globalThis.requestAnimationFrame;
+  }
+});

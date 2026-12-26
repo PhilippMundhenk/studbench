@@ -194,3 +194,30 @@ test('the warm-up draws only while the user is not building, and a wanted part g
   await new Promise((done) => setTimeout(done, 10));
   assert.equal(lib.loads.length, 3);
 });
+
+test('while a finger is down nothing new is loaded or drawn; it goes on when the finger is up (#233)', async () => {
+  const lib = library({});
+  let down = true;
+  const previewer = createPreviewer(THREE, () => lib, { idb: null, paused: () => down });
+  const asked = previewer.preview('a.dat', 4, { signal: new AbortController().signal });
+  await new Promise((done) => setTimeout(done, 10));
+  assert.deepEqual(lib.loads, []); // paused: not even started
+  down = false;
+  previewer.resume();
+  assert.equal(await asked, 'data:image/png;base64,TINT');
+  assert.deepEqual(lib.loads, ['15 a.dat']);
+  // a finger comes down while a job waits for its turn: it waits for the lift
+  const gate = deferred();
+  const slow = library({ gate });
+  const second = createPreviewer(THREE, () => slow, { idb: null, paused: () => down });
+  const next = second.preview('b.dat', 4, { signal: new AbortController().signal });
+  await new Promise((done) => setTimeout(done, 10));
+  down = true;
+  gate.open();
+  await new Promise((done) => setTimeout(done, 10));
+  assert.equal(second.stats.renders, 0); // loaded, not drawn while the finger is down
+  down = false;
+  second.resume();
+  assert.equal(await next, 'data:image/png;base64,TINT');
+  assert.equal(second.stats.renders, 1);
+});
