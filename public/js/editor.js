@@ -647,7 +647,10 @@ export function createEditor(view, getLibrary, ui) {
   function pick(clientX, clientY, ignore = null, { sides = false } = {}) {
     aim(clientX, clientY);
     const first = surfaceAt(ignore, sides);
-    if (!sides || first?.id == null || first.off || fitsAt(first)) return first;
+    if (!sides || !first || first.off || fitsAt(first)) return first;
+    const up = onTheWay(first); // #239: over the gap between two holders, on their common top
+    if (up) return up;
+    if (first.id == null) return first;
     const wall = boxOf(model.get(first.id));
     const skip = new Set(ignore instanceof Set ? ignore : ignore === null ? [] : [ignore]);
     let next = first;
@@ -670,6 +673,28 @@ export function createEditor(view, getLibrary, ui) {
     const top = { x, z, surface: below.position.y, id: first.id, ray: first.ray, studs: placedStuds(sizeOf(below.part), below) };
     if (fitsAt(top)) return top;
     return standsOn(placementOf(first).box, othersNear(first)) ? first : { ...first, floats: true };
+  }
+
+  /**
+   * Where the finger points on the top of the parts in the way (#239): a place that overlaps parts (the
+   * plate pressed over the gap between two wheel holders, where the ray meets the plate below) goes up onto
+   * the highest of them, at the point where the finger's ray meets that top, on their studs. Null when that
+   * does not fit there either or does not stand on them.
+   */
+  function onTheWay(target) {
+    const size = sizeAs(state.spec.part, state.tilt);
+    const others = othersNear(target);
+    const { box } = placement({ ...target, studs: undefined }, size, state.rotation, others);
+    const way = others.filter((o) => overlaps(box, o));
+    const { origin, dir } = target.ray;
+    if (!way.length || !dir.y) return null;
+    const surface = Math.min(...way.map((o) => o.min.y)); // -Y is up: the top of the highest one
+    const k = (surface - origin.y) / dir.y;
+    const at = { x: origin.x + dir.x * k, z: origin.z + dir.z * k };
+    const tops = hash.near(around(at.x, at.z, size), new Set()).map((id) => model.get(id)).filter((q) => q && Math.abs(q.position.y - surface) < 0.5);
+    const studs = tops.map((q) => placedStuds(sizeOf(q.part), q));
+    const next = { ...at, surface, id: tops[0]?.id ?? null, ray: target.ray, ...(studs.length && studs.every(Array.isArray) ? { studs: studs.flat() } : {}) };
+    return fitsAt(next) ? next : null;
   }
 
   /** The boxes of the parts that could touch the part being placed at `target`. */
