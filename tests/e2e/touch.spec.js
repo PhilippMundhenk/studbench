@@ -186,10 +186,11 @@ test('a finger moves a selected part by dragging it, and the Turn button turns i
   await touch.up();
   await expect.poll(() => editor(page, () => window.studbench.editor.model.get(1).position.x)).toBe(100);
   // a tap right after the scripted fingers may be swallowed: tap again until the state shows it worked
-  // on touch Turn and Delete are in the context bar at the part (#215); the build bar keeps Undo, Redo and +
+  // on touch Turn is on the handles at the part (#212; in the context bar when they have no room) and
+  // Delete in the context bar (#215); the build bar keeps Undo, Redo and +
   await expect(page.locator('#rotate-part')).toBeHidden();
   await expect(page.locator('#delete-part')).toBeHidden();
-  await tapUntil(page.locator('#touch-bar [data-action="rotate"]'), () => editor(page, () => window.studbench.editor.model.get(1).rotation), 1);
+  await tapUntil(page.locator('#handles:not([hidden]) [data-handle="turn"], #touch-bar:not([hidden]) [data-action="rotate"]:not([hidden])'), () => editor(page, () => window.studbench.editor.model.get(1).rotation), 1);
   await tapUntil(page.locator('#touch-bar [data-action="remove"]'), () => size(page), 0);
   await tapUntil(page.locator('#undo'), () => size(page), 1);
 });
@@ -210,16 +211,46 @@ test('on touch the context bar holds the actions in one row; "…" shows Tip, Co
   await touch.down([[p.x, p.y]]);
   await touch.up();
   const bar = (action) => page.locator(`#touch-bar [data-action="${action}"]`);
-  // a phone: one row of the most used actions and "…"
+  const part = (id) => editor(page, (i) => window.studbench.editor.model.get(i), id);
+  await expect(page.locator('#touch-bar')).toBeVisible();
+  await frames(page, 2);
+  if (await page.locator('#handles').isVisible()) {
+    // with the handles beside the part (#212) they hold Turn, Tip, and Mirror, Group, Ungroup behind
+    // their own "…": the bar keeps the rest in one row
+    expect(await page.locator('#touch-bar').getAttribute('data-show')).toBe('paint copy undo remove more done');
+    const row = await page.locator('#touch-bar .touch-button:visible').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+    expect(row, 'one row').toBe(1);
+    await page.locator('#handles [data-handle="tip"]').tap();
+    await expect.poll(async () => (await part(1)).tilt ?? 0).not.toBe(0);
+    await bar('undo').tap();
+    await expect.poll(async () => (await part(1)).tilt ?? 0).toBe(0);
+    await editor(page, () => window.studbench.editor.selectIds([1, 2], 1));
+    const menu = async (action) => {
+      if (!(await page.locator('#handles-menu').isVisible())) await page.locator('#handles [data-handle="more"]').tap();
+      await page.locator(`#handles-menu [data-action="${action}"]`).tap();
+    };
+    await menu('mirror');
+    await expect.poll(async () => (await part(1)).position.x).not.toBe(0);
+    await menu('group');
+    await expect.poll(async () => Boolean((await part(1)).group && (await part(1)).group === (await part(2)).group)).toBe(true);
+    await menu('ungroup');
+    await expect.poll(async () => (await part(1)).group ?? null).toBeNull();
+    await bar('done').tap();
+    await expect(page.locator('#touch-bar')).toBeHidden();
+    await expect(page.locator('#handles')).toBeHidden();
+    await page.locator('#add-part').tap();
+    await expect(page.locator('#edit-status')).toContainText('tap where it goes');
+    await expect(page.locator('#rotate-part')).toBeVisible();
+    return;
+  }
+  // a phone without room for the handles: one row of the most used actions and "…"
   await expect(bar('extra')).toBeVisible();
   expect(await page.locator('#touch-bar').getAttribute('data-show')).toBe('rotate paint copy remove more done extra');
   const row = await page.locator('#touch-bar .touch-button:visible').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
   expect(row, 'one row').toBe(1);
-  await frames(page, 2);
   await bar('extra').tap();
   await expect(bar('extra')).toHaveAttribute('aria-pressed', 'true');
   for (const action of ['tip', 'undo', 'mirror', 'group', 'ungroup']) await expect(bar(action)).toBeVisible();
-  const part = (id) => editor(page, (i) => window.studbench.editor.model.get(i), id);
   await bar('tip').tap();
   await expect.poll(async () => (await part(1)).tilt ?? 0).not.toBe(0);
   await expect(bar('undo')).toBeEnabled();

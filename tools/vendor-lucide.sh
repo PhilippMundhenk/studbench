@@ -14,7 +14,8 @@ pointer palette square-plus
 chevron-left chevron-right file-down video play ban refresh-cw
 wifi-off search-x
 hand box zoom-in rotate-cw-square
-sparkles send square settings ellipsis"
+sparkles send square settings ellipsis
+arrow-big-right chevrons-up chevrons-down spline door-open iteration-cw"
 root=$(dirname "$0")/..
 dest=$root/public/vendor/lucide
 work=$(mktemp -d)

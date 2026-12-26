@@ -113,8 +113,8 @@ part under the pointer. Press `Esc` when you are done.
 | place a part | pick it in the palette, then click | pick it, arrows, `Enter` |
 | select a part (a part in a group selects the group) | click it | |
 | select several parts | `Shift`+click, `Shift`+drag a box from an empty spot | `Ctrl+A` (all) |
-| move them | drag one of them | arrows (one stud) |
-| turn them by 90° | *Turn* | `R` |
+| move them | drag one of them; touch: the arrows next to them (one stud, ↑ / ↓ one level) | arrows (one stud) |
+| turn them by 90° (bend a hinge, swing a door) | *Turn* (touch: the turn button next to them shows the angle) | `R` |
 | mirror them left to right | *Mirror* | `M` |
 | paint them in another colour | *Paint* (build bar, *Tools* menu, touch bar), then a swatch | `P`, arrows, `Enter` (`Esc` closes) |
 | delete them | *Delete* | `Delete` |
@@ -199,8 +199,12 @@ next to that side). A quick tap places it at once. The studs it will cover glow,
 nothing down. While placing, one finger never turns the view: turn it with two fingers (twist) or by
 dragging the turn button that shows at the top right of the view while placing. Every lift
 places one more; tap the big ✓ *Done* button (kids mode: the hand) or the part's tile again when you
-have enough. Then a tap on a part selects it, and a bar next to it offers *Turn*, *Delete*, *Copy*,
-*Paint* (in the chosen colour), *Select more* and *Done*. Drag a selected part to move it (it floats over where it lands; drag it back to where it was to leave it); a drag
+have enough. Then a tap on a part selects it, and a bar next to it offers *Delete*, *Copy*,
+*Paint* (in the chosen colour), *Select more* and *Done*. Round buttons right beside it move it without
+covering it: four arrows move it one stud left, right, back or forward as you see it, ↑ and ↓ one level
+(down lands on what is below), *Turn* turns it (its icon says whether it turns, bends a hinge or swings
+a door, and it shows the angle) and *Tip* tips it over; "…" has *Mirror*, *Group* and *Ungroup*. Each tap
+is one step you can undo; hold an arrow to keep going. Drag a selected part to move it (it floats over where it lands; drag it back to where it was to leave it); a drag
 anywhere else turns the view, so nothing moves by accident. Small parts are easy to hit: a tap just
 beside one still finds it. To select several, tap *Select more* and tap the parts (a tap on a selected
 one takes it away), or hold a finger on a part for half a second; with *Select more* on, a finger on

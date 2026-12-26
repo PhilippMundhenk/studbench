@@ -120,10 +120,10 @@ to do next.
   snaps onto its partner near the pointer; then *Turn* (also in kids mode) steps its angle instead of
   turning it: hinges bend by 22.5° up to 90° each way, turntables and swivel hinges turn by 15° (click
   hinges 22.5°) all the way round, while placing and for a selected part.
-- *Tip over* (#164, Tools menu and key `T`, grown-ups only; in the menu because the build bar has no room
-  for it on a phone) turns the selected part, or the part being placed, a
+- *Tip over* (#164, Tools menu and key `T`; on touch also a handle next to the selected part, #212, for
+  kids too as a picture of a brick tipping over) turns the selected part, or the part being placed, a
   quarter about the left-right axis: its top goes to the front, four tips bring it back. A selected part
-  keeps its bottom on what it stands on. Kids mode has only *Turn*.
+  keeps its bottom on what it stands on.
 - Mouse: left-drag turns the view, right-drag moves it, the wheel zooms; on a part, left-drag moves
   the part.
 - Keyboard: every action has a key and a button. With nothing selected the arrows turn the view,
@@ -239,9 +239,10 @@ to do next.
     frame, a pane in a window, a tyre on a rim. Within the 24 px the part whose surface is nearest to the
     finger wins. A second tap on the same spot picks the next part there, one whose box holds that spot (frame, door, frame; a brick behind is not "there")
     and the outline lights up for a moment; two quick taps still zoom to the part.
-  - A context bar floats next to the selection, where the finger is: *Turn*, *Tip over*, *Paint* (a colour
-    picker at the bar, #152), *Copy* (a copy next to it), *Undo*, *Delete* (red bin), *Select more*, *Done*,
-    and for grown-ups *Mirror*, *Group*, *Ungroup*. On touch it is the one place
+  - A context bar floats next to the selection, where the finger is: *Paint* (a colour picker at the bar,
+    #152), *Copy* (a copy next to it), *Undo*, *Delete* (red bin), *Select more*, *Done*. *Turn*, *Tip
+    over* and the grown-ups' *Mirror*, *Group*, *Ungroup* are on the handles beside the selection (#212,
+    below); the bar has them too only while the view has no room for the handles. On touch it is the one place
     for actions (#215): the build bar keeps only *Undo*, *Redo* and *+* (and *Turn* while placing, for
     the ghost). The buttons are one size. The bar never covers the selection, a ring of
     `--handle-room` px around it (the selection's handles, #212), the status line or another bar (the
@@ -256,6 +257,33 @@ to do next.
     of them (a tap there reaches the view), with nothing selected, with a part selected and while
     placing, on every screen of the guard (`screens.spec.js`, `freeView` in `guard.js`). Measured on
     the phone held sideways: 84 % idle, 66 % with a part selected (was 54 %, and the bars overlapped).
+  - Handles on the selection (#212, `public/js/handles.js`): a pad of round buttons right next to the
+    selected parts moves them without a drag under the finger:
+    - four blue ground arrows move one stud along the plate. They go by the view: *right* is the
+      screen's right, *back* goes up the screen into the view, and each arrow points along the plate's
+      axis it moves on;
+    - ↑ / ↓ move one level, the part's own height (a plate 8 LDU, a brick 24). Up may leave it in the air
+      (to slide it over another part); down lands on what is below it and is refused, with the reason,
+      when it already stands on something;
+    - *Turn* says what it does by its icon: turn by 90°, bend a hinge, swing a door, swivel on a turntable,
+      ball or swivel hinge (while placing on a side stud the build bar's *Turn* shows *roll*). An arc round
+      it shows the angle, grown-ups also see the number (22.5°);
+    - *Tip* is a picture of a brick tipping over (one part only);
+    - grown-ups also get "…" with *Mirror*, *Group* and *Ungroup*.
+
+    Kids get the same without "…". Each tap is one step and one undo step, with a short buzz where the
+    device can; a finger (or the mouse) held on an arrow repeats it until something is in the way, and a
+    refused step says why (kids: the ✗ at the part). A group moves as one and lands as one (#210).
+
+    The pad is at least 48 px a button (kids 64 px). It stands beside the selection in the ring the bar
+    leaves free (`--handle-room`, else above or below it), inside the view, never over the selection, the bars or the view's buttons. It keeps clear of the
+    finger that selected and, where there is room, of the other parts (else of their middles, where a
+    finger takes them). It stays where it is while a
+    finger is on it. Where a 3 × 3 pad has no room it becomes two rows like a keyboard's arrows. Where
+    even that has none (a phone held sideways, a part seen close up) the view does not jump: the bar
+    has *Turn* and *Tip over* again, and the handles come as soon as the view is zoomed out or turned a little. Only the buttons catch a finger: a tap between them reaches the view. The
+    handles come with a selection made by touch, like the context bar; a mouse or a keyboard (Tab,
+    Enter) can use them there too.
   - *Paint* (#152) opens swatches right at the bar (above it when there is room, never over the bar or
     the selection); a tap on a swatch paints every selected part at once, as one undo step, and closes
     the picker. A tap beside it, `Esc`, Back or *Paint* again close it without a change, and a tap
@@ -344,7 +372,8 @@ to do next.
   text. About 6–8 big actions: *New*, *Gallery*, *Undo*, *Redo*, *Turn*, *Delete* and *Add part* in
   the bars (on touch *Turn* and *Delete* are in the context bar, #215), the swatches for the colour,
   *Done* while placing, and the view's own buttons (full screen, reset view); the context bar has
-  *Turn*, *Tip over*, *Paint*, *Undo*, *Delete* and *Done* (a long press still adds a part). Mirror, Copy, Paste, Group, Ungroup, Save, Instructions, Baseplate, Check stability,
+  *Paint*, *Undo*, *Delete* and *Done*, and the handles beside the selection have the arrows, ↑ / ↓,
+  *Turn* and *Tip* (a picture); a long press still adds a part. Mirror, Copy, Paste, Group, Ungroup, Save, Instructions, Baseplate, Check stability,
   Spin and video and hiding the toolbar are for grown-ups (their keys still work). The kids' build
   buttons fit in one row on every screen, so on an open foldable in landscape (889 × 560) the view
   covers 61 % of the screen and 57 % is free of the floating bar (was 46 %). `screens.spec.js` checks

@@ -110,7 +110,8 @@ test.describe('doors in frames by touch on a tablet', () => {
     const id = await run(page, () => window.studbench.editor.model.parts.find((p) => p.part === '60623.dat').id);
     // a tap on the door selects the door, not the frame whose box covers it (#174)
     await tapView(page, touch, await at(page, 0, -74, 13), id, () => selection(page), [id]);
-    const turn = page.locator('#touch-bar [data-action="rotate"]'); // on touch Turn is in the context bar (#215)
+    // on touch Turn is on the handles beside the door (#212); in the context bar only when they have no room (#215)
+    const turn = page.locator('#handles:not([hidden]) [data-handle="turn"], #touch-bar:not([hidden]) [data-action="rotate"]:not([hidden])');
     await expect(turn).toBeVisible();
     await tapOnce(turn, () => door(page), { part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 3, swing: 45 });
     await tapOnce(turn, () => door(page), { part: '60623.dat', position: { x: -32, y: -144, z: 15 }, rotation: 3 });
