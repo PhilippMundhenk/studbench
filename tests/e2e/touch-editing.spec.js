@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, atLeast, ready, axe, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
-import { DOUBLE_TAP_MS } from '../../public/js/touch.js';
+import { DOUBLE_TAP_MS, SWIPE_REST_MS } from '../../public/js/touch.js';
 
 const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
 
@@ -358,7 +358,11 @@ for (const [where, viewport] of SCREENS) {
         const aimFrom = await at(page, -100, 0, 100);
         const aimTo = await at(page, -140, 0, 120);
         expect(await onView(page, aimFrom) && await onView(page, aimTo)).toBe(true);
-        await touch.drag(aimFrom, aimTo);
+        // the finger rests on the spot before it lifts, as one that aims does (a quick swipe places nothing, #240)
+        await touch.down([[aimFrom.x, aimFrom.y]]);
+        for (let i = 1; i <= 6; i += 1) await touch.move([[aimFrom.x + ((aimTo.x - aimFrom.x) * i) / 6, aimFrom.y + ((aimTo.y - aimFrom.y) * i) / 6]]);
+        await page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), SWIPE_REST_MS + 50);
+        await touch.up();
         await expect.poll(() => size(page)).toBe(4);
         expect(await azimuth(page)).toBe(turned);
         expect(await mode(page)).toBe('placing');

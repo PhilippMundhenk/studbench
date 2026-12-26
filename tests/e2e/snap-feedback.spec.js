@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { test, expect, ready, LOAD, drawn } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { TICK } from '../../public/js/snap-feedback.js';
+import { SWIPE_REST_MS } from '../../public/js/touch.js';
+const rest = (page) => page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), SWIPE_REST_MS + 50); // a finger that aims rests before it lifts; a swipe does not (#240)
 
 const KIDS = JSON.stringify({ active: 'p1', list: [{ id: 'main', name: 'Family', kids: false }, { id: 'p1', name: 'Mia', kids: true }] });
 
@@ -111,6 +113,7 @@ for (const [where, viewport] of SCREENS) {
         await expect.poll(() => aimed(page)).toMatchObject({ x: 60, z: 0, valid: true });
         expect(await glowing(page)).toBe(4);
         expect((await editor(page, () => window.vibes)).filter((v) => v === TICK).length, 'a tick for each new place').toBeGreaterThanOrEqual(3);
+        await rest(page);
         await touch.up();
         await expect.poll(() => size(page)).toBe(5);
         expect(await glowing(page)).toBe(0); // placed: nothing glows until the next finger
@@ -130,6 +133,7 @@ for (const [where, viewport] of SCREENS) {
         const seeThrough = await editor(page, () => [...window.studbench.editor.state.seeThrough].sort());
         expect(seeThrough.length, 'the wall in front is see-through').toBeGreaterThan(0);
         expect(await ghostWords(page), 'a hidden place is never just "fits here"').not.toBe('fits here');
+        await rest(page);
         await touch.up();
         await expect.poll(() => size(page)).toBe(6);
         expect(await editor(page, () => window.studbench.editor.model.parts.at(-1).position)).toEqual({ x: behind.x, y: -24, z: behind.z });

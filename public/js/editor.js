@@ -29,7 +29,7 @@ import { SpatialHash } from './spatial.js';
 import { SWINGS, connectionPlacement, connectorsOf, hinged, isFigure, isJoint, jointsOf, needsFrame, nextJointStep, nextSwing, placedConnectors } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
-import { LIFT_LDU, TAP_SLOP, TWIST_START, VIEW_TURN, LONG_PRESS_MS, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
+import { LIFT_LDU, TAP_SLOP, swipedAcross, TWIST_START, VIEW_TURN, LONG_PRESS_MS, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
 import { TURN_ICONS, createHandles, groundSteps } from './handles.js';
 import { roomAhead } from './framing.js';
@@ -1704,7 +1704,7 @@ export function createEditor(view, getLibrary, ui) {
     endPress();
     controls.enabled = false;
     const point = { x: event.clientX, y: event.clientY };
-    state.press = { pointerId: event.pointerId, ...point, id: null, kind: 'aim', moved: false, long: false, timer: null, target: null, xray: new Set(), rest: point };
+    state.press = { pointerId: event.pointerId, ...point, t: event.timeStamp, movedAt: event.timeStamp, id: null, kind: 'aim', moved: false, long: false, timer: null, target: null, xray: new Set(), rest: point };
     canvas.setPointerCapture?.(event.pointerId);
     state.feel = true; // a finger feels the landing change (#214)
     state.felt = null;
@@ -1774,6 +1774,21 @@ export function createEditor(view, getLibrary, ui) {
     if (model.size > before) {
       buzz();
       hideGhost(); // no ghost left inside the new part (#211)
+    }
+  }
+
+  /**
+   * A quick one-finger swipe across the view while placing (#240), the old way to turn the view: nothing
+   * goes down (it would land far from where the finger started), and the turn knob pulses to show how the
+   * view turns now.
+   */
+  function swiped() {
+    hideGhost();
+    say(t('editor.swipe_places_nothing'));
+    if (knob) {
+      knob.classList.remove('pulse');
+      void knob.offsetWidth; // the pulse starts again
+      knob.classList.add('pulse');
     }
   }
 
@@ -1889,6 +1904,8 @@ export function createEditor(view, getLibrary, ui) {
       }
     }
     if (press.kind === 'aim') {
+      if (Math.hypot(point.x - (press.at?.x ?? press.x), point.y - (press.at?.y ?? press.y)) > 2) press.movedAt = event.timeStamp; // still moving (#240)
+      press.at = point;
       if (travelled(press.rest, point)) {
         // the finger moved on: what it saw through comes back, and holding still again sees through (#214)
         press.rest = point;
@@ -2267,7 +2284,8 @@ export function createEditor(view, getLibrary, ui) {
     if (!fingers.size) spent = false;
     const press = endPress(event);
     if (press && state.mode === 'placing') {
-      if (event.type === 'pointerup') placeByTap(press);
+      if (event.type === 'pointerup' && press.t !== undefined && swipedAcross({ far: Math.hypot(event.clientX - press.x, event.clientY - press.y), ms: event.timeStamp - press.t, rest: event.timeStamp - press.movedAt })) swiped();
+      else if (event.type === 'pointerup') placeByTap(press);
       else hideGhost();
       controls.enabled = true;
       return;
