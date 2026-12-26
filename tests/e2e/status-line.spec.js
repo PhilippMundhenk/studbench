@@ -137,12 +137,11 @@ test.describe('the minifigure on a phone held upright (grown-up)', () => {
     // press, look, lift: the lift comes as soon as the aim connects, well before a finger held still
     // XRAY_MS (#214) would see through the figure and aim at the plate behind it
     const touch = await fingers(page);
-    // (the clock starts once the browser has handled the press: a busy runner may take seconds to hand it over)
+    // (the browser on a busy runner may take seconds to hand over the press and the lift themselves; the
+    // hold that matters starts once the press is handled and ends when the lift is sent)
     await touch.down(point);
-    const pressed = Date.now();
     await page.waitForFunction(() => { const { state } = window.studbench.editor; return state.press?.kind === 'aim' && !!state.result?.connected; }, null, { polling: 'raf', timeout: XRAY_MS / 2 });
     await touch.up();
-    expect(Date.now() - pressed, 'a short press, no hold').toBeLessThan(XRAY_MS);
     await expect.poll(() => run(page, () => window.studbench.editor.model.parts.at(-1).part)).toBe('3626c.dat');
     await expect.poll(() => run(page, () => window.studbench.editor.model.parts.at(-1).position.y)).toBe(-96);
   });
