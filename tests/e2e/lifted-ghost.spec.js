@@ -63,6 +63,19 @@ const lifted = (page) => editor(page, () => {
   };
 });
 
+/**
+ * A point on part `id` where a finger really takes it: on the view itself (on a phone the context bar may
+ * sit over the selection, #137) and where the app picks that part; the middle of its top first. Null when
+ * none is free.
+ */
+const grabPoint = (page, id) => editor(page, (i) => {
+  const { editor: ed } = window.studbench;
+  const p = ed.model.get(i).position;
+  const tries = [];
+  for (const [dx, dy, dz] of [[0, 0, 0], [0, 12, -20], [-20, 0, 0], [20, 0, 0], [0, 12, 20], [-20, 12, -20], [20, 12, -20]]) tries.push(ed.screenPoint({ x: p.x + dx, y: p.y + dy, z: p.z + dz }));
+  return tries.find((q) => document.elementFromPoint(q.x, q.y)?.id === 'scene' && ed.pickPart(q.x, q.y) === i) ?? null;
+}, id);
+
 const SCREENS = [
   ['a phone', { width: 390, height: 844 }],
   ['a tablet', { width: 1180, height: 820 }],
@@ -100,9 +113,13 @@ for (const [where, viewport] of SCREENS) {
         await editor(page, () => window.studbench.editor.donePlacing());
         await expect.poll(() => editor(page, () => window.studbench.editor.state.mode)).toBe('idle');
 
-        // moving the selected part: the same lift, the shadow, no outline left at the old place
-        const top = await at(page, 60, -24, 40);
+        // moving the selected part: the same lift, the shadow, no outline left at the old place; the finger
+        // takes it where the app picks it and nothing covers it
         await expect.poll(() => editor(page, () => [...window.studbench.editor.state.selection])).toEqual([1]);
+        // the part is drawn (only a drawn part is picked) and the bar has found its place: wait for both
+        await expect(page.locator('#touch-bar')).toBeVisible();
+        await expect.poll(() => grabPoint(page, 1), LOAD).not.toBeNull();
+        const top = await grabPoint(page, 1);
         const steps = await editor(page, () => window.studbench.history.size);
         // a spot 70 px away on the view itself (the selection's handles, #212, sit on one side of it)
         let c = null;

@@ -23,8 +23,9 @@ async function start(page) {
 
 async function fingers(page) {
   const cdp = await page.context().newCDPSession(page);
-  const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, id) => ({ x: p.x, y: p.y, id })) });
-  return { down: (p) => send('touchStart', [p]), move: (p) => send('touchMove', [p]), up: () => send('touchEnd', []) };
+  // `at`: when the event happened (seconds since 1970, as the browser stamps it), for input that arrives late
+  const send = (type, points, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, id) => ({ x: p.x, y: p.y, id })), ...(at ? { timestamp: at } : {}) });
+  return { down: (p, at) => send('touchStart', [p], at), move: (p, at) => send('touchMove', [p], at), up: (at) => send('touchEnd', [], at) };
 }
 
 const editor = (page, fn, arg) => page.evaluate(fn, arg);
@@ -91,3 +92,37 @@ for (const [where, viewport] of SCREENS) {
     });
   });
 }
+
+test.describe('late input', () => {
+  test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
+
+  test('moves and a lift that happened within the long-press time but arrive after it was taken: a drag and a tap after all (#233)', async ({ page }) => {
+    await start(page);
+    const touch = await fingers(page);
+    await editor(page, () => window.studbench.editor.model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } }));
+    await expect.poll(() => drawn(page), LOAD).toBe(1);
+    await expect.poll(() => grabPoint(page), LOAD).not.toBeNull();
+    const from = await grabPoint(page);
+    await editor(page, () => { window.studbench.editor.state.via = 'touch'; window.studbench.editor.select(1); });
+    // a press, held (by the page's clock) past the long-press time: Select more comes on ...
+    const t0 = Date.now() / 1000;
+    await touch.down(from, t0);
+    await expect.poll(() => more(page), LOAD).toBe(true);
+    // ... but the moves happened 100 ms after the press: it was a drag, and the long press is taken back
+    const before = await place(page);
+    for (const [i, p] of path(from, 70).entries()) await touch.move(p, t0 + 0.1 + i * 0.01);
+    await touch.up(t0 + 0.2);
+    await expect.poll(async () => (await place(page)).x).not.toBe(before.x);
+    expect(await more(page)).toBe(false);
+    expect(await editor(page, () => [...window.studbench.editor.state.selection])).toEqual([1]);
+    // a lift that happened in time after a long press that came late: a tap (the part stays selected, nothing more)
+    await expect.poll(() => grabPoint(page), LOAD).not.toBeNull();
+    const again = await grabPoint(page);
+    const t1 = Date.now() / 1000;
+    await touch.down(again, t1);
+    await expect.poll(() => more(page), LOAD).toBe(true);
+    await touch.up(t1 + 0.1);
+    await expect.poll(() => more(page)).toBe(false);
+    expect(await editor(page, () => [...window.studbench.editor.state.selection])).toEqual([1]);
+  });
+});
