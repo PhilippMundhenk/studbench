@@ -201,9 +201,10 @@ to do next.
     (a third of a second, keeping its angle) to show the whole model, zooming out as it grows; on a
     touch screen no further out than a 1 × 1 plate of 32 px; when the model is bigger than that, it
     moves just far enough to show the part that went down, so the rest moves out of view as little as
-    possible. It keeps room for what comes next (#241): two bricks above the part that went down (the next
-    brick of a tower and the kids' sign over its ghost) and, when the build goes sideways, the part's own size
-    further that way (the next brick of a row), so a tower of 12 and a row to the plate's edge need no pan. A pan or a zoom (two fingers, a twist, the wheel, a right-drag, the keys, a double-tap zoom)
+    possible. It keeps room for what comes next where the build shows the way (#241): two bricks above a part
+    that went down on another part (the next brick of a tower and the kids' sign over its ghost) and, after two
+    steps the same way, the part's own size further that way (the next brick of a row), so a tower of 12 and a
+    row to the plate's edge need no pan; plain building on the plate is framed as before. A pan or a zoom (two fingers, a twist, the wheel, a right-drag, the keys, a double-tap zoom)
     pauses following until *Reset view* or a new model: *Reset view* then shows a dot and says "Reset
     view, follow the build". Turning the view round (one finger, the knob, a left-drag) keeps it on.
   - Framing: on a touch screen the start view and *Reset view* frame the model (an empty model: the
