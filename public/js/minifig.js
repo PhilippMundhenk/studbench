@@ -65,6 +65,16 @@ export const GRIPS = Object.freeze({
   '4499.dat': v(0, -6, 0), // bow: grip y -13..1
 });
 
+/**
+ * A plain bar in a hand (#220): a hand's grip also holds a bar (3.18 mm, as a clip does, #167), at the
+ * same place as a tool's handle and upright like one. { kind: 'clip', gender: 'F', at, axis, hand: true }
+ * for every upright hand grip among a part's figure connectors; a hand a shortcut tilts holds only tools.
+ */
+export function handClips(connectors) {
+  return connectors.filter((c) => c.kind === 'fig' && c.slot === 'grip' && c.gender === 'F' && Math.abs(c.axis.y) > 0.999)
+    .map((c) => ({ kind: 'clip', gender: 'F', at: { ...c.at }, axis: { ...c.axis }, hand: true }));
+}
+
 /** The figure parts whose files say nothing about their joints (moulds; printed variants follow them). */
 export const FIGURE = Object.freeze({
   '973.dat': TORSO,

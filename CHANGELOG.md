@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows
 - Profile in the bar (#104): the profile's picture (and its name outside kids mode) instead of "Building as …"; a tap opens a grid of the profiles' pictures to switch; the first profile is called *Family*
 
 ### Added
+- A plain bar in a minifigure's hand (#220): a hand's grip also holds a bar (3.18 mm: bar 3L, lightsaber hilts, antennas), upright, its middle where a tool's handle goes, sliding along the bar like a clip (#167); the bar may reach past the figure's other parts as a tool does; a row in the snap matrix and an e2e by touch
 - Paint with mouse and keyboard (#178): a *Paint* button in the build bar and the *Tools* menu (enabled with a selection) and the `P` key open the same colour picker as the touch bar (#152), at the selection; the arrow keys move between the swatches, `Enter` paints as one undo step, `Esc` closes and the focus goes back to where it was
 - The Studstash address is editable in the settings (#185): the *Studstash address* box in the Used vs. owned panel (PIN when one is set,
   *Test connection*) saves it through the new `api/studstash-url` script into the data folder's `config.json`, and the page's

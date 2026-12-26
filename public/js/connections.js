@@ -40,7 +40,7 @@
 // and a door may swing open by 45 or 90
 // degrees about its hinge (`swing` steps 0, 1, 2) towards the frame's open side (`open`).
 import { rotationMatrix, normalizeRotation, turnOf } from './model.js';
-import { FIG_RADIUS, figureConnectors, figureFromPrimitives, slotFits } from './minifig.js';
+import { FIG_RADIUS, figureConnectors, figureFromPrimitives, handClips, slotFits } from './minifig.js';
 import { HINGES, ballJoint, clickHinge, clickJoint, nextAngle } from './hinges.js';
 import { BARS, clipOf } from './bars.js';
 
@@ -369,16 +369,17 @@ export function meshes(placed) {
 /**
  * The connectors of a part: from its LDraw data, else from the tables, else none; and its door hinges,
  * tyre and train wheel seats, and its Minifig joints (the table and the parts it is made of first, else
- * the Minifig primitives in its file).
+ * the Minifig primitives in its file), with a clip at each upright hand grip for a plain bar (#220).
  */
 export function connectorsOf(part, text, files) {
   const name = String(part).toLowerCase();
   const own = connectorsFromLdraw(text, files);
   const plain = own.filter((c) => c.kind !== 'fig');
   const figure = figureConnectors(name, text);
+  const joints = figure.length ? figure : own.filter((c) => c.kind === 'fig');
   return [
     ...(plain.length ? plain : (CURATED[name] ?? RIM_HUBS[name] ?? [])), ...(PIVOTS[name] ?? []), ...(WHEELS[name] ?? []), ...(HINGES[name] ?? []), ...(BARS[name] ?? []),
-    ...(figure.length ? figure : own.filter((c) => c.kind === 'fig')),
+    ...joints, ...handClips(joints), // a hand's grip holds a plain bar too (#220)
   ];
 }
 

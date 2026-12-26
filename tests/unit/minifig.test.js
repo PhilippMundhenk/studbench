@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { connectionPlacement, connectorsFromLdraw, connectorsOf, fits, isFigure, jointsOf, placedConnectors } from '../../public/js/connections.js';
-import { FIGURE, FIG_RADIUS, GRIPS, figureConnectors, figureFromPrimitives, mouldOf, slotFits } from '../../public/js/minifig.js';
+import { FIGURE, FIG_RADIUS, GRIPS, figureConnectors, figureFromPrimitives, handClips, mouldOf, slotFits } from '../../public/js/minifig.js';
 import { checkStability } from '../../public/js/stability.js';
 
 const I = '1 0 0 0 1 0 0 0 1';
@@ -178,4 +178,14 @@ test('joints are found when the two places round to different whole numbers', ()
   assert.deepEqual(jointsOf([female, male]), [{ a: 1, b: 2 }]);
   const far = { id: 3, connectors: [{ ...male.connectors[0], at: { x: 12, y: 0.5, z: -3.5 } }] };
   assert.deepEqual(jointsOf([female, far]), []);
+});
+
+test('a hand\'s grip also holds a plain bar: a clip where a tool\'s handle goes, upright (#220)', () => {
+  const clips = connectorsOf('3820.dat', '', new Map()).filter((c) => c.kind === 'clip');
+  assert.deepEqual(clips, [{ kind: 'clip', gender: 'F', at: { x: 0, y: -0.823, z: -9.895 }, axis: { x: 0, y: 1, z: 0 }, hand: true }]);
+  // printed hands follow their mould; a torso without hands has none
+  assert.equal(connectorsOf('3820p01.dat', '', new Map()).filter((c) => c.kind === 'clip').length, 1);
+  assert.deepEqual(handClips(FIGURE['973.dat']), []);
+  // the hands a shortcut tilts hold tools only: no quarter turn lines a bar up with them
+  assert.deepEqual(handClips(figureConnectors('76382.dat', TORSO_WITH_ARMS)), []);
 });

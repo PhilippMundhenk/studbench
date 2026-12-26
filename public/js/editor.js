@@ -145,7 +145,7 @@ export function createEditor(view, getLibrary, ui) {
     const box = partBox(orientedSize(sizeOf(part), found.tilt ?? 0, found.bend ?? 0, found.bendAxis ?? 'x'), found.position, found.rotation, swing);
     // it may overlap the part it connects to and what that part hangs on (a tyre the wheel holder, #160);
     // a Minifig part the whole figure (a tool in a hand reaches past the legs, #162)
-    const holding = found.connector.kind === 'fig' ? figureOf(found.target, joints([...near]))
+    const holding = found.connector.kind === 'fig' || found.connector.hand ? figureOf(found.target, joints([...near])) // a bar in a hand too (#220)
       : joints([...near]).flatMap((j) => (j.a === found.target ? [j.b] : j.b === found.target ? [j.a] : []));
     let reason = '';
     if (!insideBaseplate(box)) reason = t('snap.outside_baseplate');
