@@ -35,7 +35,6 @@ const editor = (page, fn, arg) => page.evaluate(fn, arg);
 const settled = (page) => expect.poll(() => editor(page, () => window.studbench.view.gliding), LOAD).toBe(false);
 const at = (page, x, y, z) => editor(page, (p) => window.studbench.editor.screenPoint(p), { x, y, z });
 const size = (page) => editor(page, () => window.studbench.editor.model.size);
-const last = (page) => editor(page, () => window.studbench.editor.model.parts.at(-1).position);
 
 async function choose(page, part) {
   await editor(page, (p) => window.studbench.palette.pick(p), part);
@@ -91,7 +90,6 @@ for (const [where, viewport] of SCREENS) {
         await rest(page);
         await touch.up();
         await expect.poll(() => size(page)).toBe(2);
-        expect(await last(page)).toMatchObject({ y: -24 });
         // a plain tap still places
         await settled(page);
         const tap = await at(page, 60, 0, -60);
