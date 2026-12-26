@@ -63,6 +63,8 @@
   "page.full_screen_building_f": "Bauen im Vollbild (F)",
   "page.reset_view": "Ansicht zurücksetzen",
   "page.reset_view_home": "Ansicht zurücksetzen (Pos1)",
+  "page.reset_view_follow": "Ansicht zurücksetzen, dem Bau folgen",
+  "page.reset_view_follow_home": "Ansicht zurücksetzen und wieder dem Bau folgen (Pos1); angehalten durch Verschieben oder Zoomen",
   "page.turn_the_view": "Ansicht drehen",
   "page.turn_the_view_title": "Ansicht drehen: auf diesem Knopf ziehen, oder tippen, um ein Stück zu drehen",
   "page.this_browser_cannot_show_3d": "Dieser Browser kann kein 3D zeigen.",

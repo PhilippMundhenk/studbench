@@ -63,6 +63,8 @@
   "page.full_screen_building_f": "Construire en plein écran (F)",
   "page.reset_view": "Réinitialiser la vue",
   "page.reset_view_home": "Réinitialiser la vue (Début)",
+  "page.reset_view_follow": "Réinitialiser la vue, suivre la construction",
+  "page.reset_view_follow_home": "Réinitialiser la vue et suivre de nouveau la construction (Début) ; en pause après un déplacement ou un zoom",
   "page.turn_the_view": "Tourner la vue",
   "page.turn_the_view_title": "Tourner la vue : glissez sur ce bouton, ou touchez-le pour tourner un peu",
   "page.this_browser_cannot_show_3d": "Ce navigateur ne peut pas afficher la 3D.",

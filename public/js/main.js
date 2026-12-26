@@ -108,6 +108,15 @@ if (studstash) {
 if (hasWebGL()) {
   app.view = createScene(document.getElementById('scene'), sceneColors());
   document.getElementById('reset-view').addEventListener('click', () => app.view.resetView());
+  // the view follows the build (#219): Reset view shows when following is paused, and starts it again
+  document.addEventListener('studbench-follow', (event) => {
+    const reset = document.getElementById('reset-view');
+    reset.dataset.follow = event.detail.on ? 'on' : 'off';
+    const words = t(event.detail.on ? 'page.reset_view' : 'page.reset_view_follow');
+    reset.setAttribute('aria-label', words);
+    reset.title = event.detail.on ? t('page.reset_view_home') : t('page.reset_view_follow_home');
+    reset.querySelector('.label').textContent = words;
+  });
   const $ = (id) => document.getElementById(id);
   const picked = { get value() { return app.palette.part; } };
   // the app's own questions (#109); never the browser's confirm() or prompt()

@@ -2,7 +2,7 @@
 // (after a camera move, a resize or a theme change), not in a loop, so an idle page costs nothing.
 import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
-import { closeEnough, frameBox } from './framing.js';
+import { closeEnough, followView, frameBox, outOfView } from './framing.js';
 import { t } from './i18n.js';
 import { createEnvironment } from './lighting.js';
 import { recordTurn } from './turntable.js';
@@ -267,10 +267,79 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
       fov: camera.fov, aspect: camera.aspect, direction: home,
       minDistance: controls.minDistance, maxDistance: Math.max(controls.minDistance, Math.min(controls.maxDistance, close)),
     });
+    stopFollow();
     camera.position.copy(framed ? framed.position : home);
     controls.target.copy(framed ? framed.target : new THREE.Vector3(0, 0, 0));
     controls.update();
+    setFollow(true); // Reset view (and a model opened) follows the build again (#219)
   }
+
+  // ---- the view follows the build (#219) ----
+  // After a part went down or was moved, the camera glides (keeping its angle) so the model and that part
+  // stay in view: only when something is near the edge, zooming out as the model grows (on a touch screen
+  // no further than a stud of 32 px; then it looks at the part). A manual pan, zoom or twist pauses it
+  // until Reset view or a new model; turning the view round (one finger, the knob, a left-drag) does not.
+  const FOLLOW_MS = 350;
+  let following = true;
+  let glide = 0; // the animation frame of a glide, 0 when none
+  const announceFollow = () => document.dispatchEvent(new CustomEvent('studbench-follow', { detail: { on: following } }));
+  function setFollow(on) {
+    if (on === following) return;
+    following = on;
+    if (!on) stopFollow();
+    announceFollow();
+  }
+  function stopFollow() {
+    if (glide) cancelAnimationFrame(glide);
+    glide = 0;
+  }
+
+  /** The corners of a box (three.js) projected into the view. */
+  const corners = (box) => {
+    const out = [];
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) out.push(new THREE.Vector3(x, y, z).project(camera));
+    return out;
+  };
+
+  /** Follows the build after a placement or a move ended; `focus` is the box (three.js) of the part. */
+  function follow(focus) {
+    if (!following || !focus || focus.isEmpty()) return false;
+    const bounds = modelBounds();
+    if (bounds.isEmpty() || !outOfView([...corners(bounds), ...corners(focus)])) return false;
+    const direction = camera.position.clone().sub(controls.target);
+    const distance = direction.length();
+    const max = Math.max(controls.minDistance, Math.min(controls.maxDistance, touchScreen() ? closeEnough({ height: Math.max(1, canvas.clientHeight), fov: camera.fov }) : Infinity));
+    const fit = frameBox(bounds, { fov: camera.fov, aspect: camera.aspect, direction, margin: 1.15, minDistance: controls.minDistance, maxDistance: Infinity });
+    const centre = focus.getCenter(new THREE.Vector3());
+    const goal = followView({ fit, focus: { x: centre.x, y: Math.max(0, centre.y), z: centre.z }, distance, max });
+    const from = { target: controls.target.clone(), distance };
+    const to = { target: new THREE.Vector3(goal.target.x, goal.target.y, goal.target.z), distance: goal.distance };
+    const unit = direction.normalize();
+    const start = performance.now();
+    stopFollow();
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / FOLLOW_MS);
+      const e = 1 - (1 - k) ** 3; // eases out: no jump
+      controls.target.lerpVectors(from.target, to.target, e);
+      camera.position.copy(controls.target).addScaledVector(unit, from.distance + (to.distance - from.distance) * e);
+      controls.update();
+      glide = k < 1 ? requestAnimationFrame(step) : 0;
+      if (!glide) document.dispatchEvent(new CustomEvent('studbench-followed'));
+    };
+    glide = requestAnimationFrame(step);
+    return true;
+  }
+
+  // a pan or a zoom by mouse, wheel or keys pauses following; a turn round does not
+  let before = null;
+  controls.addEventListener('start', () => {
+    stopFollow();
+    before = { target: controls.target.clone(), distance: camera.position.distanceTo(controls.target) };
+  });
+  controls.addEventListener('end', () => {
+    if (before && (before.target.distanceTo(controls.target) > 0.5 || Math.abs(before.distance - camera.position.distanceTo(controls.target)) > 0.5)) setFollow(false);
+    before = null;
+  });
 
   /**
    * A double-tap on a part (#136): the camera looks at `box` (three.js) from where it looks now, close
@@ -283,6 +352,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
       minDistance: controls.minDistance, maxDistance: Math.max(controls.minDistance, direction.length() * 0.6),
     });
     if (!framed) return;
+    setFollow(false); // a zoom to a part is a choice of view (#219)
     camera.position.copy(framed.position);
     controls.target.copy(framed.target);
     controls.update();
@@ -345,8 +415,10 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
       controls.rotateLeft(action.left);
       controls.rotateUp(action.up);
     } else if (action.type === 'pan') {
+      setFollow(false); // #219
       controls.pan(action.dx, action.dy);
     } else if (action.type === 'zoom') {
+      setFollow(false);
       controls.dollyIn(1 / action.factor); // three scales the distance by the value given
     } else {
       resetView();
@@ -370,6 +442,11 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     resize,
     resetView,
     zoomTo,
+    follow,
+    pauseFollow: () => setFollow(false),
+    stopFollow,
+    get following() { return following; },
+    get gliding() { return glide !== 0; },
     modelBounds,
     apply,
     capture,

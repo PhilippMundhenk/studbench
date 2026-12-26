@@ -63,6 +63,8 @@
   "page.full_screen_building_f": "Full screen building (F)",
   "page.reset_view": "Reset view",
   "page.reset_view_home": "Reset view (Home)",
+  "page.reset_view_follow": "Reset view, follow the build",
+  "page.reset_view_follow_home": "Reset view and follow the build again (Home); paused by a pan or zoom",
   "page.turn_the_view": "Turn the view",
   "page.turn_the_view_title": "Turn the view: drag on this button, or tap it to turn a little",
   "page.this_browser_cannot_show_3d": "This browser cannot show 3D.",

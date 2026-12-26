@@ -187,6 +187,13 @@ to do next.
     It is the one-finger way to turn the view while placing; it goes when placing ends (then one
     finger on the view turns it), so it never takes room from the context bar.
   - A dragged part keeps the offset to where the finger took it (its foot follows the finger).
+  - The view follows the build (#219): after a part went down or a move ended (never while a finger or
+    button is down), when the model or that part reaches the outer tenth of the view, the camera glides
+    (a third of a second, keeping its angle) to show the whole model, zooming out as it grows; on a
+    touch screen no further out than a 1 × 1 plate of 32 px, and then it looks at the part that went
+    down. A pan or a zoom (two fingers, a twist, the wheel, a right-drag, the keys, a double-tap zoom)
+    pauses following until *Reset view* or a new model: *Reset view* then shows a dot and says "Reset
+    view, follow the build". Turning the view round (one finger, the knob, a left-drag) keeps it on.
   - Framing: on a touch screen the start view and *Reset view* frame the model (an empty model: the
     middle of the plate), no further out than a 1 × 1 plate of 32 px (`public/js/framing.js`). A
     double-tap on a part zooms to it.

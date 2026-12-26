@@ -206,7 +206,7 @@ beside one still finds it. To select several, tap *Select more* and tap the part
 one takes it away), or hold a finger on a part for half a second; with *Select more* on, a finger on
 empty space draws a box. After a delete an *Undo* button waits right there for a few seconds. Pinch to
 zoom, move two fingers together to move the view, twist two fingers to turn it, and double-tap a part
-to zoom to it; *Reset view* shows the model big enough for a finger. A second finger cancels a placing
+to zoom to it; *Reset view* shows the model big enough for a finger. The view follows the build: when a part goes down near the edge, it glides to show the model again; a pan or zoom pauses that until *Reset view* (it shows a dot then). A second finger cancels a placing
 or dragging gesture. Where
 the device can, a short vibration confirms a tap; the menu switches it off. The build buttons sit at
 the bottom of the screen.

@@ -48,3 +48,16 @@ test('on a touch screen framing comes close enough for a stud of 32 px (#136)', 
   assert.ok(closeEnough({ height: 800, fov: 45 }) > d); // a taller view may stay further away
   assert.ok(Math.abs(closeEnough({ height: 400, fov: 45, size: 40, px: 64 }) - d) < 1e-9);
 });
+
+test('the view follows the build (#219): only when a part is near the edge; out as far as needed and allowed', async () => {
+  const { outOfView, followView, FOLLOW_EDGE } = await import('../../public/js/framing.js');
+  assert.equal(outOfView([{ x: 0, y: 0, z: 0.5 }, { x: 0.5, y: -0.6, z: 0.5 }]), false);
+  assert.equal(outOfView([{ x: FOLLOW_EDGE + 0.05, y: 0, z: 0.5 }]), true);
+  assert.equal(outOfView([{ x: 0, y: 0, z: 1.2 }]), true); // behind the camera
+  const fit = { target: { x: 10, y: 0, z: 0 }, position: { x: 10, y: 300, z: 400 } }; // 500 away
+  const focus = { x: 100, y: 0, z: 0 };
+  assert.deepEqual(followView({ fit, focus, distance: 300, max: 1000 }), { target: fit.target, distance: 500 });
+  assert.deepEqual(followView({ fit, focus, distance: 700, max: 1000 }), { target: fit.target, distance: 700 }); // never closer
+  assert.deepEqual(followView({ fit, focus, distance: 300, max: 400 }), { target: focus, distance: 400 }); // too big: the part
+  assert.deepEqual(followView({ fit: null, focus, distance: 300, max: 400 }), { target: focus, distance: 300 });
+});
