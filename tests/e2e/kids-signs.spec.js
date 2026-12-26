@@ -274,7 +274,7 @@ test.describe('tablet', () => {
     await place(page);
     const touch = await finger(page);
     const n = await size(page);
-    const top = await at(page, -40, -24, 0); // the top of the first brick of the model
+    const top = await at(page, -60, -24, 0); // the free top of the first brick of the model (the 2 x 2 on it starts at x -40)
     await touch.tap(top.x, top.y);
     await expect.poll(() => size(page)).toBe(n + 1); // a tap on the top stacks (#136)
     const other = await at(page, 100, -8, 60);

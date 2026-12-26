@@ -6,7 +6,7 @@
 // part next to a face and nothing else fits, the aim is red ("nothing holds it up there"), never green.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, ready, LOAD, drawn } from './fixtures.js';
+import { test, expect, ready, LOAD, drawn, frames } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 import { XRAY_MS } from '../../public/js/snap-feedback.js';
 
@@ -85,11 +85,20 @@ for (const [where, viewport] of SCREENS) {
         // the re-check's wall: 1 x 4 bricks front and back, three high; the turned 1 x 2 bricks fill the sides
         const walls = [];
         for (const y of [-24, -48, -72]) for (const z of [30, -30]) walls.push({ part: '3010.dat', colour: 4, position: { x: 0, y, z } });
+        // the re-check's user built the walls by touch in the start view, which stayed: the same view here
+        await editor(page, () => window.studbench.view.pauseFollow());
+        const view = await editor(page, () => ({ camera: window.studbench.view.camera.position.toArray(), target: window.studbench.view.controls.target.toArray() }));
         await add(page, walls);
         await choose(page, '3004.dat');
         await page.locator('#rotate-part').tap(); // Turn: the 1 x 2 across, as the re-check's user did
         await expect.poll(() => editor(page, () => window.studbench.editor.state.rotation)).toBe(1);
-        await editor(page, () => window.studbench.view.pauseFollow()); // the view the re-check's user had: the start view
+        await frames(page, 4); // a resize before the first touch frames the model again: back to the start view
+        await editor(page, (v) => {
+          const { camera, controls } = window.studbench.view;
+          controls.target.fromArray(v.target);
+          camera.position.fromArray(v.camera);
+          controls.update();
+        }, view);
         for (const [level, y] of [-24, -48, -72].entries()) {
           for (const x of [-30, 30]) {
             const want = { x, y, z: 0 };
