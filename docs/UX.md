@@ -163,7 +163,9 @@ to do next.
     off). Parts between the camera and a landing they hide are drawn see-through, and the words say
     "fits here, behind other parts" instead of a plain "fits here". A finger held still for about a
     second and a half also sees through the part under it: that part turns see-through and the aim goes behind it
-    (the stud inside a wall), with a tick; held on, the next one (a wall two bricks high); moving on brings them back. The whole opening of a
+    (the stud inside a wall), with a tick; held on, the next one (a wall two bricks high); moving on brings them back.
+    A green aim is only given up for a place that fits right behind the part seen through (#241): held still on
+    the top of a tower, the aim stays on the top, so the lift never refuses or moves a place shown green. The whole opening of a
     door or window frame is a target: a finger anywhere in the doorway hangs the door on the hinge
     nearer to it. *Turn* on a door, hinge or turntable (placing or selected) shows the angle it is at
     next to the part for a moment: an arc, and for grown-ups the degrees (kids: the arc only, the
@@ -199,7 +201,9 @@ to do next.
     (a third of a second, keeping its angle) to show the whole model, zooming out as it grows; on a
     touch screen no further out than a 1 × 1 plate of 32 px; when the model is bigger than that, it
     moves just far enough to show the part that went down, so the rest moves out of view as little as
-    possible. A pan or a zoom (two fingers, a twist, the wheel, a right-drag, the keys, a double-tap zoom)
+    possible. It keeps room for what comes next (#241): two bricks above the part that went down (the next
+    brick of a tower and the kids' sign over its ghost) and, when the build goes sideways, the part's own size
+    further that way (the next brick of a row), so a tower of 12 and a row to the plate's edge need no pan. A pan or a zoom (two fingers, a twist, the wheel, a right-drag, the keys, a double-tap zoom)
     pauses following until *Reset view* or a new model: *Reset view* then shows a dot and says "Reset
     view, follow the build". Turning the view round (one finger, the knob, a left-drag) keeps it on.
   - Framing: on a touch screen the start view and *Reset view* frame the model (an empty model: the
