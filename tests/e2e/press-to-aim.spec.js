@@ -137,6 +137,12 @@ test.describe('with a mouse', () => {
     expect(await page.locator('#turn-view').isVisible(), 'no turn knob for a mouse').toBe(false);
     const tile = page.locator('.part-tile[data-part="3003.dat"]').first();
     await tile.scrollIntoViewIfNeeded();
+    // a long press on a tile is no context menu, and its picture is not dragged away by the browser
+    expect(await tile.evaluate((el) => ['contextmenu', 'dragstart'].map((type) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      el.querySelector('img, span').dispatchEvent(e);
+      return e.defaultPrevented;
+    }))).toEqual([true, true]);
     const t = await tile.boundingBox();
     const to = await at(page, 60, 0, 20);
     expect(await onView(page, to)).toBe(true);
