@@ -117,7 +117,7 @@ export function createEditor(view, getLibrary, ui) {
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { feel: false, felt: null, seeThrough: new Set(), lifted: false, dragFrom: null, mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0, finger: null };
+  const state = { trail: [], feel: false, felt: null, seeThrough: new Set(), lifted: false, dragFrom: null, mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0, finger: null };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -1084,11 +1084,12 @@ export function createEditor(view, getLibrary, ui) {
       return;
     }
     const r = state.result;
-    const before = model.get(state.last);
+    const [before, earlier] = state.trail.map((id) => model.get(id)).map((q) => (q && sizeOf(q.part) ? boxAt(q) : null));
     const added = model.add({ ...state.spec, position: r.position, rotation: r.rotation ?? state.rotation, swing: r.swing ?? 0, tilt: r.tilt ?? state.tilt, bend: r.bend ?? 0, bendAxis: r.bendAxis ?? 'x' });
     state.last = added.id;
     // the view follows the build (#219), with room for the next part above and ahead (#241)
-    if (sizeOf(added.part)) followTo(roomAhead(r.box ?? boxAt(added), before && sizeOf(before.part) ? boxAt(before) : null));
+    if (sizeOf(added.part)) followTo(roomAhead(r.box ?? boxAt(added), before, earlier));
+    state.trail = [added.id, state.trail[0]]; // the parts placed last, newest first (#241)
     state.lastVia = via;
     syncButtons();
     say(t('editor.placed', { what: label(added) }));

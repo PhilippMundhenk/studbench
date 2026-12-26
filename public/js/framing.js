@@ -68,19 +68,26 @@ export const ROOM_UP = 48; // LDU: two bricks above a part that went down stay i
 
 /**
  * The box the view follows after a part went down (#241), in LDraw axes (-Y up): the part's `box` with room
- * for what comes next: `up` LDU above it (the next part on a tower and the kids' sign over its ghost) and,
- * when `before` (the box of the part placed before it) says which way the build goes, the part's own size
- * further that way (the next brick of a row), along the axis it went most.
+ * for what comes next, only where the build shows where it goes, so plain building on the plate frames as
+ * before: `up` LDU above a part that stands on another (the next brick of a tower and the kids' sign over its
+ * ghost) and, when the last two steps went the same way (`before` and `earlier`: the boxes of the two parts
+ * placed before it), the part's own size further that way (the next brick of a row).
  */
-export function roomAhead(box, before = null, up = ROOM_UP) {
-  const out = { min: { ...box.min, y: box.min.y - up }, max: { ...box.max } };
-  if (!before) return out;
+export function roomAhead(box, before = null, earlier = null, up = ROOM_UP) {
+  const out = { min: { ...box.min }, max: { ...box.max } };
+  if (box.max.y < -0.5) out.min.y -= up; // it stands on a part, not on the plate
+  if (!before || !earlier) return out;
   const mid = (b, a) => (b.min[a] + b.max[a]) / 2;
-  const [dx, dz] = [mid(box, 'x') - mid(before, 'x'), mid(box, 'z') - mid(before, 'z')];
-  if (Math.max(Math.abs(dx), Math.abs(dz)) < 1) return out;
-  const a = Math.abs(dx) >= Math.abs(dz) ? 'x' : 'z';
-  const size = box.max[a] - box.min[a];
-  if ((a === 'x' ? dx : dz) > 0) out.max[a] += size;
-  else out.min[a] -= size;
+  const step = (from, to) => {
+    const [dx, dz] = [mid(to, 'x') - mid(from, 'x'), mid(to, 'z') - mid(from, 'z')];
+    if (Math.max(Math.abs(dx), Math.abs(dz)) < 1) return null;
+    return Math.abs(dx) >= Math.abs(dz) ? { a: 'x', sign: Math.sign(dx) } : { a: 'z', sign: Math.sign(dz) };
+  };
+  const last = step(before, box);
+  const prior = step(earlier, before);
+  if (!last || !prior || last.a !== prior.a || last.sign !== prior.sign) return out;
+  const size = box.max[last.a] - box.min[last.a];
+  if (last.sign > 0) out.max[last.a] += size;
+  else out.min[last.a] -= size;
   return out;
 }
