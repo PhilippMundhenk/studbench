@@ -30,6 +30,7 @@ import { t } from './i18n.js';
 import { LIFT_LDU, TAP_SLOP, TWIST_START, VIEW_TURN, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
 import { SHEET_QUERY } from './sheet.js';
+import { XRAY_MS, angleText, arcPath, coveredStuds, feel } from './snap-feedback.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const GHOST_OK = 0x2e7d32;
@@ -87,12 +88,31 @@ export function createEditor(view, getLibrary, ui) {
   stem.renderOrder = 998;
   landing.add(shadow, stem);
   view.scene.add(landing);
+  // #214: the studs the part will cover glow, a ring marks the connection point, parts in front of a
+  // hidden landing are drawn see-through (all in the model's LDraw axes)
+  const GLOWS = 64;
+  const glowMaterial = new THREE.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide });
+  const glows = new THREE.InstancedMesh(new THREE.CircleGeometry(5, 20).rotateX(Math.PI / 2), glowMaterial, GLOWS);
+  glows.name = 'glowing studs';
+  glows.count = 0;
+  glows.renderOrder = 997;
+  glows.frustumCulled = false;
+  glows.visible = false;
+  view.model.add(glows);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(9, 13, 32), new THREE.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide }));
+  ring.name = 'connection ring';
+  ring.renderOrder = 997;
+  ring.visible = false;
+  view.model.add(ring);
+  const seeThroughMaterial = new THREE.MeshStandardMaterial({ color: 0x90a4ae, transparent: true, opacity: 0.22, depthWrite: false });
+  const seen = new Map(); // id → its see-through copy (or the promise of it)
+  const glowMatrix = new THREE.Matrix4();
 
   // mode: idle | placing (a new part follows the pointer) | dragging (a part is moved); the view's
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { lifted: false, dragFrom: null, mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
+  const state = { feel: false, felt: null, seeThrough: new Set(), lifted: false, dragFrom: null, mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -147,6 +167,9 @@ export function createEditor(view, getLibrary, ui) {
     if (!own?.length || !target.ray) return null;
     const near = new Set(hash.near(around(target.x, target.z, { w: 4, d: 4 }), skip));
     if (target.id !== null && !skip.has(target.id)) near.add(target.id);
+    // a door or pane: a frame whose opening the ray passes through counts too, also when the floor it
+    // finds behind the opening is far from it (#214)
+    if (needsFrame(own)) for (const id of framesAlong(target.ray, skip)) near.add(id);
     const targets = [...near].filter((id) => objects.get(id)?.visible).map((id) => model.get(id)).filter(Boolean)
       .map((p) => ({ id: p.id, connectors: placedConnectors(connectors.get(p.part) ?? [], p) }))
       .filter((t) => t.connectors.length);
@@ -167,7 +190,20 @@ export function createEditor(view, getLibrary, ui) {
     // a hinge or turntable (#165): Turn steps its angle
     const onPole = found.connector.kind === 'bar' && !found.tilt && Math.abs(found.connector.axis.y) > 0.99; // a flag turns round its pole (#167)
     const joint = isJoint(found.connector) ? { kind: found.connector.kind, step: found.connector.step ?? 15 } : onPole ? { kind: 'swivel', step: 22.5 } : null;
-    return { position: found.position, rotation: found.rotation, swing, tilt: found.tilt ?? 0, bend: found.bend ?? 0, bendAxis: found.bendAxis ?? 'x', swings, joint, box, valid: !reason, reason, connected: found.target };
+    return { position: found.position, rotation: found.rotation, swing, tilt: found.tilt ?? 0, bend: found.bend ?? 0, bendAxis: found.bendAxis ?? 'x', swings, joint, box, valid: !reason, reason, connected: found.target, at: found.connector.at ?? null };
+  }
+
+  /** The frames (parts with a hinge side for a door or pane) whose box a ray (LDraw) passes through (#214). */
+  function framesAlong(ray, skip) {
+    const three = { origin: ldrawToThree(ray.origin), dir: ldrawToThree(ray.dir) };
+    raycaster.ray.origin.set(three.origin.x, three.origin.y, three.origin.z);
+    raycaster.ray.direction.set(three.dir.x, three.dir.y, three.dir.z).normalize();
+    return hash.alongRay(ray.origin, ray.dir).filter((id) => {
+      const p = model.get(id);
+      if (!p || skip.has(id) || !objects.get(id)?.visible) return false;
+      if (!(connectors.get(p.part) ?? []).some((c) => c.kind === 'pivot' && c.gender === 'F')) return false;
+      return boxDistance(objects.get(id)) !== null;
+    });
   }
 
   /** The parts joined to `id` through `links` ([{ a, b }]), one after the other: a whole figure (#162). */
@@ -231,7 +267,7 @@ export function createEditor(view, getLibrary, ui) {
     let reason = '';
     if (!insideBaseplate(box)) reason = t('snap.outside_baseplate');
     else if (othersThan(new Set([...skip, target.id]), box).some((other) => overlaps(box, other))) reason = t('snap.overlaps');
-    return { position: on.position, rotation: on.rotation, tilt: on.tilt, box, valid: !reason, reason, connected: target.id, side: true };
+    return { position: on.position, rotation: on.rotation, tilt: on.tilt, box, valid: !reason, reason, connected: target.id, side: true, at: stud };
   }
 
   const pending = new Set(); // parts (and their connectors) still loading for the scene
@@ -677,11 +713,102 @@ export function createEditor(view, getLibrary, ui) {
     ghostMaterial.color.setHex(result.valid ? GHOST_OK : GHOST_BAD);
     if (state.lifted) liftGhost(result.valid);
     else landing.visible = false;
-    const fits = t(result.connected ? 'editor.connects_here' : 'editor.fits_here');
+    const behind = showTargets(target, result, group);
+    const fits = t(result.connected ? 'editor.connects_here' : behind ? 'editor.fits_behind' : 'editor.fits_here');
     ui.ghost.textContent = result.valid ? fits : t('editor.cannot_go_here', { reason: result.reason });
     ui.ghost.dataset.state = result.valid ? 'ok' : 'error';
     view.render();
     signGhost();
+  }
+
+  /**
+   * The feedback for a landing (#214): the studs it covers glow, a ring marks the point it connects at,
+   * parts between the camera and a hidden landing turn see-through, and a finger feels a tick for a new
+   * place, a double tick when it connects and a buzz when it turns red. True when the landing is behind
+   * other parts (then it does not say "fits here" alone).
+   */
+  function showTargets(target, result, group) {
+    const size = sizeAs(state.spec.part, state.tilt);
+    let covered = [];
+    if (result.valid && !group && !result.connected && !state.tilt && size && result.box) {
+      const surface = result.position.y + size.h;
+      const below = Math.abs(surface) < 0.5 ? { ground: true } : { studs: hash.near(result.box, state.mode === 'dragging' ? state.selection : new Set()).map((id) => model.get(id))
+        .filter((q) => q && Math.abs(q.position.y - surface) < 0.5).flatMap((q) => placedStuds(sizeOf(q.part), q) ?? []) };
+      covered = coveredStuds(result.position, size, result.rotation ?? state.rotation, below).slice(0, GLOWS);
+    }
+    covered.forEach((c, i) => glows.setMatrixAt(i, glowMatrix.makeTranslation(c.x, result.position.y + size.h - 4.5, c.z)));
+    glows.count = covered.length;
+    glows.instanceMatrix.needsUpdate = true;
+    glows.visible = covered.length > 0;
+    ring.visible = !!(result.valid && result.at);
+    if (ring.visible) {
+      ring.position.set(result.at.x, result.at.y, result.at.z);
+      ring.updateMatrixWorld(true);
+      ring.lookAt(camera.position);
+    }
+    if (state.feel) {
+      const pattern = feel(state.felt, result);
+      if (pattern) ui.haptic?.(pattern);
+      state.felt = result;
+    }
+    const hidden = result.valid ? occluders(result) : [];
+    seeThrough(new Set([...hidden, ...(state.press?.xray ?? [])]));
+    return hidden.length > 0;
+  }
+
+  /** The parts between the camera and the middle of a landing's top (#214), not the moving ones. */
+  function occluders(result) {
+    const to = ldrawToThree(result.position);
+    const point = new THREE.Vector3(to.x, to.y, to.z);
+    const distance = point.distanceTo(camera.position);
+    raycaster.ray.origin.copy(camera.position);
+    raycaster.ray.direction.copy(point).sub(camera.position).normalize();
+    const skip = new Set([...(state.mode === 'dragging' ? state.selection : []), ...(result.connected ? [result.connected] : [])]);
+    return partsAlong(skip, true).filter((h) => h.point && h.distance < distance - 2).map((h) => h.id);
+  }
+
+  /** Draws exactly the parts `ids` see-through (#214): each by a pale copy, the part itself is still picked. */
+  function seeThrough(ids) {
+    for (const id of [...state.seeThrough]) {
+      if (ids.has(id)) continue;
+      state.seeThrough.delete(id);
+      const copy = seen.get(id);
+      seen.delete(id);
+      if (copy?.isObject3D) view.model.remove(copy);
+      const proxy = objects.get(id);
+      if (proxy) {
+        proxy.userData.seeThrough = false;
+        instancer.update(id);
+      }
+    }
+    for (const id of ids) {
+      if (state.seeThrough.has(id) || !objects.has(id)) continue;
+      const p = model.get(id);
+      state.seeThrough.add(id);
+      objects.get(id).userData.seeThrough = true;
+      instancer.update(id);
+      const loading = template(p.part, p.colour).then((shape) => {
+        if (seen.get(id) !== loading) return; // no longer see-through
+        const copy = shape.clone();
+        copy.traverse((o) => {
+          if (o.isMesh) o.material = seeThroughMaterial;
+          if (o.isLineSegments) o.visible = false;
+        });
+        copy.name = 'see-through';
+        place(copy, model.get(id) ?? p);
+        seen.set(id, copy);
+        view.model.add(copy);
+        view.render();
+      }, () => {});
+      seen.set(id, loading);
+    }
+  }
+
+  /** Takes every sign of a landing away (#214): glowing studs, the ring, the see-through parts. */
+  function hideTargets() {
+    glows.visible = false;
+    ring.visible = false;
+    seeThrough(new Set());
   }
 
   /**
@@ -720,7 +847,9 @@ export function createEditor(view, getLibrary, ui) {
 
   function endGhost() {
     state.lifted = false;
+    state.feel = false;
     landing.visible = false;
+    hideTargets();
     setGhost(null);
     state.mode = 'idle';
     state.result = null;
@@ -740,6 +869,7 @@ export function createEditor(view, getLibrary, ui) {
    */
   function hideGhost() {
     landing.visible = false;
+    hideTargets();
     if (!state.ghost?.visible) return;
     state.ghost.visible = false;
     ui.ghost.textContent = '';
@@ -873,6 +1003,7 @@ export function createEditor(view, getLibrary, ui) {
     else {
       model.update(p.id, { position: next.position, rotation: next.rotation, swing: next.swing, bend: next.bend, bendAxis: next.bendAxis });
       say(t('editor.turned', { what: label(p) }));
+      showAngle(next.angle);
     }
     return true;
   }
@@ -890,6 +1021,7 @@ export function createEditor(view, getLibrary, ui) {
     else {
       model.update(p.id, { position: next.position, rotation: next.rotation, swing: next.swing });
       say(t('editor.turned', { what: label(p) }));
+      showAngle(next.step * 45);
     }
     return true;
   }
@@ -900,6 +1032,9 @@ export function createEditor(view, getLibrary, ui) {
       else if (state.result?.joint) state.angle = nextAngle(state.result.joint.kind, state.angle, state.result.joint.step); // a hinge or turntable (#165)
       else state.rotation = (state.rotation + 1) % 4;
       showGhost(state.target);
+      // a door or a joint shows the angle it is at now (#214)
+      if (state.result?.swings) showAngle(state.swing * 45);
+      else if (state.result?.joint) showAngle(state.angle);
       return;
     }
     if (state.selection.size > 1) {
@@ -1157,7 +1292,7 @@ export function createEditor(view, getLibrary, ui) {
    * through (so they never block the view's gestures), but a tap on them must not place or move a part.
    */
   function onSign(event) {
-    const signs = [...canvas.parentElement.querySelectorAll('.edit-status span, .ghost-badge')]
+    const signs = [...canvas.parentElement.querySelectorAll('.edit-status span, .ghost-badge, .angle-sign')]
       .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 2 && r.height > 2);
     return onAny({ x: event.clientX, y: event.clientY }, signs);
   }
@@ -1223,6 +1358,8 @@ export function createEditor(view, getLibrary, ui) {
     const p = model.get(id);
     state.grab = null;
     state.dragFrom = from && { x: from.x, y: from.y }; // dragged back here, the move is off (#213)
+    state.feel = !!press; // a finger feels the landing change (#214)
+    state.felt = null;
     if (press) {
       const base = screenPoint({ x: p.position.x, y: p.position.y + sizeOf(p.part).h, z: p.position.z });
       state.grab = { x: base.x - press.x, y: base.y - press.y };
@@ -1327,15 +1464,33 @@ export function createEditor(view, getLibrary, ui) {
     endPress();
     controls.enabled = false;
     const point = { x: event.clientX, y: event.clientY };
-    state.press = { pointerId: event.pointerId, ...point, id: null, kind: 'aim', moved: false, long: false, timer: null, target: null };
+    state.press = { pointerId: event.pointerId, ...point, id: null, kind: 'aim', moved: false, long: false, timer: null, target: null, xray: new Set(), rest: point };
     canvas.setPointerCapture?.(event.pointerId);
+    state.feel = true; // a finger feels the landing change (#214)
+    state.felt = null;
     aimAt(state.press, point);
+    state.press.timer = holdTimer(() => xray(state.press), XRAY_MS);
+  }
+
+  /**
+   * A finger held still while placing sees through the part under it (#214): that part turns see-through
+   * and the aim goes to what is behind it (the stud inside a wall); held on, the next one. Lifting puts the
+   * part where the ghost then shows.
+   */
+  function xray(press) {
+    if (!press || state.press !== press) return;
+    aim(press.rest.x, press.rest.y);
+    const first = partsAlong(press.xray)[0];
+    if (!first) return;
+    press.xray.add(first.id);
+    aimAt(press, press.rest);
+    press.timer = holdTimer(() => xray(press), XRAY_MS);
   }
 
   /** Aims the part being placed at a point (client px): the ghost there, or none off the view (#211). */
   function aimAt(press, point) {
     state.lifted = !!press.moved; // a finger that moves lifts the part (#213); a press shows it where it goes
-    press.target = overView(point) ? pick(point.x, point.y, null, { sides: true }) : null;
+    press.target = overView(point) ? pick(point.x, point.y, press.xray?.size ? press.xray : null, { sides: true }) : null;
     if (press.target) showGhost(press.target);
     else hideGhost();
   }
@@ -1449,6 +1604,13 @@ export function createEditor(view, getLibrary, ui) {
       }
     }
     if (press.kind === 'aim') {
+      if (travelled(press.rest, point)) {
+        // the finger moved on: what it saw through comes back, and holding still again sees through (#214)
+        press.rest = point;
+        press.xray.clear();
+        press.timer?.();
+        press.timer = holdTimer(() => xray(press), XRAY_MS);
+      }
       aimAt(press, point); // the ghost follows the finger; off the view (the palette, a bar) it goes (#211)
       return true;
     }
@@ -1626,6 +1788,44 @@ export function createEditor(view, getLibrary, ui) {
     if (state.mode !== 'idle') bar.hide();
     syncButtons();
     ui.onMode?.(state.mode, state.mode === 'placing' ? state.spec.part : null); // the palette's tile (#151)
+  }
+
+  // ---- the angle sign (#214): Turn on a door, hinge or turntable shows the angle it is at ----
+  const angleSign = document.createElement('div');
+  angleSign.className = 'angle-sign';
+  angleSign.setAttribute('role', 'img');
+  angleSign.hidden = true;
+  const ns = 'http://www.w3.org/2000/svg';
+  const arcSvg = document.createElementNS(ns, 'svg');
+  arcSvg.setAttribute('viewBox', '0 0 40 40');
+  arcSvg.setAttribute('aria-hidden', 'true');
+  const dial = document.createElementNS(ns, 'circle');
+  for (const [k, v] of [['cx', 20], ['cy', 20], ['r', 15], ['class', 'angle-dial']]) dial.setAttribute(k, v);
+  const arc = document.createElementNS(ns, 'path');
+  arc.setAttribute('class', 'angle-arc');
+  arcSvg.append(dial, arc);
+  const angleWords = document.createElement('span');
+  angleWords.className = 'angle-text';
+  angleSign.append(arcSvg, angleWords);
+  canvas.parentElement.append(angleSign);
+  let angleTimer = 0;
+  const ANGLE_SHOWN_MS = 2500;
+
+  /** Shows `degrees` next to the part being placed or the selection for a moment (kids: the arc only). */
+  function showAngle(degrees) {
+    const area = canvas.parentElement.getBoundingClientRect();
+    const r = ghostRect() ?? (selectionBox.visible ? screenRect(selectionBox.box) : null);
+    const text = angleText(degrees);
+    arc.setAttribute('d', arcPath(degrees));
+    angleWords.textContent = text;
+    angleSign.setAttribute('aria-label', t('touch.angle', { angle: text }));
+    angleSign.dataset.angle = String(Math.round(degrees * 10) / 10 + 0);
+    const x = r ? r.right - area.left + 8 : area.width / 2;
+    const y = r ? r.top - area.top : area.height / 2;
+    Object.assign(angleSign.style, { left: `${Math.min(Math.max(0, x), area.width - 90)}px`, top: `${Math.min(Math.max(0, y), area.height - 48)}px` });
+    angleSign.hidden = false;
+    clearTimeout(angleTimer);
+    angleTimer = setTimeout(() => { angleSign.hidden = true; }, ANGLE_SHOWN_MS);
   }
 
   // ---- box selection ----

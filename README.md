@@ -195,7 +195,7 @@ On a touch screen, pick a part (tap its tile, or drag the tile into the view), t
 the view: the see-through part shows right under the finger at once, green where it fits, and follows
 the finger (while it moves, the part floats a little above the spot, with a stem and a shadow where it
 lands); lifting the finger puts it down there (on a part's top it stacks, on a part's side it goes
-next to that side). A quick tap places it at once. Slide off the view, or add a second finger, to put
+next to that side). A quick tap places it at once. The studs it will cover glow, a ring shows where it connects (a pin, a hinge, a door frame: a tap anywhere in a doorway hangs the door), and parts in front of a hidden spot turn see-through; hold the finger still for a second to see through the part under it and reach the stud inside a wall. *Turn* on a door or hinge shows its angle. Slide off the view, or add a second finger, to put
 nothing down. While placing, one finger never turns the view: turn it with two fingers (twist) or by
 dragging the turn button that shows at the top right of the view while placing. Every lift
 places one more; tap the big ✓ *Done* button (kids mode: the hand) or the part's tile again when you

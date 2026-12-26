@@ -165,7 +165,7 @@ if (hasWebGL()) {
     onMode: (mode, part) => app.palette?.showPlacing(part),
     back: () => back, // Back closes the paint picker (#152)
     // touch (#132): a short buzz where the device can, and the floating Undo after a delete
-    haptic: () => tick(navigator, readHaptics(localStorage)),
+    haptic: (pattern) => tick(navigator, readHaptics(localStorage), pattern),
     undo: () => runHistory('undo'),
     // deleting needs no question, Undo brings it back (#109): the parts puff away and Undo pulses
     onDelete: (parts) => {

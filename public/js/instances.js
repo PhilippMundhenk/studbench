@@ -97,7 +97,8 @@ export function createInstancer(THREE, root) {
 
   const proxyMatrix = (proxy) => {
     proxy.updateMatrix();
-    return proxy.visible ? proxy.matrix : hidden;
+    // a part made see-through while aiming (#214) is drawn by its own see-through copy, but still picked
+    return proxy.visible && !proxy.userData.seeThrough ? proxy.matrix : hidden;
   };
 
   return {

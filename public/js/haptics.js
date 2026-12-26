@@ -21,7 +21,7 @@ export function writeHaptics(storage, on) {
   }
 }
 
-/** One tick when it is on and the browser can; true when it buzzed. */
+/** One tick (or a pattern of ms, #214) when it is on and the browser can; true when it buzzed. */
 export function tick(nav, on, ms = TICK_MS) {
   if (!on || typeof nav?.vibrate !== 'function') return false;
   try {

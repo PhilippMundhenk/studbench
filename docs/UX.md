@@ -149,6 +149,18 @@ to do next.
   - Lifting the finger puts the part where the ghost shows; a quick tap is still one tap, one part.
     Where it cannot go (red, beyond the plate) nothing goes down and the red ghost stays to say why.
   - After a part went down no ghost is left inside it: the ghost hides until the next finger comes down.
+  - Snap and target feedback (#214), while aiming by finger or mouse: the studs the part will cover
+    glow (yellow discs on what it stands on); a pin, clip, hinge line, side stud or door frame it
+    connects to shows a yellow ring there; a finger feels a short tick for each new place, a double
+    tick when it connects and a buzz when it turns red (where the device can, the menu switches it
+    off). Parts between the camera and a landing they hide are drawn see-through, and the words say
+    "fits here, behind other parts" instead of a plain "fits here". A finger held still for about a
+    second sees through the part under it: that part turns see-through and the aim goes behind it
+    (the stud inside a wall); held on, the next one; moving on brings it back. The whole opening of a
+    door or window frame is a target: a finger anywhere in the doorway hangs the door on the hinge
+    nearer to it. *Turn* on a door, hinge or turntable (placing or selected) shows the angle it is at
+    next to the part for a moment: an arc, and for grown-ups the degrees (kids: the arc only, the
+    degrees as its name).
   - A dragged part floats (#213): once the finger moves (and while a tile is dragged in, or a selected part
     is moved, by finger or mouse) the ghost floats 1.5 studs above where it lands, a shadow in its colour
     covers that footprint and a thin stem joins them, so the part is seen above the finger and the landing
@@ -157,7 +169,7 @@ to do next.
     (the part shows where it is, lifting changes nothing).
   - Sliding off the view (onto the parts, a bar or a button) or a second finger takes the aim back: the
     ghost goes and lifting places nothing. Holding still never ends placing (*Done*, the active tile
-    or `Esc` do).
+    or `Esc` do); it sees through the part under the finger (#214).
   - A part tile dragged into the view does the same (#211): a drag that starts sideways on a tile, or
     a tile held a quarter second and then dragged, starts placing that part; over the view the ghost
     follows the finger, and lifting puts the part there and goes on placing. Lifted over the palette
