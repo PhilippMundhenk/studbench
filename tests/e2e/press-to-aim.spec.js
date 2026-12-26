@@ -106,6 +106,15 @@ for (const [where, viewport] of SCREENS) {
 
         // the car's base, in front of the wall: two wheel holders (pins along x) right under the finger, on
         // whole studs (the one further away first, so nothing hides its spot)
+        // the view looks at where the car goes (a set-up shortcut: on a phone the build buttons float over the
+        // bottom of the view, where the front of the plate is)
+        await editor(page, () => {
+          const v = window.studbench.view;
+          const shift = new v.THREE.Vector3(0, 0, 60).sub(v.controls.target); // three.js z 60 = LDraw z -60
+          v.controls.target.add(shift);
+          v.camera.position.add(shift);
+          v.controls.update();
+        });
         await choose(page, '4600.dat');
         const h = await editor(page, () => window.studbench.editor.sizes.get('4600.dat').h); // the pins reach a little below the plate
         await pressAndLift(page, touch, { x: 0, y: 0, z: -40 }, { part: '4600.dat', x: 0, y: -h, z: -40 });
