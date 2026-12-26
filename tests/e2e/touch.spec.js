@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, atLeast, ready, axe, LOAD, drawn } from './fixtures.js';
+import { test, expect, atLeast, ready, axe, LOAD, drawn, frames } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 // a phone: touch input, coarse pointer
@@ -186,9 +186,63 @@ test('a finger moves a selected part by dragging it, and the Turn button turns i
   await touch.up();
   await expect.poll(() => editor(page, () => window.studbench.editor.model.get(1).position.x)).toBe(100);
   // a tap right after the scripted fingers may be swallowed: tap again until the state shows it worked
-  await tapUntil(page.locator('#rotate-part'), () => editor(page, () => window.studbench.editor.model.get(1).rotation), 1);
-  await tapUntil(page.locator('#delete-part'), () => size(page), 0);
+  // on touch Turn and Delete are in the context bar at the part (#215); the build bar keeps Undo, Redo and +
+  await expect(page.locator('#rotate-part')).toBeHidden();
+  await expect(page.locator('#delete-part')).toBeHidden();
+  await tapUntil(page.locator('#touch-bar [data-action="rotate"]'), () => editor(page, () => window.studbench.editor.model.get(1).rotation), 1);
+  await tapUntil(page.locator('#touch-bar [data-action="remove"]'), () => size(page), 0);
   await tapUntil(page.locator('#undo'), () => size(page), 1);
+});
+
+test('on touch the context bar holds the actions: Tip, Undo and the grown-ups\' "…" with Mirror, Group and Ungroup (#215)', async ({ page }) => {
+  await start(page);
+  await editor(page, () => {
+    const { model } = window.studbench.editor;
+    model.add({ part: '3001.dat', colour: 4, position: { x: 0, y: -24, z: 0 } });
+    model.add({ part: '3001.dat', colour: 1, position: { x: 100, y: -24, z: 0 } });
+  });
+  await expect.poll(() => drawn(page), LOAD).toBe(2);
+  // the build bar keeps Undo, Redo and + (and its hide arrow); the rest is in the context bar
+  const tools = await page.locator('#build-bar .tool:visible').evaluateAll((els) => els.map((e) => e.id));
+  expect(tools).toEqual(['undo', 'redo', 'add-part', 'toolbar-hide']);
+  const touch = await fingers(page);
+  const p = await at(page, 0, -24, 0);
+  await touch.down([[p.x, p.y]]);
+  await touch.up();
+  const bar = (action) => page.locator(`#touch-bar [data-action="${action}"]`);
+  await expect(bar('tip')).toBeVisible();
+  expect(await page.locator('#touch-bar').getAttribute('data-show')).toBe('rotate tip paint copy undo remove more extra done');
+  await frames(page, 2);
+  const part = (id) => editor(page, (i) => window.studbench.editor.model.get(i), id);
+  await bar('tip').tap();
+  await expect.poll(async () => (await part(1)).tilt ?? 0).not.toBe(0);
+  await expect(bar('undo')).toBeEnabled();
+  await bar('undo').tap();
+  await expect.poll(async () => (await part(1)).tilt ?? 0).toBe(0);
+  // "…" shows Mirror, Group and Ungroup in the same bar, for both selected parts
+  await editor(page, () => window.studbench.editor.selectIds([1, 2], 1));
+  await expect(bar('mirror')).toBeHidden();
+  await bar('extra').tap();
+  await expect(bar('extra')).toHaveAttribute('aria-pressed', 'true');
+  for (const action of ['mirror', 'group', 'ungroup']) await expect(bar(action)).toBeVisible();
+  await bar('mirror').tap();
+  await expect.poll(async () => (await part(1)).position.x).not.toBe(0);
+  await bar('group').tap();
+  await expect.poll(async () => Boolean((await part(1)).group && (await part(1)).group === (await part(2)).group)).toBe(true);
+  await bar('ungroup').tap();
+  await expect.poll(async () => (await part(1)).group ?? null).toBeNull();
+  // nothing selected: the bar goes, and "…" is closed for the next selection
+  await bar('done').tap();
+  await expect(page.locator('#touch-bar')).toBeHidden();
+  await touch.down([[p.x, p.y]]);
+  await touch.up();
+  await expect(bar('extra')).toHaveAttribute('aria-pressed', 'false');
+  await expect(bar('mirror')).toBeHidden();
+  // placing on touch: the status line speaks of taps, Turn is back in the build bar for the ghost
+  await bar('done').tap();
+  await page.locator('#add-part').tap();
+  await expect(page.locator('#edit-status')).toContainText('tap where it goes');
+  await expect(page.locator('#rotate-part')).toBeVisible();
 });
 
 const target = (page) => editor(page, () => window.studbench.view.controls.target.toArray());

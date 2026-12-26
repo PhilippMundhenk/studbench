@@ -1,7 +1,8 @@
-// The per-screen layout guard (#101), shared by screens.spec.js and insecure.spec.js.
+// The per-screen layout guard (#101), shared by screens.spec.js and insecure.spec.js; the touch bars'
+// free view and overlap rule (#215).
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, ready, LOAD, drawn } from './fixtures.js';
+import { expect, ready, LOAD, drawn, frames } from './fixtures.js';
 
 // the demo library of the screenshots (hand-made parts with the palette's list of parts)
 const LIBRARY = resolve(import.meta.dirname, '../../tools/demo-library');
@@ -57,6 +58,76 @@ export async function guard(page, screen) {
     return out;
   });
   expect(problems, `${screen}: controls free and inside the screen`).toEqual([]);
+}
+
+/**
+ * Touch bars without overlap (#215): the bars over the 3D view (the build bar where it floats, the
+ * context bar, the view's buttons, the parts list, the status line, Done, the paint picker and the
+ * selection's handles, #212) never overlap each other, and at least 55 % of the 3D view stays free of
+ * them: a tap there reaches the view. The share is sampled every 10 px over the part of the view on
+ * the screen; what lets taps through (the status line, the signs on the ghost) does not count as a bar.
+ */
+export const FREE_VIEW = 0.55;
+export async function freeView(page, screen) {
+  const { free, overlaps } = await page.evaluate(() => {
+    const view = document.getElementById('scene');
+    const c = view.getBoundingClientRect();
+    const [x0, x1, y0, y1] = [Math.max(0, c.left), Math.min(innerWidth, c.right), Math.max(0, c.top), Math.min(innerHeight, c.bottom)];
+    let all = 0;
+    let open = 0;
+    for (let x = x0 + 5; x < x1; x += 10) {
+      for (let y = y0 + 5; y < y1; y += 10) {
+        all += 1;
+        if (document.elementFromPoint(x, y) === view) open += 1;
+      }
+    }
+    const shown = (el) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && el.getBoundingClientRect().width > 2 && el.getBoundingClientRect().height > 2;
+    const bars = [...document.querySelectorAll('#build-bar, #touch-bar, .view-tools, #parts-list, .edit-status > span, #place-done, #paint-picker, .touch-handles')]
+      .filter(shown).map((el) => ({ name: el.id ? `#${el.id}` : `.${el.className.split(' ')[0]}`, r: el.getBoundingClientRect() }));
+    const out = [];
+    for (const [i, a] of bars.entries()) {
+      for (const b of bars.slice(i + 1)) {
+        if (a.r.left < b.r.right - 1 && a.r.right > b.r.left + 1 && a.r.top < b.r.bottom - 1 && a.r.bottom > b.r.top + 1) out.push(`${a.name} overlaps ${b.name}`);
+      }
+    }
+    return { free: all ? open / all : 0, overlaps: out };
+  });
+  expect(overlaps, `${screen}: the bars do not overlap`).toEqual([]);
+  expect(free, `${screen}: at least 55 % of the 3D view is free of bars`).toBeGreaterThanOrEqual(FREE_VIEW);
+}
+
+/**
+ * The touch bars in their three states (#215): nothing selected, a part selected by a real tap (the
+ * context bar) and placing (Done); in each the bars do not overlap and the view stays free enough.
+ * It ends as it started: placing stopped, nothing selected.
+ */
+export async function touchBars(page, screen) {
+  await freeView(page, `${screen}, nothing selected`);
+  const point = await page.evaluate(() => {
+    const { editor } = window.studbench;
+    for (const part of editor.model.parts) {
+      const at = editor.screenPoint(part.position);
+      if (document.elementFromPoint(at.x, at.y)?.id === 'scene') return at;
+    }
+    return null;
+  });
+  expect(point, `${screen}: a part of the model is in sight`).not.toBeNull();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: point.x, y: point.y, id: 0 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('#touch-bar')).toBeVisible();
+  await expect(page.locator('#edit-status')).not.toBeEmpty(); // what is selected: the bar has made room for it
+  await frames(page, 2);
+  await freeView(page, `${screen}, a part selected by touch`);
+  await page.locator('#touch-bar [data-action="done"]').tap();
+  await expect(page.locator('#touch-bar')).toBeHidden();
+  await page.locator('#add-part').tap();
+  await expect(page.locator('#workspace')).toHaveAttribute('data-edit-mode', 'placing');
+  await expect(page.locator('#place-done')).toBeVisible();
+  await frames(page, 2);
+  await freeView(page, `${screen}, placing`);
+  await page.locator('#place-done').tap();
+  await expect(page.locator('#workspace')).toHaveAttribute('data-edit-mode', 'idle');
 }
 
 /** Opens the ☰ drawer unless it is open. */

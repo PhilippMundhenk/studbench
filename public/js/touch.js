@@ -74,32 +74,56 @@ export function tapAction({ hit, selected, more, any }) {
 }
 
 const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+const grow = (r, by) => ({ left: r.left - by, top: r.top - by, right: r.right + by, bottom: r.bottom + by });
 
 /**
  * Where a bar of `size` { width, height } goes next to `anchor` (the selection on screen), inside
- * `area` { width, height }, without covering any rect in `avoid` nor the selection (all in the area's coordinates):
- * above the selection, else below it, else the free place nearest to it, else at the bottom; with
- * `overSelection` (a phone, #137) rather the place nearest to it that covers only the selection than
- * one over the view's own buttons.
+ * `area` { width, height } (all in the area's coordinates). The rects in `avoid` (the view's other
+ * bars and buttons) are never covered when there is any place that leaves them free (#215): the bars
+ * never overlap. In this order it takes the first place that is free:
+ * 1. clear of the selection and of a ring of `room` px around it (the selection's handles, #212):
+ *    above it, else below it, else the row nearest to it; centred on it, else moved sideways;
+ * 2. the same, but on the ring (only the selection itself stays free);
+ * 3. over the selection (a small view), at the bottom or the row nearest to its middle;
+ * 4. nowhere free: the place that covers the least of the other bars.
  */
-export function placeBar(anchor, size, area, avoid = [], gap = 12, margin = 8, { overSelection = false } = {}) {
+export function placeBar(anchor, size, area, avoid = [], gap = 12, margin = 8, { room = 0 } = {}) {
   const maxLeft = Math.max(margin, area.width - size.width - margin);
   const maxTop = Math.max(margin, area.height - size.height - margin);
   const clamp = (v, max) => Math.min(Math.max(v, margin), max);
-  const left = clamp((anchor.left + anchor.right) / 2 - size.width / 2, maxLeft);
+  const centre = clamp((anchor.left + anchor.right) / 2 - size.width / 2, maxLeft);
+  const lefts = [centre];
+  for (let x = margin; x <= maxLeft; x += 8) if (x !== centre) lefts.push(x);
+  lefts.sort((a, b) => Math.abs(a - centre) - Math.abs(b - centre));
   const middle = (anchor.top + anchor.bottom) / 2;
   const scan = [];
   for (let y = margin; y <= maxTop; y += 8) scan.push(y);
   scan.sort((a, b) => Math.abs(a + size.height / 2 - middle) - Math.abs(b + size.height / 2 - middle));
-  for (const wanted of [anchor.top - gap - size.height, anchor.bottom + gap, ...scan]) {
-    const top = clamp(wanted, maxTop);
-    const rect = { left, top, right: left + size.width, bottom: top + size.height };
-    if (![anchor, ...avoid].some((a) => intersects(rect, a))) return { left, top };
+  const box = (left, top) => ({ left, top, right: left + size.width, bottom: top + size.height });
+  const find = (keep, tops) => {
+    for (const left of lefts) {
+      for (const wanted of tops) {
+        const top = clamp(wanted, maxTop);
+        if (!keep.some((a) => intersects(box(left, top), a))) return { left, top };
+      }
+    }
+    return null;
+  };
+  for (const by of [...new Set([room, 0])]) {
+    const ring = grow(anchor, by);
+    const at = find([ring, ...avoid], [ring.top - gap - size.height, ring.bottom + gap, ...scan]);
+    if (at) return at;
   }
-  if (!overSelection) return { left, top: maxTop };
-  // a phone's small view (#137): rather over the selection than over the view's own buttons
-  const free = [maxTop, ...scan].find((top) => !avoid.some((a) => intersects({ left, top, right: left + size.width, bottom: top + size.height }, a)));
-  return { left, top: free ?? maxTop };
+  const over = find(avoid, [maxTop, ...scan]);
+  if (over) return over;
+  let best = { left: centre, top: maxTop };
+  let least = Infinity;
+  for (const top of [maxTop, ...scan]) {
+    const covered = avoid.reduce((sum, a) => sum + overlap(box(centre, top), a), 0);
+    if (covered < least) [best, least] = [{ left: centre, top }, covered];
+  }
+  return best;
 }
 
 // ---- #136: placing at the finger, the grab offset and the camera gestures ----

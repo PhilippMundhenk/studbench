@@ -151,11 +151,11 @@ test.describe('every family by touch on a tablet', () => {
       await run(page, (id) => window.studbench.editor.select(id), placed.id);
       // Turn on the placed part: the family's turn about its joint, where it has one
       if (s.turn?.selected) {
-        for (let i = 0; i < s.turn.presses; i += 1) await tapOn(page.locator('#rotate-part'));
+        for (let i = 0; i < s.turn.presses; i += 1) await tapOn(page.locator('#touch-bar [data-action="rotate"]')); // the context bar (#215)
         await expect.poll(async () => shape(await run(page, (id) => window.studbench.editor.model.get(id), placed.id))).toEqual(shape(s.turn.selected));
       }
       const now = await run(page, (id) => window.studbench.editor.model.get(id), placed.id);
-      await tapOn(page.locator('#delete-part'));
+      await tapOn(page.locator('#touch-bar [data-action="remove"]'));
       await expect.poll(() => size(page)).toBe(before);
       await tapOn(page.locator('#undo'));
       await expect.poll(() => size(page)).toBe(before + 1);

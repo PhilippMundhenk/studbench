@@ -9,8 +9,10 @@
 // the kids' panels, seven big actions with the build buttons in one row.
 // Phones held upright (#137): no page scroll, the kids' first colour and tile without scrolling, and
 // every panel a sheet at the bottom that leaves the view above it free.
+// Touch bars without overlap (#215): the bars over the view never overlap and leave at least 55 % of the
+// 3D view free, with nothing selected, with a part selected by touch and while placing.
 import { test, expect, atLeast, axe, action, frames } from './fixtures.js';
-import { start, guard, noWords, openMenu, closeMenu } from './guard.js';
+import { start, guard, noWords, openMenu, closeMenu, freeView, touchBars } from './guard.js';
 
 /** Opens a panel by its action, guards it and closes it again. */
 async function panel(page, actionName, id) {
@@ -94,6 +96,8 @@ for (const [where, viewport, touch] of SCREENS) {
       await start(page);
       await viewFirst(page, viewport); // before the guard, which scrolls the palette to reach every card
       await guard(page, 'build view');
+      if (touch) await touchBars(page, 'build view');
+      else await freeView(page, 'build view');
       await expect(page.getByRole('button', { name: 'Add part' })).toBeVisible();
       // touch screens: the footer is the ⓘ button; a desktop shows it until it is hidden (#131)
       await expect(page.locator('#footer')).toBeVisible({ visible: !touch });
@@ -135,9 +139,12 @@ for (const [where, viewport, touch] of SCREENS) {
       await viewFirst(page, viewport, true); // before the guard, which scrolls the palette to reach every card
       await guard(page, 'kids build view');
       await noWords(page, 'kids build view');
-      // about 6–8 big actions (#138): the grown-ups' tools are not in the kids' bars
+      if (touch) await touchBars(page, 'kids build view');
+      else await freeView(page, 'kids build view');
+      // about 6–8 big actions (#138): the grown-ups' tools are not in the kids' bars; on touch Turn and
+      // Delete are in the context bar at the part (#215)
       const actions = await page.locator('.toolbars .tool:visible').evaluateAll((tools) => tools.map((b) => b.id));
-      expect(actions).toEqual(['file-new', 'gallery-open', 'undo', 'redo', 'rotate-part', 'delete-part', 'add-part']);
+      expect(actions).toEqual(touch ? ['file-new', 'gallery-open', 'undo', 'redo', 'add-part'] : ['file-new', 'gallery-open', 'undo', 'redo', 'rotate-part', 'delete-part', 'add-part']);
       // the build buttons in one row (one button high plus the bar's padding)
       const row = await page.locator('#build-bar').evaluate((bar) => [bar.getBoundingClientRect().height, bar.querySelector('#undo').getBoundingClientRect().height]);
       expect(row[0], 'the kids build bar is one row').toBeLessThan(row[1] * 2);

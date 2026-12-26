@@ -5,8 +5,8 @@
 .touch-bar {
   position: absolute;
   z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; /* even rows; context-bar.js sets the columns (#215) */
+  grid-auto-flow: row;
   justify-content: center;
   gap: 6px;
   max-width: calc(100% - 16px);
@@ -23,9 +23,11 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-width: 56px;
+  width: 56px; /* one size for every button, so the bar's rows are even (#215) */
   min-height: 56px;
-  padding: 4px 6px;
+  padding: 4px 2px;
+  overflow-wrap: anywhere;
+  text-align: center;
   background: var(--card);
   color: var(--fg);
   border: 1px solid var(--line);
@@ -48,6 +50,7 @@
   z-index: 5;
   flex-direction: row;
   gap: 8px;
+  width: auto;
   min-width: 96px;
   min-height: 64px;
   padding: 0 18px;
@@ -67,7 +70,7 @@ html[data-kids="true"] .touch-button .adult-icon { display: none; }
 
 html[data-kids="true"] .touch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html[data-kids="true"] .touch-button {
-  min-width: 64px;
+  width: 64px;
   min-height: 64px;
   background: var(--kid, #455A64);
   color: #FFFFFF;
@@ -76,13 +79,34 @@ html[data-kids="true"] .touch-button {
 }
 html[data-kids="true"] .touch-button .icon { width: 34px; height: 34px; }
 html[data-kids="true"] .touch-button[aria-pressed="true"] { outline: 4px solid var(--fg); outline-offset: 2px; }
-html[data-kids="true"] .touch-done { min-width: 80px; min-height: 80px; padding: 0; }
+html[data-kids="true"] .touch-done { width: auto; min-width: 80px; min-height: 80px; padding: 0; }
 html[data-kids="true"] .touch-done .icon { width: 44px; height: 44px; }
 
 .touch-button[data-kid="check"] { --kid: #2E7D32; }
 .touch-button[data-kid="palette"] { --kid: #AD1457; }
 .touch-button[data-kid="square-plus"] { --kid: #6A1B9A; }
 .touch-button[data-kid="undo-2"] { --kid: #1D5BC4; }
+.touch-button[data-kid="rotate-cw-square"] { --kid: #B45309; }
+.touch-button:disabled { opacity: 0.4; filter: grayscale(1); cursor: default; }
+.icon[data-icon="rotate-cw-square"] { --icon: url("../vendor/lucide/rotate-cw-square.svg"); }
+.icon[data-icon="ellipsis"] { --icon: url("../vendor/lucide/ellipsis.svg"); }
+
+/* Touch bars without overlap (#215). On touch the context bar is the one place for actions (Turn, Tip,
+   Paint, Copy, Undo, Delete, Select more, Done, and the grown-ups' "…"); the build bar keeps only Undo,
+   Redo and +, so it is small and covers little of the view. The context bar never covers another bar
+   (touch.js placeBar) and keeps a ring of --handle-room px round the selection free for its handles
+   (#212). The guard (tests/e2e/guard.js freeView) checks that no two bars overlap and that at least
+   55 % of the 3D view stays free of bars at every guarded size. */
+#workspace { --handle-room: 64px; }
+html[data-kids="true"] #workspace { --handle-room: 80px; }
+@media (pointer: coarse) {
+  #delete-part, #mirror-part, #paint-part, #copy-part, #paste-part, #group-part, #ungroup-part { display: none; }
+  /* Turn stays while placing: it turns the ghost, and the context bar only shows for a selection */
+  html:not(:has(#workspace[data-edit-mode="placing"])) #rotate-part { display: none; }
+}
+/* the status line below the parts list's taller touch button, and clear of the view's buttons at the right */
+@media (pointer: coarse) and (min-width: 701px) { .edit-status { top: 80px; } }
+@media (min-width: 701px) { .edit-status { max-width: calc(100% - 100px); } }
 
 .icon[data-icon="pointer"] { --icon: url("../vendor/lucide/pointer.svg"); }
 .icon[data-icon="palette"] { --icon: url("../vendor/lucide/palette.svg"); }
