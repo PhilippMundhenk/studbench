@@ -155,7 +155,7 @@ to do next.
     so a wobbling finger places one part where it came down.
   - Lifting the finger puts the part where the ghost shows; a quick tap is still one tap, one part.
     A quick one-finger swipe across the view (the old way to turn it: at least 96 px from where the
-    finger came down, within 0.8 s, lifted on the move, less than 0.2 s at rest) places nothing; the
+    finger came down, within 1.2 s, lifted on the move, less than 0.2 s at rest) places nothing; the
     turn button pulses to show how the view turns now (#240). A finger that slides to aim rests and
     looks before it lifts, so its part goes down.
     Where it cannot go (red, beyond the plate) nothing goes down and the red ghost stays to say why.
