@@ -2017,7 +2017,7 @@ export function createEditor(view, getLibrary, ui) {
     { id: 'ungroup', icon: 'ungroup', label: t('touch.ungroup'), title: t('touch.ungroup_title'), run: () => ungroup() },
     { id: 'done', ...kidsIcon('check'), label: t('touch.done'), title: t('touch.done_select_title'), run: doneSelecting },
   ], { label: t('touch.bar'), // never over the view's other bars (#215), nor the handles round the selection (#212)
-    rank: ['rotate', 'remove', 'paint', 'undo', 'tip', 'done', 'copy', 'more', 'mirror', 'group', 'ungroup'], // what stays in one row
+    rank: ['rotate', 'remove', 'paint', 'done', 'copy', 'more', 'undo', 'tip', 'mirror', 'group', 'ungroup'], // what stays in one row
     avoid: () => [area.querySelector('.parts-list'), area.querySelector('.view-tools'), done, document.getElementById('build-bar'), ui.status?.parentElement, area.querySelector('.touch-handles')] });
   // Paint (#152): a tap opens the colour picker at the bar; a swatch paints the selection at once
   const picker = createPaintPicker(area, {

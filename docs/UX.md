@@ -247,9 +247,10 @@ to do next.
     `--handle-room` px around it (the selection's handles, #212), the status line or another bar (the
     build bar, the view's buttons, the parts list, *Done*); only on a view too small for anything else
     does it go over the selection. It is one row: what does not fit the view's width (at most 8
-    buttons) waits behind "…" in a fixed order of importance (Turn, Delete, Paint, Undo, Tip over,
-    Done, Copy, Select more, then the grown-ups' Mirror, Group, Ungroup), so on a phone it shows Turn,
-    Paint, Undo, Delete and "…". Kids mode shows icons only, 64 px. It appears for a selection made by
+    buttons) waits behind "…" in a fixed order of importance (Turn, Delete, Paint, Done, Copy, Select
+    more, Undo, Tip over, then the grown-ups' Mirror, Group, Ungroup). On a phone (48 px buttons) a
+    grown-up's row is Turn, Paint, Copy, Delete, Select more, Done and "…" (Undo is in the build bar
+    there too); tablets and foldables show Undo and Tip over in the row. Kids mode shows icons only, 64 px. It appears for a selection made by
     touch; with a mouse the build bar keeps every action.
   - Free view (#215): the bars over the view never overlap, and at least 55 % of the 3D view stays free
     of them (a tap there reaches the view), with nothing selected, with a part selected and while

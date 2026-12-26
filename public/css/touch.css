@@ -98,6 +98,12 @@ html[data-kids="true"] .touch-done .icon { width: 44px; height: 44px; }
    (#212). The guard (tests/e2e/guard.js freeView) checks that no two bars overlap and that at least
    55 % of the 3D view stays free of bars at every guarded size. */
 #workspace { --handle-room: 64px; }
+/* a phone: narrower buttons (still 48 px, kids 64 px), so the one row holds more */
+@media (max-width: 700px) {
+  .touch-bar { gap: 4px; }
+  .touch-button { width: 48px; font-size: 11px; }
+  html[data-kids="true"] .touch-button { width: 64px; }
+}
 html[data-kids="true"] #workspace { --handle-room: 80px; }
 @media (pointer: coarse) {
   #delete-part, #mirror-part, #paint-part, #copy-part, #paste-part, #group-part, #ungroup-part { display: none; }

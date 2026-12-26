@@ -212,13 +212,13 @@ test('on touch the context bar holds the actions in one row; "…" shows Tip, Co
   const bar = (action) => page.locator(`#touch-bar [data-action="${action}"]`);
   // a phone: one row of the most used actions and "…"
   await expect(bar('extra')).toBeVisible();
-  expect(await page.locator('#touch-bar').getAttribute('data-show')).toBe('rotate paint undo remove extra');
+  expect(await page.locator('#touch-bar').getAttribute('data-show')).toBe('rotate paint copy remove more done extra');
   const row = await page.locator('#touch-bar .touch-button:visible').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
   expect(row, 'one row').toBe(1);
   await frames(page, 2);
   await bar('extra').tap();
   await expect(bar('extra')).toHaveAttribute('aria-pressed', 'true');
-  for (const action of ['tip', 'copy', 'more', 'mirror', 'group', 'ungroup', 'done']) await expect(bar(action)).toBeVisible();
+  for (const action of ['tip', 'undo', 'mirror', 'group', 'ungroup']) await expect(bar(action)).toBeVisible();
   const part = (id) => editor(page, (i) => window.studbench.editor.model.get(i), id);
   await bar('tip').tap();
   await expect.poll(async () => (await part(1)).tilt ?? 0).not.toBe(0);
@@ -237,13 +237,13 @@ test('on touch the context bar holds the actions in one row; "…" shows Tip, Co
   // "…" again closes it; nothing selected: the bar goes, and "…" starts closed for the next selection
   await bar('extra').tap();
   await expect(bar('mirror')).toBeHidden();
-  await bar('extra').tap();
   await bar('done').tap();
   await expect(page.locator('#touch-bar')).toBeHidden();
   await touch.down([[p.x, p.y]]);
   await touch.up();
   await expect(bar('extra')).toHaveAttribute('aria-pressed', 'false');
   await expect(bar('tip')).toBeHidden();
+  await bar('done').tap();
   // placing on touch: the status line speaks of taps, Turn is back in the build bar for the ghost
   await page.locator('#add-part').tap();
   await expect(page.locator('#edit-status')).toContainText('tap where it goes');
