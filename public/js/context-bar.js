@@ -36,12 +36,16 @@ export function handleRoom(area) {
   return parseFloat(getComputedStyle(area).getPropertyValue('--handle-room')) || 0;
 }
 
+export const MAX_ROW = 8; // buttons in the bar's one row at most; the rest wait behind "…" (#215)
+
 /**
  * The context bar. items: [{ id, icon, kid, label, title, toggle, run }]; `avoid()` returns the
  * elements it must not cover. show(ids, anchor) shows those buttons next to anchor (a rect in the
  * area's coordinates; { clear: rects } more rects to keep free); hide(); pressed(id, on) for a toggle.
+ * One row (#215): when the buttons do not fit the view's width (or MAX_ROW), the most important ones
+ * by `rank` stay and the item `more` ("…") shows the rest; toggleMore() opens and closes them.
  */
-export function createContextBar(area, items, { label, avoid }) {
+export function createContextBar(area, items, { label, avoid, more = 'extra', rank = [] }) {
   const bar = document.createElement('div');
   bar.className = 'touch-bar';
   bar.id = 'touch-bar';
@@ -51,22 +55,43 @@ export function createContextBar(area, items, { label, avoid }) {
   const buttons = new Map(items.map((item) => [item.id, button(item, 'touch-button')]));
   bar.append(...buttons.values());
   area.append(bar);
-  let shown = '';
+  let open = false; // "…" is open: every button shows
+  let last = null; // what show() was asked for last, to show again when "…" opens or closes
+
+  const showOnly = (ids) => { for (const [id, b] of buttons) b.hidden = !ids.includes(id); };
+  const displayed = () => [...buttons.values()].filter((b) => b.getClientRects().length); // kids mode hides some by CSS
+  /** How many buttons fit in one row of the view's width. */
+  function fit() {
+    const first = displayed()[0];
+    if (!first) return MAX_ROW;
+    const style = getComputedStyle(bar);
+    const gap = parseFloat(style.columnGap) || 0;
+    const room = area.clientWidth - 16 - (bar.offsetWidth - bar.clientWidth) - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return Math.min(MAX_ROW, Math.max(2, Math.floor((room + gap) / (first.offsetWidth + gap))));
+  }
+
+  /** Which of `ids` show: all when they fit or "…" is open, else the most important ones and "…". */
+  function choose(ids) {
+    bar.hidden = false;
+    showOnly(ids);
+    const wanted = ids.filter((id) => !buttons.get(id).hidden && buttons.get(id).getClientRects().length);
+    const row = fit();
+    if (wanted.length <= row) return open ? [...ids, more] : ids;
+    if (open) return [...ids, more];
+    const order = (id) => { const i = rank.indexOf(id); return i < 0 ? rank.length : i; };
+    const keep = new Set([...wanted].sort((a, b) => order(a) - order(b)).slice(0, row - 1));
+    return [...ids.filter((id) => keep.has(id)), more];
+  }
 
   /**
    * The buttons in even rows, as few as fit the view's width (#215): a tight box covers less of the
    * view than a wide one with a half-empty second row.
    */
   function columns() {
-    const shown = [...buttons.values()].filter((b) => b.getClientRects().length); // kids mode hides some by CSS
-    const count = shown.length;
-    const first = shown[0];
-    if (!first) return;
-    const style = getComputedStyle(bar);
-    const gap = parseFloat(style.columnGap) || 0;
-    const room = area.clientWidth - 16 - (bar.offsetWidth - bar.clientWidth) - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const fit = Math.max(1, Math.floor((room + gap) / (first.offsetWidth + gap)));
-    const rows = Math.ceil(count / fit);
+    const count = displayed().length;
+    if (!count) return;
+    const row = fit();
+    const rows = Math.ceil(count / row);
     bar.style.gridTemplateColumns = `repeat(${Math.ceil(count / rows)}, auto)`;
   }
 
@@ -82,26 +107,33 @@ export function createContextBar(area, items, { label, avoid }) {
     bar.style.top = `${Math.round(at.top)}px`;
   }
 
-  return {
+  const api = {
     element: bar,
     buttons,
     show(ids, anchor, { clear = [] } = {}) {
-      const key = ids.join(' ');
-      if (key !== shown) for (const [id, b] of buttons) b.hidden = !ids.includes(id);
-      shown = key;
-      bar.hidden = false;
-      bar.dataset.show = key;
+      last = { ids, anchor, clear };
+      const now = choose(ids);
+      showOnly(now);
+      buttons.get(more)?.setAttribute('aria-pressed', String(open));
+      bar.dataset.show = now.join(' ');
       columns();
       place(anchor, clear);
     },
     hide() {
       bar.hidden = true;
-      shown = '';
+      open = false;
+      last = null;
+    },
+    /** Opens or closes "…": the buttons that did not fit. */
+    toggleMore() {
+      open = !open;
+      if (last && !bar.hidden) api.show(last.ids, last.anchor, { clear: last.clear });
     },
     pressed(id, on) {
       buttons.get(id).setAttribute('aria-pressed', String(on));
     },
   };
+  return api;
 }
 
 /** The Done button while placing (bottom right of the view). */

@@ -241,17 +241,20 @@ to do next.
     and the outline lights up for a moment; two quick taps still zoom to the part.
   - A context bar floats next to the selection, where the finger is: *Turn*, *Tip over*, *Paint* (a colour
     picker at the bar, #152), *Copy* (a copy next to it), *Undo*, *Delete* (red bin), *Select more*, *Done*,
-    and for grown-ups "…" (*Mirror*, *Group*, *Ungroup* in the same bar). On touch it is the one place
+    and for grown-ups *Mirror*, *Group*, *Ungroup*. On touch it is the one place
     for actions (#215): the build bar keeps only *Undo*, *Redo* and *+* (and *Turn* while placing, for
-    the ghost). The buttons are one size, in even rows. The bar never covers the selection, a ring of
+    the ghost). The buttons are one size. The bar never covers the selection, a ring of
     `--handle-room` px around it (the selection's handles, #212), the status line or another bar (the
     build bar, the view's buttons, the parts list, *Done*); only on a view too small for anything else
-    does it go over the selection. Kids mode shows icons only, 64 px. It appears for a selection made by
+    does it go over the selection. It is one row: what does not fit the view's width (at most 8
+    buttons) waits behind "…" in a fixed order of importance (Turn, Delete, Paint, Undo, Tip over,
+    Done, Copy, Select more, then the grown-ups' Mirror, Group, Ungroup), so on a phone it shows Turn,
+    Paint, Undo, Delete and "…". Kids mode shows icons only, 64 px. It appears for a selection made by
     touch; with a mouse the build bar keeps every action.
   - Free view (#215): the bars over the view never overlap, and at least 55 % of the 3D view stays free
     of them (a tap there reaches the view), with nothing selected, with a part selected and while
     placing, on every screen of the guard (`screens.spec.js`, `freeView` in `guard.js`). Measured on
-    the phone held sideways: 84 % idle, 61 % with a part selected (was 54 %, and the bars overlapped).
+    the phone held sideways: 84 % idle, 66 % with a part selected (was 54 %, and the bars overlapped).
   - *Paint* (#152) opens swatches right at the bar (above it when there is room, never over the bar or
     the selection); a tap on a swatch paints every selected part at once, as one undo step, and closes
     the picker. A tap beside it, `Esc`, Back or *Paint* again close it without a change, and a tap

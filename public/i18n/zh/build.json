@@ -173,7 +173,7 @@
   "touch.tip": "翻倒",
   "touch.tip_title": "把选中的零件翻倒 90°，顶面朝前",
   "touch.extra": "更多",
-  "touch.extra_title": "更多操作：镜像、编组、取消编组",
+  "touch.extra_title": "显示其他操作",
   "touch.mirror": "镜像",
   "touch.mirror_title": "把选中的零件左右镜像",
   "touch.group": "编组",

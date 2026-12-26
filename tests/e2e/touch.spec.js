@@ -194,7 +194,7 @@ test('a finger moves a selected part by dragging it, and the Turn button turns i
   await tapUntil(page.locator('#undo'), () => size(page), 1);
 });
 
-test('on touch the context bar holds the actions: Tip, Undo and the grown-ups\' "…" with Mirror, Group and Ungroup (#215)', async ({ page }) => {
+test('on touch the context bar holds the actions in one row; "…" shows Tip, Copy, Mirror, Group and the rest (#215)', async ({ page }) => {
   await start(page);
   await editor(page, () => {
     const { model } = window.studbench.editor;
@@ -210,36 +210,41 @@ test('on touch the context bar holds the actions: Tip, Undo and the grown-ups\' 
   await touch.down([[p.x, p.y]]);
   await touch.up();
   const bar = (action) => page.locator(`#touch-bar [data-action="${action}"]`);
-  await expect(bar('tip')).toBeVisible();
-  expect(await page.locator('#touch-bar').getAttribute('data-show')).toBe('rotate tip paint copy undo remove more extra done');
+  // a phone: one row of the most used actions and "…"
+  await expect(bar('extra')).toBeVisible();
+  expect(await page.locator('#touch-bar').getAttribute('data-show')).toBe('rotate paint undo remove extra');
+  const row = await page.locator('#touch-bar .touch-button:visible').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+  expect(row, 'one row').toBe(1);
   await frames(page, 2);
+  await bar('extra').tap();
+  await expect(bar('extra')).toHaveAttribute('aria-pressed', 'true');
+  for (const action of ['tip', 'copy', 'more', 'mirror', 'group', 'ungroup', 'done']) await expect(bar(action)).toBeVisible();
   const part = (id) => editor(page, (i) => window.studbench.editor.model.get(i), id);
   await bar('tip').tap();
   await expect.poll(async () => (await part(1)).tilt ?? 0).not.toBe(0);
   await expect(bar('undo')).toBeEnabled();
   await bar('undo').tap();
   await expect.poll(async () => (await part(1)).tilt ?? 0).toBe(0);
-  // "…" shows Mirror, Group and Ungroup in the same bar, for both selected parts
+  // Mirror, Group and Ungroup act on both selected parts
   await editor(page, () => window.studbench.editor.selectIds([1, 2], 1));
-  await expect(bar('mirror')).toBeHidden();
-  await bar('extra').tap();
-  await expect(bar('extra')).toHaveAttribute('aria-pressed', 'true');
-  for (const action of ['mirror', 'group', 'ungroup']) await expect(bar(action)).toBeVisible();
+  await expect(bar('mirror')).toBeVisible(); // "…" stays open while something is selected
   await bar('mirror').tap();
   await expect.poll(async () => (await part(1)).position.x).not.toBe(0);
   await bar('group').tap();
   await expect.poll(async () => Boolean((await part(1)).group && (await part(1)).group === (await part(2)).group)).toBe(true);
   await bar('ungroup').tap();
   await expect.poll(async () => (await part(1)).group ?? null).toBeNull();
-  // nothing selected: the bar goes, and "…" is closed for the next selection
+  // "…" again closes it; nothing selected: the bar goes, and "…" starts closed for the next selection
+  await bar('extra').tap();
+  await expect(bar('mirror')).toBeHidden();
+  await bar('extra').tap();
   await bar('done').tap();
   await expect(page.locator('#touch-bar')).toBeHidden();
   await touch.down([[p.x, p.y]]);
   await touch.up();
   await expect(bar('extra')).toHaveAttribute('aria-pressed', 'false');
-  await expect(bar('mirror')).toBeHidden();
+  await expect(bar('tip')).toBeHidden();
   // placing on touch: the status line speaks of taps, Turn is back in the build bar for the ghost
-  await bar('done').tap();
   await page.locator('#add-part').tap();
   await expect(page.locator('#edit-status')).toContainText('tap where it goes');
   await expect(page.locator('#rotate-part')).toBeVisible();

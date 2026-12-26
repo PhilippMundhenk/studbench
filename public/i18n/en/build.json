@@ -173,7 +173,7 @@
   "touch.tip": "Tip over",
   "touch.tip_title": "Tip the selected part over by 90°, its top to the front",
   "touch.extra": "More",
-  "touch.extra_title": "More actions: Mirror, Group, Ungroup",
+  "touch.extra_title": "Show the other actions",
   "touch.mirror": "Mirror",
   "touch.mirror_title": "Mirror the selected parts left to right",
   "touch.group": "Group",

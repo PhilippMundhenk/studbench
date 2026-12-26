@@ -111,7 +111,7 @@ export function createEditor(view, getLibrary, ui) {
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { feel: false, felt: null, seeThrough: new Set(), lifted: false, dragFrom: null, mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, extra: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
+  const state = { feel: false, felt: null, seeThrough: new Set(), lifted: false, dragFrom: null, mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -1791,8 +1791,8 @@ export function createEditor(view, getLibrary, ui) {
       const at = anchor();
       if (at) {
         // on touch the context bar is the one place for actions (#215): the build bar keeps Undo, Redo and +;
-        // grown-ups' "…" opens Mirror, Group and Ungroup in the same bar
-        const extra = ui.autoSnap?.() ? [] : [...(state.extra ? ['mirror', 'group', 'ungroup'] : []), 'extra'];
+        // what does not fit one row (and grown-ups' Mirror, Group, Ungroup) waits behind "…"
+        const extra = ui.autoSnap?.() ? [] : ['mirror', 'group', 'ungroup'];
         bar.show(['rotate', 'tip', 'paint', 'copy', 'undo', 'remove', 'more', ...extra, 'done'], at);
         return;
       }
@@ -1804,10 +1804,6 @@ export function createEditor(view, getLibrary, ui) {
     if (!state.selection.size && state.more) {
       state.more = false;
       bar.pressed('more', false);
-    }
-    if (!state.selection.size && state.extra) {
-      state.extra = false;
-      bar.pressed('extra', false);
     }
     bar.hide();
   }
@@ -2015,12 +2011,13 @@ export function createEditor(view, getLibrary, ui) {
     { id: 'undo', ...kidsIcon('undo-2'), label: t('touch.undo'), title: t('touch.undo_title'), run: () => { state.undoAt = null; updateBar(); ui.undo?.(); } },
     { id: 'remove', ...kidsIcon('trash-2'), label: t('touch.delete'), title: t('touch.delete_title'), run: deleteByTouch },
     { id: 'more', ...kidsIcon('square-plus'), label: t('touch.more'), title: t('touch.more_title'), toggle: true, run: () => setMore(!state.more) },
-    { id: 'extra', icon: 'ellipsis', label: t('touch.extra'), title: t('touch.extra_title'), toggle: true, run: () => { state.extra = !state.extra; bar.pressed('extra', state.extra); updateBar(); } },
+    { id: 'extra', icon: 'ellipsis', label: t('touch.extra'), title: t('touch.extra_title'), toggle: true, run: () => bar.toggleMore() },
     { id: 'mirror', icon: 'flip-horizontal-2', label: t('touch.mirror'), title: t('touch.mirror_title'), run: () => mirror() },
     { id: 'group', icon: 'group', label: t('touch.group'), title: t('touch.group_title'), run: () => group() },
     { id: 'ungroup', icon: 'ungroup', label: t('touch.ungroup'), title: t('touch.ungroup_title'), run: () => ungroup() },
     { id: 'done', ...kidsIcon('check'), label: t('touch.done'), title: t('touch.done_select_title'), run: doneSelecting },
   ], { label: t('touch.bar'), // never over the view's other bars (#215), nor the handles round the selection (#212)
+    rank: ['rotate', 'remove', 'paint', 'undo', 'tip', 'done', 'copy', 'more', 'mirror', 'group', 'ungroup'], // what stays in one row
     avoid: () => [area.querySelector('.parts-list'), area.querySelector('.view-tools'), done, document.getElementById('build-bar'), ui.status?.parentElement, area.querySelector('.touch-handles')] });
   // Paint (#152): a tap opens the colour picker at the bar; a swatch paints the selection at once
   const picker = createPaintPicker(area, {
