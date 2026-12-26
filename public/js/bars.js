@@ -92,6 +92,7 @@ export function barPlacement({ own, targets, ray, roll = 0, angle = 0, radius = 
       for (const c of own) {
         if (!((c.kind === 'clip' && t.kind === 'bar') || (c.kind === 'bar' && t.kind === 'clip'))) continue;
         const ways = ORIENTATIONS.filter(({ rotation, tilt }) => parallel(apply(rotationMatrix(rotation, 0, tilt), c.axis), t.axis));
+        if (!ways.length) continue; // no quarter turn lines it up
         let { rotation, tilt } = ways[((roll % ways.length) + ways.length) % ways.length];
         let swing = 0;
         // a part upright on a vertical bar turns about it by `angle`
