@@ -225,9 +225,16 @@ test('on touch the context bar holds the actions in one row; "…" shows Tip, Co
     await bar('undo').tap();
     await expect.poll(async () => (await part(1)).tilt ?? 0).toBe(0);
     await editor(page, () => window.studbench.editor.selectIds([1, 2], 1));
+    // the two parts may leave the handles no room beside them: then the bar has these behind its "…"
     const menu = async (action) => {
-      if (!(await page.locator('#handles-menu').isVisible())) await page.locator('#handles [data-handle="more"]').tap();
-      await page.locator(`#handles-menu [data-action="${action}"]`).tap();
+      await frames(page, 2);
+      if (await page.locator('#handles').isVisible()) {
+        if (!(await page.locator('#handles-menu').isVisible())) await page.locator('#handles [data-handle="more"]').tap();
+        await page.locator(`#handles-menu [data-action="${action}"]`).tap();
+        return;
+      }
+      if (!(await bar(action).isVisible())) await bar('extra').tap();
+      await bar(action).tap();
     };
     await menu('mirror');
     await expect.poll(async () => (await part(1)).position.x).not.toBe(0);
@@ -235,6 +242,7 @@ test('on touch the context bar holds the actions in one row; "…" shows Tip, Co
     await expect.poll(async () => Boolean((await part(1)).group && (await part(1)).group === (await part(2)).group)).toBe(true);
     await menu('ungroup');
     await expect.poll(async () => (await part(1)).group ?? null).toBeNull();
+    if (await bar('extra').getAttribute('aria-pressed') === 'true') await bar('extra').tap();
     await bar('done').tap();
     await expect(page.locator('#touch-bar')).toBeHidden();
     await expect(page.locator('#handles')).toBeHidden();
