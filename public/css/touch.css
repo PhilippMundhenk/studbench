@@ -113,6 +113,16 @@ html[data-kids="true"] #workspace { --handle-room: 80px; }
    left of them (and short, so a tap below it still reaches the view) */
 @media (pointer: coarse) and (max-width: 700px) { .workspace[data-edit-mode="placing"] .edit-status { max-width: calc(100% - 152px); } }
 @media (min-width: 701px) { .edit-status { max-width: calc(100% - 100px); } }
+/* The status on touch (#238): one short line, never two stacked over the model. While the ghost has
+   something to say ("cannot go here: …") it takes the line; long words end in "…" (the whole text is
+   read out, aria-live). A finger reaches the view through it, and while a finger is under it, it fades
+   so the part beneath shows. The guard (guard.js statusLine) checks it is one line. */
+@media (pointer: coarse) {
+  .edit-status span { box-sizing: border-box; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; vertical-align: top; }
+  .edit-status:has(#ghost-status:not(:empty)) #edit-status { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .edit-status { transition: opacity 0.15s; }
+  .edit-status[data-under="true"] { opacity: 0.2; }
+}
 
 .icon[data-icon="pointer"] { --icon: url("../vendor/lucide/pointer.svg"); }
 .icon[data-icon="palette"] { --icon: url("../vendor/lucide/palette.svg"); }
