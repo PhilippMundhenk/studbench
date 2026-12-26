@@ -119,6 +119,8 @@ export async function touchBars(page, screen) {
   await expect(page.locator('#edit-status')).not.toBeEmpty(); // what is selected: the bar has made room for it
   await frames(page, 2);
   await freeView(page, `${screen}, a part selected by touch`);
+  // Done: in the row, or behind "…" on the smallest screens
+  if (!(await page.locator('#touch-bar [data-action="done"]').isVisible())) await page.locator('#touch-bar [data-action="extra"]').tap();
   await page.locator('#touch-bar [data-action="done"]').tap();
   await expect(page.locator('#touch-bar')).toBeHidden();
   await page.locator('#add-part').tap();

@@ -324,11 +324,11 @@ test('two fingers pinch to zoom, pan when they move together and turn the view w
   expect(await editor(page, () => window.studbench.editor.model.get(1).position.x)).toBe(0);
 });
 
-test('on a phone the build buttons are big, wrap, float over the bottom of the view (never over the parts) and the page is axe clean', async ({ page }) => {
+test('on a phone the build buttons are big, float over the bottom of the view (never over the parts) and the page is axe clean', async ({ page }) => {
   await start(page);
   const view = await page.locator('#workspace').boundingBox();
   const parts = await page.locator('#palette').boundingBox();
-  for (const name of ['Undo', 'Redo', 'Turn', 'Delete', 'Group', 'Ungroup', 'Add part']) {
+  for (const name of ['Undo', 'Redo', 'Add part']) { // on touch Turn, Delete, Group … are in the context bar (#215)
     const button = page.getByRole('button', { name, exact: true });
     const box = await button.boundingBox();
     atLeast(box.width, 48, `${name} width`); // #139: 48 px for fingers
