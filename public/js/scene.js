@@ -2,7 +2,7 @@
 // (after a camera move, a resize or a theme change), not in a loop, so an idle page costs nothing.
 import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
-import { closeEnough, followView, frameBox, outOfView } from './framing.js';
+import { FOLLOW_EDGE, closeEnough, followView, frameBox, outOfView } from './framing.js';
 import { t } from './i18n.js';
 import { createEnvironment } from './lighting.js';
 import { recordTurn } from './turntable.js';
@@ -277,7 +277,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
   // ---- the view follows the build (#219) ----
   // After a part went down or was moved, the camera glides (keeping its angle) so the model and that part
   // stay in view: only when something is near the edge, zooming out as the model grows (on a touch screen
-  // no further than a stud of 32 px; then it looks at the part). A manual pan, zoom or twist pauses it
+  // no further than a stud of 32 px; then it moves just far enough to show the part). A manual pan, zoom or twist pauses it
   // until Reset view or a new model; turning the view round (one finger, the knob, a left-drag) does not.
   const FOLLOW_MS = 350;
   let following = true;
@@ -301,6 +301,26 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     return out;
   };
 
+  /**
+   * The model does not fit (#219): of the targets on the way from `from` to `to` (the part's middle), the
+   * first from which the part is well inside the view, so the rest of the model moves out as little as
+   * possible.
+   */
+  const probe = new THREE.PerspectiveCamera();
+  function nearestShowing(from, to, unit, distance, focus) {
+    probe.copy(camera);
+    for (let k = 0; k <= 10; k += 1) {
+      const target = from.clone().lerp(to, k / 10);
+      probe.position.copy(target).addScaledVector(unit, distance);
+      probe.lookAt(target);
+      probe.updateMatrixWorld(true);
+      const inside = [];
+      for (const x of [focus.min.x, focus.max.x]) for (const y of [focus.min.y, focus.max.y]) for (const z of [focus.min.z, focus.max.z]) inside.push(new THREE.Vector3(x, y, z).project(probe));
+      if (!outOfView(inside, FOLLOW_EDGE * 0.85)) return target;
+    }
+    return to;
+  }
+
   /** Follows the build after a placement or a move ended; `focus` is the box (three.js) of the part. */
   function follow(focus) {
     if (!following || !focus || focus.isEmpty()) return false;
@@ -315,6 +335,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     const from = { target: controls.target.clone(), distance };
     const to = { target: new THREE.Vector3(goal.target.x, goal.target.y, goal.target.z), distance: goal.distance };
     const unit = direction.normalize();
+    if (goal.target !== fit?.target) to.target = nearestShowing(from.target, to.target, unit, to.distance, focus);
     const start = performance.now();
     stopFollow();
     const step = (now) => {

@@ -55,7 +55,7 @@ export const outOfView = (points, edge = FOLLOW_EDGE) => points.some((p) => p.z 
  * `fit` is frameBox() for the whole model from the current direction; `focus` the middle of the part that
  * went down; `distance` the current distance; `max` the furthest it may go (on a touch screen the #136
  * rule that keeps a stud at 32 px). It never comes closer than it is (the model grows), it goes out as far
- * as the whole model needs and `max` allows; when the model does not fit then it looks at the part.
+ * as the whole model needs and `max` allows; when the model does not fit it heads for the part (the caller moves only as far as needed).
  */
 export function followView({ fit, focus, distance, max }) {
   const needed = fit ? Math.hypot(fit.position.x - fit.target.x, fit.position.y - fit.target.y, fit.position.z - fit.target.z) : distance;

@@ -190,8 +190,9 @@ to do next.
   - The view follows the build (#219): after a part went down or a move ended (never while a finger or
     button is down), when the model or that part reaches the outer tenth of the view, the camera glides
     (a third of a second, keeping its angle) to show the whole model, zooming out as it grows; on a
-    touch screen no further out than a 1 × 1 plate of 32 px, and then it looks at the part that went
-    down. A pan or a zoom (two fingers, a twist, the wheel, a right-drag, the keys, a double-tap zoom)
+    touch screen no further out than a 1 × 1 plate of 32 px; when the model is bigger than that, it
+    moves just far enough to show the part that went down, so the rest moves out of view as little as
+    possible. A pan or a zoom (two fingers, a twist, the wheel, a right-drag, the keys, a double-tap zoom)
     pauses following until *Reset view* or a new model: *Reset view* then shows a dot and says "Reset
     view, follow the build". Turning the view round (one finger, the knob, a left-drag) keeps it on.
   - Framing: on a touch screen the start view and *Reset view* frame the model (an empty model: the

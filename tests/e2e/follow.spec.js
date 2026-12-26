@@ -162,6 +162,12 @@ test.describe('with a mouse', () => {
     await start(page);
     await editor(page, () => window.studbench.palette.pick('3003.dat'));
     await expect.poll(() => editor(page, () => window.studbench.editor.state.mode === 'placing' && !!window.studbench.editor.state.ghost), LOAD).toBe(true);
+    // a set-up shortcut: closer in, so the plate reaches beyond the view (the desktop's start view shows it all)
+    await editor(page, () => {
+      const v = window.studbench.view;
+      v.camera.position.sub(v.controls.target).multiplyScalar(0.35).add(v.controls.target);
+      v.controls.update();
+    });
     const edge = await nearEdge(page, 1, 0);
     expect(edge, 'a spot near the right edge').not.toBe(null);
     await page.mouse.move(edge.x, edge.y);
