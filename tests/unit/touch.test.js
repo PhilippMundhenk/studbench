@@ -253,3 +253,11 @@ test('a long press is decided only after the input waiting in the queue (#233)',
     delete globalThis.requestAnimationFrame;
   }
 });
+
+test('a quick one-finger swipe while placing is not an aim (#240): far, quick and lifted on the move', async () => {
+  const { SWIPE_MS, SWIPE_PX, SWIPE_REST_MS, swipedAcross } = await import('../../public/js/touch.js');
+  assert.equal(swipedAcross({ far: 156, ms: 460, rest: 100 }), true, 'the re-check\'s swipe on a phone');
+  assert.equal(swipedAcross({ far: SWIPE_PX - 1, ms: 300, rest: 0 }), false, 'a short slide aims');
+  assert.equal(swipedAcross({ far: 200, ms: SWIPE_MS, rest: 0 }), false, 'a slow stroke aims');
+  assert.equal(swipedAcross({ far: 200, ms: 500, rest: SWIPE_REST_MS }), false, 'a finger that rested before the lift aims');
+});

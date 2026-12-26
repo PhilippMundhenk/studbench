@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, atLeast, ready, axe, LOAD, drawn, frames } from './fixtures.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
+import { SWIPE_REST_MS } from '../../public/js/touch.js';
+const rest = (page) => page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), SWIPE_REST_MS + 50); // a finger that aims rests before it lifts; a swipe does not (#240)
 
 // a phone: touch input, coarse pointer
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -72,6 +74,7 @@ test('press to aim, lift to place (#211): the ghost shows at the finger at once,
   expect(await size(page)).toBe(0);
   expect(await azimuth(page)).toBe(turned);
   // lifting puts it down there, and no ghost is left inside the new part
+  await rest(page);
   await touch.up();
   await expect.poll(() => size(page)).toBe(1);
   expect(await editor(page, () => window.studbench.editor.model.get(1).position)).toEqual({ x: 100, y: -8, z: 60 });

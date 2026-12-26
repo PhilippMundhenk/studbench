@@ -154,6 +154,10 @@ to do next.
     is down. Sliding the finger moves the ghost along the surfaces; within the 10 px slop it stays put,
     so a wobbling finger places one part where it came down.
   - Lifting the finger puts the part where the ghost shows; a quick tap is still one tap, one part.
+    A quick one-finger swipe across the view (the old way to turn it: at least 96 px from where the
+    finger came down, within 0.8 s, lifted on the move, less than 0.2 s at rest) places nothing; the
+    turn button pulses to show how the view turns now (#240). A finger that slides to aim rests and
+    looks before it lifts, so its part goes down.
     Where it cannot go (red, beyond the plate) nothing goes down and the red ghost stays to say why.
   - After a part went down no ghost is left inside it: the ghost hides until the next finger comes down.
   - Snap and target feedback (#214), while aiming by finger or mouse: the studs the part will cover
@@ -215,8 +219,10 @@ to do next.
     holds one step in the browser history, so Back closes it instead of leaving the page; closed another
     way, the step goes again. A tap on the 3D view that closes a menu does nothing else; a tap in a panel
     or question the menu opened (the PIN) leaves the menu open.
-  - Gesture help: on the first start on a touch screen a card shows five moving pictures (tap to place,
-    ✓ *Done*, tap to select, one finger turns / two move, pinch to zoom and twist), each with a short
+  - Gesture help: on the first start on a touch screen a card shows six moving pictures (press where it
+    goes and lift, holding still to look inside a wall; ✓ *Done*; tap to select; the arrows beside a
+    selected part; the turn button or two fingers turn the view; pinch to zoom and two fingers move it,
+    #240), each with a short
     caption for grown-ups; kids mode shows the pictures and a big ✓ only (the words are the names for
     screen readers). ✓, a tap beside the card, `Esc` and Back close it; it does not come back by itself
     (`studbench.gestureHelp` in this browser), the menu's *Finger gestures* shows it again. The

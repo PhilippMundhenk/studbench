@@ -125,13 +125,19 @@ test.describe('menus by touch', () => {
 test.describe('the gesture help', () => {
   test.use(PHONE);
 
-  test('opens once on the first start on a touch screen, with five moving pictures and words; ✓ closes it for good (#139)', async ({ page }) => {
+  test('opens once on the first start on a touch screen, with six moving pictures and words for today\'s gestures; ✓ closes it for good (#139, #240)', async ({ page }) => {
     await start(page, { fresh: true });
     const help = page.locator('#gesture-help');
     await expect(help).toBeVisible();
-    await expect(help.locator('.gesture')).toHaveCount(5);
+    await expect(help.locator('.gesture')).toHaveCount(6);
     await expect(help.locator('.gesture-caption').first()).toBeVisible();
-    await expect(help.locator('.gesture[data-gesture="pinch"]')).toHaveAttribute('aria-label', 'Pinch to zoom, twist two fingers to turn');
+    // press to aim and lift, holding still to look inside; the handles; the turn button and two fingers (#240)
+    expect(await help.locator('.gesture').evaluateAll((list) => list.map((g) => g.dataset.gesture))).toEqual(['place', 'done', 'select', 'handles', 'turn', 'pinch']);
+    await expect(help.locator('.gesture[data-gesture="place"]')).toHaveAttribute('aria-label', 'Press where it goes, lift to put it there; hold still to look inside a wall');
+    await expect(help.locator('.gesture[data-gesture="handles"]')).toHaveAttribute('aria-label', 'Tap the arrows beside a part to move it one stud');
+    await expect(help.locator('.gesture[data-gesture="turn"]')).toHaveAttribute('aria-label', 'Turn the view with the turn button or with two fingers');
+    await expect(help.locator('.gesture[data-gesture="pinch"]')).toHaveAttribute('aria-label', 'Pinch to zoom, move two fingers to move the view');
+    await expect(help.getByText(/one finger/i)).toHaveCount(0); // no one-finger turn any more
     expect(await help.locator('.finger').first().evaluate((f) => getComputedStyle(f).animationName)).toBe('gesture-tap');
     await expect(page.locator('#gesture-close')).toBeFocused();
     await axe(page);
@@ -165,7 +171,7 @@ test.describe('the gesture help', () => {
     await expect(page.locator('html')).toHaveAttribute('data-kids', 'true');
     const help = page.locator('#gesture-help');
     await expect(help).toBeVisible();
-    await expect(help.locator('.gesture-picture')).toHaveCount(5);
+    await expect(help.locator('.gesture-picture')).toHaveCount(6);
     for (const picture of await help.locator('.gesture-picture').all()) await expect(picture).toBeVisible();
     await noWords(page, 'gesture help');
     atLeast((await page.locator('#gesture-close').boundingBox()).height, 56);
