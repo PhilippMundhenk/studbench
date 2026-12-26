@@ -29,6 +29,7 @@ export function sheetPickUp({ dx, dy, held, y, top }) {
 export function createPaletteDrag(root, { onView, start, aim, drop, cancel, sheet = null, now = () => performance.now() }) {
   let drag = null; // { pointerId, part, tile, x, y, t, mouse, picked, ready, sheet, list, scrolled }
   let swallow = 0; // until when a click on a tile is the end of a drag, not a tap
+  let scrolled = false; // the finger just scrolled the sheet's list: the click of that same touch is no tap (#242)
 
   function end() {
     drag = null;
@@ -38,6 +39,7 @@ export function createPaletteDrag(root, { onView, start, aim, drop, cancel, shee
   root.addEventListener('pointerdown', (event) => {
     const tile = event.target.closest?.('.part-tile');
     if (!tile || !root.contains(tile) || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    scrolled = false; // a new touch: its click is its own
     const mouse = event.pointerType === 'mouse';
     const list = tile.closest('.palette-scroll');
     drag = { pointerId: event.pointerId, part: tile.dataset.part, tile, x: event.clientX, y: event.clientY, t: now(), mouse, picked: false, ready: null,
@@ -89,7 +91,7 @@ export function createPaletteDrag(root, { onView, start, aim, drop, cancel, shee
     if (drag?.pointerId !== event.pointerId) return;
     const was = drag;
     end();
-    if (was.scrolled && !was.picked) swallow = now() + 100; // a scroll by the finger is no tap (a click right after it)
+    if (was.scrolled && !was.picked) scrolled = true; // a scroll by the finger is no tap: the click it may bring is swallowed
     if (!was.picked) return;
     swallow = now() + 400;
     await was.ready;
@@ -102,7 +104,8 @@ export function createPaletteDrag(root, { onView, start, aim, drop, cancel, shee
   for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, up);
   root.addEventListener('click', (event) => {
     // the browser's click after a drag; not the one start() sends to begin placing (#242)
-    if (event.isTrusted && now() < swallow && event.target.closest?.('.part-tile')) {
+    if (event.isTrusted && (now() < swallow || scrolled) && event.target.closest?.('.part-tile')) {
+      scrolled = false;
       event.stopPropagation();
       event.preventDefault();
     }
