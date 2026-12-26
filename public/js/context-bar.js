@@ -115,7 +115,7 @@ export function createContextBar(area, items, { label, avoid, more = 'extra', ra
       }
     }
     if (!at && spots.length) {
-      // no shape leaves every part free: the one over the fewest parts, never over the selection if any is not
+      // no shape leaves every part free: the one over the fewest parts, never over another bar or the selection if any is not
       const over = (r) => r.left < anchor.right && r.left + bar.offsetWidth > anchor.left && r.top < anchor.bottom && r.top + bar.offsetHeight > anchor.top;
       let best = null;
       for (let extra = 0, rows = 0; extra < 3; extra += 1) {
@@ -125,7 +125,8 @@ export function createContextBar(area, items, { label, avoid, more = 'extra', ra
         const p = where(false);
         const r = { left: p.left, top: p.top, right: p.left + bar.offsetWidth, bottom: p.top + bar.offsetHeight };
         const { blocked, covered } = coverOf([r], spots);
-        const cost = [over(p) ? 1 : 0, blocked, covered];
+        const hits = [...rects, ...clear].some((a) => r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top);
+        const cost = [hits ? 1 : 0, over(p) ? 1 : 0, blocked, covered]; // never over another bar (#215) first
         const k = best ? cost.findIndex((c, i) => c !== best.cost[i]) : -1;
         if (!best || (k >= 0 && cost[k] < best.cost[k])) best = { extra, p, cost };
       }

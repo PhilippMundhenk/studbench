@@ -2095,9 +2095,9 @@ export function createEditor(view, getLibrary, ui) {
     const better = (a, b) => { const k = a.findIndex((v, i) => v !== b[i]); return k >= 0 && a[k] < b[k]; };
     // the handles shown already stay where they are when the bar finds a place clear of them, so a
     // step does not send them away from under the next tap
+    const shown = handles.rect(); // where the handles are now (a later way may hide them)
     const keep = () => {
-      const pad = handles.rect();
-      bar.show(BAR_IDS, at, { clear: [pad], spots });
+      bar.show(BAR_IDS, at, { clear: [shown], spots });
       showHandles();
     };
     // the bar where it goes by itself, the handles around it
@@ -2116,7 +2116,7 @@ export function createEditor(view, getLibrary, ui) {
     };
     // the first way that is as it should be, else the best of them
     let best = null;
-    for (const way of [...(handles.rect() ? [keep] : []), barFirst, handlesFirst(null), ...(spots.length ? SHAPES.map(handlesFirst) : [])]) {
+    for (const way of [...(shown ? [keep] : []), barFirst, handlesFirst(null), ...(spots.length ? SHAPES.map(handlesFirst) : [])]) {
       way();
       const c = cost();
       if (good(c)) return true;

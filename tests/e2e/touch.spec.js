@@ -216,10 +216,10 @@ test('on touch the context bar holds the actions in one row; "…" shows Tip, Co
   await frames(page, 2);
   if (await page.locator('#handles').isVisible()) {
     // with the handles beside the part (#212) they hold Turn, Tip, and Mirror, Group, Ungroup behind
-    // their own "…": the bar keeps the rest in one row
+    // their own "…": the bar keeps the rest in one row (more where one row would cover a part, #237)
     expect(await page.locator('#touch-bar').getAttribute('data-show')).toBe('paint copy undo remove more done');
     const row = await page.locator('#touch-bar .touch-button:visible').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
-    expect(row, 'one row').toBe(1);
+    expect(row, 'one row, or a few where one row would cover a part (#237)').toBeLessThanOrEqual(3);
     await page.locator('#handles [data-handle="tip"]').tap();
     await expect.poll(async () => (await part(1)).tilt ?? 0).not.toBe(0);
     await bar('undo').tap();
