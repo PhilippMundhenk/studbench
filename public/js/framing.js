@@ -63,3 +63,24 @@ export function followView({ fit, focus, distance, max }) {
   const fits = needed <= far + 1e-6;
   return { target: fits && fit ? fit.target : focus, distance: Math.max(distance, Math.min(max, needed)) };
 }
+
+export const ROOM_UP = 48; // LDU: two bricks above a part that went down stay in view, the next part and its sign (#241)
+
+/**
+ * The box the view follows after a part went down (#241), in LDraw axes (-Y up): the part's `box` with room
+ * for what comes next: `up` LDU above it (the next part on a tower and the kids' sign over its ghost) and,
+ * when `before` (the box of the part placed before it) says which way the build goes, the part's own size
+ * further that way (the next brick of a row), along the axis it went most.
+ */
+export function roomAhead(box, before = null, up = ROOM_UP) {
+  const out = { min: { ...box.min, y: box.min.y - up }, max: { ...box.max } };
+  if (!before) return out;
+  const mid = (b, a) => (b.min[a] + b.max[a]) / 2;
+  const [dx, dz] = [mid(box, 'x') - mid(before, 'x'), mid(box, 'z') - mid(before, 'z')];
+  if (Math.max(Math.abs(dx), Math.abs(dz)) < 1) return out;
+  const a = Math.abs(dx) >= Math.abs(dz) ? 'x' : 'z';
+  const size = box.max[a] - box.min[a];
+  if ((a === 'x' ? dx : dz) > 0) out.max[a] += size;
+  else out.min[a] -= size;
+  return out;
+}

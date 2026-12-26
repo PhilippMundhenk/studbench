@@ -62,3 +62,15 @@ test('the view follows the build (#219): only when a part is near the edge; out 
   assert.deepEqual(followView({ fit: null, focus, distance: 300, max: 400 }), { target: focus, distance: 300 });
   assert.deepEqual(followView({ fit, focus, distance: 700, max: 400 }), { target: fit.target, distance: 700 }); // zoomed out by hand: not closer
 });
+
+test('the view follows with room ahead (#241): two bricks above the part, and its size further the way the build goes', async () => {
+  const { ROOM_UP, roomAhead } = await import('../../public/js/framing.js');
+  const part = box([-20, -96, -20], [20, -72, 20]); // a 2 x 2 brick on a tower (LDraw: -Y up)
+  assert.deepEqual(roomAhead(part), box([-20, -96 - ROOM_UP, -20], [20, -72, 20]));
+  // a row to the right (+X): the next brick's place is in it too
+  const right = roomAhead(box([40, -24, -20], [120, 0, 20]), box([-40, -24, -20], [40, 0, 20]));
+  assert.deepEqual(right, box([40, -24 - ROOM_UP, -20], [200, 0, 20]));
+  // towards the camera (-Z), and a part right on top of the last one (no sideways way to go)
+  assert.deepEqual(roomAhead(box([0, -24, -60], [40, 0, -20]), box([0, -24, -20], [40, 0, 20]), 0), box([0, -24, -100], [40, 0, -20]));
+  assert.deepEqual(roomAhead(part, box([-20, -72, -20], [20, -48, 20]), 0), part);
+});
