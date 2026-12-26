@@ -280,6 +280,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
    */
   function resetView() {
     const bounds = modelBounds();
+    const parts = !bounds.isEmpty(); // a model, not the empty plate (that one may reach under the build bar)
     const touch = touchScreen();
     // an empty model: the home view shows the usual 32 x 32 plate; another plate is framed (on a touch screen, any plate)
     if (bounds.isEmpty() && !plate.state.none && (touch || plate.state.width !== 32 || plate.state.depth !== 32)) bounds.setFromObject(plate.plate);
@@ -298,7 +299,7 @@ export function createScene(canvas, { background = '#E8EBF0', baseplate = '#A0A5
     const below = coveredBelow();
     const h = canvas.clientHeight;
     let up = 0;
-    if (below > 0 && !bounds.isEmpty()) {
+    if (below > 0 && parts) {
       camera.updateMatrixWorld();
       const ys = [];
       for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) ys.push(((1 - new THREE.Vector3(x, y, z).project(camera).y) / 2) * h);
