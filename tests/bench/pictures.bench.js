@@ -1,6 +1,10 @@
 // Benchmark (#154): part pictures in a large group, kids mode on a tablet, with a generated library of 500
 // simple parts (tests/helpers/many-parts.js): the time to the first screen of pictures, the time until the
 // pictures are drawn after a fast scroll to the end, the long tasks while scrolling, and a second visit.
+// #218: no fixed waits and no retries. Each visit waits for the app's signals: every tile seen by the
+// palette's observer (data-near, #208/#209) and every tile near the view drawn, before the counters are
+// read and before it scrolls; the previewer idle and the picture cache written (flush) before it leaves.
+// The second visit must find the same tiles near the view, all from the cache.
 import { appendFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { manyPartsLibrary } from '../helpers/many-parts.js';
@@ -36,6 +40,14 @@ test(`part pictures in a group of ${COUNT} parts`, async ({ page }) => {
     await page.locator('.group-tile[data-group="technic"]').click();
     await page.locator('.more-tile').click(); // the whole group, not the first 24 (#156); the time counts from here
     const first = await page.evaluate(() => window.drawnAfter(window.clickAt));
+    // the tiles near the view (the observer's margin, not only the screen) are drawn too, so the first visit
+    // keeps every picture the second one asks for first; a tile on its way is never counted half
+    await page.waitForFunction(() => {
+      const tiles = [...document.querySelectorAll('.part-tile')];
+      return tiles.length > 0 && tiles.every((t) => t.dataset.near !== undefined)
+        && tiles.filter((t) => t.dataset.near === 'true').every((t) => t.dataset.preview === 'ready' || t.dataset.preview === 'missing');
+    }, null, { timeout: 60000 });
+    const near = await page.evaluate(() => [...document.querySelectorAll('.part-tile[data-near="true"]')].map((t) => t.dataset.part).sort());
     const firstRenders = await page.evaluate(() => window.studbench.palette.previewer.stats.renders);
     await page.evaluate(() => { window.longTasks.length = 0; });
     const scrolled = performance.now();
@@ -47,8 +59,11 @@ test(`part pictures in a group of ${COUNT} parts`, async ({ page }) => {
     const scroll = performance.now() - scrolled; // how long the pages of tiles took to come
     const end = await page.evaluate(() => { const s = document.querySelector('.palette-scroll'); s.scrollTop = s.scrollHeight; return window.drawnAfter(performance.now()); });
     const result = await page.evaluate(() => ({ long: window.longTasks.slice(), stats: { ...window.studbench.palette.previewer.stats, log: undefined } }));
+    // every picture under way is drawn and handed to the cache, then the cache is written: the cache's
+    // write signal, not a guess, before the next visit
+    await page.waitForFunction(() => !window.studbench.palette.previewer.busy, null, { timeout: 60000 });
     await page.evaluate(() => window.studbench.palette.previewer.flush());
-    return { first, firstRenders, scroll, end, ...result };
+    return { first, firstRenders, near, scroll, end, ...result };
   }
   const one = await visit();
   const two = await visit();
@@ -65,5 +80,6 @@ test(`part pictures in a group of ${COUNT} parts`, async ({ page }) => {
   console.log(lines.join('\n'));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Part pictures benchmark\n\n${lines.join('\n')}\n`);
   expect(one.stats.renders).toBeLessThan(COUNT); // the tiles passed by were not all drawn
-  expect(two.firstRenders).toBe(0); // the second visit draws nothing for the first screen
+  expect(two.near, 'the second visit has the same tiles near the view').toEqual(one.near);
+  expect(two.firstRenders).toBe(0); // the second visit draws nothing for the tiles near the view
 });
