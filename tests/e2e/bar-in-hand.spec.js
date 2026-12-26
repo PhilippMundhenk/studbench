@@ -1,10 +1,9 @@
 // A plain bar in a minifigure's hand (#220), by touch on a tablet: a tap at the hand's grip puts a 3L bar
-// upright into it, its middle where a tool's handle goes; it is held by the hand (a joint, nothing floats).
+// upright into it, its middle where a tool's handle goes; it is joined to the hand.
 // The exact places, Turn, saving and undo are in the snap matrix (tests/unit/snap-rows/minifig.js).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, ready, frames, LOAD, drawn } from './fixtures.js';
-import { checkStability } from '../../public/js/stability.js';
 import { FIXTURE_LIBRARY } from '../helpers/zip.js';
 
 const INDEX = ['3820.dat\tMinifig Hand\t\tPart', '87994.dat\tBar  3L\t\tPart'].join('\n');
@@ -63,12 +62,7 @@ test.describe('a plain bar in a hand by touch on a tablet', () => {
       await touch.tap(grip.x, grip.y);
       await expect.poll(async () => (await parts(page)).length).toBe(2);
       expect((await parts(page))[1]).toEqual({ part: '87994.dat', position: { x: 0, y: -90.823, z: -9.895 }, rotation: 0, tilt: 0 });
-      // held by the hand: a joint, the bar does not float
+      // held by the hand: the stability check counts this joint (its rules are in the snap matrix)
       expect(await run(page, () => window.studbench.editor.joints())).toEqual([{ a: 1, b: 2 }]);
-      const floating = await run(page, () => {
-        const { editor } = window.studbench;
-        return { parts: editor.model.parts, sizes: Object.fromEntries(editor.model.parts.map((p) => [p.part, editor.sizes.get(p.part)])), joints: editor.joints() };
-      });
-      expect(checkStability(floating.parts, (p) => floating.sizes[p], floating.joints).floating).not.toContain(2); // the bar (the hand alone floats here)
   });
 });
