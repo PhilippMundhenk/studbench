@@ -93,6 +93,8 @@ for (const [where, viewport] of SCREENS) {
         test.setTimeout(120000);
         await start(page, { kids });
         const touch = await fingers(page);
+        // the tasks of #211 with a view that stays put (following the build is tested in follow.spec.js, #219)
+        await editor(page, () => window.studbench.view.pauseFollow());
 
         // the wall: 2 × 4 bricks in a running bond, three rows; each press aims at the top it goes on
         await choose(page, '3001.dat');
