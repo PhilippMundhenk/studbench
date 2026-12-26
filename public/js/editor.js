@@ -29,7 +29,7 @@ import { SpatialHash } from './spatial.js';
 import { SWINGS, connectionPlacement, connectorsOf, hinged, isFigure, isJoint, jointsOf, needsFrame, nextJointStep, nextSwing, placedConnectors } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
-import { LIFT_LDU, TAP_SLOP, TWIST_START, VIEW_TURN, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
+import { LIFT_LDU, TAP_SLOP, TWIST_START, VIEW_TURN, LONG_PRESS_MS, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
 import { TURN_ICONS, createHandles, groundSteps } from './handles.js';
 import { XRAY_MS, angleText, arcPath, coveredStuds, feel } from './snap-feedback.js';
@@ -1537,7 +1537,7 @@ export function createEditor(view, getLibrary, ui) {
     endPress();
     const id = pickPart(event.clientX, event.clientY);
     const kind = pressKind({ hit: id !== null, selected: id !== null && state.selection.has(id), more: state.more });
-    state.press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, id, kind, moved: false, long: false, timer: null };
+    state.press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, id, kind, moved: false, long: false, timer: null };
     // a selected part or a box: the finger belongs to the editor; anything else turns the camera
     if (kind !== 'camera') {
       controls.enabled = false;
@@ -1556,12 +1556,26 @@ export function createEditor(view, getLibrary, ui) {
   function longPress() {
     const press = state.press;
     press.long = true;
+    press.before = { ids: [...state.selection], selected: state.selected, more: state.more, via: state.via };
     fingerAt(press);
     controls.enabled = false;
     const ids = withGroup(press.id);
     selectIds([...new Set([...state.selection, ...ids])], state.selected ?? press.id);
     setMore(true, 'touch');
     buzz();
+  }
+
+  /**
+   * True, and the long press taken back, when `event` (a move past the slop, or the lift) happened within
+   * the long-press time by its own time stamp (#233): on a busy page the browser can hand out the press's
+   * moves only after the timer ran, so the timer saw a still finger that was not still.
+   */
+  function notLong(press, event) {
+    if (!press?.long || !press.before || !(event.timeStamp - press.t < LONG_PRESS_MS)) return false;
+    press.long = false;
+    selectIds(press.before.ids, press.before.selected);
+    setMore(press.before.more, press.before.via);
+    return true;
   }
 
   /** Ends the finger's press; returns it when it was `event`'s, else null. */
@@ -1741,6 +1755,7 @@ export function createEditor(view, getLibrary, ui) {
     if (!press.moved) {
       if (!travelled(press, point)) return true; // within the slop: still a tap, nothing moves
       press.moved = true;
+      notLong(press, event); // it moved before the long-press time (#233): a drag after all
       lastSpot = null; // the view or a part moves: the next tap is not on the same spot any more (#174)
       // the view turns from where the finger left the slop, so only the travel beyond it counts
       const k = TAP_SLOP / Math.hypot(point.x - press.x, point.y - press.y);
@@ -2137,6 +2152,7 @@ export function createEditor(view, getLibrary, ui) {
       controls.enabled = true;
       return;
     }
+    if (press && !press.moved && event.type === 'pointerup') notLong(press, event); // lifted in time: a tap after all (#233)
     if (press && !press.moved && !press.long && event.type === 'pointerup') {
       tap(press);
       controls.enabled = true;

@@ -294,7 +294,8 @@ to do next.
   - Several parts: *Select more* makes taps add and take away parts; a long press (half a second)
     on a part adds it and turns *Select more* on; with it on, a finger on empty space draws a box.
   - A busy page never turns a quick press-drag into a long press (#233): the long press is decided only
-    after the finger's moves and lift that are already waiting have been handled, and the part
+    after the finger's moves and lift that are already waiting have been handled (and taken back when
+    moves or a lift arrive later but happened within the long-press time by their time stamps, #231), and the part
     pictures pause while a finger is down (each picture also yields before its work).
   - After a delete by touch an *Undo* button stays at the same place for a few seconds (it pulses).
   - Feedback: the selection's outline is drawn over the parts, and a short vibration confirms a
