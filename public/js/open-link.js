@@ -121,7 +121,11 @@ export async function initOpenLink(app, { href = location.href, history = window
   history.replaceState(history.state, '', withoutOpen(href));
   const files = app.files;
   const fail = async (message) => {
-    if (app.library) await files.restore(); // the restored model's "Opened …" would cover the message
+    // the model kept in the browser comes back with its own "Opened …" line, which would cover the message
+    // (#230): with the library it is restored first; without it, it comes back when the library is there,
+    // and the message is said again after it
+    if (app.library) await files.restore();
+    else libraryReady(app, doc).then(() => files.restore()).then(() => files.say(message, 'error'), () => files.say(message, 'error'));
     files.say(message, 'error');
     files.report(t('open_link.failed_title'), [message]);
     return 'failed';

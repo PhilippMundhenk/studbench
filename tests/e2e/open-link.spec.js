@@ -185,5 +185,7 @@ test('the Studstash address saved in the page is the one that counts after a rel
   await page.route('**/api/studstash-url', (route) => route.fulfill({ json: { url: '', locked: false, pin: false } }));
   await page.goto(link());
   await opened(page, 'failed');
+  // the model kept in the browser comes back with the parts library; the refusal is still what the line says (#230)
+  await expect.poll(() => drawn(page), LOAD).toBe(5);
   await expect(status(page)).toHaveText(`Studbench opens models only from its own address, not from 127.0.0.1:${STUDSTASH_PORT}. If 127.0.0.1:${STUDSTASH_PORT} is your Studstash, set it as the Studstash address (Used vs. owned / STUDBENCH_STUDSTASH_URL).`);
 });
