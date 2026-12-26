@@ -371,6 +371,14 @@ for (const [where, viewport] of SCREENS) {
         expect(await size(page)).toBe(3);
         expect(await mode(page)).toBe('placing');
         await tapUntil(page.locator('#place-done'), () => mode(page), 'idle');
+        // the view followed the part aimed far out with room for the next one (#241) and Undo does not follow
+        // back: where the third part went out of the view, Reset view shows the model again, as a user would
+        await expect.poll(() => editor(page, () => window.studbench.view.gliding)).toBe(false);
+        if (!(await onView(page, await partAt(page, third.id)))) {
+          await page.locator('#reset-view').tap();
+          await expect.poll(async () => onView(page, await partAt(page, third.id))).toBe(true);
+          await expect.poll(() => editor(page, () => window.studbench.view.gliding)).toBe(false);
+        }
 
         // a wobble on a part (unselected, then selected) moves nothing and makes no undo step; where the
         // handles of the part selected after Done (#212) cover it, Done in its bar first, as a user would
