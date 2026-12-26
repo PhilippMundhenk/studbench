@@ -305,8 +305,10 @@ for (const [where, viewport] of SCREENS) {
         await expect(bar(page)).toHaveAttribute('data-show', 'undo');
         await expect(barButton(page, 'undo')).toBeVisible();
 
-        // select two with Select more (kids: a long press adds the second part)
-        await tapViewUntil(touch, await partAt(page, b), () => selection(page), [b]);
+        // select two with Select more (kids: a long press adds the second part); the view may have followed
+        // the moved part (#219) so far that b is off the screen: Reset view brings the model back (#237)
+        if (!(await onView(page, await partAt(page, b)))) await page.locator('#reset-view').tap();
+        await tapViewUntil(touch, await freeOn(page, b), () => selection(page), [b]);
         if (kids) {
           const second = await freeOn(page, c);
           await touch.down([[second.x, second.y]]);

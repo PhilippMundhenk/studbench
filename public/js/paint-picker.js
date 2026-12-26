@@ -87,14 +87,21 @@ export function createPaintPicker(area, { colours, kids, current, label, more, o
     const w = box.offsetWidth;
     const h = box.offsetHeight;
     const gap = 8;
-    const left = Math.max(gap, Math.min(view.width - w - gap, (anchor.left + anchor.right) / 2 - w / 2));
-    const free = (top) => top >= gap && top + h <= view.height - gap
-      && (avoid?.() ?? []).every((r) => left + w <= r.left || left >= r.right || top + h <= r.top || top >= r.bottom);
+    const centred = Math.max(gap, Math.min(view.width - w - gap, (anchor.left + anchor.right) / 2 - w / 2));
+    const keep = avoid?.() ?? [];
+    const free = ({ left, top }) => top >= gap && top + h <= view.height - gap && left >= gap && left + w <= view.width - gap
+      && keep.every((r) => left + w <= r.left || left >= r.right || top + h <= r.top || top >= r.bottom);
     const above = anchor.top - gap - h;
     const below = anchor.bottom + gap;
-    const top = [above, below].find(free) ?? (above >= gap ? above : Math.min(below, view.height - h - gap));
-    box.style.left = `${Math.round(left)}px`;
-    box.style.top = `${Math.round(Math.max(gap, top))}px`;
+    // above or below the button; else (the bar in rows, the handles beside it, #237) the free place nearest to it
+    const near = [];
+    for (let top = gap; top + h <= view.height - gap; top += 8) for (let left = gap; left + w <= view.width - gap; left += 8) near.push({ left, top });
+    const d = (p) => Math.hypot(p.left + w / 2 - (anchor.left + anchor.right) / 2, p.top + h / 2 - (anchor.top + anchor.bottom) / 2);
+    const at = [{ left: centred, top: above }, { left: centred, top: below }].find(free)
+      ?? near.filter(free).sort((a, b) => d(a) - d(b))[0]
+      ?? { left: centred, top: above >= gap ? above : Math.min(below, view.height - h - gap) };
+    box.style.left = `${Math.round(at.left)}px`;
+    box.style.top = `${Math.round(Math.max(gap, at.top))}px`;
   }
 
   function outside(event) {

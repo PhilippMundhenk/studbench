@@ -88,6 +88,14 @@ html[data-kids="true"] .touch-done .icon { width: 44px; height: 44px; }
 .touch-button[data-kid="square-plus"] { --kid: #6A1B9A; }
 .touch-button[data-kid="undo-2"] { --kid: #1D5BC4; }
 .touch-button[data-kid="rotate-cw-square"] { --kid: #B45309; }
+/* the moves in the bar when the handles have no room (#237): the handles' colours */
+.touch-button[data-kid="arrow-big-right"] { --kid: #1D5BC4; }
+.touch-button[data-kid="chevrons-up"], .touch-button[data-kid="chevrons-down"] { --kid: #6A1B9A; }
+.touch-button[data-kid="arrow-big-right"] .icon { transition: transform 0.15s; }
+/* the moves in the bar are icons only, as on the handles (their names stay for screen readers and as
+   tooltips): the bar stays one button high and fits a small view */
+.touch-button:is([data-kid="arrow-big-right"], [data-kid="chevrons-up"], [data-kid="chevrons-down"]) .touch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html:not([data-kids="true"]) .touch-button:is([data-kid="arrow-big-right"], [data-kid="chevrons-up"], [data-kid="chevrons-down"]) { color: var(--primary); }
 .touch-button:disabled { opacity: 0.4; filter: grayscale(1); cursor: default; }
 .icon[data-icon="rotate-cw-square"] { --icon: url("../vendor/lucide/rotate-cw-square.svg"); }
 .icon[data-icon="ellipsis"] { --icon: url("../vendor/lucide/ellipsis.svg"); }
@@ -231,6 +239,8 @@ html[data-kids="true"] .paint-picker .paint-swatch { width: 64px; height: 64px; 
   pointer-events: none;
 }
 html[data-kids="true"] .handles { --handle: 64px; gap: 8px; }
+/* a phone either way round: 56 px (still the kids' least, #237), so the pad finds room beside the model */
+@media (max-width: 700px), (max-height: 500px) { html[data-kids="true"] .handles { --handle: 56px; } }
 /* two rows like a keyboard's arrows where the 3 × 3 pad has no room (a phone, kids' 64 px) */
 .handles[data-shape="wide"] {
   grid-template-columns: repeat(5, var(--handle));
@@ -240,6 +250,16 @@ html[data-kids="true"] .handles { --handle: 64px; gap: 8px; }
 html[data-kids="true"] .handles[data-shape="wide"] {
   grid-template-columns: repeat(4, var(--handle));
   grid-template-areas: "turn away tip up" "left toward right down";
+}
+/* two columns, docked at the view's edge where the view is short and wide (a phone held sideways, #237) */
+.handles[data-shape="tall"] {
+  grid-template-columns: repeat(2, var(--handle));
+  grid-template-rows: repeat(5, var(--handle));
+  grid-template-areas: "up away" "left right" "down toward" "turn tip" "more .";
+}
+html[data-kids="true"] .handles[data-shape="tall"] {
+  grid-template-rows: repeat(4, var(--handle));
+  grid-template-areas: "up away" "left right" "down toward" "turn tip";
 }
 html[data-compact="true"] .handles { z-index: 9; }
 .handle {

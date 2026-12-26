@@ -12,7 +12,7 @@
 // Each tap is one step (one undo step); a finger held on an arrow repeats it. While a finger is on a
 // handle they stay where they are, so a held arrow never slides away from under the finger.
 // The rules (which arrow moves which way, where the pad goes) are pure functions, tested in node.
-import { holdTimer, LONG_PRESS_MS } from './touch.js';
+import { coverOf, holdTimer, LONG_PRESS_MS } from './touch.js';
 import { angleText } from './snap-feedback.js';
 
 export const REPEAT_MS = 180; // a held arrow steps this often after the long press
@@ -20,6 +20,8 @@ export const HANDLE_GAP = 12; // px between the selection and the handles
 export const FINGER = 24; // px around the finger the handles keep free (half a fingertip)
 
 const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+// lexicographic order of two costs [a0, a1, …]: true when `a` comes first
+const before = (a, b) => { const k = a.findIndex((v, i) => v !== b[i]); return k >= 0 && a[k] < b[k]; };
 const grow = (r, by) => ({ left: r.left - by, top: r.top - by, right: r.right + by, bottom: r.bottom + by });
 
 /**
@@ -50,8 +52,11 @@ export function groundSteps(x, z) {
  * jump with each step; `hold` keeps it even when it is not (a finger is on it). `prefer`: tiers of
  * rects it keeps clear of when it can, the first tier first (the other parts, then their middles). Beside the selection
  * first (right, left), then above and below, then the free place nearest to it; null when there is none.
+ * `spots` (#237): for each other part the places a finger takes it at. With them the pad goes where it
+ * covers the fewest of those places, beside the selection when that is as good, anywhere in the view
+ * otherwise (docked at an edge, say); `strict` only where every part keeps at least one place free.
  */
-export function placePad(anchor, size, bounds, { avoid = [], prefer = [], finger = null, previous = null, hold = false, gap = HANDLE_GAP, margin = 8 } = {}) {
+export function placePad(anchor, size, bounds, { avoid = [], prefer = [], spots = null, strict = false, finger = null, previous = null, hold = false, gap = HANDLE_GAP, margin = 8 } = {}) {
   if (hold && previous) return previous;
   // rather not over the other parts (a tap meant for one would hit a handle), where there is room:
   // each tier of rects in turn (the parts, then the spots a finger takes them at), then none
@@ -67,8 +72,14 @@ export function placePad(anchor, size, bounds, { avoid = [], prefer = [], finger
   const fits = (p, keepOff) => p.left >= lo.x - 0.5 && p.left <= hi.x + 0.5 && p.top >= lo.y - 0.5 && p.top <= hi.y + 0.5
     && !keepOff.some((r) => intersects({ left: p.left, top: p.top, right: p.left + size.width, bottom: p.top + size.height }, r));
   const free = (p) => fits(p, [grow(anchor, gap - 1), ...others]);
+  const rect = (p) => ({ left: p.left, top: p.top, right: p.left + size.width, bottom: p.top + size.height });
+  // each part's places with the box round them, so a pad far from a part skips it at once
+  const parts = (spots ?? []).filter((list) => list.length).map((list) => ({ list, box: list.reduce((a, b) => ({
+    left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) })) }));
+  const cover = (p) => { const r = rect(p); return coverOf([r], parts.filter((q) => intersects(r, q.box)).map((q) => q.list)); };
   // the pad stays while the selection does not reach it (a step towards it may eat most of the gap)
-  if (previous && fits(previous, [grow(anchor, 2), ...others])) return previous;
+  // and, while it keeps clear of the parts, does not block one it left free
+  if (previous && fits(previous, [grow(anchor, 2), ...others]) && (!spots || !cover(previous).blocked)) return previous;
   const midY = clamp((anchor.top + anchor.bottom) / 2 - size.height / 2, lo.y, hi.y);
   const midX = clamp((anchor.left + anchor.right) / 2 - size.width / 2, lo.x, hi.x);
   // beside it: level with its middle, its top or its bottom; above or below it: its middle, left or right
@@ -80,22 +91,29 @@ export function placePad(anchor, size, bounds, { avoid = [], prefer = [], finger
     ...lefts.map((left) => ({ left, top: anchor.top - gap - size.height })),
     ...lefts.map((left) => ({ left, top: anchor.bottom + gap })),
   ].filter((p) => p.left >= lo.x - 0.5 && p.left <= hi.x + 0.5 && p.top >= lo.y - 0.5 && p.top <= hi.y + 0.5);
-  const first = near.find(free);
+  const first = spots ? null : near.find(free);
   if (first) return first;
-  // the free place nearest to the selection's middle, on an 8 px grid
+  // the free place nearest to the selection's middle, on an 8 px grid; with `spots` the one over the
+  // fewest places a part is tapped at (beside the selection first when it is as good)
   const cx = (anchor.left + anchor.right) / 2;
   const cy = (anchor.top + anchor.bottom) / 2;
+  const grid = [];
+  const step = parts.length > 60 ? 16 : 8; // a big model: a coarser grid, so it stays quick
+  for (let top = lo.y; top <= hi.y + 0.5; top += step) for (let left = lo.x; left <= hi.x + 0.5; left += step) grid.push({ left, top });
   let best = null;
-  for (let top = lo.y; top <= hi.y + 0.5; top += 8) {
-    for (let left = lo.x; left <= hi.x + 0.5; left += 8) {
-      const p = { left, top };
-      if (!free(p)) continue;
-      const d = Math.hypot(left + size.width / 2 - cx, top + size.height / 2 - cy);
-      if (!best || d < best.d) best = { ...p, d };
-    }
+  for (const [i, p] of [...(spots ? near : []), ...grid].entries()) {
+    if (!free(p)) continue;
+    const { blocked, covered } = cover(p);
+    if (strict && blocked) continue;
+    const d = i < (spots ? near.length : 0) ? i : near.length + Math.hypot(p.left + size.width / 2 - cx, p.top + size.height / 2 - cy);
+    const cost = [blocked, covered, d];
+    if (!best || before(cost, best.cost)) best = { p, cost };
   }
-  return best && { left: best.left, top: best.top };
+  return best && { left: best.p.left, top: best.p.top };
 }
+
+/** The pad's shapes, the first first (#237): 3 × 3, two rows, two columns. */
+export const SHAPES = Object.freeze(['square', 'wide', 'tall']);
 
 /** The icon for each thing Turn does (#212): turn, bend a hinge, swing a door, swivel, roll on a side stud. */
 export const TURN_ICONS = Object.freeze({ turn: 'rotate-cw', bend: 'spline', swing: 'door-open', swivel: 'iteration-cw', roll: 'rotate-3d' });
@@ -248,7 +266,7 @@ export function createHandles(area, { label, labels, run, avoid = () => [], menu
      * Shows the handles next to `anchor`: `steps` from groundSteps(), `turn` { kind, angle } (angle
      * null: none to show), `tip` whether Tip can act, `finger` the last finger's point (view coordinates).
      */
-    show({ anchor, bounds, steps, turn, tip, finger = null, clear = [], prefer = [] }) {
+    show({ anchor, bounds, steps, turn, tip, finger = null, clear = [], prefer = [], spots = [], only = null }) {
       for (const dir of ['left', 'right', 'away', 'toward']) {
         const b = buttons.get(dir);
         b.dataset.dx = String(steps[dir].step[0]);
@@ -271,18 +289,21 @@ export function createHandles(area, { label, labels, run, avoid = () => [], menu
       pad.hidden = false;
       const a = area.getBoundingClientRect();
       const rects = avoid().filter((el) => el && !el.hidden && el.getClientRects().length).map((el) => inArea(el.getBoundingClientRect(), a));
-      // a 3 × 3 pad; where it does not fit (a phone, kids' 64 px), two rows like a keyboard's arrows
-      // clear of the other parts (then of their middles) in either shape before over them in any
-      const shapes = !wasHidden && before === 'wide' ? ['wide', 'square'] : ['square', 'wide'];
+      // a 3 × 3 pad; where it does not fit (a phone, kids' 64 px), two rows like a keyboard's arrows, or
+      // two columns at the view's edge (a phone held sideways, #237); clear of the other parts (then of
+      // their middles) in any shape before over them in any. The shape shown stays first.
+      const shapes = only ? [only] : [...new Set([...(!wasHidden && SHAPES.includes(before) ? [before] : []), ...SHAPES])];
       const sizes = Object.fromEntries(shapes.map((shape) => {
         pad.dataset.shape = shape;
         return [shape, { width: pad.offsetWidth, height: pad.offsetHeight }];
       }));
-      const tries = [...prefer, []].flatMap((tier) => shapes.map((shape) => ({ tier, shape })));
-      for (const { tier, shape } of tries) {
+      // then (#237) where every other part keeps a place to tap it, then over the fewest such places
+      const tiers = [...prefer.map((tier) => ({ tier })), ...(spots.length ? [{ spots, strict: true }] : []), { spots }];
+      const tries = tiers.flatMap((t) => shapes.map((shape) => ({ ...t, shape })));
+      for (const { tier = [], shape, ...scored } of tries) {
         pad.dataset.shape = shape;
         const same = !wasHidden && shape === before;
-        const at = placePad(anchor, sizes[shape], bounds, { avoid: [...rects, ...clear, ...tier], finger, previous: same ? where : null, hold: same && down });
+        const at = placePad(anchor, sizes[shape], bounds, { avoid: [...rects, ...clear, ...tier], ...scored, finger, previous: same ? where : null, hold: same && down });
         if (!at) continue;
         where = { left: Math.round(at.left), top: Math.round(at.top) };
         pad.style.left = `${where.left}px`;

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FINGER, HANDLE_GAP, REPEAT_MS, TURN_ICONS, angleText, groundSteps, placePad } from '../../public/js/handles.js';
+import { FINGER, HANDLE_GAP, REPEAT_MS, SHAPES, TURN_ICONS, angleText, groundSteps, placePad } from '../../public/js/handles.js';
+import { coverOf } from '../../public/js/touch.js';
 
 const box = (left, top, right, bottom) => ({ left, top, right, bottom });
 const steps = (s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.step]));
@@ -70,6 +71,39 @@ test('the pad stays where it is while it can, and always while a finger is on it
   // a previous place now under a bar or outside the view is given up
   assert.notDeepEqual(placePad(box(300, 250, 400, 330), pad, view, { previous, avoid: [box(500, 0, 800, 600)] }), previous);
   assert.notDeepEqual(placePad(box(300, 250, 400, 330), pad, box(0, 0, 560, 600), { previous }), previous);
+});
+
+test('the pad leaves every other part a place to tap it, docked away from the selection when it must (#237)', () => {
+  const view = box(0, 0, 400, 600);
+  const pad = { width: 120, height: 120 };
+  const sel = box(150, 250, 250, 330);
+  const spot = (x, y) => box(x - 12, y - 12, x + 12, y + 12);
+  const area = (p) => box(p.left, p.top, p.left + 120, p.top + 120);
+  // nothing in the way: beside the selection, as without parts
+  assert.deepEqual(placePad(sel, pad, view, { spots: [] }), { left: 250 + HANDLE_GAP, top: 230 });
+  // a part right of it, one left of it: above or below, where neither is covered
+  const sides = [[spot(320, 290)], [spot(80, 290)]];
+  const off = placePad(sel, pad, view, { spots: sides, strict: true });
+  assert.deepEqual(coverOf([area(off)], sides), { blocked: 0, covered: 0 });
+  assert.ok(off.top + 120 <= 250 || off.top >= 330, 'above or below');
+  // parts with a spot everywhere near the selection: the pad covers one of a part's places, not all of them
+  const busy = [[spot(320, 290), spot(380, 580)], [spot(80, 290), spot(20, 580)], [spot(200, 180), spot(200, 420)]];
+  const fair = placePad(sel, pad, view, { spots: busy, strict: true });
+  assert.equal(coverOf([area(fair)], busy).blocked, 0);
+  // no place leaves every part a place: strict gives none, otherwise the place that blocks the fewest
+  const full = [[box(0, 0, 400, 240)], [box(0, 340, 400, 600)], [box(0, 0, 140, 600)], [box(260, 0, 400, 600)]];
+  assert.equal(placePad(sel, pad, view, { spots: full, strict: true }), null);
+  const least = placePad(sel, pad, view, { spots: full });
+  assert.equal(coverOf([area(least)], full).blocked, 1); // one band, not a corner over two
+  // a pad kept from before is given up when it now blocks a part; kept while it does not
+  const previous = { left: 262, top: 230 };
+  assert.deepEqual(placePad(sel, pad, view, { spots: [[spot(400, 600)]], previous }), previous);
+  assert.notDeepEqual(placePad(sel, pad, view, { spots: [[spot(320, 290)]], previous }), previous);
+  // a big model: a coarser grid, still clear of every part's place
+  const many = Array.from({ length: 70 }, (_, i) => [spot(20 + (i % 10) * 4, 20 + Math.floor(i / 10) * 4)]);
+  assert.equal(coverOf([area(placePad(box(150, 0, 250, 600), pad, view, { spots: many, strict: true }))], many).blocked, 0);
+  // the shapes, the 3 × 3 first, two columns last (a phone held sideways)
+  assert.deepEqual([...SHAPES], ['square', 'wide', 'tall']);
 });
 
 test('Turn has an icon for each thing it does, and the angle is a short number (#212)', () => {

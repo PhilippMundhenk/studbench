@@ -112,12 +112,71 @@ export async function statusLine(page, screen) {
 }
 
 /**
+ * The parts a finger can tap (#237): those with a point of their top, middle or sides where the view
+ * itself is the topmost thing (no bar, handle or button over it), as ids; the selected parts left out.
+ */
+export function tappableParts(page) {
+  return page.evaluate(() => {
+    const { editor } = window.studbench;
+    const out = [];
+    for (const p of editor.model.parts) {
+      if (editor.state.selection.has(p.id)) continue;
+      const h = editor.sizes.get(p.part)?.h ?? 0;
+      const c = p.position;
+      const points = [c, { ...c, y: c.y + h / 2 }, ...[[10, 0], [-10, 0], [0, 10], [0, -10]].map(([dx, dz]) => ({ x: c.x + dx, y: c.y + h / 2, z: c.z + dz }))];
+      if (points.some((q) => { const s = editor.screenPoint(q); return document.elementFromPoint(s.x, s.y)?.id === 'scene'; })) out.push(p.id);
+    }
+    return out;
+  });
+}
+
+/**
+ * The move controls are in reach (#237): with a part selected by touch, the four arrows and ↑ / ↓ show
+ * (on the handles, or in the context bar when the handles have no room), each inside the 3D view, the
+ * topmost thing at its middle and at least 48 px (kids 56 px); and the context bar is not over the
+ * selection.
+ */
+export async function movesReachable(page, screen) {
+  const problems = await page.evaluate(() => {
+    const out = [];
+    const min = document.documentElement.dataset.kids === 'true' ? 56 : 48;
+    const view = document.getElementById('scene').getBoundingClientRect();
+    for (const id of ['left', 'right', 'away', 'toward', 'up', 'down']) {
+      const b = [...document.querySelectorAll(`#handles [data-handle="${id}"], #touch-bar [data-action="${id}"]`)].find((el) => el.checkVisibility());
+      if (!b) { out.push(`${id} is missing`); continue; }
+      const r = b.getBoundingClientRect();
+      if (r.left < Math.max(0, view.left) - 1 || r.top < Math.max(0, view.top) - 1 || r.right > Math.min(innerWidth, view.right) + 1 || r.bottom > Math.min(innerHeight, view.bottom) + 1) out.push(`${id} is outside the view`);
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!top || !b.contains(top)) out.push(`${id} is covered by ${top?.id || top?.className || top?.tagName}`);
+      if (Math.min(r.width, r.height) < min - 0.5) out.push(`${id} is ${Math.round(Math.min(r.width, r.height))} px`);
+    }
+    // the context bar is never over the selection
+    const { editor, view: scene } = window.studbench;
+    const bar = document.getElementById('touch-bar');
+    if (!bar.hidden) {
+      const b = bar.getBoundingClientRect();
+      for (const id of editor.state.selection) {
+        const box = new scene.THREE.Box3().setFromObject(editor.objects.get(id));
+        const c = box.getCenter(new scene.THREE.Vector3()).project(scene.camera);
+        const x = view.left + ((c.x + 1) / 2) * view.width;
+        const y = view.top + ((1 - c.y) / 2) * view.height;
+        if (x > b.left && x < b.right && y > b.top && y < b.bottom) out.push(`the context bar covers part ${id}`);
+      }
+    }
+    return out;
+  });
+  expect(problems, `${screen}: the move controls are in reach`).toEqual([]);
+}
+
+/**
  * The touch bars in their three states (#215): nothing selected, a part selected by a real tap (the
  * context bar) and placing (Done); in each the bars do not overlap and the view stays free enough.
+ * With the part selected every other part stays tappable and the moves are in reach (#237).
  * It ends as it started: placing stopped, nothing selected.
  */
 export async function touchBars(page, screen) {
   await freeView(page, `${screen}, nothing selected`);
+  const tappable = await tappableParts(page);
   const point = await page.evaluate(() => {
     const { editor } = window.studbench;
     for (const part of editor.model.parts) {
@@ -134,6 +193,10 @@ export async function touchBars(page, screen) {
   await expect(page.locator('#edit-status')).not.toBeEmpty(); // what is selected: the bar has made room for it
   await frames(page, 2);
   await freeView(page, `${screen}, a part selected by touch`);
+  const now = await tappableParts(page);
+  const selected = await page.evaluate(() => [...window.studbench.editor.state.selection]);
+  expect(tappable.filter((id) => !selected.includes(id) && !now.includes(id)), `${screen}: every other part stays tappable`).toEqual([]);
+  await movesReachable(page, screen);
   // Done: in the row, or behind "…" on the smallest screens
   if (!(await page.locator('#touch-bar [data-action="done"]').isVisible())) await page.locator('#touch-bar [data-action="extra"]').tap();
   await page.locator('#touch-bar [data-action="done"]').tap();
