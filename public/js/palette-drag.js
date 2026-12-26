@@ -89,7 +89,7 @@ export function createPaletteDrag(root, { onView, start, aim, drop, cancel, shee
     if (drag?.pointerId !== event.pointerId) return;
     const was = drag;
     end();
-    if (was.scrolled && !was.picked) swallow = now() + 400; // a scroll by the finger is no tap
+    if (was.scrolled && !was.picked) swallow = now() + 100; // a scroll by the finger is no tap (a click right after it)
     if (!was.picked) return;
     swallow = now() + 400;
     await was.ready;
@@ -101,7 +101,8 @@ export function createPaletteDrag(root, { onView, start, aim, drop, cancel, shee
   document.addEventListener('pointermove', move);
   for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, up);
   root.addEventListener('click', (event) => {
-    if (now() < swallow && event.target.closest?.('.part-tile')) {
+    // the browser's click after a drag; not the one start() sends to begin placing (#242)
+    if (event.isTrusted && now() < swallow && event.target.closest?.('.part-tile')) {
       event.stopPropagation();
       event.preventDefault();
     }
