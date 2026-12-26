@@ -149,6 +149,12 @@ to do next.
   - Lifting the finger puts the part where the ghost shows; a quick tap is still one tap, one part.
     Where it cannot go (red, beyond the plate) nothing goes down and the red ghost stays to say why.
   - After a part went down no ghost is left inside it: the ghost hides until the next finger comes down.
+  - A dragged part floats (#213): once the finger moves (and while a tile is dragged in, or a selected part
+    is moved, by finger or mouse) the ghost floats 1.5 studs above where it lands, a shadow in its colour
+    covers that footprint and a thin stem joins them, so the part is seen above the finger and the landing
+    is marked. The landing stays where the finger is (a lift in px went studs deep, #202). A moved part's
+    outline at its old place goes while it is dragged; dragged back to where it started, the move is off
+    (the part shows where it is, lifting changes nothing).
   - Sliding off the view (onto the parts, a bar or a button) or a second finger takes the aim back: the
     ghost goes and lifting places nothing. Holding still never ends placing (*Done*, the active tile
     or `Esc` do).

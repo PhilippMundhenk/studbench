@@ -27,7 +27,7 @@ import { SpatialHash } from './spatial.js';
 import { connectionPlacement, connectorsOf, hinged, isFigure, isJoint, jointsOf, needsFrame, nextJointStep, nextSwing, placedConnectors } from './connections.js';
 import { resolvePart } from './library.js';
 import { t } from './i18n.js';
-import { TAP_SLOP, TWIST_START, VIEW_TURN, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
+import { LIFT_LDU, TAP_SLOP, TWIST_START, VIEW_TURN, holdTimer, isDoubleTap, nearestWithin, nextUnder, onAny, orbitBy, pressKind, ringPoints, sameSpot, sideTarget, tapAction, travelled, twoFingers } from './touch.js';
 import { createContextBar, createDoneButton } from './context-bar.js';
 import { SHEET_QUERY } from './sheet.js';
 
@@ -76,12 +76,23 @@ export function createEditor(view, getLibrary, ui) {
   selectionBox.material.depthTest = false;
   selectionBox.renderOrder = 999;
   view.scene.add(selectionBox);
+  // #213: where a dragged part lands: a shadow on its footprint and a stem up to the part floating above it
+  const landing = new THREE.Group();
+  landing.name = 'landing';
+  landing.visible = false;
+  const shadowMaterial = new THREE.MeshBasicMaterial({ color: GHOST_OK, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadowMaterial);
+  const stemMaterial = new THREE.LineBasicMaterial({ color: GHOST_OK, depthTest: false });
+  const stem = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]), stemMaterial);
+  stem.renderOrder = 998;
+  landing.add(shadow, stem);
+  view.scene.add(landing);
 
   // mode: idle | placing (a new part follows the pointer) | dragging (a part is moved); the view's
   // data-edit-mode shows it. selected: the part clicked last (the one a drag moves); selection:
   // every selected id. Touch (#132): press is the finger down in select mode, more is "Select
   // more", via is how the selection was made last ('touch' shows the context bar).
-  const state = { mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
+  const state = { lifted: false, dragFrom: null, mode: 'idle', selected: null, selection: new Set(), clipboard: [], box: null, ghost: null, mates: [], matesLoad: null, spec: null, rotation: 0, swing: 0, tilt: 0, angle: 0, target: null, result: null, moved: false, ghostLoad: null, grab: null, press: null, more: false, via: null, undoAt: null, last: null, lastVia: null, flashes: 0 };
   const buzz = () => ui.haptic?.();
 
   function say(text, kind = 'info') {
@@ -664,11 +675,36 @@ export function createEditor(view, getLibrary, ui) {
       mate.object.visible = !!q;
     }
     ghostMaterial.color.setHex(result.valid ? GHOST_OK : GHOST_BAD);
+    if (state.lifted) liftGhost(result.valid);
+    else landing.visible = false;
     const fits = t(result.connected ? 'editor.connects_here' : 'editor.fits_here');
     ui.ghost.textContent = result.valid ? fits : t('editor.cannot_go_here', { reason: result.reason });
     ui.ghost.dataset.state = result.valid ? 'ok' : 'error';
     view.render();
     signGhost();
+  }
+
+  /**
+   * A dragged part floats above where it lands (#213): the ghost (and a moved group's other ghosts) go
+   * LIFT_LDU up, a shadow covers the footprint they land on and a stem joins it to them, so neither the
+   * finger nor the part hides the landing spot. Green or red as the ghost.
+   */
+  function liftGhost(valid) {
+    const shown = [state.ghost, ...state.mates.filter((m) => m.object.visible).map((m) => m.object)];
+    const box = new THREE.Box3();
+    for (const o of shown) box.expandByObject(o);
+    for (const o of shown) {
+      o.position.y -= LIFT_LDU; // the model's group is in LDraw axes: -y is up
+      o.updateMatrixWorld(true);
+    }
+    const cx = (box.min.x + box.max.x) / 2;
+    const cz = (box.min.z + box.max.z) / 2;
+    shadow.scale.set(Math.max(1, box.max.x - box.min.x), 1, Math.max(1, box.max.z - box.min.z));
+    shadow.position.set(cx, box.min.y + 0.3, cz);
+    stem.position.set(cx, box.min.y, cz);
+    stem.scale.set(1, LIFT_LDU, 1);
+    for (const m of [shadowMaterial, stemMaterial]) m.color.setHex(valid ? GHOST_OK : GHOST_BAD);
+    landing.visible = true;
   }
 
   /**
@@ -683,6 +719,8 @@ export function createEditor(view, getLibrary, ui) {
   }
 
   function endGhost() {
+    state.lifted = false;
+    landing.visible = false;
     setGhost(null);
     state.mode = 'idle';
     state.result = null;
@@ -701,6 +739,7 @@ export function createEditor(view, getLibrary, ui) {
    * finger comes. Placing goes on; the next press shows it at the finger.
    */
   function hideGhost() {
+    landing.visible = false;
     if (!state.ghost?.visible) return;
     state.ghost.visible = false;
     ui.ghost.textContent = '';
@@ -1172,7 +1211,7 @@ export function createEditor(view, getLibrary, ui) {
     // a press on a part selects it and starts a move; the camera stays still
     controls.enabled = false;
     if (state.selection.has(hit.id)) selectIds([...state.selection], hit.id); else select(hit.id);
-    startDrag(hit.id);
+    startDrag(hit.id, null, { x: event.clientX, y: event.clientY });
     canvas.setPointerCapture?.(event.pointerId);
   }
 
@@ -1180,9 +1219,10 @@ export function createEditor(view, getLibrary, ui) {
    * A move of the selection begins, with part `id` under the pointer. A finger (`press`) keeps its
    * grab offset: the part follows the finger from where it took it and does not jump to it (#136).
    */
-  function startDrag(id, press = null) {
+  function startDrag(id, press = null, from = press) {
     const p = model.get(id);
     state.grab = null;
+    state.dragFrom = from && { x: from.x, y: from.y }; // dragged back here, the move is off (#213)
     if (press) {
       const base = screenPoint({ x: p.position.x, y: p.position.y + sizeOf(p.part).h, z: p.position.z });
       state.grab = { x: base.x - press.x, y: base.y - press.y };
@@ -1294,6 +1334,7 @@ export function createEditor(view, getLibrary, ui) {
 
   /** Aims the part being placed at a point (client px): the ghost there, or none off the view (#211). */
   function aimAt(press, point) {
+    state.lifted = !!press.moved; // a finger that moves lifts the part (#213); a press shows it where it goes
     press.target = overView(point) ? pick(point.x, point.y, null, { sides: true }) : null;
     if (press.target) showGhost(press.target);
     else hideGhost();
@@ -1308,6 +1349,7 @@ export function createEditor(view, getLibrary, ui) {
       say(t('editor.this_cannot_go_here', { part: partName(state.spec.part), reason: t('snap.outside_baseplate') }), 'error');
       return;
     }
+    state.lifted = false;
     showGhost(press.target);
     const before = model.size;
     commitPlacing('touch');
@@ -1320,7 +1362,7 @@ export function createEditor(view, getLibrary, ui) {
   /** A drag from a palette tile (#211): aims at a point of the window, or hides the ghost off the view. */
   function aimFrom(x, y) {
     if (state.mode !== 'placing') return;
-    aimAt({}, { x, y });
+    aimAt({ moved: true }, { x, y }); // lifted while it is dragged (#213)
   }
 
   /** A drag from a palette tile lifts (#211): the part goes down where it was aimed, when that is on the view. */
@@ -1632,8 +1674,23 @@ export function createEditor(view, getLibrary, ui) {
     }
     if (state.mode !== 'dragging') return;
     const grab = (event.pointerType === 'touch' && state.grab) || { x: 0, y: 0 };
+    const point = { x: event.clientX, y: event.clientY };
+    if (state.dragFrom && !travelled(state.dragFrom, point)) {
+      // dragged back to where it started (#213): the move is off, the parts show where they are
+      if (state.ghost) {
+        showMoving(true);
+        state.ghost.visible = false;
+        for (const mate of state.mates) mate.object.visible = false;
+        landing.visible = false;
+        state.moved = false;
+        showSelection();
+        view.render();
+        signGhost();
+      }
+      return;
+    }
     // the whole selection is skipped: a group's parts are never ground for each other (#210)
-    const target = pick(event.clientX + grab.x, event.clientY + grab.y, new Set(state.selection));
+    const target = pick(point.x + grab.x, point.y + grab.y, new Set(state.selection));
     if (!target) return;
     if (!state.ghost) {
       const [ghost, mates] = await Promise.all([state.ghostLoad, state.matesLoad]);
@@ -1644,7 +1701,12 @@ export function createEditor(view, getLibrary, ui) {
         setMates(mates ?? []);
       }
     }
+    if (!state.moved) {
+      showMoving(false);
+      selectionBox.visible = false; // no empty outline at the old place while it is dragged (#213)
+    }
     state.moved = true;
+    state.lifted = true;
     showGhost(target);
   }
 
