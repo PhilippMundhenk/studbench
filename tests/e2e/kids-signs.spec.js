@@ -291,8 +291,7 @@ test.describe('tablet', () => {
       const shown = await editor(page, () => ({ ...window.studbench.editor.state.result.position, valid: window.studbench.editor.state.result.valid }));
       await page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), XRAY_MS + 400);
       if (shown.valid) {
-        const now = await editor(page, () => window.studbench.editor.state.result);
-        expect(now.valid, 'still green').toBe(true);
+        expect(await editor(page, () => window.studbench.editor.state.result.valid), 'still green').toBe(true);
       } else {
         await expect.poll(() => editor(page, () => window.studbench.editor.state.seeThrough.size), { timeout: 10000 }).toBeGreaterThan(0);
       }
