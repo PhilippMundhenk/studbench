@@ -101,7 +101,7 @@
   "editor.selected": "已选中：{what}",
   "editor.selected_group": "已选中：{what}（组 {groups}）",
   "editor.placing": "正在放置 {what}：点击一个凸点，或用方向键和 Enter。按 R 旋转，按 Esc 停止。",
-  "editor.placing_touch": "正在放置 {what}：点按要放的位置。“旋转”转动它，“完成”停止。",
+  "editor.placing_touch": "正在放置 {what}：点按要放的位置。",
   "editor.this_cannot_go_here": "这个 {part} 不能放在这里：{reason}。",
   "editor.placed": "已放置 {what}。",
   "editor.turned": "已旋转 {what}。",

@@ -101,7 +101,7 @@
   "editor.selected": "Selected: {what}",
   "editor.selected_group": "Selected: {what} (group {groups})",
   "editor.placing": "Placing {what}: click a stud, or arrows and Enter. R turns it, Esc stops.",
-  "editor.placing_touch": "Placing {what}: tap where it goes. Turn turns it, Done stops.",
+  "editor.placing_touch": "Placing {what}: tap where it goes.",
   "editor.this_cannot_go_here": "This {part} cannot go here: {reason}.",
   "editor.placed": "Placed {what}.",
   "editor.turned": "Turned {what}.",

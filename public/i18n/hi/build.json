@@ -101,7 +101,7 @@
   "editor.selected": "चुना हुआ: {what}",
   "editor.selected_group": "चुना हुआ: {what} (समूह {groups})",
   "editor.placing": "{what} लगा रहे हैं: किसी स्टड पर क्लिक करें, या ऐरो और Enter दबाएँ। R से घुमता है, Esc से रुकता है।",
-  "editor.placing_touch": "{what} लगा रहे हैं: जहाँ लगाना है वहाँ टैप करें। घुमाएँ से घूमता है, हो गया से रुकता है।",
+  "editor.placing_touch": "{what} लगा रहे हैं: जहाँ लगाना है वहाँ टैप करें।",
   "editor.this_cannot_go_here": "यह {part} यहाँ नहीं लग सकता: {reason}।",
   "editor.placed": "{what} लगा दिया।",
   "editor.turned": "{what} घुमा दिया।",

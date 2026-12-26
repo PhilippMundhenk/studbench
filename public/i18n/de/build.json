@@ -101,7 +101,7 @@
   "editor.selected": "Gewählt: {what}",
   "editor.selected_group": "Gewählt: {what} (Gruppe {groups})",
   "editor.placing": "{what} setzen: auf einen Noppen klicken, oder Pfeiltasten und Eingabe. R dreht es, Esc hört auf.",
-  "editor.placing_touch": "{what} setzen: dorthin tippen, wo es hin soll. Drehen dreht es, Fertig hört auf.",
+  "editor.placing_touch": "{what} setzen: dorthin tippen, wo es hin soll.",
   "editor.this_cannot_go_here": "Dieses Teil ({part}) kann hier nicht hin: {reason}.",
   "editor.placed": "{what} gesetzt.",
   "editor.turned": "{what} gedreht.",

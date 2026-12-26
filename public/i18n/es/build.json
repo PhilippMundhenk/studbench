@@ -101,7 +101,7 @@
   "editor.selected": "Seleccionado: {what}",
   "editor.selected_group": "Seleccionado: {what} (grupo {groups})",
   "editor.placing": "Colocando {what}: haz clic en una espiga, o usa las flechas y Enter. R la gira, Esc para parar.",
-  "editor.placing_touch": "Colocando {what}: toca donde va. Girar la gira, Listo para.",
+  "editor.placing_touch": "Colocando {what}: toca donde va.",
   "editor.this_cannot_go_here": "Esta pieza ({part}) no puede ir aquí: {reason}.",
   "editor.placed": "Se colocó {what}.",
   "editor.turned": "Se giró {what}.",
